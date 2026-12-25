@@ -24,3 +24,8 @@ export function endOfMonth(day: Day): Day {
   const date = toDate(day);
   return toDay(new Date(date.getFullYear(), date.getMonth() + 1, 0));
 }
+
+const time = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+
+/** For moments, such as when a backup ran. Calendar days use formatDay. */
+export const formatTime = (moment: string) => time.format(new Date(moment));

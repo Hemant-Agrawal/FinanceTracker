@@ -1,6 +1,5 @@
 import type { CreatedLink, Space, SpaceRole } from '@financetracker/contract';
-import { Copy } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import type { FormEvent } from 'react';
 import {
   logOut,
   useAddSpace,
@@ -13,7 +12,10 @@ import {
   useResetLink,
   useSessions,
 } from '@/data/api';
+import { formatTime } from '@/lib/date';
+import { BackupsSection } from '@/pages/backups-section';
 import { Button } from '@/ui/button';
+import { CopyField } from '@/ui/copy-field';
 import { Field, Problem, SelectField } from '@/ui/field';
 import { Section } from '@/ui/section';
 
@@ -35,7 +37,12 @@ export function SettingsPage() {
           <SpaceSection key={space.id} space={space} />
         ))}
       <NewSpaceSection />
-      {me.role === 'admin' && <ServerSection />}
+      {me.role === 'admin' && (
+        <>
+          <ServerSection />
+          <BackupsSection />
+        </>
+      )}
     </div>
   );
 }
@@ -264,36 +271,13 @@ function ServerSection() {
 }
 
 function SharedLink({ link }: { link: CreatedLink | undefined }) {
-  const [copied, setCopied] = useState<string>();
   if (!link) return null;
-  const until = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' }).format(
-    new Date(link.expiresAt)
-  );
-  // Copying needs HTTPS or localhost. Elsewhere the link can still be selected by hand.
-  const canCopy = 'clipboard' in navigator;
+  const until = formatTime(link.expiresAt);
   return (
-    <div className="w-full">
-      <Field
-        label="Send this link privately"
-        readOnly
-        value={link.url}
-        onFocus={event => event.target.select()}
-        hint={`Works once, until ${until}. Anyone who has it can use it.`}
-      />
-      {canCopy && (
-        <Button
-          className="mt-2"
-          onClick={() =>
-            void navigator.clipboard.writeText(link.url).then(
-              () => setCopied(link.url),
-              () => setCopied(undefined)
-            )
-          }
-        >
-          <Copy size={16} />
-          {copied === link.url ? 'Copied' : 'Copy link'}
-        </Button>
-      )}
-    </div>
+    <CopyField
+      label="Send this link privately"
+      value={link.url}
+      hint={`Works once, until ${until}. Anyone who has it can use it.`}
+    />
   );
 }

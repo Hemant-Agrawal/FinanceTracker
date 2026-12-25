@@ -48,5 +48,6 @@ node_modules
 
 # local development database
 /apps/server/.data
+/apps/server/.backups
 
 !.env.example

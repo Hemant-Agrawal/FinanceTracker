@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { readMigrationFiles, type MigrationMeta } from 'drizzle-orm/migrator';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Client, Pool } from 'pg';
@@ -11,7 +12,7 @@ export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 export type Queryable = Database | Transaction;
 
 /** Any fixed number works, as long as nothing else in the database uses it. */
-const MIGRATION_LOCK = 7_264_901;
+export const MIGRATION_LOCK = 7_264_901;
 
 export function connect(url: string): { db: Database; pool: Pool } {
   const pool = new Pool({ connectionString: url, max: 10 });
@@ -27,6 +28,10 @@ function migrationsFolder(): string {
     .find(existsSync);
   if (!folder) throw new Error('Migration files are missing');
   return folder;
+}
+
+export function readMigrations(): MigrationMeta[] {
+  return readMigrationFiles({ migrationsFolder: migrationsFolder() });
 }
 
 /** Applies pending migrations. A lock makes a second server starting at the same time wait its turn. */

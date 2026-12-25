@@ -3,20 +3,52 @@ import { z } from 'zod';
 const MISSING_DATABASE = 'is missing. Example: postgres://user:password@host:5432/financetracker';
 const BAD_SECRET = 'must be at least 32 characters. Create one with: openssl rand -hex 32';
 
-const schema = z.object({
-  DATABASE_URL: z.string(MISSING_DATABASE).min(1, MISSING_DATABASE),
-  APP_SECRET: z.string(BAD_SECRET).min(32, BAD_SECRET),
-  /** Where people open the app. Used in links, and to refuse requests sent from other sites. */
-  APP_URL: z.url({ protocol: /^https?$/, message: 'must be a full address, such as https://money.example.com' }),
-  PORT: z.coerce.number().int().min(0).max(65535).default(3000),
-  /** How many reverse proxies sit in front. Wrong values let visitors fake their address and dodge login limits. */
-  TRUST_PROXY: z.coerce.number().int().min(0).default(0),
-});
+const schema = z
+  .object({
+    DATABASE_URL: z.string(MISSING_DATABASE).min(1, MISSING_DATABASE),
+    APP_SECRET: z.string(BAD_SECRET).min(32, BAD_SECRET),
+    /** Where people open the app. Used in links, and to refuse requests sent from other sites. */
+    APP_URL: z.url({ protocol: /^https?$/, message: 'must be a full address, such as https://money.example.com' }),
+    PORT: z.coerce.number().int().min(0).max(65535).default(3000),
+    /** How many reverse proxies sit in front. Wrong values let visitors fake their address and dodge login limits. */
+    TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+
+    /** Where encrypted backups are written. */
+    BACKUP_DIR: z.string().default('./backups'),
+    /** Set when BACKUP_DIR is itself on another computer, so the app stops asking for an off-server copy. */
+    BACKUP_DIR_IS_OFF_SERVER: z.stringbool().default(false),
+    /** Optional second copy in S3-compatible storage. */
+    BACKUP_S3_ENDPOINT: z.url({ protocol: /^https?$/, message: 'must be a full address' }).optional(),
+    BACKUP_S3_BUCKET: z.string().optional(),
+    BACKUP_S3_REGION: z.string().default('us-east-1'),
+    BACKUP_S3_KEY_ID: z.string().optional(),
+    BACKUP_S3_SECRET: z.string().optional(),
+
+    /** Optional email, such as smtp://user:password@smtp.example.com:587. Used for backup alerts. */
+    SMTP_URL: z.url({ protocol: /^smtps?$/, message: 'must start with smtp:// or smtps://' }).optional(),
+    SMTP_FROM: z.string().optional(),
+  })
+  .superRefine((config, context) => {
+    const together = (names: (keyof typeof config)[]) => {
+      const missing = names.filter(name => !config[name]);
+      if (missing.length === 0 || missing.length === names.length) return;
+      for (const name of missing)
+        context.addIssue({
+          code: 'custom',
+          path: [name],
+          message: `is needed with ${names.find(item => config[item])}`,
+        });
+    };
+    together(['BACKUP_S3_ENDPOINT', 'BACKUP_S3_BUCKET', 'BACKUP_S3_KEY_ID', 'BACKUP_S3_SECRET']);
+    together(['SMTP_URL', 'SMTP_FROM']);
+  });
 
 export type Config = z.infer<typeof schema>;
 
 export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const result = schema.safeParse(env);
+  // Docker Compose passes settings that were left out as empty text.
+  const given = Object.fromEntries(Object.entries(env).filter(([, value]) => value !== ''));
+  const result = schema.safeParse(given);
   if (result.success) return result.data;
   const problems = result.error.issues.map(issue => `  ${issue.path.join('.')} ${issue.message}`);
   throw new Error(`Settings need fixing:\n${problems.join('\n')}`);

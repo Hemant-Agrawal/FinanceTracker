@@ -2,6 +2,8 @@ import type { AddressInfo } from 'node:net';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '@/app';
+import { BackupService } from '@/backup/service';
+import { readConfig } from '@/config';
 import { SetupCode } from '@/core/access';
 import { createDatabase, newUser, tokenOf } from './helpers';
 
@@ -13,11 +15,8 @@ let base: string;
 
 beforeAll(async () => {
   const { url, db } = await createDatabase();
-  app = await createApp(
-    { DATABASE_URL: url, APP_SECRET: 'x'.repeat(32), APP_URL: ORIGIN, PORT: 0, TRUST_PROXY: 0 },
-    db,
-    code
-  );
+  const config = readConfig({ DATABASE_URL: url, APP_SECRET: 'x'.repeat(32), APP_URL: ORIGIN });
+  app = await createApp({ config, db, setupCode: code, backups: new BackupService(config, db, null) });
   await app.listen(0, '127.0.0.1');
   base = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`;
 });
@@ -77,7 +76,13 @@ describe('over HTTP', () => {
   });
 
   it('closes every other route to visitors', async () => {
-    for (const path of ['/api/me', '/api/accounts', '/api/transactions', '/api/today?today=2026-12-25']) {
+    for (const path of [
+      '/api/me',
+      '/api/accounts',
+      '/api/transactions',
+      '/api/today?today=2026-12-25',
+      '/api/backups',
+    ]) {
       expect((await call(path)).status, path).toBe(401);
     }
     expect((await call('/api/invites', { body: {} })).status).toBe(401);
@@ -95,6 +100,8 @@ describe('over HTTP', () => {
     await call('/api/auth/update-user', { cookie: session.cookie, body: { role: 'admin' } });
     expect((await call('/api/me', { cookie: session.cookie })).body.role).toBe('member');
     expect((await call('/api/invites', { cookie: session.cookie, body: {} })).status).toBe(403);
+    expect((await call('/api/backups', { cookie: session.cookie })).status).toBe(403);
+    expect((await call('/api/backups/key', { cookie: session.cookie, method: 'POST' })).status).toBe(403);
   });
 
   it('refuses changes from other sites', async () => {

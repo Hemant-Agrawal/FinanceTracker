@@ -11,6 +11,17 @@ services:
       APP_SECRET: ${APP_SECRET:?Copy .env.example to .env and fill it in}
       DATABASE_URL: ${DATABASE_URL:-postgres://financetracker:${POSTGRES_PASSWORD:-}@db:5432/financetracker}
       TRUST_PROXY: ${TRUST_PROXY:-0}
+      BACKUP_DIR_IS_OFF_SERVER: ${BACKUP_DIR_IS_OFF_SERVER:-}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_S3_REGION: ${BACKUP_S3_REGION:-}
+      BACKUP_S3_KEY_ID: ${BACKUP_S3_KEY_ID:-}
+      BACKUP_S3_SECRET: ${BACKUP_S3_SECRET:-}
+      SMTP_URL: ${SMTP_URL:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+    volumes:
+      # A Docker volume by default. Set BACKUP_FOLDER to use a folder of your own.
+      - ${BACKUP_FOLDER:-backups}:/backups
     depends_on:
       db:
         condition: service_healthy
@@ -36,3 +47,4 @@ services:
 
 volumes:
   database:
+  backups:

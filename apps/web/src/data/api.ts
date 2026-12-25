@@ -1,6 +1,8 @@
 import type {
   Account,
   AccountKind,
+  BackupKey,
+  BackupStatus,
   CreatedLink,
   Day,
   EntryType,
@@ -158,6 +160,16 @@ export interface Session {
 export const useSessions = () =>
   useQuery({ queryKey: ['sessions'], queryFn: () => request<Session[]>('GET', '/auth/list-sessions') });
 
+/** Admins only. The server refuses everyone else. */
+export function useBackups() {
+  const { data } = useMe();
+  return useQuery({
+    queryKey: ['backups'],
+    queryFn: () => request<BackupStatus>('GET', '/backups'),
+    enabled: data?.role === 'admin',
+  });
+}
+
 // Changing. Every change refreshes what is on screen.
 
 function useChange<Input, Output>(run: (input: Input) => Promise<Output>) {
@@ -212,3 +224,16 @@ export const useChangePassword = () =>
   );
 
 export const useLogOutOthers = () => useChange(() => request('POST', '/auth/revoke-other-sessions', {}));
+
+/** Not cached, so the key is gone once the page that shows it is left. */
+export const useCreateBackupKey = () =>
+  useMutation({ mutationFn: () => request<BackupKey>('POST', '/backups/key'), gcTime: 0 });
+
+/** Turns backups on and makes the first one right away. */
+export const useEnableBackups = () =>
+  useChange(async (recipient: string) => {
+    await request('POST', '/backups/enable', { recipient });
+    await request('POST', '/backups/run');
+  });
+
+export const useBackUpNow = () => useChange(() => request('POST', '/backups/run'));

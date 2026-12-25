@@ -1,8 +1,8 @@
 import type { Paise, TodaySummary, Transaction } from '@financetracker/contract';
-import { CalendarClock, CircleCheck, Landmark, WalletCards } from 'lucide-react';
+import { CalendarClock, CircleCheck, Landmark, TriangleAlert, WalletCards } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { useToday } from '@/data/api';
+import { useBackups, useToday } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
 import { endOfMonth, formatDay, formatToday, today } from '@/lib/date';
 import { Amount, RollingAmount } from '@/ui/amount';
@@ -21,6 +21,7 @@ export function TodayPage() {
       <h1 className="text-title font-bold">{formatToday()}</h1>
       <p className="flex min-h-7 items-center text-muted">What needs you, and where the month stands.</p>
       <Problem error={error} />
+      <BackupWarning />
       {data ? (
         <div className="mt-2 grid gap-3 lg:grid-cols-2">
           <MonthLine summary={data} />
@@ -78,6 +79,23 @@ export function TodayPage() {
         !error && <TodaySkeleton />
       )}
     </div>
+  );
+}
+
+/** Only server admins get an answer here, so nobody else sees it. */
+function BackupWarning() {
+  const { data } = useBackups();
+  if (!data?.warning) return null;
+  return (
+    <p role="status" className="mt-2 flex items-start gap-2 rounded-card border border-line bg-surface px-4 py-3">
+      <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-due" />
+      <span>
+        {data.warning.message}{' '}
+        <Link to="/settings#backups" className={LINK}>
+          Backup settings
+        </Link>
+      </span>
+    </p>
   );
 }
 

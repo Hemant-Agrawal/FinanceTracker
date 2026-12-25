@@ -17,6 +17,9 @@ COPY --from=build /app/apps/server/package.json apps/server/
 COPY --from=build /app/apps/server/dist apps/server/dist
 COPY --from=build /app/apps/server/drizzle apps/server/drizzle
 COPY --from=build /app/apps/web/dist apps/web/dist
+# Owned by the app's user, so a new Docker volume mounted here can be written to.
+RUN mkdir /backups && chown node:node /backups
+ENV BACKUP_DIR=/backups
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s \

@@ -36,6 +36,8 @@ export const resetInput = z.object({ token, password });
 export const inviteInput = z.object({ target: z.object({ spaceId: z.uuid(), role: spaceRole }).optional() });
 export const resetLinkInput = z.object({ email: z.email('Enter a valid email.') });
 
+export const recipientInput = z.object({ recipient: z.string().max(200) });
+
 export const spaceInput = z.object({ name });
 export const roleInput = z.object({ role: spaceRole });
 

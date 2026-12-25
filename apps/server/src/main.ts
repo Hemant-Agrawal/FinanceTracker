@@ -1,16 +1,21 @@
 import { fileURLToPath } from 'node:url';
 import { createApp } from '@/app';
+import { BackupService } from '@/backup/service';
 import { readConfig } from '@/config';
 import { needsSetup, SetupCode } from '@/core/access';
 import { connect, runMigrations } from '@/db/client';
+import { createMailer } from '@/email';
 
 async function start() {
   const config = readConfig();
   await runMigrations(config.DATABASE_URL);
   const { db } = connect(config.DATABASE_URL);
   const setupCode = new SetupCode();
-  const app = await createApp(config, db, setupCode, fileURLToPath(new URL('../../web/dist', import.meta.url)));
+  const backups = new BackupService(config, db, createMailer(config));
+  const webFolder = fileURLToPath(new URL('../../web/dist', import.meta.url));
+  const app = await createApp({ config, db, setupCode, backups, webFolder });
   await app.listen(config.PORT);
+  backups.start();
 
   console.log(`Ready at ${config.APP_URL}`);
   if (await needsSetup(db)) {

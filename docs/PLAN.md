@@ -2,7 +2,7 @@
 
 Self-hosted money manager for India: spending, investments, SIPs and bills in one place, run through your own AI assistant. Built for the owner, their friends and family first. "FinanceTracker" is a working name, kept in one config value.
 
-Status: Release 0 is partly built in `apps/`. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files. Not yet: admin panel, feature flags, notifications, backups, field encryption, SMTP, single sign-on, two-factor codes, moving money between spaces, Group spaces. The code in the root `src/` is the old Next.js and MongoDB prototype. It is being replaced, so do not extend it.
+Status: Release 0 is partly built in `apps/`. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files, encrypted backups with alerts and restore. Not yet: admin panel, feature flags, notifications tab, field encryption, invite and reset emails, single sign-on, two-factor codes, moving money between spaces, Group spaces. The code in the root `src/` is the old Next.js and MongoDB prototype. It is being replaced, so do not extend it.
 
 ## Spaces and sharing
 
@@ -94,7 +94,8 @@ Status: Release 0 is partly built in `apps/`. Done: app layout, Postgres with st
 - Someone with direct database access can read other data. The app says so plainly.
 - Daily encrypted backups, keeping 7 daily and 4 weekly copies, with optional S3-compatible storage.
 - Admins are alerted when a backup fails or is older than two days. Restore is tested in CI.
-- The encryption key is shown once at setup, to be saved elsewhere.
+- The backup key is shown once when backups are turned on, to be saved elsewhere. The server keeps only the half that can create backups, not open them.
+- Login sessions are left out of backups, so everyone logs in again after a restore.
 - Everyone can export their own data as CSV or JSON.
 - No telemetry. Logs never contain amounts, tokens or email content.
 

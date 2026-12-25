@@ -134,7 +134,7 @@ export async function createResetLink(
   });
 }
 
-async function isServerAdmin(db: Queryable, actor: Actor): Promise<boolean> {
+export async function isServerAdmin(db: Queryable, actor: Actor): Promise<boolean> {
   const [user] = await db.select({ role: authUser.role }).from(authUser).where(eq(authUser.id, actor.userId));
   return user?.role === 'admin';
 }

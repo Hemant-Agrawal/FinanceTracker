@@ -8,19 +8,28 @@ import { toNodeHandler } from 'better-auth/node';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { CLIENT_IP_HEADER, createAuth } from '@/auth';
+import type { BackupService } from '@/backup/service';
 import type { Config } from '@/config';
 import { SetupCode } from '@/core/access';
 import type { Database } from '@/db/client';
-import { AccessController, LedgerController, SpacesController } from '@/http/controllers';
+import { AccessController, BackupsController, LedgerController, SpacesController } from '@/http/controllers';
 import { ErrorFilter } from '@/http/errors';
 import { SameOriginGuard, SessionGuard } from '@/http/guards';
-import { AUTH, CONFIG, DATABASE, SETUP_CODE } from '@/http/tokens';
+import { AUTH, BACKUPS, CONFIG, DATABASE, SETUP_CODE } from '@/http/tokens';
 
-@Module({ controllers: [AccessController, SpacesController, LedgerController] })
+@Module({ controllers: [AccessController, SpacesController, LedgerController, BackupsController] })
 class AppModule {}
 
-/** Builds the HTTP app. `webFolder` holds the built web app, and is left out in development. */
-export async function createApp(config: Config, db: Database, setupCode: SetupCode, webFolder?: string) {
+interface AppParts {
+  config: Config;
+  db: Database;
+  setupCode: SetupCode;
+  backups: BackupService;
+  /** Holds the built web app. Left out in development. */
+  webFolder?: string;
+}
+
+export async function createApp({ config, db, setupCode, backups, webFolder }: AppParts) {
   const auth = createAuth(db, config);
   const app = await NestFactory.create<NestExpressApplication>(
     {
@@ -30,6 +39,7 @@ export async function createApp(config: Config, db: Database, setupCode: SetupCo
         { provide: DATABASE, useValue: db },
         { provide: AUTH, useValue: auth },
         { provide: SETUP_CODE, useValue: setupCode },
+        { provide: BACKUPS, useValue: backups },
         SameOriginGuard,
         SessionGuard,
       ],

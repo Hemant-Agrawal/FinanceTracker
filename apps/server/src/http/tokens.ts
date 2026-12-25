@@ -3,3 +3,4 @@ export const CONFIG = Symbol('config');
 export const DATABASE = Symbol('database');
 export const AUTH = Symbol('auth');
 export const SETUP_CODE = Symbol('setup-code');
+export const BACKUPS = Symbol('backups');

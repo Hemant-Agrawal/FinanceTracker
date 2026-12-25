@@ -1,6 +1,8 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Query } from '@nestjs/common';
 import type {
   Account,
+  BackupKey,
+  BackupStatus,
   CreatedLink,
   LinkInfo,
   Me,
@@ -14,6 +16,7 @@ import type {
 import { eq } from 'drizzle-orm';
 import { hashPassword } from 'better-auth/crypto';
 import type { z } from 'zod';
+import type { BackupService } from '@/backup/service';
 import type { Config } from '@/config';
 import * as access from '@/core/access';
 import type { Actor } from '@/core/actor';
@@ -23,7 +26,7 @@ import type { Database } from '@/db/client';
 import { authUser } from '@/db/schema';
 import { CurrentActor, Public } from '@/http/guards';
 import * as input from '@/http/input';
-import { CONFIG, DATABASE, SETUP_CODE } from '@/http/tokens';
+import { BACKUPS, CONFIG, DATABASE, SETUP_CODE } from '@/http/tokens';
 
 const Id = (name: string) => Param(name, new input.Check(input.uuid));
 
@@ -208,5 +211,35 @@ export class LedgerController {
   @HttpCode(204)
   async restoreTransaction(@CurrentActor() actor: Actor, @Id('id') id: string): Promise<void> {
     await ledger.setDeleted(this.db, actor, id, false);
+  }
+}
+
+@Controller('api/backups')
+export class BackupsController {
+  constructor(@Inject(BACKUPS) private readonly backups: BackupService) {}
+
+  @Get()
+  status(@CurrentActor() actor: Actor): Promise<BackupStatus> {
+    return this.backups.status(actor);
+  }
+
+  @Post('key')
+  createKey(@CurrentActor() actor: Actor): Promise<BackupKey> {
+    return this.backups.createKey(actor);
+  }
+
+  @Post('enable')
+  @HttpCode(204)
+  async enable(
+    @CurrentActor() actor: Actor,
+    @Body(new input.Check(input.recipientInput)) body: z.infer<typeof input.recipientInput>
+  ): Promise<void> {
+    await this.backups.enable(actor, body.recipient);
+  }
+
+  @Post('run')
+  @HttpCode(204)
+  async run(@CurrentActor() actor: Actor): Promise<void> {
+    await this.backups.runNow(actor);
   }
 }

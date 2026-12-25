@@ -224,3 +224,28 @@ export const auditLog = pgTable(
   },
   table => [index().on(table.spaceId, table.at)]
 );
+
+// Server upkeep
+
+/** Small server-wide choices made in the app. Never secrets: the backup key is not stored anywhere. */
+export const serverSetting = pgTable('server_setting', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').notNull(),
+  updatedAt: updatedAt(),
+});
+
+export const backupRun = pgTable(
+  'backup_run',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+    /** Empty while running. */
+    succeeded: boolean('succeeded'),
+    fileName: text('file_name').notNull(),
+    sizeBytes: bigint('size_bytes', { mode: 'number' }),
+    /** What went wrong, in words that are safe to show and to email. */
+    problem: text('problem'),
+  },
+  table => [index().on(table.startedAt)]
+);

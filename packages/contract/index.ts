@@ -112,6 +112,34 @@ export interface Page<T> {
   pageCount: number;
 }
 
+export interface BackupRun {
+  id: string;
+  startedAt: string;
+  /** Empty while running. */
+  succeeded: boolean | null;
+  sizeBytes: number | null;
+  problem: string | null;
+}
+
+export interface BackupStatus {
+  enabled: boolean;
+  /** Shown to admins until solved. `urgent` ones are also emailed. */
+  warning: { message: string; urgent: boolean } | null;
+  lastSuccessAt: string | null;
+  /** Whether a copy is kept away from this server. */
+  offServer: boolean;
+  /** Whether email is set up, so alerts reach admins who do not open the app. */
+  emailsAlerts: boolean;
+  runs: BackupRun[];
+}
+
+export interface BackupKey {
+  /** Opens backups. Shown once and never stored on the server. */
+  key: string;
+  /** Can only create backups. This is the half the server keeps. */
+  recipient: string;
+}
+
 export interface ApiError {
   message: string;
 }

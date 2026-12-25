@@ -2,7 +2,7 @@
 
 A self-hosted money manager for India. Keep spending, savings and investments in one place on your own server, share a space with family, and keep your private money private.
 
-> **Early version.** Accounts, transactions, logins and family spaces work. Investments, bill reminders, backups and the AI connection are planned and not built yet. See [docs/PLAN.md](docs/PLAN.md).
+> **Early version.** Accounts, transactions, logins, family spaces and backups work. Investments, bill reminders and the AI connection are planned and not built yet. See [docs/PLAN.md](docs/PLAN.md).
 
 ## Run it on your server
 
@@ -33,13 +33,52 @@ To use your own Postgres instead of the bundled one, set `DATABASE_URL` in `.env
 ### Before you share it
 
 - **Use HTTPS.** Put a reverse proxy such as Caddy in front, set `APP_URL` to the `https://` address, and set `TRUST_PROXY=1`.
-- **Back up the database yourself.** Automatic backups are not built yet. With the bundled database:
-
-  ```bash
-  docker compose exec -T db pg_dump -U financetracker -Fc financetracker > financetracker.dump
-  ```
-
+- **Turn on backups**, as described below.
 - **Tell the people you invite:** the app never shows an admin their private money, but anyone who can read the database directly can see it.
+
+### Backups
+
+Open Settings as an admin and choose **Create backup key**. Save the key away from the server, for example in a password manager. **Without it, no one can open your backups.**
+
+After that, the app saves everything once a day in an encrypted file, and keeps the last 7 days and 4 weeks. Admins see a warning in the app when something is wrong, and get an email if you set `SMTP_URL`. A server that is switched off cannot warn you, so look in now and then.
+
+By default backups stay on the same server. Set the S3 settings or `BACKUP_FOLDER` in `.env` to keep a copy elsewhere.
+
+**Save your `.env` file too.** It is not part of the backup.
+
+To see your backups, and to check that one opens with your key:
+
+```bash
+docker compose run --rm app node apps/server/dist/cli.js backups
+```
+
+```bash
+docker compose run --rm app node apps/server/dist/cli.js check-backup latest
+```
+
+### Restore
+
+Stop the app, then restore the newest backup, or put a name from the list instead of `latest`. It asks for your key, and asks again before replacing existing data. If anything fails, your current data stays as it was.
+
+```bash
+docker compose stop app
+```
+
+```bash
+docker compose run --rm app node apps/server/dist/cli.js restore latest
+```
+
+```bash
+docker compose start app
+```
+
+On a new server, first set up `.env`, and with S3 the same storage settings. Then run the restore command and `docker compose up -d`.
+
+The files are standard [age](https://age-encryption.org) encryption around compressed SQL, so they can also be opened without this app:
+
+```bash
+age -d -i key.txt financetracker-2026-12-25T023000Z.sql.gz.age | gunzip
+```
 
 ### Locked out?
 
