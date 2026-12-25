@@ -1,8 +1,8 @@
 - Read `docs/PLAN.md` and `docs/DESIGN.md` first. They hold the agreed decisions.
-- New code goes in `apps/`. The root `src/` is the old prototype, so do not extend it.
-- Run the new app with `npm run dev` (database, server and web together), and its tests with `npm run test`.
+- Code is in `apps/web`, `apps/server` and `packages/contract` (types shared by both).
+- Run the app with `npm run dev` (database, server and web together), and its tests with `npm run test`.
 - Business rules and permission checks go in `apps/server/src/core`, never in controllers or screens.
 - Never edit a migration that has been released. Add one with `npm run db:generate -w @financetracker/server`.
-- Before submitting changes, run `npm run lint` (covers `apps/` only) and `npm run format`.
+- Before submitting changes, run `npm run lint` and `npm run format`.
 - Run formatting through `npm run format`, which rewrites every file in the project.
 - Use the `@/` alias for imports from `src/`, such as `@/ui/button` and `@/lib/*`.

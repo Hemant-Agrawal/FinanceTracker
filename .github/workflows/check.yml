@@ -22,7 +22,7 @@ jobs:
       - run: npx prettier --check .
       # Includes a full backup and restore against a real Postgres.
       - run: npm run test
-      - run: npm run build:app
+      - run: npm run build
 
   docker:
     runs-on: ubuntu-latest

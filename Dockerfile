@@ -7,7 +7,7 @@ COPY packages/contract/package.json packages/contract/
 RUN npm ci --workspace @financetracker/web --workspace @financetracker/server --no-audit --no-fund
 COPY apps apps
 COPY packages packages
-RUN npm run build:app
+RUN npm run build
 
 FROM node:24-alpine
 WORKDIR /app

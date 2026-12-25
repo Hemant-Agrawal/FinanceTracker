@@ -189,12 +189,11 @@ The app opens at http://localhost:5180. To fill it with made-up people and money
 npm run dev:seed
 ```
 
-| Folder              | What is in it                                             |
-| ------------------- | --------------------------------------------------------- |
-| `apps/web`          | React app                                                 |
-| `apps/server`       | NestJS server. Business rules are in `src/core`           |
-| `packages/contract` | Types shared by both                                      |
-| `src`               | The old prototype, kept until the new app has replaced it |
+| Folder              | What is in it                                   |
+| ------------------- | ----------------------------------------------- |
+| `apps/web`          | React app                                       |
+| `apps/server`       | NestJS server. Business rules are in `src/core` |
+| `packages/contract` | Types shared by both                            |
 
 Before sending a change, run `npm run lint`, `npm run format` and `npm run test`.
 
