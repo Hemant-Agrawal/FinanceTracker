@@ -1,5 +1,5 @@
 import type { Day, Price } from '@financetracker/contract';
-import { eq } from 'drizzle-orm';
+import { eq, ne } from 'drizzle-orm';
 import { readFeatures } from '@/core/features';
 import { parseDate } from '@/core/statement';
 import type { Database } from '@/db/client';
@@ -51,7 +51,7 @@ export async function updatePrices(db: Database, load: LoadPrices = loadFromAmfi
   if (!(await readFeatures(db)).fund_prices) return;
   const [checked] = await db.select().from(serverSetting).where(eq(serverSetting.key, CHECKED));
   if (checked && now.getTime() - checked.updatedAt.getTime() < WAIT_MS) return;
-  const held = await db.selectDistinct({ isin: holding.isin }).from(holding);
+  const held = await db.selectDistinct({ isin: holding.isin }).from(holding).where(ne(holding.isin, ''));
   if (held.length === 0) return;
   const prices = parsePrices(await load(), new Set(held.map(item => item.isin)));
   if (prices.length > 0) await db.insert(fundPrice).values(prices).onConflictDoNothing();

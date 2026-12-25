@@ -125,7 +125,7 @@ export function guessMapping(lines: string[][], isCard: boolean): StatementMappi
 }
 
 /** Day first, as in India, unless the dates themselves rule it out. */
-function guessDateOrder(dates: string[]): DateOrder {
+export function guessDateOrder(dates: string[]): DateOrder {
   let monthFirst = false;
   for (const text of dates) {
     const parts = /^(\d{1,4})[-/. ](\d{1,2})[-/. ]\d{1,4}/.exec(text.trim());

@@ -18,20 +18,34 @@ export interface Flow {
 /** Below this, a yearly figure says more about luck than about the fund. */
 const MIN_DAYS = 90;
 
-/** What the units still held have cost. The oldest units are sold first, as Indian tax rules do. */
+/**
+ * What the units still held have cost. The oldest units are sold first, as Indian tax rules do. Shares bought and sold on
+ * one day never reach the demat account, so a sale takes that day's purchases before anything older.
+ */
 export function remainingCost(entries: ReturnEntry[]): Paise | null {
-  const lots: { units: Units; cost: Paise }[] = [];
-  for (const { type, units, amount } of entries) {
+  const lots: { date: Day; units: Units; cost: Paise }[] = [];
+  for (const { date, type, units, amount } of entries) {
     if (type === 'opening') return null;
     if (!units) continue;
+    if (type === 'split') {
+      // More or fewer units for the same money. Rounding goes to the last lot, so the total stays exact.
+      const total = lots.reduce((sum, lot) => sum + lot.units, 0);
+      let left = total + units;
+      lots.forEach((lot, index) => {
+        lot.units = index === lots.length - 1 ? left : Math.round((lot.units * (total + units)) / total);
+        left -= lot.units;
+      });
+      continue;
+    }
     if (units > 0) {
-      lots.push({ units, cost: type === 'bonus' ? 0 : Math.abs(amount ?? 0) });
+      lots.push({ date, units, cost: type === 'bonus' ? 0 : Math.abs(amount ?? 0) });
       continue;
     }
     let left = -units;
     while (left > 0 && lots.length > 0) {
       // A reversal takes back the latest purchase, not the oldest.
-      const lot = type === 'reversal' ? lots.at(-1)! : lots[0]!;
+      const today = type === 'sell' ? lots.find(item => item.date === date) : undefined;
+      const lot = type === 'reversal' ? lots.at(-1)! : (today ?? lots[0]!);
       const taken = Math.min(left, lot.units);
       lot.cost -= Math.round((lot.cost * taken) / lot.units);
       lot.units -= taken;
@@ -46,7 +60,7 @@ export function remainingCost(entries: ReturnEntry[]): Paise | null {
 export function flowsOf(entries: ReturnEntry[]): Flow[] | null {
   if (entries.some(entry => entry.type === 'opening')) return null;
   return entries.flatMap(({ date, type, text, amount, units }) => {
-    if (!amount || type === 'reinvest' || type === 'bonus') return [];
+    if (!amount || type === 'reinvest' || type === 'bonus' || type === 'split') return [];
     const size = Math.abs(amount);
     if (type === 'payout') return [{ date, amount: size }];
     if (type === 'charge') return /stamp/i.test(text) ? [{ date, amount: -size }] : [];

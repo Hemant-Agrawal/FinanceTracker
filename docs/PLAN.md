@@ -85,7 +85,12 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 ## Investments
 
 - Mutual funds: CAS upload, daily AMFI prices, returns (XIRR), SIP reminders.
-- Stocks and ETFs: CSV import of trades, end-of-day prices, manual splits and bonuses.
+- Stocks and ETFs: CSV import of trades, with columns that can be matched by hand. Splits, bonuses, IPO shares and dividends are added by hand.
+- A stock that sold more than it had is not imported until what is missing is added.
+- Splits and bonuses are replayed by date, so trades added later still count correctly, and older prices are adjusted. Only whole shares are added, because fractions are paid in cash.
+- Shares bought and sold on one day are matched with each other first. After that the oldest shares are sold first.
+- A stock's price is the newest of the last trade, a price typed by hand and, for ETFs, AMFI's list. There is no automatic share price until the exchanges' terms are checked.
+- An investment account holds either funds or stocks, never both.
 - FD, PPF, EPF, gold and NPS: value and maturity date entered by hand.
 - Re-importing never duplicates. If units do not match the statement, the import stops and shows the mismatch.
 - The browser opens the CAS. The PDF, its password, the PAN, email and address are never sent to the server.
@@ -95,7 +100,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Cost sells the oldest units first. The yearly return needs the full history and 90 days, otherwise it stays empty.
 - Fund names and prices from a statement are only used for that person's holding. Shared prices come only from AMFI.
 - Daily AMFI prices start off, because AMFI allows its site for personal, non-commercial use. An admin decides. Only prices of funds held on the server are kept.
-- The newest statement of an account can be undone.
+- The newest import of an account can be undone.
 - Facts only. The app gives no investment advice.
 
 ## Reminders and notifications

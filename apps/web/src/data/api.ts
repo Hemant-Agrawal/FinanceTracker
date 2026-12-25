@@ -15,6 +15,7 @@ import type {
   Feature,
   FeatureKey,
   Frequency,
+  HandEntry,
   HoldingEntry,
   ImportBatch,
   ImportChoice,
@@ -29,7 +30,7 @@ import type {
   OpenLink,
   Page,
   Paise,
-  PastCas,
+  PastHoldingImport,
   Person,
   Portfolio,
   ReminderSettings,
@@ -40,7 +41,10 @@ import type {
   SpaceFilter,
   SpaceRole,
   StatementMapping,
+  StockExtra,
   TodaySummary,
+  TradeMapping,
+  TradePreview,
   Transaction,
   TransactionQuery,
 } from '@financetracker/contract';
@@ -460,7 +464,7 @@ export const useHoldingEntries = (id: string) =>
     queryFn: () => request<HoldingEntry[]>('GET', `/investments/holdings/${id}`),
   });
 export const usePastCas = () =>
-  useQuery({ queryKey: ['cas'], queryFn: () => request<PastCas[]>('GET', '/investments/statements') });
+  useQuery({ queryKey: ['cas'], queryFn: () => request<PastHoldingImport[]>('GET', '/investments/statements') });
 
 export interface CasInput {
   accountId: string;
@@ -474,7 +478,37 @@ export const useImportCas = () =>
   useChange((body: CasInput & { indexes: number[] }) =>
     request<{ id: string; funds: number; entries: number }>('POST', '/investments/statements', body)
   );
-export const useUndoCas = () => useChange((id: string) => request('DELETE', `/investments/statements/${id}`));
+export const useUndoHoldings = () => useChange((id: string) => request('DELETE', `/investments/imports/${id}`));
+
+export const usePastTrades = () =>
+  useQuery({ queryKey: ['trades'], queryFn: () => request<PastHoldingImport[]>('GET', '/investments/trades') });
+
+export interface TradesInput {
+  accountId: string;
+  text: string;
+  mapping?: TradeMapping;
+  extras: StockExtra[];
+}
+
+/** Only looks at a file. Nothing is saved. */
+export const usePreviewTrades = () =>
+  useMutation({
+    mutationFn: (body: TradesInput) => request<TradePreview>('POST', '/investments/trades/preview', body),
+  });
+export const useImportTrades = () =>
+  useChange((body: TradesInput & { mapping: TradeMapping; keys: string[] }) =>
+    request<{ id: string; stocks: number; trades: number }>('POST', '/investments/trades', body)
+  );
+export const useAddHandEntry = () =>
+  useChange((body: { target: { holdingId: string } | { accountId: string; symbol: string }; entry: HandEntry }) =>
+    request<{ holdingId: string }>('POST', '/investments/entries', body)
+  );
+export const useRemoveHandEntry = (holdingId: string) =>
+  useChange((entryId: string) => request('DELETE', `/investments/holdings/${holdingId}/entries/${entryId}`));
+export const useSetPrices = () =>
+  useChange((body: { date: Day; prices: { holdingId: string; price: number }[] }) =>
+    request('PUT', '/investments/prices', body)
+  );
 
 export const useUpdateEntry = () =>
   useChange(({ id, entry }: { id: string; entry: NewEntry }) => request('PUT', `/transactions/${id}`, entry));

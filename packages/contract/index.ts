@@ -315,6 +315,7 @@ export type HoldingEntryType =
   | 'switch_in'
   | 'reinvest'
   | 'bonus'
+  | 'split'
   | 'sell'
   | 'switch_out'
   | 'reversal'
@@ -329,18 +330,25 @@ export interface HoldingEntry {
   amount: Paise | null;
   units: Units | null;
   price: Price | null;
+  /** Added by hand, so it can be removed on its own. */
+  byHand: boolean;
 }
+
+export type HoldingKind = 'fund' | 'stock';
 
 export interface Holding {
   id: string;
+  kind: HoldingKind;
+  canEdit: boolean;
   spaceId: string;
   spaceName: string;
   accountId: string;
   account: string;
   holder: string | null;
   name: string;
+  /** Empty for a stock whose ISIN is not known. */
   isin: string;
-  /** Last digits only. The full folio number is not stored. */
+  /** Empty for stocks. Last digits only. The full folio number is not stored. */
   folio: string;
   units: Units;
   price: Price;
@@ -379,12 +387,58 @@ export interface CasScheme {
   problem: string | null;
 }
 
-export interface PastCas {
+export interface PastHoldingImport {
   id: string;
   account: string;
   to: Day;
   createdAt: string;
   canUndo: boolean;
+}
+
+/** Which column of a broker's file holds what. Numbers count from 0. */
+export interface TradeMapping {
+  headerLine: number;
+  date: number;
+  dateOrder: DateOrder;
+  symbol: number;
+  isin: number | null;
+  /** Empty when sales have a negative quantity. */
+  side: number | null;
+  quantity: number;
+  price: number | null;
+  amount: number | null;
+  charges: number | null;
+  tradeId: number | null;
+}
+
+/** Something a person adds to a stock. Split: `from` shares became `to`. Bonus: `to` new ones for every `from` held. */
+export type HandEntry = { date: Day } & (
+  | { type: 'buy' | 'sell'; units: Units; price: Price }
+  | { type: 'split' | 'bonus'; from: number; to: number }
+  | { type: 'payout'; amount: Paise }
+);
+
+export interface StockExtra {
+  /** Key of the stock in the preview. */
+  key: string;
+  entry: HandEntry;
+}
+
+export interface TradePreview {
+  mapping: TradeMapping;
+  columns: string[];
+  /** Rows that are not a purchase or sale of a share. */
+  leftOut: number;
+  stocks: {
+    key: string;
+    symbol: string;
+    isin: string | null;
+    trades: number;
+    newTrades: number;
+    /** Shares held after the import. */
+    units: Units;
+    problem: string | null;
+  }[];
 }
 
 export interface CasPreview {

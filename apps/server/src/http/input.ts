@@ -124,6 +124,52 @@ export const casInput = z.object({
 });
 export const casImportInput = casInput.extend({ indexes: z.array(z.number().int().min(0)).max(5000) });
 
+const units = z.number().int().positive('Enter a number above zero.').max(1e13);
+const price = z.number().int().positive('Enter a price above zero.').max(1e12);
+const ratio = z.number().int('Use whole numbers.').min(1, 'Use whole numbers from 1.').max(1000);
+const handEntry = z.discriminatedUnion('type', [
+  z.object({ type: z.enum(['buy', 'sell']), date: day, units, price }),
+  z.object({ type: z.enum(['split', 'bonus']), date: day, from: ratio, to: ratio }),
+  z.object({ type: z.literal('payout'), date: day, amount: paise.positive('Enter an amount above zero.') }),
+]);
+const tradeMapping = z
+  .object({
+    headerLine: z.number().int().min(0).max(1000),
+    date: column,
+    dateOrder: z.enum(['dmy', 'mdy', 'ymd']),
+    symbol: column,
+    isin: column.nullable(),
+    side: column.nullable(),
+    quantity: column,
+    price: column.nullable(),
+    amount: column.nullable(),
+    charges: column.nullable(),
+    tradeId: column.nullable(),
+  })
+  .refine(value => value.price !== null || value.amount !== null, 'Choose the column with the price or total.');
+const stockKey = z.string().min(1).max(100);
+export const tradesInput = z.object({
+  accountId,
+  text: statementText,
+  mapping: tradeMapping.optional(),
+  extras: z.array(z.object({ key: stockKey, entry: handEntry })).max(500),
+});
+export const tradesImportInput = tradesInput.extend({ mapping: tradeMapping, keys: z.array(stockKey).max(5000) });
+export const handInput = z.object({
+  target: z.union([
+    z.object({ holdingId: z.uuid() }),
+    z.object({ accountId, symbol: z.string().trim().min(1, 'Enter the symbol of the stock.').max(50) }),
+  ]),
+  entry: handEntry,
+});
+export const pricesInput = z.object({
+  date: day,
+  prices: z
+    .array(z.object({ holdingId: z.uuid(), price }))
+    .min(1, 'Enter at least one price.')
+    .max(1000),
+});
+
 export const connectionInput = z.object({
   name,
   access: z.enum(['read', 'propose', 'mixed']),

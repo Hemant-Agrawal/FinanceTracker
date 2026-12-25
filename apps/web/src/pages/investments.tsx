@@ -1,19 +1,22 @@
 import type { Holding, HoldingEntryType, Paise, Units } from '@financetracker/contract';
-import { FileUp, TrendingUp } from 'lucide-react';
+import { FileUp, Plus, Trash2, TrendingUp } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { useCurrentUser, useHoldingEntries, usePortfolio } from '@/data/api';
+import { useCurrentUser, useHoldingEntries, usePortfolio, useRemoveHandEntry } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
 import { formatFullDay } from '@/lib/date';
 import { usePreferences } from '@/lib/preferences';
 import { NotFoundPage } from '@/pages/not-found';
+import { HandEntryForm, PricesForm } from '@/pages/stock-forms';
 import { Amount, RollingAmount } from '@/ui/amount';
+import { Button, LINK_BUTTON } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
 import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Section } from '@/ui/section';
 
 const units = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 3, maximumFractionDigits: 4 });
+const shares = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 4 });
 const price = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
 const TYPES: Record<HoldingEntryType, string> = {
@@ -23,6 +26,7 @@ const TYPES: Record<HoldingEntryType, string> = {
   switch_in: 'Switched in',
   reinvest: 'Reinvested',
   bonus: 'Bonus',
+  split: 'Split',
   sell: 'Sold',
   switch_out: 'Switched out',
   reversal: 'Reversed',
@@ -30,31 +34,39 @@ const TYPES: Record<HoldingEntryType, string> = {
   charge: 'Charge',
 };
 
-export const IMPORT_LINK =
-  'inline-flex h-(--control-h) items-center gap-1.5 rounded-control bg-accent px-3 font-semibold text-on-accent transition-opacity hover:opacity-90';
-
 export function InvestmentsPage() {
   const { features, spaces } = useCurrentUser();
   const space = useChosenSpace();
   const { data, error } = usePortfolio(space);
-  const [opened, setOpened] = useState<Holding>();
+  const [openedId, setOpenedId] = useState<string>();
+  const [pricing, setPricing] = useState(false);
+  // Looked up again after each change, so the dialog never shows old numbers.
+  const opened = data?.holdings.find(item => item.id === openedId);
   if (!features.investments) return <NotFoundPage />;
 
   const canAdd = spaces.some(item => item.role !== 'viewer' && (space === 'all' || item.id === space));
   const held = data?.holdings.filter(item => item.units > 0) ?? [];
+  const funds = held.filter(item => item.kind === 'fund');
+  const stocks = held.filter(item => item.kind === 'stock');
   const sold = data?.holdings.filter(item => item.units <= 0) ?? [];
   const rows = (holdings: Holding[]) =>
-    holdings.map(item => <HoldingRow key={item.id} item={item} onOpen={() => setOpened(item)} />);
+    holdings.map(item => <HoldingRow key={item.id} item={item} onOpen={() => setOpenedId(item.id)} />);
 
   return (
     <div className="max-w-6xl pb-4">
-      <div className="flex min-h-(--control-h) items-center justify-between gap-3">
+      <div className="flex min-h-(--control-h) flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h1 className="text-title font-bold">Investments</h1>
         {canAdd && (
-          <Link to="/investments/statement" className={IMPORT_LINK}>
-            <FileUp size={16} aria-hidden="true" />
-            Import CAS
-          </Link>
+          <div className="flex gap-2">
+            <Link to="/investments/statement" className={LINK_BUTTON}>
+              <FileUp size={16} aria-hidden="true" />
+              Import CAS
+            </Link>
+            <Link to="/investments/trades" className={LINK_BUTTON}>
+              <FileUp size={16} aria-hidden="true" />
+              Import trades
+            </Link>
+          </div>
         )}
       </div>
       <div className="mt-3 flex flex-col gap-3">
@@ -62,10 +74,10 @@ export function InvestmentsPage() {
         {!data && !error && <div aria-busy="true" aria-label="Loading" className="skeleton h-40 rounded-card" />}
         {data?.holdings.length === 0 && (
           <div className="rounded-card border border-line bg-surface">
-            <Message icon={TrendingUp} title="No funds yet">
+            <Message icon={TrendingUp} title="Nothing here yet">
               {canAdd
-                ? 'Import the Consolidated Account Statement (CAS) from CAMS or KFintech. It lists all your mutual funds in one PDF.'
-                : 'An owner or editor can import funds into this space.'}
+                ? 'Import a CAS from CAMS or KFintech for mutual funds, or the trades file of your broker for stocks and ETFs.'
+                : 'An owner or editor can add investments to this space.'}
             </Message>
           </div>
         )}
@@ -87,16 +99,31 @@ export function InvestmentsPage() {
             </dl>
             {data.yearlyReturn === null && (
               <p className="max-w-prose text-small text-muted">
-                A yearly return needs 90 days and the full history. Import a statement that starts from your first
-                investment to see it.
+                A yearly return needs 90 days and the full history of everything you hold.
               </p>
             )}
-            {held.length > 0 && <Section title="Mutual funds">{rows(held)}</Section>}
+            {funds.length > 0 && <Section title="Mutual funds">{rows(funds)}</Section>}
+            {stocks.length > 0 && (
+              <Section
+                title="Stocks and ETFs"
+                action={
+                  stocks.some(item => item.canEdit) && (
+                    <Button small onClick={() => setPricing(true)}>
+                      Update prices
+                    </Button>
+                  )
+                }
+              >
+                {rows(stocks)}
+              </Section>
+            )}
             {sold.length > 0 && <Section title="Fully sold">{rows(sold)}</Section>}
             <p className="max-w-prose text-small text-muted">
-              {data.dailyPrices
-                ? 'Prices are updated once a day from AMFI.'
-                : 'Prices come from your last statement. A server admin can turn on daily updates.'}{' '}
+              {(funds.length > 0 || stocks.length === 0) &&
+                (data.dailyPrices
+                  ? 'Fund prices are updated once a day from AMFI. '
+                  : 'Fund prices come from your last statement. A server admin can turn on daily updates. ')}
+              {stocks.length > 0 && 'Stock prices are the ones you enter, or your last trade. '}
               The gain leaves out payouts and tax. The yearly return counts payouts.
             </p>
           </>
@@ -105,9 +132,12 @@ export function InvestmentsPage() {
       <Dialog
         title={opened?.name ?? ''}
         open={opened !== undefined}
-        onOpenChange={open => !open && setOpened(undefined)}
+        onOpenChange={open => !open && setOpenedId(undefined)}
       >
         {opened && <History item={opened} />}
+      </Dialog>
+      <Dialog title="Update prices" open={pricing} onOpenChange={setPricing}>
+        <PricesForm stocks={stocks.filter(item => item.canEdit)} onDone={() => setPricing(false)} />
       </Dialog>
     </div>
   );
@@ -129,12 +159,13 @@ function HoldingRow({ item, onOpen }: { item: Holding; onOpen: () => void }) {
         <span className="block font-semibold md:truncate">{item.name}</span>
         <span className="block text-small text-muted">
           {item.account}
-          {item.holder && `, ${item.holder}`}, folio ending {item.folio}
+          {item.holder && `, ${item.holder}`}
+          {item.folio && `, folio ending ${item.folio}`}
         </span>
         {item.units > 0 && (
           <span className="block text-small text-muted">
-            <UnitCount value={item.units} /> units at ₹{price.format(item.price / 10_000)} on{' '}
-            {formatFullDay(item.priceDate)}
+            <UnitCount value={item.units} whole={item.kind === 'stock'} /> {item.kind === 'stock' ? 'shares' : 'units'}{' '}
+            at ₹{price.format(item.price / 10_000)} on {formatFullDay(item.priceDate)}
           </span>
         )}
       </span>
@@ -175,19 +206,30 @@ function Rate({ value }: { value: number | null }) {
   return <span className={value < 0 ? 'text-loss' : 'text-gain'}>{formatRate(value)}</span>;
 }
 
-function UnitCount({ value }: { value: Units }) {
+function UnitCount({ value, whole }: { value: Units; whole?: boolean }) {
   const { amountsHidden } = usePreferences();
-  return amountsHidden ? '••••' : units.format(value / 10_000);
+  return amountsHidden ? '••••' : (whole ? shares : units).format(value / 10_000);
 }
 
 function History({ item }: { item: Holding }) {
   const { data, error } = useHoldingEntries(item.id);
+  const remove = useRemoveHandEntry(item.id);
+  const [adding, setAdding] = useState(false);
+  const isStock = item.kind === 'stock';
+  if (adding) return <HandEntryForm target={{ holdingId: item.id }} onDone={() => setAdding(false)} />;
   return (
     <>
       <p className="mb-2 text-small text-muted">
-        ISIN {item.isin}. Known up to {formatFullDay(item.statementTo)}.
+        {item.isin && `ISIN ${item.isin}. `}
+        {isStock ? 'Last trade' : 'Known up to'} {formatFullDay(item.statementTo)}.
       </p>
-      <Problem error={error} />
+      {isStock && item.canEdit && (
+        <Button className="mb-2" onClick={() => setAdding(true)}>
+          <Plus size={16} />
+          Add trade, split or dividend
+        </Button>
+      )}
+      <Problem error={error ?? remove.error} />
       {!data && !error && <div aria-busy="true" aria-label="Loading" className="skeleton h-40 rounded-card" />}
       <ul className="divide-y divide-line">
         {data?.map(entry => (
@@ -195,7 +237,8 @@ function History({ item }: { item: Holding }) {
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">{TYPES[entry.type]}</span>
               <span className="block text-small text-muted">
-                {formatFullDay(entry.date)}, {entry.text}
+                {formatFullDay(entry.date)}
+                {entry.text !== TYPES[entry.type] && `, ${entry.text}`}
               </span>
             </span>
             <span className="shrink-0 text-right">
@@ -203,10 +246,24 @@ function History({ item }: { item: Holding }) {
               {entry.units !== null && (
                 <span className="block text-small text-muted">
                   {entry.units < 0 ? '−' : '+'}
-                  <UnitCount value={Math.abs(entry.units)} /> units
+                  <UnitCount value={Math.abs(entry.units)} whole={isStock} /> {isStock ? 'shares' : 'units'}
                 </span>
               )}
             </span>
+            {entry.byHand && item.canEdit && (
+              <Button
+                small
+                icon
+                look="quiet"
+                aria-label={`Remove ${TYPES[entry.type]} of ${formatFullDay(entry.date)}`}
+                disabled={remove.isPending}
+                onClick={() => {
+                  if (window.confirm('Remove this entry?')) remove.mutate(entry.id);
+                }}
+              >
+                <Trash2 size={14} />
+              </Button>
+            )}
           </li>
         ))}
       </ul>

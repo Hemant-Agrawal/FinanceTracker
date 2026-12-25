@@ -1,10 +1,11 @@
-import type { Day, Holding, HoldingEntry, Paise, Portfolio, SpaceFilter } from '@financetracker/contract';
+import type { Day, Holding, HoldingEntry, Paise, Portfolio, Price, SpaceFilter } from '@financetracker/contract';
 import { and, asc, desc, eq, gt, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
 import { readFeatures } from '@/core/features';
 import { flowsOf, remainingCost, yearlyReturn, type Flow } from '@/core/returns';
-import { requireRole, visibleSpaces } from '@/core/spaces';
+import { canEdit, listSpaces, requireRole, visibleSpaces } from '@/core/spaces';
+import { adjustPrice, lastTraded, replay } from '@/core/stocks';
 import { valueOf } from '@/core/units';
 import type { Queryable } from '@/db/client';
 import { fundPrice, holding, holdingEntry, ledgerAccount, ledgerTransaction, posting, space } from '@/db/schema';
@@ -38,14 +39,37 @@ async function valued(db: Queryable, accountIds: string[]) {
       )
     )
     .groupBy(holdingEntry.holdingId);
+  const stockIds = rows.filter(row => row.kind === 'stock').map(row => row.id);
+  const stockEntries =
+    stockIds.length === 0 ? [] : await db.select().from(holdingEntry).where(inArray(holdingEntry.holdingId, stockIds));
   const priceOf = new Map(prices.map(item => [item.isin, item]));
   const unitsOf = new Map(totals.map(item => [item.id, Number(item.units)]));
   return rows.map(row => {
-    const units = unitsOf.get(row.id) ?? 0;
     const listed = priceOf.get(row.isin);
+    if (row.kind === 'stock') {
+      const { entries, units } = replay(stockEntries.filter(entry => entry.holdingId === row.id));
+      const traded = lastTraded(entries) ?? { price: 0, date: row.statementTo };
+      const typed = row.typedPrice && row.typedPriceDate ? { price: row.typedPrice, date: row.typedPriceDate } : null;
+      // On the same day, a typed price is newer than a trade. Exchange traded funds are in AMFI's list too.
+      const latest = [typed, listed].reduce<{ price: Price; date: Day }>(
+        (best, item) => (item && (item.date > best.date || (item === typed && item.date === best.date)) ? item : best),
+        traded
+      );
+      const price = adjustPrice(latest.price, latest.date, entries);
+      const statementTo = entries.findLast(entry => entry.type !== 'payout')?.date ?? row.statementTo;
+      return { ...row, units, price, priceDate: latest.date, value: valueOf(units, price), statementTo, entries };
+    }
+    const units = unitsOf.get(row.id) ?? 0;
     const printed = { price: row.statementPrice ?? 0, date: row.statementPriceDate ?? row.statementTo };
     const latest = listed && listed.date > printed.date ? listed : printed;
-    return { ...row, units, price: latest.price, priceDate: latest.date, value: valueOf(units, latest.price) };
+    return {
+      ...row,
+      units,
+      price: latest.price,
+      priceDate: latest.date,
+      value: valueOf(units, latest.price),
+      entries: null,
+    };
   });
 }
 
@@ -111,9 +135,10 @@ export async function getPortfolio(db: Queryable, actor: Actor, filter: SpaceFil
     else historyOf.set(entry.holdingId, [entry]);
   }
 
+  const roles = new Map((await listSpaces(db, actor)).map(item => [item.id, item.role]));
   const allFlows: (Flow[] | null)[] = [];
   const rows = holdings.map((item): Holding => {
-    const history = historyOf.get(item.id) ?? [];
+    const history = item.entries ?? historyOf.get(item.id) ?? [];
     const flows = flowsOf(history);
     allFlows.push(flows);
     const invested = remainingCost(history) ?? item.statementCost;
@@ -125,7 +150,9 @@ export async function getPortfolio(db: Queryable, actor: Actor, filter: SpaceFil
       accountId: item.accountId,
       account: account.name,
       holder: account.holder,
+      kind: item.kind,
       name: item.name,
+      canEdit: canEdit(roles.get(item.spaceId)!),
       isin: item.isin,
       folio: item.folioEnd,
       units: item.units,
@@ -158,14 +185,24 @@ export async function getPortfolio(db: Queryable, actor: Actor, filter: SpaceFil
 
 export async function listHoldingEntries(db: Queryable, actor: Actor, holdingId: string): Promise<HoldingEntry[]> {
   const missing = () => new CoreError('missing', 'Holding not found.');
-  const [found] = await db.select({ spaceId: holding.spaceId }).from(holding).where(eq(holding.id, holdingId));
+  const [found] = await db
+    .select({ spaceId: holding.spaceId, kind: holding.kind })
+    .from(holding)
+    .where(eq(holding.id, holdingId));
   if (!found) throw missing();
   await requireRole(db, actor, found.spaceId, 'viewer').catch(() => {
     throw missing();
   });
   const rows = await db.select().from(holdingEntry).where(eq(holdingEntry.holdingId, holdingId));
-  return rows
-    .sort(byDate)
-    .reverse()
-    .map(({ id, date, type, text, amount, units, price }) => ({ id, date, type, text, amount, units, price }));
+  const ordered = found.kind === 'stock' ? replay(rows).entries : rows.sort(byDate);
+  return ordered.reverse().map(({ id, date, type, text, amount, units, price, key }) => ({
+    id,
+    date,
+    type,
+    text,
+    amount,
+    units,
+    price,
+    byHand: key.startsWith('hand:'),
+  }));
 }

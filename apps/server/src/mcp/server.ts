@@ -22,7 +22,7 @@ const ACCESS = {
     'Adding one transaction, or changing a name or category, happens directly in the private space. Everything else waits until the person approves it in the app.',
 };
 
-const INSTRUCTIONS = `FinanceTracker holds one person's own money records: accounts, transactions, bills, SIPs and mutual funds. It only keeps records. It never moves money, and neither can you.
+const INSTRUCTIONS = `FinanceTracker holds one person's own money records: accounts, transactions, bills, SIPs, mutual funds and stocks. It only keeps records. It never moves money, and neither can you.
 
 Amounts are in Indian rupees, as text such as "1250.50". Dates are YYYY-MM-DD.
 
@@ -284,7 +284,7 @@ export function createMcpServer(db: Database, connection: Connection): McpServer
     {
       title: 'List investments',
       description:
-        'Mutual funds from imported statements, with units, value, cost, gain and yearly return (XIRR). Facts only. Prices can be some days old, see price_date.',
+        'Mutual funds and stocks, with units, value, cost, gain and yearly return (XIRR). Facts only. Prices can be some days old, see price_date.',
       inputSchema: { space: spaceName },
       annotations: READ,
     },
@@ -301,6 +301,7 @@ export function createMcpServer(db: Database, connection: Connection): McpServer
           total: totals(portfolio),
           funds: portfolio.holdings.map(item => ({
             name: item.name,
+            kind: item.kind,
             units: item.units / 10_000,
             price_date: item.priceDate,
             ...totals(item),

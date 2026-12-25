@@ -377,8 +377,14 @@ export const holding = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     spaceId: uuid('space_id').notNull(),
     accountId: uuid('account_id').notNull(),
+    kind: text('kind', { enum: ['fund', 'stock'] })
+      .notNull()
+      .default('fund'),
+    /** Empty text for a stock whose ISIN is not known. */
     isin: text('isin').notNull(),
     name: text('name').notNull(),
+    /** Only for stocks. */
+    symbol: text('symbol'),
     /** Recognises the folio in the next statement. The number itself is not stored. */
     folioHash: text('folio_hash').notNull(),
     folioEnd: text('folio_end').notNull(),
@@ -387,6 +393,9 @@ export const holding = pgTable(
     statementPriceDate: date('statement_price_date', { mode: 'string' }),
     /** Cost as printed on the last statement, for holdings without a complete history. */
     statementCost: bigint('statement_cost', { mode: 'number' }),
+    /** A price someone typed in. */
+    typedPrice: bigint('typed_price', { mode: 'number' }),
+    typedPriceDate: date('typed_price_date', { mode: 'string' }),
     createdAt: createdAt(),
   },
   table => [
@@ -405,6 +414,9 @@ export const holdingImport = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     spaceId: uuid('space_id').notNull(),
     accountId: uuid('account_id').notNull(),
+    kind: text('kind', { enum: ['fund', 'stock'] })
+      .notNull()
+      .default('fund'),
     periodTo: date('period_to', { mode: 'string' }).notNull(),
     /** What the import replaced, so undoing can put it back. */
     before: jsonb('before').$type<HoldingBefore[]>().notNull(),
@@ -429,9 +441,8 @@ export const holdingEntry = pgTable(
     holdingId: uuid('holding_id')
       .notNull()
       .references(() => holding.id, { onDelete: 'cascade' }),
-    importId: uuid('import_id')
-      .notNull()
-      .references(() => holdingImport.id, { onDelete: 'cascade' }),
+    /** Empty for what was added by hand on its own. */
+    importId: uuid('import_id').references(() => holdingImport.id, { onDelete: 'cascade' }),
     /** Identifies a line of a statement, so overlapping statements do not add it twice. */
     key: text('key').notNull(),
     /** Order within the statement, for several lines on one day. */
@@ -445,6 +456,7 @@ export const holdingEntry = pgTable(
         'switch_in',
         'reinvest',
         'bonus',
+        'split',
         'sell',
         'switch_out',
         'reversal',
@@ -456,6 +468,9 @@ export const holdingEntry = pgTable(
     amount: bigint('amount', { mode: 'number' }),
     units: bigint('units', { mode: 'number' }),
     price: bigint('price', { mode: 'number' }),
+    /** Only for a split or bonus of a stock, see core/stocks.ts. */
+    ratioFrom: integer('ratio_from'),
+    ratioTo: integer('ratio_to'),
   },
   table => [unique().on(table.holdingId, table.key), index().on(table.importId)]
 );

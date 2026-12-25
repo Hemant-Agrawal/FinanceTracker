@@ -2,7 +2,7 @@
 
 A self-hosted money manager for India. Keep spending, savings and investments in one place on your own server, share a space with family, and keep your private money private.
 
-> **Early version.** Accounts, transactions, CSV statement import, bills, SIP reminders, logins, family spaces and backups work. AI assistants such as Claude can be connected. Mutual funds can be imported from a CAS, which has not been tried with many real statements yet. Stocks are planned. See [docs/PLAN.md](docs/PLAN.md).
+> **Early version.** Accounts, transactions, CSV statement import, bills, SIP reminders, logins, family spaces and backups work. AI assistants such as Claude can be connected. Mutual funds can be imported from a CAS, which has not been tried with many real statements yet. Stocks and ETFs can be imported from a broker's CSV file. See [docs/PLAN.md](docs/PLAN.md).
 
 ## Run it on your server
 
@@ -101,6 +101,17 @@ Ask CAMS or KFintech for a **detailed** Consolidated Account Statement (CAS), st
 - Summary statements, scans, NSDL and CDSL statements do not work.
 
 Prices come from your statements. A server admin can turn on **Daily price updates** under Server admin, which downloads the public list from amfiindia.com once a day. Check AMFI's [terms of use](https://www.amfiindia.com/terms-of-use) first: they allow personal, non-commercial use.
+
+### Stocks and ETFs
+
+Download your equity tradebook or order history from your broker as CSV, from your first trade until today. Then open **Investments** and choose **Import trades**.
+
+- Columns are recognised by name. You can correct them, so files from most brokers work.
+- If a stock sold more than it had, add the split, bonus or earlier purchase that is missing, right there.
+- Trades you already had are not added again. The newest import can be undone.
+- There are no automatic share prices yet. The app uses your last trade until you choose **Update prices**.
+
+To try it out, use the made-up [sample trades](apps/server/dev/sample-trades.csv). One of its stocks needs a split: 1 share became 5 on 15 January 2026.
 
 ### AI assistants
 

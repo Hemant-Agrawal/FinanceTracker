@@ -3,8 +3,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import * as access from '@/core/access';
 import type { Actor } from '@/core/actor';
 import { parseCas } from '@/core/cas';
-import { importCas, listCas, previewCas, undoCas } from '@/core/cas-import';
+import { importCas, previewCas } from '@/core/cas-import';
 import { setFeature } from '@/core/features';
+import { listHoldingImports, undoHoldingImport as undoCas } from '@/core/holding-imports';
 import { getPortfolio, listHoldingEntries } from '@/core/holdings';
 import { addEntry, createAccount, listAccounts } from '@/core/ledger';
 import { flowsOf, remainingCost, yearlyReturn, type ReturnEntry } from '@/core/returns';
@@ -256,8 +257,8 @@ describe('importing a statement', () => {
     const first = await run([...HEAD('01-Apr-2026', '30-Apr-2026'), ...fund('0.000', APR, '299.985', '50.0000')]);
     const before = await balance();
     const second = await run(FULL);
-    expect((await listCas(db, actor)).map(item => item.canUndo)).toEqual([true, false]);
-    await expect(undoCas(db, actor, first.id)).rejects.toThrow(/later statements/);
+    expect((await listHoldingImports(db, actor, 'fund')).map(item => item.canUndo)).toEqual([true, false]);
+    await expect(undoCas(db, actor, first.id)).rejects.toThrow(/later imports/);
     await undoCas(db, actor, second.id);
     expect(await balance()).toBe(before);
     await undoCas(db, actor, first.id);
@@ -330,7 +331,7 @@ describe('importing a statement', () => {
     await access.acceptInvite(db, stranger, tokenOf(invite.url));
     expect((await getPortfolio(db, stranger, 'all')).holdings).toHaveLength(1);
     await expect(undoCas(db, stranger, done.id)).rejects.toMatchObject({ kind: 'forbidden' });
-    expect((await listCas(db, stranger))[0]!.canUndo).toBe(false);
+    expect((await listHoldingImports(db, stranger, 'fund'))[0]!.canUndo).toBe(false);
   });
 });
 

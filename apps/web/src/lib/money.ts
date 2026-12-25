@@ -35,3 +35,9 @@ export function parseMoney(text: string): Paise | null {
   const paise = Number(match[2]) * 100 + Number((match[3] ?? '').padEnd(2, '0'));
   return match[1] && paise ? -paise : paise;
 }
+
+/** Reads a typed number with up to 4 decimals, such as a share price, as whole steps of 0.0001. */
+export function parseFine(text: string): number | null {
+  const match = /^(\d{1,8})(?:\.(\d{1,4}))?$/.exec(text.replace(/[₹,\s]/g, ''));
+  return match ? Number(match[1]) * 10_000 + Number((match[2] ?? '').padEnd(4, '0')) : null;
+}

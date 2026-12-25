@@ -38,7 +38,7 @@ const FEATURES: Record<FeatureKey, Definition> = {
   },
   investments: {
     label: 'Investments',
-    description: 'Mutual funds from a CAS statement, with their value and returns.',
+    description: 'Mutual funds from a CAS and stocks from trade files, with their value and returns.',
     on: true,
     built: true,
   },

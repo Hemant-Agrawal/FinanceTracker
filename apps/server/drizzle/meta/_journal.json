@@ -71,6 +71,13 @@
       "when": 1798226709294,
       "tag": "0009_investments",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798227267061,
+      "tag": "0010_stocks",
+      "breakpoints": true
     }
   ]
 }

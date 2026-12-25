@@ -1,17 +1,15 @@
 import { createHash, createHmac, randomUUID } from 'node:crypto';
-import type { CasPreview, CasScheme, Day, PastCas, Paise, Price } from '@financetracker/contract';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
-import { audit, refuseAi, type Actor } from '@/core/actor';
+import type { CasPreview, CasScheme, Day, Paise, Price } from '@financetracker/contract';
+import { and, eq } from 'drizzle-orm';
+import { audit, type Actor } from '@/core/actor';
 import { parseCas, type CasEntry, type ParsedCas, type ParsedScheme } from '@/core/cas';
 import { CoreError } from '@/core/errors';
-import { requireFeature } from '@/core/features';
-import { writableAccount } from '@/core/ledger';
+import { lockAccount } from '@/core/holding-imports';
 import { addDays } from '@/core/schedule';
-import { canEdit, listSpaces, requireRole } from '@/core/spaces';
 import { StatementError } from '@/core/statement';
 import { valueOf } from '@/core/units';
 import type { Database, Transaction } from '@/db/client';
-import { holding, holdingEntry, holdingImport, ledgerAccount } from '@/db/schema';
+import { holding, holdingEntry, holdingImport } from '@/db/schema';
 
 const TOLERANCE = 10;
 
@@ -143,19 +141,10 @@ async function plan(
   };
 }
 
-async function lockAccount(tx: Transaction, actor: Actor, accountId: string) {
-  refuseAi(actor);
-  await requireFeature(tx, 'investments');
-  const account = await writableAccount(tx, actor, accountId);
-  if (account.kind !== 'investment') throw new CoreError('invalid', 'Choose an investment account.');
-  await tx.select({ id: ledgerAccount.id }).from(ledgerAccount).where(eq(ledgerAccount.id, accountId)).for('update');
-  return account;
-}
-
 /** Shows what a statement would add. Nothing is saved. */
 export async function previewCas(db: Database, actor: Actor, secret: string, input: CasInput): Promise<CasPreview> {
   return db.transaction(async tx => {
-    const account = await lockAccount(tx, actor, input.accountId);
+    const account = await lockAccount(tx, actor, input.accountId, 'fund');
     const cas = read(input.rows);
     const schemes: CasScheme[] = [];
     for (const [index, scheme] of cas.schemes.entries()) {
@@ -190,7 +179,7 @@ export async function importCas(
   input: CasInput & { indexes: number[] }
 ): Promise<{ id: string; funds: number; entries: number }> {
   return db.transaction(async tx => {
-    const account = await lockAccount(tx, actor, input.accountId);
+    const account = await lockAccount(tx, actor, input.accountId, 'fund');
     const cas = read(input.rows);
     const chosen = [...new Set(input.indexes)].map(index => cas.schemes[index]);
     if (chosen.length === 0) throw new CoreError('invalid', 'Choose at least one fund.');
@@ -282,58 +271,4 @@ export async function importCas(
     });
     return { id: importId, funds: chosen.length, entries: count };
   });
-}
-
-/** Takes back the last statement of an account. Older ones cannot be removed from underneath a newer one. */
-export async function undoCas(db: Database, actor: Actor, id: string): Promise<void> {
-  refuseAi(actor);
-  await db.transaction(async tx => {
-    const missing = () => new CoreError('missing', 'Import not found.');
-    const [found] = await tx.select().from(holdingImport).where(eq(holdingImport.id, id)).for('update');
-    if (!found) throw missing();
-    await requireRole(tx, actor, found.spaceId, 'viewer').catch(() => {
-      throw missing();
-    });
-    await requireRole(tx, actor, found.spaceId, 'editor');
-    const [latest] = await tx
-      .select({ id: holdingImport.id })
-      .from(holdingImport)
-      .where(eq(holdingImport.accountId, found.accountId))
-      .orderBy(desc(holdingImport.createdAt))
-      .limit(1);
-    if (latest!.id !== id) throw new CoreError('conflict', 'Undo the later statements of this account first.');
-    await tx.delete(holdingEntry).where(eq(holdingEntry.importId, id));
-    for (const state of found.before) {
-      if (state.statement === null) {
-        await tx.delete(holding).where(eq(holding.id, state.holdingId));
-        continue;
-      }
-      await tx.update(holding).set(state.statement).where(eq(holding.id, state.holdingId));
-      if (state.removedOpening) await tx.insert(holdingEntry).values(state.removedOpening);
-    }
-    await tx.delete(holdingImport).where(eq(holdingImport.id, id));
-    await audit(tx, actor, { action: 'cas.undo', spaceId: found.spaceId, subjectId: id });
-  });
-}
-
-export async function listCas(db: Database, actor: Actor): Promise<PastCas[]> {
-  const spaces = new Map((await listSpaces(db, actor)).map(item => [item.id, item.role]));
-  const rows = await db
-    .select({
-      item: holdingImport,
-      account: ledgerAccount.name,
-      latest: sql<boolean>`${holdingImport.createdAt} = max(${holdingImport.createdAt}) over (partition by ${holdingImport.accountId})`,
-    })
-    .from(holdingImport)
-    .innerJoin(ledgerAccount, eq(ledgerAccount.id, holdingImport.accountId))
-    .where(inArray(holdingImport.spaceId, [...spaces.keys()]))
-    .orderBy(desc(holdingImport.createdAt))
-    .limit(10);
-  return rows.map(({ item, account, latest }) => ({
-    id: item.id,
-    account,
-    to: item.periodTo,
-    createdAt: item.createdAt.toISOString(),
-    canUndo: latest && canEdit(spaces.get(item.spaceId)!),
-  }));
 }

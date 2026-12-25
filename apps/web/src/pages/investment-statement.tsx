@@ -8,14 +8,15 @@ import {
   useImportCas,
   usePastCas,
   usePreviewCas,
-  useUndoCas,
+  useUndoHoldings,
   type CasInput,
 } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
-import { formatFullDay, formatTime } from '@/lib/date';
+import { formatFullDay } from '@/lib/date';
 import { readPdf } from '@/lib/open-pdf';
 import { withoutPersonalDetails } from '@/lib/pdf-rows';
 import { NotFoundPage } from '@/pages/not-found';
+import { PastHoldingImports } from '@/pages/past-holding-imports';
 import { Amount } from '@/ui/amount';
 import { Button } from '@/ui/button';
 import { Field, Problem, SelectField } from '@/ui/field';
@@ -29,6 +30,7 @@ const plural = (number: number, one: string, many: string) => `${number} ${numbe
 export function StatementPage() {
   const { features } = useCurrentUser();
   const accounts = useAccounts('all');
+  const past = usePastCas();
   const [seen, setSeen] = useState<{ input: CasInput; preview: CasPreview }>();
   const [result, setResult] = useState<{ id: string; funds: number; entries: number }>();
   if (!features.investments) return <NotFoundPage />;
@@ -80,7 +82,7 @@ export function StatementPage() {
           }}
         />
       )}
-      {!seen && <PastStatements />}
+      {!seen && <PastHoldingImports title="Past statements" items={past.data} />}
     </div>
   );
 }
@@ -266,7 +268,7 @@ interface ResultProps {
 }
 
 function Result({ result, onUndone }: ResultProps) {
-  const undo = useUndoCas();
+  const undo = useUndoHoldings();
   return (
     <div role="status" className="rounded-card border border-line bg-surface">
       <Message
@@ -297,42 +299,5 @@ function Result({ result, onUndone }: ResultProps) {
         </div>
       )}
     </div>
-  );
-}
-
-function PastStatements() {
-  const { data } = usePastCas();
-  const undo = useUndoCas();
-  if (!data?.length) return null;
-  return (
-    <Section title="Past statements">
-      {undo.error && (
-        <div className="px-4 py-3">
-          <Problem error={undo.error} />
-        </div>
-      )}
-      {data.map(item => (
-        <div key={item.id} className="flex items-center gap-3 px-4 py-2">
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold">Statement until {formatFullDay(item.to)}</p>
-            <p className="text-small text-muted">
-              Into {item.account}, {formatTime(item.createdAt)}
-            </p>
-          </div>
-          {item.canUndo && (
-            <Button
-              small
-              disabled={undo.isPending}
-              aria-label={`Undo statement until ${formatFullDay(item.to)}`}
-              onClick={() => {
-                if (window.confirm('Take back everything this statement added?')) undo.mutate(item.id);
-              }}
-            >
-              Undo
-            </Button>
-          )}
-        </div>
-      ))}
-    </Section>
   );
 }
