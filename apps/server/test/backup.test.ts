@@ -15,6 +15,7 @@ import { BackupService } from '@/backup/service';
 import { RemoteStorage } from '@/backup/storage';
 import { readConfig } from '@/config';
 import type { Actor } from '@/core/actor';
+import { closeAsset, createAsset, reopenAsset } from '@/core/assets';
 import { importCas } from '@/core/cas-import';
 import { addEntry, createAccount, listAccounts, setDeleted } from '@/core/ledger';
 import { countUnread, listNotifications } from '@/core/notifications';
@@ -91,6 +92,20 @@ beforeAll(async () => {
     'Closing Unit Balance: 100.000 NAV on 30-Apr-2026: INR 11.0000',
   ];
   await importCas(db, admin, 'test-secret', { accountId: funds, rows, indexes: [0] });
+  const deposit = await createAsset(db, admin, {
+    target: { spaceId, name: 'Deposit', holder: null },
+    kind: 'fd',
+    maturesOn: '2027-04-01',
+    maturityValue: null,
+    date: '2026-04-01',
+    value: 500_00,
+    invested: null,
+  });
+  const payout = { toAccountId: accountId, amount: 1 };
+  await closeAsset(db, admin, deposit.accountId, { date: '2026-05-01', payout });
+  // The one paisa goes back out, so the balance below stays easy to check.
+  await reopenAsset(db, admin, deposit.accountId);
+  await closeAsset(db, admin, deposit.accountId, { date: '2026-05-01', payout: null });
   await db
     .insert(authSession)
     .values({ id: 's1', userId: admin.userId, token: 'live-session', expiresAt: new Date('2030-01-01') });

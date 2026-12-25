@@ -2,7 +2,7 @@
 
 A self-hosted money manager for India. Keep spending, savings and investments in one place on your own server, share a space with family, and keep your private money private.
 
-> **Early version.** Accounts, transactions, CSV statement import, bills, SIP reminders, logins, family spaces and backups work. AI assistants such as Claude can be connected. Mutual funds can be imported from a CAS, which has not been tried with many real statements yet. Stocks and ETFs can be imported from a broker's CSV file. See [docs/PLAN.md](docs/PLAN.md).
+> **Early version.** Accounts, transactions, CSV statement import, bills, SIP reminders, logins, family spaces and backups work. AI assistants such as Claude can be connected. Mutual funds can be imported from a CAS, which has not been tried with many real statements yet. Stocks and ETFs can be imported from a broker's CSV file. Deposits, PPF, EPF, NPS and gold are entered by hand. See [docs/PLAN.md](docs/PLAN.md).
 
 ## Run it on your server
 
@@ -112,6 +112,14 @@ Download your equity tradebook or order history from your broker as CSV, from yo
 - There are no automatic share prices yet. The app uses your last trade until you choose **Update prices**.
 
 To try it out, use the made-up [sample trades](apps/server/dev/sample-trades.csv). One of its stocks needs a split: 1 share became 5 on 15 January 2026.
+
+### Deposits, provident funds and gold
+
+Open **Investments** and choose **Add by hand** for an FD, PPF, EPF, NPS, gold or anything else. Enter what it is worth and, if you know it, what you put in.
+
+- Update the value whenever you get a new statement. Transfers and SIPs into it count on their own until then.
+- You get a reminder a week before a deposit matures, and on the day.
+- Choose **Mark as closed** when the money is back. It can record the transfer to your bank, and you can undo it.
 
 ### AI assistants
 

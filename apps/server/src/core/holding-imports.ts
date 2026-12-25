@@ -7,7 +7,7 @@ import { writableAccount } from '@/core/ledger';
 import { canEdit, listSpaces, requireRole } from '@/core/spaces';
 import { replay } from '@/core/stocks';
 import type { Database, Transaction } from '@/db/client';
-import { holding, holdingEntry, holdingImport, ledgerAccount } from '@/db/schema';
+import { asset, holding, holdingEntry, holdingImport, ledgerAccount } from '@/db/schema';
 
 /** Checks that someone may change this account, and holds back other changes to it until this one is done. */
 export async function lockAccount(tx: Transaction, actor: Actor, accountId: string, kind: HoldingKind) {
@@ -16,6 +16,9 @@ export async function lockAccount(tx: Transaction, actor: Actor, accountId: stri
   const account = await writableAccount(tx, actor, accountId);
   if (account.kind !== 'investment') throw new CoreError('invalid', 'Choose an investment account.');
   await tx.select({ id: ledgerAccount.id }).from(ledgerAccount).where(eq(ledgerAccount.id, accountId)).for('update');
+  if ((await tx.$count(asset, eq(asset.accountId, accountId))) > 0) {
+    throw new CoreError('invalid', 'This account is used for a deposit, provident fund or gold. Choose another one.');
+  }
   const [other] = await tx
     .select({ id: holding.id })
     .from(holding)

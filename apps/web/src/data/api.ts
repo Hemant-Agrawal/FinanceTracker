@@ -4,6 +4,9 @@ import type {
   AiAccess,
   AiConnection,
   AiRequest,
+  Asset,
+  AssetInput,
+  AssetValue,
   BackupKey,
   BackupStatus,
   Bill,
@@ -523,3 +526,30 @@ export const useDecide = () =>
     request('POST', `/assistants/requests/${id}/decide`, { approve })
   );
 export const useUndoRequest = () => useChange((id: string) => request('POST', `/assistants/requests/${id}/undo`));
+
+export const useAssets = (space: SpaceFilter) =>
+  useQuery({
+    queryKey: ['assets', space],
+    queryFn: () => request<Asset[]>('GET', `/assets?${new URLSearchParams({ space })}`),
+  });
+export const useAssetValues = (accountId: string) =>
+  useQuery({
+    queryKey: ['asset-values', accountId],
+    queryFn: () => request<AssetValue[]>('GET', `/assets/${accountId}/values`),
+  });
+export const useAddAsset = () =>
+  useChange((body: AssetInput) => request<{ accountId: string }>('POST', '/assets', body));
+export const useUpdateAsset = (accountId: string) =>
+  useChange((body: Pick<Asset, 'kind' | 'maturesOn' | 'maturityValue'>) =>
+    request('PUT', `/assets/${accountId}`, body)
+  );
+export const useRemoveAsset = () => useChange((accountId: string) => request('DELETE', `/assets/${accountId}`));
+export const useSetAssetValue = (accountId: string) =>
+  useChange((body: AssetValue) => request('POST', `/assets/${accountId}/values`, body));
+export const useRemoveAssetValue = (accountId: string) =>
+  useChange((date: Day) => request('DELETE', `/assets/${accountId}/values/${date}`));
+export const useCloseAsset = (accountId: string) =>
+  useChange((body: { date: Day; payout: { toAccountId: string; amount: Paise } | null }) =>
+    request('POST', `/assets/${accountId}/close`, body)
+  );
+export const useReopenAsset = () => useChange((accountId: string) => request('POST', `/assets/${accountId}/reopen`));

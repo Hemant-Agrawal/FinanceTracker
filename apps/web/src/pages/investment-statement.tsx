@@ -34,7 +34,10 @@ export function StatementPage() {
   const [seen, setSeen] = useState<{ input: CasInput; preview: CasPreview }>();
   const [result, setResult] = useState<{ id: string; funds: number; entries: number }>();
   if (!features.investments) return <NotFoundPage />;
-  const editable = accounts.data?.filter(item => item.canEdit && item.kind === 'investment') ?? [];
+  const editable =
+    accounts.data?.filter(
+      item => item.canEdit && item.kind === 'investment' && (!item.holds || item.holds === 'fund')
+    ) ?? [];
 
   return (
     <div className="flex max-w-6xl flex-col gap-3 pb-4">
@@ -57,7 +60,8 @@ export function StatementPage() {
               </Link>
             }
           >
-            Your funds are kept in it, and its balance then shows what they are worth.
+            It must not be used for stocks or a deposit. Your funds are kept in it, and its balance then shows what they
+            are worth.
           </Message>
         </div>
       )}

@@ -1,14 +1,15 @@
-import type { Holding, HoldingEntryType, Paise, Units } from '@financetracker/contract';
+import type { Holding, HoldingEntryType, Units } from '@financetracker/contract';
 import { FileUp, Plus, Trash2, TrendingUp } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { useCurrentUser, useHoldingEntries, usePortfolio, useRemoveHandEntry } from '@/data/api';
+import { useAssets, useCurrentUser, useHoldingEntries, usePortfolio, useRemoveHandEntry } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
 import { formatFullDay } from '@/lib/date';
 import { usePreferences } from '@/lib/preferences';
+import { AddAssetForm, AssetDetail, AssetRow } from '@/pages/asset-parts';
 import { NotFoundPage } from '@/pages/not-found';
 import { HandEntryForm, PricesForm } from '@/pages/stock-forms';
-import { Amount, RollingAmount } from '@/ui/amount';
+import { Amount, formatRate, Gain, RollingAmount } from '@/ui/amount';
 import { Button, LINK_BUTTON } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
 import { Problem } from '@/ui/field';
@@ -37,11 +38,18 @@ const TYPES: Record<HoldingEntryType, string> = {
 export function InvestmentsPage() {
   const { features, spaces } = useCurrentUser();
   const space = useChosenSpace();
-  const { data, error } = usePortfolio(space);
+  const portfolio = usePortfolio(space);
+  const assets = useAssets(space);
+  const error = portfolio.error ?? assets.error;
+  // Shown together, so the total never appears without its parts.
+  const data = assets.data && portfolio.data;
   const [openedId, setOpenedId] = useState<string>();
+  const [openedAssetId, setOpenedAssetId] = useState<string>();
   const [pricing, setPricing] = useState(false);
+  const [adding, setAdding] = useState(false);
   // Looked up again after each change, so the dialog never shows old numbers.
   const opened = data?.holdings.find(item => item.id === openedId);
+  const openedAsset = assets.data?.find(item => item.accountId === openedAssetId);
   if (!features.investments) return <NotFoundPage />;
 
   const canAdd = spaces.some(item => item.role !== 'viewer' && (space === 'all' || item.id === space));
@@ -49,6 +57,11 @@ export function InvestmentsPage() {
   const funds = held.filter(item => item.kind === 'fund');
   const stocks = held.filter(item => item.kind === 'stock');
   const sold = data?.holdings.filter(item => item.units <= 0) ?? [];
+  const open = assets.data?.filter(item => !item.closedOn) ?? [];
+  const closed = assets.data?.filter(item => item.closedOn) ?? [];
+  const isEmpty = data?.holdings.length === 0 && assets.data?.length === 0;
+  const assetRows = (items: typeof open) =>
+    items.map(item => <AssetRow key={item.accountId} item={item} onOpen={() => setOpenedAssetId(item.accountId)} />);
   const rows = (holdings: Holding[]) =>
     holdings.map(item => <HoldingRow key={item.id} item={item} onOpen={() => setOpenedId(item.id)} />);
 
@@ -57,7 +70,7 @@ export function InvestmentsPage() {
       <div className="flex min-h-(--control-h) flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h1 className="text-title font-bold">Investments</h1>
         {canAdd && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Link to="/investments/statement" className={LINK_BUTTON}>
               <FileUp size={16} aria-hidden="true" />
               Import CAS
@@ -66,22 +79,26 @@ export function InvestmentsPage() {
               <FileUp size={16} aria-hidden="true" />
               Import trades
             </Link>
+            <Button onClick={() => setAdding(true)}>
+              <Plus size={16} />
+              Add by hand
+            </Button>
           </div>
         )}
       </div>
       <div className="mt-3 flex flex-col gap-3">
         <Problem error={error} />
         {!data && !error && <div aria-busy="true" aria-label="Loading" className="skeleton h-40 rounded-card" />}
-        {data?.holdings.length === 0 && (
+        {isEmpty && (
           <div className="rounded-card border border-line bg-surface">
             <Message icon={TrendingUp} title="Nothing here yet">
               {canAdd
-                ? 'Import a CAS from CAMS or KFintech for mutual funds, or the trades file of your broker for stocks and ETFs.'
+                ? 'Import a CAS from CAMS or KFintech for mutual funds, or the trades file of your broker for stocks and ETFs. Add deposits, PPF, EPF, NPS and gold by hand.'
                 : 'An owner or editor can add investments to this space.'}
             </Message>
           </div>
         )}
-        {data && data.holdings.length > 0 && (
+        {data && !isEmpty && (
           <>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-card border border-line bg-surface p-4 md:grid-cols-4">
               <Figure label="Value now">
@@ -93,13 +110,13 @@ export function InvestmentsPage() {
               <Figure label="Gain">
                 <Gain gain={data.gain} invested={data.invested} />
               </Figure>
-              <Figure label="Yearly return (XIRR)">
+              <Figure label="Yearly return, funds and stocks">
                 <Rate value={data.yearlyReturn} />
               </Figure>
             </dl>
-            {data.yearlyReturn === null && (
+            {data.yearlyReturn === null && data.holdings.length > 0 && (
               <p className="max-w-prose text-small text-muted">
-                A yearly return needs 90 days and the full history of everything you hold.
+                A yearly return (XIRR) needs 90 days and the full history of your funds and stocks.
               </p>
             )}
             {funds.length > 0 && <Section title="Mutual funds">{rows(funds)}</Section>}
@@ -117,13 +134,23 @@ export function InvestmentsPage() {
                 {rows(stocks)}
               </Section>
             )}
-            {sold.length > 0 && <Section title="Fully sold">{rows(sold)}</Section>}
+            {open.length > 0 && <Section title="Deposits, provident funds and gold">{assetRows(open)}</Section>}
+            {sold.length + closed.length > 0 && (
+              <Section title="Sold or closed">
+                {rows(sold)}
+                {assetRows(closed)}
+              </Section>
+            )}
             <p className="max-w-prose text-small text-muted">
-              {(funds.length > 0 || stocks.length === 0) &&
+              {funds.length > 0 &&
                 (data.dailyPrices
                   ? 'Fund prices are updated once a day from AMFI. '
                   : 'Fund prices come from your last statement. A server admin can turn on daily updates. ')}
               {stocks.length > 0 && 'Stock prices are the ones you enter, or your last trade. '}
+              {open.length > 0 &&
+                'Deposits, provident funds and gold are worth what you last entered, plus money moved in since. '}
+              {open.some(item => item.invested === null) &&
+                'The total gain is not known until you enter what was put into each of them. '}
               The gain leaves out payouts and tax. The yearly return counts payouts.
             </p>
           </>
@@ -135,6 +162,16 @@ export function InvestmentsPage() {
         onOpenChange={open => !open && setOpenedId(undefined)}
       >
         {opened && <History item={opened} />}
+      </Dialog>
+      <Dialog
+        title={openedAsset?.name ?? ''}
+        open={openedAsset !== undefined}
+        onOpenChange={next => !next && setOpenedAssetId(undefined)}
+      >
+        {openedAsset && <AssetDetail item={openedAsset} onGone={() => setOpenedAssetId(undefined)} />}
+      </Dialog>
+      <Dialog title="Add a deposit, provident fund or gold" open={adding} onOpenChange={setAdding}>
+        <AddAssetForm onDone={() => setAdding(false)} />
       </Dialog>
       <Dialog title="Update prices" open={pricing} onOpenChange={setPricing}>
         <PricesForm stocks={stocks.filter(item => item.canEdit)} onDone={() => setPricing(false)} />
@@ -187,19 +224,6 @@ function HoldingRow({ item, onOpen }: { item: Holding; onOpen: () => void }) {
     </button>
   );
 }
-
-function Gain({ gain, invested }: { gain: Paise | null; invested: Paise | null }) {
-  if (gain === null) return <span className="text-muted">Not known</span>;
-  const share = invested ? (gain / invested) * 100 : null;
-  return (
-    <span className={gain < 0 ? 'text-loss' : 'text-gain'}>
-      <Amount value={gain} format="signed" />
-      {share !== null && ` (${formatRate(share)})`}
-    </span>
-  );
-}
-
-const formatRate = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value).toFixed(1)}%`;
 
 function Rate({ value }: { value: number | null }) {
   if (value === null) return <span className="text-muted">Not known</span>;

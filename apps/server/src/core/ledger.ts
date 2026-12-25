@@ -17,7 +17,7 @@ import { audit, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
 import { investmentValues } from '@/core/holdings';
 import { canEdit, OPENING_ACCOUNT, requireRole, visibleSpaces } from '@/core/spaces';
-import type { Database, Queryable, Transaction } from '@/db/client';
+import type { Queryable, Transaction } from '@/db/client';
 import {
   authUser,
   billEvent,
@@ -75,7 +75,7 @@ async function post(
   return created!.id;
 }
 
-export async function createAccount(db: Database, actor: Actor, input: NewAccount): Promise<string> {
+export async function createAccount(db: Queryable, actor: Actor, input: NewAccount): Promise<string> {
   return db.transaction(async tx => {
     const { spaceId, name, kind, holder, openingBalance, date } = input;
     await requireRole(tx, actor, spaceId, 'editor');
@@ -145,7 +145,8 @@ export async function listAccounts(db: Queryable, actor: Actor, filter: SpaceFil
   return rows.map(({ role, kind, balance, ...row }) => ({
     ...row,
     kind: kind as AccountKind,
-    balance: values.get(row.id) ?? Number(balance),
+    balance: values.get(row.id)?.value ?? Number(balance),
+    holds: values.get(row.id)?.holds ?? null,
     canEdit: canEdit(role),
   }));
 }

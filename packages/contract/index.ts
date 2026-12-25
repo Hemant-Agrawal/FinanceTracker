@@ -125,6 +125,8 @@ export interface Account {
   holder: string | null;
   /** For an investment account with holdings: what they are worth now, plus money added since the last statement. */
   balance: Paise;
+  /** What an investment account is used for. Empty when it has only a plain balance. */
+  holds: AccountHolds | null;
   /** Whether you may add transactions to it. */
   canEdit: boolean;
 }
@@ -364,13 +366,56 @@ export interface Holding {
 
 export interface Portfolio {
   holdings: Holding[];
+  /** Everything, with what is typed in by hand. */
   value: Paise;
   /** Empty when at least one holding has no complete history. */
   invested: Paise | null;
   gain: Paise | null;
+  /** Of funds and stocks only. */
   yearlyReturn: number | null;
   /** Whether prices are updated between statements. */
   dailyPrices: boolean;
+}
+
+export type AssetKind = 'fd' | 'ppf' | 'epf' | 'nps' | 'gold' | 'other';
+export type AccountHolds = HoldingKind | AssetKind;
+
+/** Something whose value is typed in by hand. It has an investment account of its own. */
+export interface Asset {
+  accountId: string;
+  spaceId: string;
+  spaceName: string;
+  name: string;
+  holder: string | null;
+  canEdit: boolean;
+  kind: AssetKind;
+  /** The last typed value, plus money moved in since. */
+  value: Paise;
+  valueDate: Day;
+  /** Money moved in after the last typed value, less what was taken out. */
+  moved: Paise;
+  invested: Paise | null;
+  gain: Paise | null;
+  maturesOn: Day | null;
+  maturityValue: Paise | null;
+  closedOn: Day | null;
+}
+
+export interface AssetValue {
+  date: Day;
+  value: Paise;
+  invested: Paise | null;
+}
+
+export interface AssetInput {
+  /** A new account, or an investment account that holds nothing yet. */
+  target: { accountId: string } | { spaceId: string; name: string; holder: string | null };
+  kind: AssetKind;
+  maturesOn: Day | null;
+  maturityValue: Paise | null;
+  date: Day;
+  value: Paise;
+  invested: Paise | null;
 }
 
 export interface CasScheme {

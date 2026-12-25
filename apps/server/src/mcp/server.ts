@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { actorOf, listRequests, MAX_ENTRIES, requestAction, type AiAction, type Connection } from '@/core/ai';
 import { listBills } from '@/core/bills';
 import { CoreError } from '@/core/errors';
+import { listAssets } from '@/core/assets';
 import { getPortfolio } from '@/core/holdings';
 import { listAccounts, listCategories, listTransactions, type NewEntry } from '@/core/ledger';
 import { report } from '@/core/report';
@@ -284,13 +285,15 @@ export function createMcpServer(db: Database, connection: Connection): McpServer
     {
       title: 'List investments',
       description:
-        'Mutual funds and stocks, with units, value, cost, gain and yearly return (XIRR). Facts only. Prices can be some days old, see price_date.',
+        'Mutual funds and stocks, and separately deposits, provident funds, pension and gold whose value the person types in. With units, value, cost, gain and yearly return (XIRR), which covers funds and stocks only. Facts only. Prices can be some days old, see price_date.',
       inputSchema: { space: spaceName },
       annotations: READ,
     },
     ({ space }) =>
       answer(async () => {
-        const portfolio = await getPortfolio(db, actor, await spaceFilter(space));
+        const filter = await spaceFilter(space);
+        const portfolio = await getPortfolio(db, actor, filter);
+        const assets = await listAssets(db, actor, filter);
         const totals = (item: Pick<Portfolio, 'value' | 'invested' | 'gain' | 'yearlyReturn'>) => ({
           value: toRupees(item.value),
           cost: item.invested === null ? 'unknown' : toRupees(item.invested),
@@ -308,6 +311,17 @@ export function createMcpServer(db: Database, connection: Connection): McpServer
             account: item.account,
             space: item.spaceName,
           })),
+          other_investments: assets
+            .filter(item => !item.closedOn)
+            .map(item => ({
+              name: item.name,
+              kind: item.kind,
+              value: toRupees(item.value),
+              value_date: item.valueDate,
+              put_in: item.invested === null ? 'unknown' : toRupees(item.invested),
+              matures_on: item.maturesOn,
+              space: item.spaceName,
+            })),
         };
       })
   );

@@ -170,6 +170,33 @@ export const pricesInput = z.object({
     .max(1000),
 });
 
+const amountOrZero = z.number().int().min(0, 'Enter an amount of zero or more.').max(1e12);
+const assetValue = { date: day, value: amountOrZero, invested: amountOrZero.nullable() };
+const assetDetails = {
+  kind: z.enum(['fd', 'ppf', 'epf', 'nps', 'gold', 'other']),
+  maturesOn: day.nullable(),
+  maturityValue: amountOrZero.nullable(),
+};
+const holder = z
+  .string()
+  .trim()
+  .max(80)
+  .transform(value => value || null)
+  .nullable()
+  .default(null);
+export const isoDay = day;
+export const assetInput = z.object({
+  target: z.union([z.object({ accountId }), z.object({ spaceId: z.uuid('Choose a space.'), name, holder })]),
+  ...assetDetails,
+  ...assetValue,
+});
+export const assetDetailsInput = z.object(assetDetails);
+export const assetValueInput = z.object(assetValue);
+export const closeInput = z.object({
+  date: day,
+  payout: z.object({ toAccountId: accountId, amount: paise.positive('Enter an amount above zero.') }).nullable(),
+});
+
 export const connectionInput = z.object({
   name,
   access: z.enum(['read', 'propose', 'mixed']),
@@ -196,13 +223,7 @@ export const accountInput = z.object({
   spaceId: z.uuid(),
   name,
   kind: z.enum(MONEY_KINDS),
-  holder: z
-    .string()
-    .trim()
-    .max(80)
-    .transform(value => value || null)
-    .nullable()
-    .default(null),
+  holder,
   openingBalance: paise.default(0),
   date: day,
 });

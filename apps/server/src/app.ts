@@ -16,6 +16,7 @@ import type { SendEmail } from '@/email';
 import { AdminController, NotificationsController } from '@/http/admin-controllers';
 import { BillsController } from '@/http/bills-controller';
 import { AssistantsController } from '@/http/assistants-controller';
+import { AssetsController } from '@/http/assets-controller';
 import { InvestmentsController } from '@/http/investments-controller';
 import { ImportsController } from '@/http/imports-controller';
 import { createMcpHandler } from '@/mcp/http';
@@ -36,6 +37,7 @@ import { AUTH, BACKUPS, CONFIG, DATABASE, JOBS, MAILER, SETUP_CODE } from '@/htt
     BillsController,
     ImportsController,
     InvestmentsController,
+    AssetsController,
     AssistantsController,
   ],
 })

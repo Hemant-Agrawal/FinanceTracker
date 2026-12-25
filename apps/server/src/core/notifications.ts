@@ -23,9 +23,12 @@ export async function nameOf(db: Queryable, userId: string): Promise<string> {
   return user?.name ?? 'Someone';
 }
 
-/** Call inside the same database transaction as the event, so one is never saved without the other. */
-export async function notify(db: Queryable, userIds: string[], item: NewNotification): Promise<void> {
-  if (userIds.length === 0) return;
+/**
+ * Call inside the same database transaction as the event, so one is never saved without the other. Returns how many
+ * people really got it.
+ */
+export async function notify(db: Queryable, userIds: string[], item: NewNotification): Promise<number> {
+  if (userIds.length === 0) return 0;
   const wanted = ALWAYS_ON.includes(item.category)
     ? undefined
     : not(sql`${item.category} = any(${authUser.mutedNotifications})`);
@@ -33,11 +36,13 @@ export async function notify(db: Queryable, userIds: string[], item: NewNotifica
     .select({ id: authUser.id })
     .from(authUser)
     .where(and(inArray(authUser.id, userIds), wanted));
-  if (people.length === 0) return;
-  await db
+  if (people.length === 0) return 0;
+  const added = await db
     .insert(notification)
     .values(people.map(person => ({ ...item, userId: person.id })))
-    .onConflictDoNothing({ target: [notification.userId, notification.onceKey] });
+    .onConflictDoNothing({ target: [notification.userId, notification.onceKey] })
+    .returning({ id: notification.id });
+  return added.length;
 }
 
 export interface NotificationQuery {

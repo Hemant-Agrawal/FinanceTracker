@@ -71,7 +71,7 @@ function newTrades(trades: Trade[], saved: EntryRow[]): NewEntry[] {
 }
 
 /** A date in the future would hide every price until then. One day of room, because it can be tomorrow elsewhere. */
-function refuseFuture(day: Day): void {
+export function refuseFuture(day: Day): void {
   const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
   if (day > tomorrow) throw new CoreError('invalid', 'This date is in the future.');
 }

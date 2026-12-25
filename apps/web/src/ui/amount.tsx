@@ -62,3 +62,17 @@ export function RollingAmount({ value, format = 'total', className }: AmountProp
     </span>
   );
 }
+
+export const formatRate = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value).toFixed(1)}%`;
+
+/** A gain or loss, with its share of the cost. */
+export function Gain({ gain, invested }: { gain: Paise | null; invested: Paise | null }) {
+  if (gain === null) return <span className="text-muted">Not known</span>;
+  const share = invested ? (gain / invested) * 100 : null;
+  return (
+    <span className={gain < 0 ? 'text-loss' : 'text-gain'}>
+      <Amount value={gain} format="signed" />
+      {share !== null && ` (${formatRate(share)})`}
+    </span>
+  );
+}

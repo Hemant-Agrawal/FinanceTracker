@@ -90,8 +90,11 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Splits and bonuses are replayed by date, so trades added later still count correctly, and older prices are adjusted. Only whole shares are added, because fractions are paid in cash.
 - Shares bought and sold on one day are matched with each other first. After that the oldest shares are sold first.
 - A stock's price is the newest of the last trade, a price typed by hand and, for ETFs, AMFI's list. There is no automatic share price until the exchanges' terms are checked.
-- An investment account holds either funds or stocks, never both.
-- FD, PPF, EPF, gold and NPS: value and maturity date entered by hand.
+- An investment account holds funds, stocks or one investment entered by hand, never a mix.
+- FD, PPF, EPF, gold and NPS: value and maturity date entered by hand. Each has an investment account of its own.
+- Such an account is worth the last typed value plus money moved in after that day. No interest or gold price is worked out.
+- Owners are reminded a week before something matures, on the day, and weekly until it is closed. Closing can move the money to an account, and can be undone.
+- The totals include them. The yearly return covers funds and stocks only, because the others have no list of payments.
 - Re-importing never duplicates. If units do not match the statement, the import stops and shows the mismatch.
 - The browser opens the CAS. The PDF, its password, the PAN, email and address are never sent to the server.
 - The full folio number is not stored, only its last 4 digits and a fingerprint that recognises it in the next statement.

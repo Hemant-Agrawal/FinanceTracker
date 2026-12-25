@@ -475,6 +475,38 @@ export const holdingEntry = pgTable(
   table => [unique().on(table.holdingId, table.key), index().on(table.importId)]
 );
 
+/** A deposit, provident fund, pension or gold. It has an investment account of its own, so money can be moved into it. */
+export const asset = pgTable('asset', {
+  accountId: uuid('account_id')
+    .primaryKey()
+    .references(() => ledgerAccount.id, { onDelete: 'cascade' }),
+  kind: text('kind', { enum: ['fd', 'ppf', 'epf', 'nps', 'gold', 'other'] }).notNull(),
+  maturesOn: date('matures_on', { mode: 'string' }),
+  maturityValue: bigint('maturity_value', { mode: 'number' }),
+  closedOn: date('closed_on', { mode: 'string' }),
+  /** The transfer that closing it made, so undoing can take it back. */
+  closingId: uuid('closing_id').references(() => ledgerTransaction.id),
+  createdAt: createdAt(),
+});
+
+/** What someone typed that it was worth on a day. */
+export const assetValue = pgTable(
+  'asset_value',
+  {
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => asset.accountId, { onDelete: 'cascade' }),
+    date: date('date', { mode: 'string' }).notNull(),
+    value: bigint('value', { mode: 'number' }).notNull(),
+    /** Everything put in until this day. Empty when not known. */
+    invested: bigint('invested', { mode: 'number' }),
+  },
+  table => [
+    primaryKey({ columns: [table.accountId, table.date] }),
+    check('asset_value_not_negative', sql`${table.value} >= 0 and ${table.invested} >= 0`),
+  ]
+);
+
 /** One AI assistant's access. The token itself is never stored. */
 export const aiConnection = pgTable(
   'ai_connection',

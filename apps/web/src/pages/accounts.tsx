@@ -5,6 +5,7 @@ import { useAccounts, useAddAccount, useCurrentUser } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
 import { today } from '@/lib/date';
 import { parseMoney } from '@/lib/money';
+import { ASSET_KINDS } from '@/pages/asset-parts';
 import { Amount } from '@/ui/amount';
 import { Button } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
@@ -18,6 +19,12 @@ const KINDS: Record<AccountKind, string> = {
   card: 'Credit card',
   investment: 'Investment',
   other: 'Other',
+};
+
+const describeKind = ({ kind, holds }: Account) => {
+  if (holds === 'fund') return 'Mutual funds';
+  if (holds === 'stock') return 'Stocks and ETFs';
+  return holds && holds !== 'other' ? ASSET_KINDS[holds].label : KINDS[kind];
 };
 
 export function AccountsPage() {
@@ -86,7 +93,7 @@ function AccountRow({ item }: { item: Account }) {
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">{item.name}</p>
         <p className="text-small text-muted">
-          {KINDS[item.kind]}
+          {describeKind(item)}
           {item.holder && `, ${item.holder}`}
         </p>
       </div>

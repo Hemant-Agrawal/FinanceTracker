@@ -39,7 +39,7 @@ export function SettingsPage() {
         ))}
       {me.features.family_spaces && <NewSpaceSection />}
       <NotificationsSection />
-      {me.features.bills && <RemindersSection />}
+      {(me.features.bills || me.features.investments) && <RemindersSection />}
     </div>
   );
 }
@@ -227,7 +227,11 @@ function NewSpaceSection() {
 }
 
 const MUTABLE: { category: NotificationCategory; label: string; description: string }[] = [
-  { category: 'bills', label: 'Bills and SIPs', description: 'A daily summary of payments that need you.' },
+  {
+    category: 'bills',
+    label: 'Bills, SIPs and deposits',
+    description: 'Payments that need you, and deposits that mature.',
+  },
   { category: 'approvals', label: 'AI assistants', description: 'An assistant is waiting for your approval.' },
   { category: 'people', label: 'People', description: 'Someone joins or leaves, or your role changes.' },
 ];

@@ -1,6 +1,16 @@
-import type { Day, Holding, HoldingEntry, Paise, Portfolio, Price, SpaceFilter } from '@financetracker/contract';
-import { and, asc, desc, eq, gt, inArray, isNull, ne, sql } from 'drizzle-orm';
+import type {
+  AccountHolds,
+  Day,
+  Holding,
+  HoldingEntry,
+  Paise,
+  Portfolio,
+  Price,
+  SpaceFilter,
+} from '@financetracker/contract';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Actor } from '@/core/actor';
+import { movedAfter, valuedAssets } from '@/core/asset-values';
 import { CoreError } from '@/core/errors';
 import { readFeatures } from '@/core/features';
 import { flowsOf, remainingCost, yearlyReturn, type Flow } from '@/core/returns';
@@ -8,7 +18,7 @@ import { canEdit, listSpaces, requireRole, visibleSpaces } from '@/core/spaces';
 import { adjustPrice, lastTraded, replay } from '@/core/stocks';
 import { valueOf } from '@/core/units';
 import type { Queryable } from '@/db/client';
-import { fundPrice, holding, holdingEntry, ledgerAccount, ledgerTransaction, posting, space } from '@/db/schema';
+import { fundPrice, holding, holdingEntry, ledgerAccount, space } from '@/db/schema';
 
 /** Every holding of these accounts with its units and latest price. No permission check: callers pass accounts they checked. */
 async function valued(db: Queryable, accountIds: string[]) {
@@ -74,33 +84,23 @@ async function valued(db: Queryable, accountIds: string[]) {
 }
 
 /**
- * What investment accounts with holdings are worth. Money moved in after the last statement is added, because its units
- * are not known yet. Otherwise a SIP would look like a loss until the next statement.
+ * What investment accounts are worth and what they hold. Money moved in after the last statement is added, because its
+ * units are not known yet. Otherwise a SIP would look like a loss until the next statement.
  */
-export async function investmentValues(db: Queryable, accountIds: string[]): Promise<Map<string, Paise>> {
-  const holdings = await valued(db, accountIds);
-  const values = new Map<string, Paise>();
+export async function investmentValues(
+  db: Queryable,
+  accountIds: string[]
+): Promise<Map<string, { value: Paise; holds: AccountHolds }>> {
+  const values = new Map<string, { value: Paise; holds: AccountHolds }>();
   const until = new Map<string, Day>();
-  for (const item of holdings) {
-    values.set(item.accountId, (values.get(item.accountId) ?? 0) + item.value);
-    const known = until.get(item.accountId);
-    if (!known || item.statementTo > known) until.set(item.accountId, item.statementTo);
+  for (const { accountId, kind, value, statementTo } of await valued(db, accountIds)) {
+    values.set(accountId, { value: (values.get(accountId)?.value ?? 0) + value, holds: kind });
+    const known = until.get(accountId);
+    if (!known || statementTo > known) until.set(accountId, statementTo);
   }
-  for (const [accountId, day] of until) {
-    const [added] = await db
-      .select({ total: sql<string>`coalesce(sum(${posting.amount}), 0)` })
-      .from(posting)
-      .innerJoin(ledgerTransaction, eq(ledgerTransaction.id, posting.transactionId))
-      .where(
-        and(
-          eq(posting.accountId, accountId),
-          isNull(ledgerTransaction.voidedAt),
-          ne(ledgerTransaction.type, 'opening'),
-          gt(ledgerTransaction.date, day)
-        )
-      );
-    values.set(accountId, values.get(accountId)! + Number(added!.total));
-  }
+  for (const [accountId, day] of until) values.get(accountId)!.value += await movedAfter(db, accountId, day);
+  for (const { accountId, kind, value } of await valuedAssets(db, accountIds))
+    values.set(accountId, { value, holds: kind });
   return values;
 }
 
@@ -165,9 +165,12 @@ export async function getPortfolio(db: Queryable, actor: Actor, filter: SpaceFil
       statementTo: item.statementTo,
     };
   });
-  const value = rows.reduce((sum, item) => sum + item.value, 0);
-  const isKnown = rows.every(item => item.invested !== null);
-  const invested = isKnown ? rows.reduce((sum, item) => sum + item.invested!, 0) : null;
+  // What is typed in by hand counts in the totals. It has no list of payments, so the yearly return leaves it out.
+  const all = [...rows, ...(await valuedAssets(db, [...accountOf.keys()]))];
+  const value = all.reduce((sum, item) => sum + item.value, 0);
+  const isKnown = all.every(item => item.invested !== null);
+  const invested = isKnown ? all.reduce((sum, item) => sum + item.invested!, 0) : null;
+  const traded = rows.reduce((sum, item) => sum + item.value, 0);
   const isComplete = allFlows.every(item => item !== null);
   const flows = isComplete ? allFlows.flatMap(item => item ?? []) : null;
   // The value belongs to the day of its prices, which can be some days ago.
@@ -178,7 +181,7 @@ export async function getPortfolio(db: Queryable, actor: Actor, filter: SpaceFil
     value,
     invested,
     gain: invested === null ? null : value - invested,
-    yearlyReturn: flows && yearlyReturn(flows, value, pricedOn),
+    yearlyReturn: flows && yearlyReturn(flows, traded, pricedOn),
     dailyPrices: (await readFeatures(db)).fund_prices,
   };
 }

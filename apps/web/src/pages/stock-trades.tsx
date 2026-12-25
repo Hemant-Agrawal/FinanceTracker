@@ -49,7 +49,10 @@ export function TradesPage() {
   const [adding, setAdding] = useState(false);
   if (!features.investments) return <NotFoundPage />;
 
-  const editable = accounts.data?.filter(item => item.canEdit && item.kind === 'investment') ?? [];
+  const editable =
+    accounts.data?.filter(
+      item => item.canEdit && item.kind === 'investment' && (!item.holds || item.holds === 'stock')
+    ) ?? [];
   const account =
     editable.find(item => item.id === accountId) ?? editable.find(item => item.spaceId === chosenSpace) ?? editable[0];
 

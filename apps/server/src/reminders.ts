@@ -1,13 +1,13 @@
 import type { Day, DueItem, ReminderSettings } from '@financetracker/contract';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, isNull, lte, sql } from 'drizzle-orm';
 import { type Actor, refuseAi } from '@/core/actor';
 import { openPayments } from '@/core/bills';
 import { CoreError } from '@/core/errors';
 import { readFeatures } from '@/core/features';
 import { notify } from '@/core/notifications';
 import { addDays, daysBetween, isTimezone, localTime } from '@/core/schedule';
-import type { Database, Queryable } from '@/db/client';
-import { authUser, bill, billReminder, spaceMember } from '@/db/schema';
+import type { Database, Queryable, Transaction } from '@/db/client';
+import { asset, authUser, bill, billReminder, ledgerAccount, spaceMember } from '@/db/schema';
 import { queueEmail } from '@/outbox';
 
 export async function setReminderSettings(db: Queryable, actor: Actor, settings: ReminderSettings): Promise<void> {
@@ -56,12 +56,13 @@ interface Options {
 
 /** Sends each person one summary a day, at their own hour. Nothing due means no message. */
 export async function sendReminders(db: Database, options: Options): Promise<void> {
-  if (!(await readFeatures(db)).bills) return;
+  const features = await readFeatures(db);
+  if (!features.bills && !features.investments) return;
   const people = await db.select({ id: authUser.id }).from(authUser).where(isNull(authUser.blockedAt));
   let failed = 0;
   for (const { id } of people) {
     try {
-      await remind(db, id, options);
+      await remind(db, id, options, features);
     } catch (error) {
       // One person's problem must not keep the others from being reminded.
       console.error('A reminder could not be prepared:', (error as Error).message.split('\n')[0]);
@@ -71,12 +72,24 @@ export async function sendReminders(db: Database, options: Options): Promise<voi
   if (failed > 0) throw new Error(`Reminders for ${failed} people could not be prepared`);
 }
 
-async function remind(db: Database, userId: string, { appUrl, emailReady, now = new Date() }: Options): Promise<void> {
+async function remind(
+  db: Database,
+  userId: string,
+  options: Options,
+  features: Record<'bills' | 'investments', boolean>
+): Promise<void> {
+  const { appUrl, emailReady, now = new Date() } = options;
   await db.transaction(async tx => {
     const [user] = await tx.select().from(authUser).where(eq(authUser.id, userId)).for('update', { skipLocked: true });
     if (!user) return;
     const { day: today, hour } = localTime(now, user.timezone);
     if (hour < user.reminderHour || user.lastSummaryOn === today) return;
+    // Each of these is sent only once, so it is safe to come by here again.
+    if (features.investments && !user.mutedNotifications.includes('bills')) {
+      await remindOfMaturity(tx, user, today, options);
+    }
+    // The day stays open, so that bills are still summed up when they are turned on again today.
+    if (!features.bills) return;
     await tx.update(authUser).set({ lastSummaryOn: today }).where(eq(authUser.id, userId));
     if (user.mutedNotifications.includes('bills')) return;
 
@@ -137,5 +150,52 @@ async function remind(db: Database, userId: string, { appUrl, emailReady, now = 
       subject: title,
       text: `${list.join('\n')}\n\nMark them as paid: ${link}\nChange or stop these emails: ${settings}\n`,
     });
+  });
+}
+
+const MATURITY_DAYS = 7;
+
+/** Tells owners a week before a deposit matures, on the day, and then once a week until it is closed. */
+async function remindOfMaturity(
+  tx: Transaction,
+  user: typeof authUser.$inferSelect,
+  today: Day,
+  { appUrl, emailReady }: Options
+): Promise<void> {
+  const maturing = await tx
+    .select({ id: asset.accountId, name: ledgerAccount.name, maturesOn: asset.maturesOn })
+    .from(asset)
+    .innerJoin(ledgerAccount, eq(ledgerAccount.id, asset.accountId))
+    .innerJoin(
+      spaceMember,
+      and(
+        eq(spaceMember.spaceId, ledgerAccount.spaceId),
+        eq(spaceMember.userId, user.id),
+        eq(spaceMember.role, 'owner')
+      )
+    )
+    .where(and(isNull(asset.closedOn), lte(asset.maturesOn, addDays(today, MATURITY_DAYS))));
+  const lines: string[] = [];
+  for (const { id, name, maturesOn } of maturing) {
+    const days = daysBetween(today, maturesOn!);
+    let title = `${name} matured on ${maturesOn}`;
+    if (days === 0) title = `${name} matures today`;
+    else if (days > 0) title = `${name} matures in ${days} ${days === 1 ? 'day' : 'days'}`;
+    const added = await notify(tx, [user.id], {
+      category: 'bills',
+      title,
+      body: 'Mark it as closed when the money is back, or change its date if you renewed it.',
+      link: '/investments',
+      onceKey: `asset:${id}:${stageOf(maturesOn!, today, MATURITY_DAYS)}`,
+    });
+    if (added > 0) lines.push(title);
+  }
+  if (lines.length === 0 || !emailReady || !user.reminderEmail) return;
+  const link = new URL('/investments', appUrl).href;
+  const settings = new URL('/settings', appUrl).href;
+  await queueEmail(tx, {
+    to: user.email,
+    subject: lines.length === 1 ? lines[0]! : `${lines.length} investments mature`,
+    text: `${lines.map(line => `- ${line}`).join('\n')}\n\nSee them: ${link}\nChange or stop these emails: ${settings}\n`,
   });
 }
