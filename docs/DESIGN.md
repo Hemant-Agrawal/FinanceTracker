@@ -63,6 +63,17 @@ The home page shows what needs attention, not a wall of charts:
 
 Charts are one tap away. A "hide amounts" button covers every number.
 
+## Sign-in pages
+
+Sign in, first setup, invites, password reset and "no connection" share one look, and are always dark.
+
+- A night scene on the left fades to black on the right. The form stands on the black, without a card, border or shadow around it.
+- Only the main sign-in page shows the headline. Below 1024px there is one column and no headline.
+- The picture is our own drawing, made by `apps/web/scripts/night-scene.mjs`. A few windows slowly light up and go dark.
+- That movement stops with the pause button, in a hidden tab, and when the device asks for reduced motion.
+- Fields and buttons are 52px high. A message sits under the field it is about, or above the form when it is about the whole form.
+- Text keeps a contrast of at least 4.5 to 1, also over lit windows.
+
 ## Tables
 
 - One shared table component for every list.

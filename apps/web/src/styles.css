@@ -212,6 +212,34 @@
   animation-name: turn;
 }
 
+/* Sign-in scene: a window lights up, stays on for a while, then goes dark again. */
+@keyframes window-light {
+  0%,
+  38%,
+  100% {
+    opacity: 0;
+  }
+  42%,
+  88% {
+    opacity: 1;
+  }
+}
+.window-light {
+  opacity: 0;
+  animation: window-light 80s ease-in-out infinite;
+}
+[data-paused='true'] .window-light {
+  animation-play-state: paused;
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.spinner {
+  animation: spin 800ms linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -25,7 +25,7 @@ function Gate() {
       void me.refetch();
       void status.refetch();
     };
-    return <ServerProblemPage error={error} onRetry={retry} />;
+    return <ServerProblemPage error={error} busy={me.isFetching || status.isFetching} onRetry={retry} />;
   }
   if (me.data) return <Shell />;
   if (me.isPending || !status.data) return null;

@@ -1,93 +1,107 @@
-import { useMutation } from '@tanstack/react-query';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { ArrowRight, KeyRound, LogIn, LogOut, RotateCw, UserPlus, Users } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { APP_NAME } from '@/config';
-import { join, logIn, logOut, queryClient, resetPassword, setUp, useAcceptInvite, useLink, useMe } from '@/data/api';
-import { Button } from '@/ui/button';
-import { Field, Problem } from '@/ui/field';
+import {
+  didSessionEnd,
+  join,
+  logIn,
+  logOut,
+  queryClient,
+  resetPassword,
+  setUp,
+  useAcceptInvite,
+  useLink,
+  useMe,
+} from '@/data/api';
+import type { RequestError } from '@/lib/http';
+import { NightScene } from '@/signin/night-scene';
+import { ActionButton, FormMessage, Heading, MAIN_BUTTON, TEXT_LINK } from '@/signin/parts';
+import { SignInForm } from '@/signin/sign-in-form';
 
-const PASSWORD_HINT = 'At least 10 characters. A few random words work well.';
+const HEADLINE = (
+  <>
+    <p className="text-[60px] leading-[1.02] font-bold tracking-[-0.05em] 2xl:text-[72px]">
+      Your money.
+      <br />
+      Your server.
+    </p>
+    <p className="mt-6 max-w-[448px] text-[18px] leading-7 text-[#e8eae9]/60">
+      Spending, savings and family money in one place, kept where you decide.
+    </p>
+  </>
+);
 
-function Welcome({ title, intro, children }: { title: string; intro?: ReactNode; children?: ReactNode }) {
+const START_LINK = (
+  <Link to="/" className={`mt-7 ${MAIN_BUTTON}`}>
+    <ArrowRight size={18} aria-hidden="true" />
+    Go to {APP_NAME}
+  </Link>
+);
+
+function wrongPassword(error: RequestError) {
+  return error.status === 401 ? ('password' as const) : undefined;
+}
+
+/** Logins are reset by the server's owner, so this says who to ask instead of sending an email. */
+function ForgotPassword() {
+  const [open, setOpen] = useState(false);
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[400px] flex-col justify-center px-4 py-8">
-      <p className="mb-6 text-section font-bold text-accent">{APP_NAME}</p>
-      <h1 className="text-title font-bold">{title}</h1>
-      {intro && <p className="mt-1 text-muted">{intro}</p>}
-      {children && <div className="mt-5">{children}</div>}
-    </main>
+    <div className="mt-2 text-[14px] leading-5">
+      <p className="text-right">
+        <button type="button" aria-expanded={open} className={TEXT_LINK} onClick={() => setOpen(!open)}>
+          Forgot password?
+        </button>
+      </p>
+      {open && (
+        <p role="status" className="mt-2 text-[#e8eae9]/65">
+          Ask the person who runs this server for a reset link. It lets you choose a new password.
+        </p>
+      )}
+    </div>
   );
 }
 
-interface CredentialsFormProps {
-  action: string;
-  /** Which fields to show, besides the password. */
-  fields: ('code' | 'name' | 'email')[];
-  newPassword?: boolean;
-  onSubmit: (values: { code: string; name: string; email: string; password: string }) => Promise<void>;
-}
-
-function CredentialsForm({ action, fields, newPassword, onSubmit }: CredentialsFormProps) {
-  const { mutate, isPending, error } = useMutation({ mutationFn: onSubmit });
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const value = (name: string) => String(data.get(name) ?? '');
-    mutate({ code: value('code'), name: value('name'), email: value('email'), password: value('password') });
-  };
+function ExistingLoginForm() {
+  const [message] = useState(() => (didSessionEnd() ? 'Your session ended. Sign in again.' : undefined));
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      {fields.includes('code') && (
-        <Field
-          label="Setup code"
-          name="code"
-          required
-          autoComplete="off"
-          hint="Printed in the server log when it started."
-        />
-      )}
-      {fields.includes('name') && <Field label="Your name" name="name" required maxLength={80} autoComplete="name" />}
-      {fields.includes('email') && <Field label="Email" name="email" type="email" required autoComplete="username" />}
-      <Field
-        label={newPassword ? 'New password' : 'Password'}
-        name="password"
-        type="password"
-        required
-        minLength={newPassword ? 10 : undefined}
-        maxLength={128}
-        autoComplete={newPassword ? 'new-password' : 'current-password'}
-        hint={newPassword && PASSWORD_HINT}
-      />
-      <Problem error={error} />
-      <Button type="submit" look="main" disabled={isPending}>
-        {action}
-      </Button>
-    </form>
+    <SignInForm
+      action="Sign in"
+      icon={LogIn}
+      fields={['email']}
+      message={message}
+      belowPassword={<ForgotPassword />}
+      fieldFor={wrongPassword}
+      onSubmit={({ email, password }) => logIn(email, password)}
+    />
   );
 }
 
 export function LoginPage() {
   return (
-    <Welcome title="Log in">
-      <CredentialsForm action="Log in" fields={['email']} onSubmit={({ email, password }) => logIn(email, password)} />
-      <p className="mt-4 text-muted">Forgot your password? Ask the person who runs this server for a reset link.</p>
-    </Welcome>
+    <NightScene headline={HEADLINE}>
+      <Heading title={`Sign in to ${APP_NAME}`}>Use the email and password you joined with.</Heading>
+      <ExistingLoginForm />
+    </NightScene>
   );
 }
 
 export function SetupPage() {
   return (
-    <Welcome title="Set up your server" intro="You will be its first admin. Everyone else joins by invite.">
-      <CredentialsForm
+    <NightScene>
+      <Heading title="Set up your server">You will be its first admin. Everyone else joins by invite.</Heading>
+      <SignInForm
         action="Create admin login"
+        icon={KeyRound}
         fields={['code', 'name', 'email']}
         newPassword
+        fieldFor={error => (error.status === 403 ? 'code' : undefined)}
         onSubmit={async values => {
-          await setUp(values);
+          await setUp({ code: values.code, name: values.name, email: values.email, password: values.password });
           await logIn(values.email, values.password);
         }}
       />
-    </Welcome>
+    </NightScene>
   );
 }
 
@@ -101,11 +115,16 @@ function useLinkToken(): string {
   return token;
 }
 
-const TO_START = (
-  <Link to="/" className="font-semibold text-accent underline underline-offset-4">
-    Go to {APP_NAME}
-  </Link>
-);
+function MessagePage({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
+  return (
+    <NightScene>
+      <Heading title={title}>{text}</Heading>
+      {children}
+    </NightScene>
+  );
+}
+
+const INCOMPLETE = 'The link is incomplete. Copy all of it and try again.';
 
 export function JoinPage() {
   const token = useLinkToken();
@@ -116,71 +135,71 @@ export function JoinPage() {
 
   if (!token || link.error) {
     return (
-      <Welcome
-        title="This invite does not work"
-        intro={link.error?.message ?? 'The link is incomplete. Copy all of it and try again.'}
-      >
-        {TO_START}
-      </Welcome>
+      <MessagePage title="This invite does not work" text={link.error?.message ?? INCOMPLETE}>
+        {START_LINK}
+      </MessagePage>
     );
   }
-  if (!link.data || me.isPending) return <Welcome title="Checking your invite" />;
+  if (!link.data || me.isPending) return <MessagePage title="Checking your invite" text="One moment." />;
 
   const { spaceName, allowsSignup } = link.data;
   if (me.data) {
     if (!spaceName) {
       return (
-        <Welcome title="You already have a login" intro="This invite is for someone new. Send it to them instead.">
-          {TO_START}
-        </Welcome>
+        <MessagePage title="You already have a login" text="This invite is for someone new. Send it to them instead.">
+          {START_LINK}
+        </MessagePage>
       );
     }
     return (
-      <Welcome
-        title={`Join ${spaceName}`}
-        intro={`You are logged in as ${me.data.name}. Your private space stays private.`}
-      >
-        <Problem error={accept.error} />
-        <div className="mt-2 flex gap-2">
-          <Button
-            look="main"
-            disabled={accept.isPending}
+      <NightScene>
+        <Heading title={`Join ${spaceName}`}>
+          You are signed in as {me.data.name}. Your private space stays private.
+        </Heading>
+        <div className="mt-7 flex flex-col gap-4">
+          {accept.error && <FormMessage isError>{accept.error.message}</FormMessage>}
+          <ActionButton
+            icon={Users}
+            busy={accept.isPending}
             onClick={() => accept.mutate(token, { onSuccess: () => navigate('/') })}
           >
             Join
-          </Button>
-          <Button onClick={() => void logOut()}>Log out</Button>
+          </ActionButton>
+          <ActionButton icon={LogOut} plain onClick={() => void logOut()}>
+            Log out
+          </ActionButton>
         </div>
-      </Welcome>
+      </NightScene>
     );
   }
   if (!allowsSignup) {
     return (
-      <Welcome title={`Log in to join ${spaceName}`} intro="This invite is for people who already have a login here.">
-        <CredentialsForm
-          action="Log in"
-          fields={['email']}
-          onSubmit={({ email, password }) => logIn(email, password)}
-        />
-      </Welcome>
+      <NightScene>
+        <Heading title={`Sign in to join ${spaceName}`}>
+          This invite is for people who already have a login here.
+        </Heading>
+        <ExistingLoginForm />
+      </NightScene>
     );
   }
   return (
-    <Welcome
-      title={spaceName ? `Join ${spaceName}` : 'Create your login'}
-      intro="You also get a private space that only you can see."
-    >
-      <CredentialsForm
+    <NightScene>
+      <Heading title={spaceName ? `Join ${spaceName}` : 'Create your login'}>
+        You also get a private space that only you can see.
+      </Heading>
+      <SignInForm
         action="Create login"
+        icon={UserPlus}
         fields={['name', 'email']}
         newPassword
+        fieldFor={error => (error.status === 409 ? 'email' : undefined)}
         onSubmit={async values => {
           await join({ token, name: values.name, email: values.email, password: values.password });
           await logIn(values.email, values.password);
           await navigate('/');
         }}
       />
-    </Welcome>
+    </NightScene>
   );
 }
 
@@ -191,23 +210,26 @@ export function ResetPage() {
 
   if (done) {
     return (
-      <Welcome title="Password changed" intro="You were logged out on every device. Log in with your new password.">
-        {TO_START}
-      </Welcome>
+      <MessagePage title="Password changed" text="You were logged out on every device. Sign in with your new password.">
+        {START_LINK}
+      </MessagePage>
     );
   }
   if (!token || link.error || (link.data && link.data.kind !== 'reset')) {
     return (
-      <Welcome title="This link does not work" intro={link.error?.message ?? 'Copy the whole link and try again.'}>
-        {TO_START}
-      </Welcome>
+      <MessagePage title="This link does not work" text={link.error?.message ?? INCOMPLETE}>
+        {START_LINK}
+      </MessagePage>
     );
   }
+  if (!link.data) return <MessagePage title="Checking your link" text="One moment." />;
   return (
-    <Welcome title="Choose a new password">
-      <CredentialsForm
+    <NightScene>
+      <Heading title="Choose a new password">You will be logged out on your other devices.</Heading>
+      <SignInForm
         action="Change password"
-        fields={[]}
+        icon={KeyRound}
+        fields={['repeat']}
         newPassword
         onSubmit={async ({ password }) => {
           await resetPassword({ token, password });
@@ -215,16 +237,18 @@ export function ResetPage() {
           setDone(true);
         }}
       />
-    </Welcome>
+    </NightScene>
   );
 }
 
-export function ServerProblemPage({ error, onRetry }: { error: Error; onRetry: () => void }) {
+export function ServerProblemPage({ error, busy, onRetry }: { error: Error; busy: boolean; onRetry: () => void }) {
   return (
-    <Welcome title="Cannot open your money right now" intro={error.message}>
-      <Button look="main" onClick={onRetry}>
-        Try again
-      </Button>
-    </Welcome>
+    <MessagePage title="No connection" text={error.message}>
+      <div className="mt-7">
+        <ActionButton icon={RotateCw} busy={busy} onClick={onRetry}>
+          Try again
+        </ActionButton>
+      </div>
+    </MessagePage>
   );
 }

@@ -57,12 +57,17 @@ export function useMe() {
       try {
         return await request<Me>('GET', '/me');
       } catch (error) {
-        if (isLoggedOut(error)) return null;
-        throw error;
+        if (!isLoggedOut(error)) throw error;
+        if (queryClient.getQueryData(['me'])) sessionEnded = true;
+        return null;
       }
     },
   });
 }
+
+let sessionEnded = false;
+/** True when someone was logged in on this page and the server has since ended their session. */
+export const didSessionEnd = () => sessionEnded;
 
 /** For screens inside the app, where someone is always logged in. */
 export function useCurrentUser(): Me {
@@ -87,12 +92,13 @@ export async function logIn(email: string, password: string): Promise<void> {
   try {
     await request('POST', '/auth/sign-in/email', { email, password });
   } catch (error) {
-    if (isLoggedOut(error)) throw new RequestError(401, 'Email or password is not right.');
+    if (isLoggedOut(error)) throw new RequestError(401, 'Email or password is not right. Check both and try again.');
     if (error instanceof RequestError && error.status === 429) {
       throw new RequestError(429, 'Too many tries. Wait a minute, then try again.');
     }
     throw error;
   }
+  sessionEnded = false;
   // Start clean, so nothing from an earlier login on this device is shown. The invite being used stays.
   const old = { predicate: (query: { queryKey: readonly unknown[] }) => query.queryKey[0] !== 'link' };
   queryClient.removeQueries({ ...old, type: 'inactive' });
