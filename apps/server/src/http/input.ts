@@ -118,6 +118,12 @@ export const importInput = z.object({
     .max(20_000),
 });
 
+export const casInput = z.object({
+  accountId,
+  rows: z.array(z.string().max(1000)).min(1, 'The file has no text.').max(50_000, 'The statement is too long.'),
+});
+export const casImportInput = casInput.extend({ indexes: z.array(z.number().int().min(0)).max(5000) });
+
 export const connectionInput = z.object({
   name,
   access: z.enum(['read', 'propose', 'mixed']),

@@ -10,7 +10,7 @@ export type SpaceKind = 'private' | 'family';
 export type SpaceFilter = 'all' | (string & {});
 
 /** Parts of the app an admin can show or hide. */
-export type FeatureKey = 'family_spaces' | 'ai' | 'bills' | 'investments' | 'goals' | 'reports';
+export type FeatureKey = 'family_spaces' | 'ai' | 'bills' | 'investments' | 'fund_prices' | 'goals' | 'reports';
 
 export interface Feature {
   key: FeatureKey;
@@ -123,6 +123,7 @@ export interface Account {
   name: string;
   kind: AccountKind;
   holder: string | null;
+  /** For an investment account with holdings: what they are worth now, plus money added since the last statement. */
   balance: Paise;
   /** Whether you may add transactions to it. */
   canEdit: boolean;
@@ -302,8 +303,97 @@ export interface ReminderSettings {
   showAmounts: boolean;
 }
 
-/**
- * read: may only look. propose: every change waits for approval.
+/** Units with 4 decimals, as a whole number. 12.345 units are 123450. */
+export type Units = number;
+/** Price per unit in rupees with 4 decimals, as a whole number. */
+export type Price = number;
+
+export type HoldingEntryType =
+  | 'opening'
+  | 'buy'
+  | 'sip'
+  | 'switch_in'
+  | 'reinvest'
+  | 'bonus'
+  | 'sell'
+  | 'switch_out'
+  | 'reversal'
+  | 'payout'
+  | 'charge';
+
+export interface HoldingEntry {
+  id: string;
+  date: Day;
+  type: HoldingEntryType;
+  text: string;
+  amount: Paise | null;
+  units: Units | null;
+  price: Price | null;
+}
+
+export interface Holding {
+  id: string;
+  spaceId: string;
+  spaceName: string;
+  accountId: string;
+  account: string;
+  holder: string | null;
+  name: string;
+  isin: string;
+  /** Last digits only. The full folio number is not stored. */
+  folio: string;
+  units: Units;
+  price: Price;
+  priceDate: Day;
+  value: Paise;
+  /** What the units still held have cost. Empty when the history is not complete. */
+  invested: Paise | null;
+  gain: Paise | null;
+  /** Yearly return in percent (XIRR). Empty when the history is incomplete or shorter than 90 days. */
+  yearlyReturn: number | null;
+  statementTo: Day;
+}
+
+export interface Portfolio {
+  holdings: Holding[];
+  value: Paise;
+  /** Empty when at least one holding has no complete history. */
+  invested: Paise | null;
+  gain: Paise | null;
+  yearlyReturn: number | null;
+  /** Whether prices are updated between statements. */
+  dailyPrices: boolean;
+}
+
+export interface CasScheme {
+  /** Position in the statement. Identifies the scheme between the preview and the import. */
+  index: number;
+  name: string;
+  isin: string | null;
+  folio: string;
+  units: Units;
+  price: Price | null;
+  value: Paise | null;
+  newEntries: number;
+  /** Why it cannot be imported. */
+  problem: string | null;
+}
+
+export interface PastCas {
+  id: string;
+  account: string;
+  to: Day;
+  createdAt: string;
+  canUndo: boolean;
+}
+
+export interface CasPreview {
+  from: Day;
+  to: Day;
+  schemes: CasScheme[];
+}
+
+/** * read: may only look. propose: every change waits for approval.
  * mixed: small, reversible changes in the private space happen directly, the rest waits.
  */
 export type AiAccess = 'read' | 'propose' | 'mixed';

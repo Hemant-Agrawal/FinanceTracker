@@ -73,7 +73,6 @@ export const NAVIGATION: NavGroup[] = [
         icon: TrendingUp,
         move: 'lift',
         feature: 'investments',
-        planned: 'Mutual funds from your CAS, stocks from CSV, and their returns.',
       },
       {
         to: '/goals',

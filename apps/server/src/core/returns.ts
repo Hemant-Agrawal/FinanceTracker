@@ -1,0 +1,77 @@
+import type { Day, HoldingEntryType, Paise, Units } from '@financetracker/contract';
+import { daysBetween } from '@/core/schedule';
+
+export interface ReturnEntry {
+  date: Day;
+  type: HoldingEntryType;
+  text: string;
+  amount: Paise | null;
+  units: Units | null;
+}
+
+export interface Flow {
+  date: Day;
+  /** Negative for money put in, positive for money taken out. */
+  amount: Paise;
+}
+
+/** Below this, a yearly figure says more about luck than about the fund. */
+const MIN_DAYS = 90;
+
+/** What the units still held have cost. The oldest units are sold first, as Indian tax rules do. */
+export function remainingCost(entries: ReturnEntry[]): Paise | null {
+  const lots: { units: Units; cost: Paise }[] = [];
+  for (const { type, units, amount } of entries) {
+    if (type === 'opening') return null;
+    if (!units) continue;
+    if (units > 0) {
+      lots.push({ units, cost: type === 'bonus' ? 0 : Math.abs(amount ?? 0) });
+      continue;
+    }
+    let left = -units;
+    while (left > 0 && lots.length > 0) {
+      // A reversal takes back the latest purchase, not the oldest.
+      const lot = type === 'reversal' ? lots.at(-1)! : lots[0]!;
+      const taken = Math.min(left, lot.units);
+      lot.cost -= Math.round((lot.cost * taken) / lot.units);
+      lot.units -= taken;
+      left -= taken;
+      if (lot.units === 0) lots.splice(lots.indexOf(lot), 1);
+    }
+  }
+  return lots.reduce((sum, lot) => sum + lot.cost, 0);
+}
+
+/** Money that really went in or came out. Reinvested payouts did neither. Empty when the history is not complete. */
+export function flowsOf(entries: ReturnEntry[]): Flow[] | null {
+  if (entries.some(entry => entry.type === 'opening')) return null;
+  return entries.flatMap(({ date, type, text, amount, units }) => {
+    if (!amount || type === 'reinvest' || type === 'bonus') return [];
+    const size = Math.abs(amount);
+    if (type === 'payout') return [{ date, amount: size }];
+    if (type === 'charge') return /stamp/i.test(text) ? [{ date, amount: -size }] : [];
+    return [{ date, amount: units! > 0 ? -size : size }];
+  });
+}
+
+/**
+ * Yearly return in percent that explains all money going in and out (XIRR). Found by halving the range, which always
+ * ends, unlike faster methods that can jump away.
+ */
+export function yearlyReturn(flows: Flow[], value: Paise, today: Day): number | null {
+  const all = value > 0 ? [...flows, { date: today, amount: value }] : flows;
+  if (!all.some(flow => flow.amount < 0) || !all.some(flow => flow.amount > 0)) return null;
+  const first = all.reduce((earliest, flow) => (flow.date < earliest ? flow.date : earliest), all[0]!.date);
+  const last = all.reduce((latest, flow) => (flow.date > latest ? flow.date : latest), all[0]!.date);
+  if (daysBetween(first, last) < MIN_DAYS) return null;
+  const years = all.map(flow => ({ amount: flow.amount, years: daysBetween(first, flow.date) / 365 }));
+  const worth = (rate: number) => years.reduce((sum, flow) => sum + flow.amount / (1 + rate) ** flow.years, 0);
+  let [low, high] = [-0.9999, 10];
+  if (worth(low) > 0 === worth(high) > 0) return null;
+  for (let i = 0; i < 100; i++) {
+    const middle = (low + high) / 2;
+    if (worth(middle) > 0 === worth(low) > 0) low = middle;
+    else high = middle;
+  }
+  return Math.round(((low + high) / 2) * 10_000) / 100;
+}

@@ -8,12 +8,14 @@ import type {
   BackupStatus,
   Bill,
   BillKind,
+  CasPreview,
   CreatedLink,
   Day,
   EntryType,
   Feature,
   FeatureKey,
   Frequency,
+  HoldingEntry,
   ImportBatch,
   ImportChoice,
   ImportPreview,
@@ -27,7 +29,9 @@ import type {
   OpenLink,
   Page,
   Paise,
+  PastCas,
   Person,
+  Portfolio,
   ReminderSettings,
   ServerInfo,
   ServerRole,
@@ -444,6 +448,33 @@ export interface ImportInput extends StatementFile {
 
 export const useRunImport = () => useChange((body: ImportInput) => request<ImportResult>('POST', '/imports', body));
 export const useUndoImport = () => useChange((id: string) => request('DELETE', `/imports/${id}`));
+
+export const usePortfolio = (space: SpaceFilter) =>
+  useQuery({
+    queryKey: ['investments', space],
+    queryFn: () => request<Portfolio>('GET', `/investments?${new URLSearchParams({ space })}`),
+  });
+export const useHoldingEntries = (id: string) =>
+  useQuery({
+    queryKey: ['holding', id],
+    queryFn: () => request<HoldingEntry[]>('GET', `/investments/holdings/${id}`),
+  });
+export const usePastCas = () =>
+  useQuery({ queryKey: ['cas'], queryFn: () => request<PastCas[]>('GET', '/investments/statements') });
+
+export interface CasInput {
+  accountId: string;
+  rows: string[];
+}
+
+/** Only looks at a statement. Nothing is saved. */
+export const usePreviewCas = () =>
+  useMutation({ mutationFn: (body: CasInput) => request<CasPreview>('POST', '/investments/statements/preview', body) });
+export const useImportCas = () =>
+  useChange((body: CasInput & { indexes: number[] }) =>
+    request<{ id: string; funds: number; entries: number }>('POST', '/investments/statements', body)
+  );
+export const useUndoCas = () => useChange((id: string) => request('DELETE', `/investments/statements/${id}`));
 
 export const useUpdateEntry = () =>
   useChange(({ id, entry }: { id: string; entry: NewEntry }) => request('PUT', `/transactions/${id}`, entry));

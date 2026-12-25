@@ -88,7 +88,14 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Stocks and ETFs: CSV import of trades, end-of-day prices, manual splits and bonuses.
 - FD, PPF, EPF, gold and NPS: value and maturity date entered by hand.
 - Re-importing never duplicates. If units do not match the statement, the import stops and shows the mismatch.
-- The CAS password is used once and never stored. The PDF is deleted after import unless the user keeps it.
+- The browser opens the CAS. The PDF, its password, the PAN, email and address are never sent to the server.
+- The full folio number is not stored, only its last 4 digits and a fingerprint that recognises it in the next statement.
+- Every line is checked against the unit balance printed next to it, so a missing or misread line stops that fund.
+- An investment account with funds shows what they are worth, plus money moved in after the last statement.
+- Cost sells the oldest units first. The yearly return needs the full history and 90 days, otherwise it stays empty.
+- Fund names and prices from a statement are only used for that person's holding. Shared prices come only from AMFI.
+- Daily AMFI prices start off, because AMFI allows its site for personal, non-commercial use. An admin decides. Only prices of funds held on the server are kept.
+- The newest statement of an account can be undone.
 - Facts only. The app gives no investment advice.
 
 ## Reminders and notifications
@@ -115,7 +122,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 ## Security and privacy
 
-- Integration tokens, two-factor secrets, PAN and folio numbers are encrypted by the app.
+- Integration tokens and two-factor secrets are encrypted by the app. PAN and full folio numbers are never stored.
 - Someone with direct database access can read other data. The app says so plainly.
 - Daily encrypted backups, keeping 7 daily and 4 weekly copies, with optional S3-compatible storage.
 - Admins are alerted when a backup fails or is older than two days. Restore is tested in CI.
@@ -148,6 +155,6 @@ Native mobile app, built-in chat, broker connections, tax reports, moving money,
 
 ## Still open
 
-- CAS parsing in TypeScript is unproven. Prototype it before Release 2. A small Python helper is the fallback.
+- CAS import is tested with made-up PDFs in the CAMS and KFintech layout. It still has to be tried with real statements.
 - Usage terms for exchange price files need checking.
 - The final name must be chosen before the public release.

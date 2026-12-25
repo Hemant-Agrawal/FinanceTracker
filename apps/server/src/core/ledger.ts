@@ -15,6 +15,7 @@ import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, or, sql, type SQL
 import { alias } from 'drizzle-orm/pg-core';
 import { audit, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
+import { investmentValues } from '@/core/holdings';
 import { canEdit, OPENING_ACCOUNT, requireRole, visibleSpaces } from '@/core/spaces';
 import type { Database, Queryable, Transaction } from '@/db/client';
 import {
@@ -136,10 +137,15 @@ export async function listAccounts(db: Queryable, actor: Actor, filter: SpaceFil
       sql`${ledgerAccount.kind} = 'investment'`,
       asc(ledgerAccount.name)
     );
+  // With holdings, an account is worth what they are worth, not what was once paid for them.
+  const values = await investmentValues(
+    db,
+    rows.filter(row => row.kind === 'investment').map(row => row.id)
+  );
   return rows.map(({ role, kind, balance, ...row }) => ({
     ...row,
     kind: kind as AccountKind,
-    balance: Number(balance),
+    balance: values.get(row.id) ?? Number(balance),
     canEdit: canEdit(role),
   }));
 }

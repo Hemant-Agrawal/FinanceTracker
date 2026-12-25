@@ -11,6 +11,8 @@ import { AdminPage } from '@/pages/admin';
 import { AssistantsPage } from '@/pages/assistants';
 import { BillsPage } from '@/pages/bills';
 import { ImportPage } from '@/pages/import';
+import { InvestmentsPage } from '@/pages/investments';
+import { StatementPage } from '@/pages/investment-statement';
 import { NotFoundPage } from '@/pages/not-found';
 import { NotificationsPage } from '@/pages/notifications';
 import { PlannedPage } from '@/pages/planned';
@@ -52,6 +54,8 @@ createRoot(document.getElementById('root')!).render(
               <Route path="import" element={<ImportPage />} />
               <Route path="assistants" element={<AssistantsPage />} />
               <Route path="bills" element={<BillsPage />} />
+              <Route path="investments" element={<InvestmentsPage />} />
+              <Route path="investments/statement" element={<StatementPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="notifications" element={<NotificationsPage />} />
               <Route path="admin" element={<AdminPage />} />

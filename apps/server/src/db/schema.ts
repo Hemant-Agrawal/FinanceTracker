@@ -18,6 +18,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import type { AiAction } from '@/core/ai';
+import type { HoldingBefore } from '@/core/cas-import';
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () => timestamp('updated_at', { withTimezone: true }).notNull().defaultNow();
@@ -354,6 +355,109 @@ export const billReminder = pgTable(
     stage: text('stage').notNull(),
   },
   table => [primaryKey({ columns: [table.billId, table.userId] })]
+);
+
+// Investments. Units and prices are whole numbers with 4 decimals, like paise for rupees.
+
+/** Public prices, by ISIN. Only ever filled from the official list, never from what someone uploads. */
+export const fundPrice = pgTable(
+  'fund_price',
+  {
+    isin: text('isin').notNull(),
+    date: date('date', { mode: 'string' }).notNull(),
+    price: bigint('price', { mode: 'number' }).notNull(),
+  },
+  table => [primaryKey({ columns: [table.isin, table.date] }), check('price_positive', sql`${table.price} > 0`)]
+);
+
+/** One fund in one folio. It lives in an investment account, whose balance then shows what the holdings are worth. */
+export const holding = pgTable(
+  'holding',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id').notNull(),
+    accountId: uuid('account_id').notNull(),
+    isin: text('isin').notNull(),
+    name: text('name').notNull(),
+    /** Recognises the folio in the next statement. The number itself is not stored. */
+    folioHash: text('folio_hash').notNull(),
+    folioEnd: text('folio_end').notNull(),
+    statementTo: date('statement_to', { mode: 'string' }).notNull(),
+    statementPrice: bigint('statement_price', { mode: 'number' }),
+    statementPriceDate: date('statement_price_date', { mode: 'string' }),
+    /** Cost as printed on the last statement, for holdings without a complete history. */
+    statementCost: bigint('statement_cost', { mode: 'number' }),
+    createdAt: createdAt(),
+  },
+  table => [
+    foreignKey({
+      name: 'holding_account',
+      columns: [table.spaceId, table.accountId],
+      foreignColumns: [ledgerAccount.spaceId, ledgerAccount.id],
+    }).onDelete('cascade'),
+    unique().on(table.accountId, table.isin, table.folioHash),
+  ]
+);
+
+export const holdingImport = pgTable(
+  'holding_import',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id').notNull(),
+    accountId: uuid('account_id').notNull(),
+    periodTo: date('period_to', { mode: 'string' }).notNull(),
+    /** What the import replaced, so undoing can put it back. */
+    before: jsonb('before').$type<HoldingBefore[]>().notNull(),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => authUser.id),
+    createdAt: createdAt(),
+  },
+  table => [
+    foreignKey({
+      name: 'holding_import_account',
+      columns: [table.spaceId, table.accountId],
+      foreignColumns: [ledgerAccount.spaceId, ledgerAccount.id],
+    }).onDelete('cascade'),
+  ]
+);
+
+export const holdingEntry = pgTable(
+  'holding_entry',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    holdingId: uuid('holding_id')
+      .notNull()
+      .references(() => holding.id, { onDelete: 'cascade' }),
+    importId: uuid('import_id')
+      .notNull()
+      .references(() => holdingImport.id, { onDelete: 'cascade' }),
+    /** Identifies a line of a statement, so overlapping statements do not add it twice. */
+    key: text('key').notNull(),
+    /** Order within the statement, for several lines on one day. */
+    position: integer('position').notNull(),
+    date: date('date', { mode: 'string' }).notNull(),
+    type: text('type', {
+      enum: [
+        'opening',
+        'buy',
+        'sip',
+        'switch_in',
+        'reinvest',
+        'bonus',
+        'sell',
+        'switch_out',
+        'reversal',
+        'payout',
+        'charge',
+      ],
+    }).notNull(),
+    text: text('text').notNull(),
+    amount: bigint('amount', { mode: 'number' }),
+    units: bigint('units', { mode: 'number' }),
+    price: bigint('price', { mode: 'number' }),
+  },
+  table => [unique().on(table.holdingId, table.key), index().on(table.importId)]
 );
 
 /** One AI assistant's access. The token itself is never stored. */

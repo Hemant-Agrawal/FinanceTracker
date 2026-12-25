@@ -1,10 +1,11 @@
-import type { Account, Paise, Space } from '@financetracker/contract';
+import type { Account, Paise, Portfolio, Space } from '@financetracker/contract';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult, ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { actorOf, listRequests, MAX_ENTRIES, requestAction, type AiAction, type Connection } from '@/core/ai';
 import { listBills } from '@/core/bills';
 import { CoreError } from '@/core/errors';
+import { getPortfolio } from '@/core/holdings';
 import { listAccounts, listCategories, listTransactions, type NewEntry } from '@/core/ledger';
 import { report } from '@/core/report';
 import { localTime } from '@/core/schedule';
@@ -21,7 +22,7 @@ const ACCESS = {
     'Adding one transaction, or changing a name or category, happens directly in the private space. Everything else waits until the person approves it in the app.',
 };
 
-const INSTRUCTIONS = `FinanceTracker holds one person's own money records: accounts, transactions, bills and SIPs. It only keeps records. It never moves money, and neither can you.
+const INSTRUCTIONS = `FinanceTracker holds one person's own money records: accounts, transactions, bills, SIPs and mutual funds. It only keeps records. It never moves money, and neither can you.
 
 Amounts are in Indian rupees, as text such as "1250.50". Dates are YYYY-MM-DD.
 
@@ -276,6 +277,38 @@ export function createMcpServer(db: Database, connection: Connection): McpServer
           space: item.spaceName,
         }))
       )
+  );
+
+  server.registerTool(
+    'list_investments',
+    {
+      title: 'List investments',
+      description:
+        'Mutual funds from imported statements, with units, value, cost, gain and yearly return (XIRR). Facts only. Prices can be some days old, see price_date.',
+      inputSchema: { space: spaceName },
+      annotations: READ,
+    },
+    ({ space }) =>
+      answer(async () => {
+        const portfolio = await getPortfolio(db, actor, await spaceFilter(space));
+        const totals = (item: Pick<Portfolio, 'value' | 'invested' | 'gain' | 'yearlyReturn'>) => ({
+          value: toRupees(item.value),
+          cost: item.invested === null ? 'unknown' : toRupees(item.invested),
+          gain: item.gain === null ? 'unknown' : toRupees(item.gain),
+          yearly_return_percent: item.yearlyReturn ?? 'unknown',
+        });
+        return {
+          total: totals(portfolio),
+          funds: portfolio.holdings.map(item => ({
+            name: item.name,
+            units: item.units / 10_000,
+            price_date: item.priceDate,
+            ...totals(item),
+            account: item.account,
+            space: item.spaceName,
+          })),
+        };
+      })
   );
 
   if (connection.access === 'read') return server;

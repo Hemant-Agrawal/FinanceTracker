@@ -3,6 +3,7 @@ import { and, isNotNull, lt, or, sql } from 'drizzle-orm';
 import type { Database } from '@/db/client';
 import { accessLink, authRateLimit, authSession, jobStatus, notification } from '@/db/schema';
 import type { SendEmail } from '@/email';
+import { updatePrices } from '@/fund-prices';
 import { sendQueued } from '@/outbox';
 import { sendReminders } from '@/reminders';
 
@@ -121,6 +122,13 @@ export function createJobs(db: Database, { checkBackups, sendEmail, appUrl }: Jo
       every: 'every 10 minutes',
       intervalMs: 10 * MINUTE,
       run: checkBackups,
+    },
+    {
+      name: 'prices',
+      label: 'Fund prices',
+      every: 'once a day, when turned on',
+      intervalMs: 60 * MINUTE,
+      run: () => updatePrices(db),
     },
     { name: 'cleanup', label: 'Clean-up', every: 'every day', intervalMs: DAY, run: () => cleanUp(db) },
   ]);

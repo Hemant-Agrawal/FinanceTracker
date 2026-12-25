@@ -38,9 +38,16 @@ const FEATURES: Record<FeatureKey, Definition> = {
   },
   investments: {
     label: 'Investments',
-    description: 'Mutual funds, stocks and their returns.',
+    description: 'Mutual funds from a CAS statement, with their value and returns.',
+    on: true,
+    built: true,
+  },
+  fund_prices: {
+    label: 'Daily price updates',
+    description:
+      'Downloads the public price list from amfiindia.com once a day and keeps only the prices of funds people here hold. AMFI allows its site for personal, non-commercial use, so check that this fits you. When off, prices come from your statements.',
     on: false,
-    built: false,
+    built: true,
   },
   goals: { label: 'Goals', description: 'Saving towards something, alone or together.', on: false, built: false },
   reports: { label: 'Reports', description: 'Charts for spending, income and net worth.', on: false, built: false },

@@ -15,7 +15,8 @@ import { BackupService } from '@/backup/service';
 import { RemoteStorage } from '@/backup/storage';
 import { readConfig } from '@/config';
 import type { Actor } from '@/core/actor';
-import { addEntry, listAccounts, setDeleted } from '@/core/ledger';
+import { importCas } from '@/core/cas-import';
+import { addEntry, createAccount, listAccounts, setDeleted } from '@/core/ledger';
 import { countUnread, listNotifications } from '@/core/notifications';
 import { connect, runMigrations, type Database } from '@/db/client';
 import { auditLog, authSession } from '@/db/schema';
@@ -71,6 +72,25 @@ beforeAll(async () => {
     description: 'deleted',
   });
   await setDeleted(db, admin, gone, true);
+  // Its tables point at each other, so the order they are restored in matters.
+  const { spaceId } = (await listAccounts(db, admin, 'all'))[0]!;
+  const funds = await createAccount(db, admin, {
+    spaceId,
+    name: 'Funds',
+    kind: 'investment',
+    holder: null,
+    openingBalance: 0,
+    date: '2026-04-01',
+  });
+  const rows = [
+    '01-Apr-2026 To 30-Apr-2026',
+    'Folio No: 5550001',
+    'EX01-Example Fund - ISIN: INF000X01AA1',
+    'Opening Unit Balance: 0.000',
+    '05-Apr-2026 Purchase 1,000.00 100.000 10.0000 100.000',
+    'Closing Unit Balance: 100.000 NAV on 30-Apr-2026: INR 11.0000',
+  ];
+  await importCas(db, admin, 'test-secret', { accountId: funds, rows, indexes: [0] });
   await db
     .insert(authSession)
     .values({ id: 's1', userId: admin.userId, token: 'live-session', expiresAt: new Date('2030-01-01') });
@@ -141,7 +161,9 @@ describe('backup and restore', () => {
     expect({ ...after, audit_log: [] }).toEqual({ ...before, audit_log: [] });
 
     const restored = connect(target);
-    const [account] = await listAccounts(restored.db, admin, 'all');
+    const accounts = await listAccounts(restored.db, admin, 'all');
+    const account = accounts.find(item => item.name === 'HDFC');
+    expect(accounts.find(item => item.name === 'Funds')!.balance).toBe(1_100_00);
     expect(account!.balance).toBe(1_00_000_00 - 7 * 101);
     const entry = {
       type: 'expense' as const,

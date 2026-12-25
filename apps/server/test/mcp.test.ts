@@ -14,7 +14,8 @@ import * as ai from '@/core/ai';
 import { createBill, listBills } from '@/core/bills';
 import { getEntry, updateEntry } from '@/core/edit';
 import { setFeature } from '@/core/features';
-import { addEntry, listAccounts } from '@/core/ledger';
+import { importCas } from '@/core/cas-import';
+import { addEntry, createAccount, listAccounts } from '@/core/ledger';
 import { previewImport } from '@/core/imports';
 import { listNotifications, setMuted } from '@/core/notifications';
 import { listPeople, setBlocked, setServerRole } from '@/core/people';
@@ -154,6 +155,38 @@ describe('what an assistant sees', () => {
       .callTool({ name: 'add_transaction', arguments: LUNCH })
       .catch(() => ({ isError: true }));
     expect(attempt.isError).toBe(true);
+  });
+
+  it('reads funds, but only from the chosen spaces', async () => {
+    const { actor, spaceId, connect } = await person('funds');
+    const family = await createFamilySpace(db, actor, 'Family');
+    const accountId = await createAccount(db, actor, {
+      spaceId,
+      name: 'Funds',
+      kind: 'investment',
+      holder: null,
+      openingBalance: 0,
+      date: '2026-04-01',
+    });
+    const rows = [
+      '01-Apr-2026 To 30-Apr-2026',
+      'Folio No: 5550001',
+      'EX01-Example Fund - ISIN: INF000X01AA1',
+      'Opening Unit Balance: 0.000',
+      '05-Apr-2026 Purchase 1,000.00 100.000 10.0000 100.000',
+      'Closing Unit Balance: 100.000 NAV on 30-Apr-2026: INR 11.0000',
+    ];
+    await importCas(db, actor, 'test-secret', { accountId, rows, indexes: [0] });
+    const { data } = await (await connect('read')).call('list_investments');
+    expect(data.total).toEqual({
+      value: '1100.00',
+      cost: '1000.00',
+      gain: '100.00',
+      yearly_return_percent: 'unknown',
+    });
+    expect(data.funds).toMatchObject([{ name: 'Example Fund', units: 100, price_date: '2026-04-30' }]);
+    const elsewhere = (await (await connect('read', [family.id])).call('list_investments')).data;
+    expect(elsewhere.funds).toEqual([]);
   });
 
   it('reads money in rupees, and only from the chosen spaces', async () => {

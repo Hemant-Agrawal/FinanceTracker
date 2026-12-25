@@ -2,7 +2,7 @@
 
 A self-hosted money manager for India. Keep spending, savings and investments in one place on your own server, share a space with family, and keep your private money private.
 
-> **Early version.** Accounts, transactions, CSV statement import, bills, SIP reminders, logins, family spaces and backups work. AI assistants such as Claude can be connected. Investment tracking is planned and not built yet. See [docs/PLAN.md](docs/PLAN.md).
+> **Early version.** Accounts, transactions, CSV statement import, bills, SIP reminders, logins, family spaces and backups work. AI assistants such as Claude can be connected. Mutual funds can be imported from a CAS, which has not been tried with many real statements yet. Stocks are planned. See [docs/PLAN.md](docs/PLAN.md).
 
 ## Run it on your server
 
@@ -90,6 +90,17 @@ Download a **CSV** file from your bank or card, then open Transactions and choos
 - A whole import can be undone. The file itself is never stored.
 
 Excel and PDF files do not work yet. Save an Excel file as CSV first. To try it out, use the made-up [sample statement](apps/server/dev/sample-statement.csv).
+
+### Mutual funds
+
+Ask CAMS or KFintech for a **detailed** Consolidated Account Statement (CAS), starting before your first investment. Then open **Investments** and choose **Import CAS**.
+
+- Your browser opens the PDF. The file, its password and your PAN are never sent to the server.
+- Every line is checked against the printed unit balance. A fund that does not add up is not imported, and you see why.
+- Importing a newer statement adds only what is new. The newest import can be undone.
+- Summary statements, scans, NSDL and CDSL statements do not work.
+
+Prices come from your statements. A server admin can turn on **Daily price updates** under Server admin, which downloads the public list from amfiindia.com once a day. Check AMFI's [terms of use](https://www.amfiindia.com/terms-of-use) first: they allow personal, non-commercial use.
 
 ### AI assistants
 
