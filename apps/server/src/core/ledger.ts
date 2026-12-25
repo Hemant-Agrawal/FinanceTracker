@@ -8,17 +8,25 @@ import type {
   Paise,
   SortKey,
   SpaceFilter,
-  TodaySummary,
   Transaction as TransactionRow,
   TransactionQuery,
 } from '@financetracker/contract';
-import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { audit, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
 import { canEdit, OPENING_ACCOUNT, requireRole, visibleSpaces } from '@/core/spaces';
 import type { Database, Queryable, Transaction } from '@/db/client';
-import { authUser, ledgerAccount, ledgerTransaction, MONEY_KINDS, posting, space, spaceMember } from '@/db/schema';
+import {
+  authUser,
+  billEvent,
+  ledgerAccount,
+  ledgerTransaction,
+  MONEY_KINDS,
+  posting,
+  space,
+  spaceMember,
+} from '@/db/schema';
 
 const isMoney = (kind: string): kind is AccountKind => (MONEY_KINDS as readonly string[]).includes(kind);
 
@@ -160,41 +168,44 @@ async function writableAccount(tx: Transaction, actor: Actor, accountId: string)
 }
 
 export async function addEntry(db: Database, actor: Actor, input: NewEntry): Promise<string> {
+  return db.transaction(tx => writeEntry(tx, actor, input));
+}
+
+/** Like addEntry, for callers that already have a database transaction open. */
+export async function writeEntry(tx: Transaction, actor: Actor, input: NewEntry): Promise<string> {
   if (!Number.isSafeInteger(input.amount) || input.amount <= 0) {
     throw new CoreError('invalid', 'Enter an amount above zero.');
   }
-  return db.transaction(async tx => {
-    const from = await writableAccount(tx, actor, input.accountId);
-    const { spaceId } = from;
-    let otherId: string;
+  const from = await writableAccount(tx, actor, input.accountId);
+  const { spaceId } = from;
+  let otherId: string;
 
-    if (input.type === 'transfer') {
-      if (!input.toAccountId) throw new CoreError('invalid', 'Choose the account the money went to.');
-      const to = await writableAccount(tx, actor, input.toAccountId);
-      if (to.id === from.id) throw new CoreError('invalid', 'Choose two different accounts.');
-      if (to.spaceId !== spaceId) throw new CoreError('invalid', 'Moving money between spaces is not supported yet.');
-      otherId = to.id;
-    } else {
-      const [category] = await tx
-        .select({ id: ledgerAccount.id })
-        .from(ledgerAccount)
-        .where(
-          and(
-            eq(ledgerAccount.spaceId, spaceId),
-            eq(ledgerAccount.kind, input.type),
-            eq(ledgerAccount.name, input.category ?? '')
-          )
-        );
-      if (!category) throw new CoreError('invalid', 'Choose a category from the list.');
-      otherId = category.id;
-    }
+  if (input.type === 'transfer') {
+    if (!input.toAccountId) throw new CoreError('invalid', 'Choose the account the money went to.');
+    const to = await writableAccount(tx, actor, input.toAccountId);
+    if (to.id === from.id) throw new CoreError('invalid', 'Choose two different accounts.');
+    if (to.spaceId !== spaceId) throw new CoreError('invalid', 'Moving money between spaces is not supported yet.');
+    otherId = to.id;
+  } else {
+    const [category] = await tx
+      .select({ id: ledgerAccount.id })
+      .from(ledgerAccount)
+      .where(
+        and(
+          eq(ledgerAccount.spaceId, spaceId),
+          eq(ledgerAccount.kind, input.type),
+          eq(ledgerAccount.name, input.category ?? '')
+        )
+      );
+    if (!category) throw new CoreError('invalid', 'Choose a category from the list.');
+    otherId = category.id;
+  }
 
-    const { date, description, type } = input;
-    const amount = type === 'income' ? input.amount : -input.amount;
-    const id = await post(tx, actor, { spaceId, date, description, type }, from.id, otherId, amount);
-    await audit(tx, actor, { action: 'transaction.add', spaceId, subjectId: id });
-    return id;
-  });
+  const { date, description, type } = input;
+  const amount = type === 'income' ? input.amount : -input.amount;
+  const id = await post(tx, actor, { spaceId, date, description, type }, from.id, otherId, amount);
+  await audit(tx, actor, { action: 'transaction.add', spaceId, subjectId: id });
+  return id;
 }
 
 /** Deletes a transaction, or brings it back. The rows are kept either way. */
@@ -210,6 +221,11 @@ export async function setDeleted(db: Database, actor: Actor, id: string, deleted
       .where(eq(ledgerTransaction.id, id));
     if (!found) throw new CoreError('missing', 'Transaction not found.');
     await requireRole(tx, actor, found.spaceId, 'editor');
+    // Otherwise the bill would still say paid, with no payment behind it.
+    const paidBill = await tx.query.billEvent.findFirst({ where: eq(billEvent.transactionId, id) });
+    if (deleted && paidBill) {
+      throw new CoreError('conflict', 'This paid a bill. Undo the payment under Bills and SIPs instead.');
+    }
     await tx
       .update(ledgerTransaction)
       .set({ voidedAt: deleted ? new Date() : null })
@@ -313,50 +329,5 @@ export async function listTransactions(
     total,
     page,
     pageCount,
-  };
-}
-
-/** `today` comes from the person's device, so the month changes at their midnight. */
-export async function getToday(db: Queryable, actor: Actor, filter: SpaceFilter, today: Day): Promise<TodaySummary> {
-  const spaceIds = await visibleSpaces(db, actor, filter);
-  const totals = await db
-    .select({ kind: ledgerAccount.kind, total: sql<string>`sum(${posting.amount})` })
-    .from(posting)
-    .innerJoin(ledgerAccount, eq(ledgerAccount.id, posting.accountId))
-    .innerJoin(ledgerTransaction, eq(ledgerTransaction.id, posting.transactionId))
-    .where(
-      and(
-        inArray(ledgerTransaction.spaceId, spaceIds),
-        isNull(ledgerTransaction.voidedAt),
-        ne(ledgerTransaction.type, 'opening'),
-        gte(ledgerTransaction.date, `${today.slice(0, 7)}-01`),
-        lte(ledgerTransaction.date, today)
-      )
-    )
-    .groupBy(ledgerAccount.kind);
-  const total = (kind: string) => Number(totals.find(row => row.kind === kind)?.total ?? 0);
-  // Categories hold the other half of each entry, so income is negative there. `0 -` avoids a negative zero.
-  const income = 0 - total('income');
-  const spent = total('expense');
-  const saved = total('investment');
-
-  const accounts = await listAccounts(db, actor, filter);
-  const recent = await listTransactions(db, actor, {
-    space: filter,
-    search: '',
-    type: 'all',
-    sort: 'date',
-    direction: 'desc',
-    page: 1,
-    pageSize: 6,
-  });
-  return {
-    income,
-    spent,
-    saved,
-    left: income - spent - saved,
-    netWorth: accounts.reduce((sum, account) => sum + account.balance, 0),
-    accountCount: accounts.length,
-    recent: recent.rows,
   };
 }

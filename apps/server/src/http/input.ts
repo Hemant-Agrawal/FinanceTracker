@@ -50,7 +50,33 @@ export const notificationQuery = z.object({
   pageSize: z.coerce.number().int().min(1).max(500).default(25),
 });
 export const readInput = z.object({ read: z.boolean() });
-export const mutedInput = z.object({ muted: z.array(z.enum(['security', 'people', 'backup'])).max(3) });
+export const mutedInput = z.object({ muted: z.array(z.enum(['security', 'people', 'backup', 'bills'])).max(4) });
+
+const accountId = z.uuid('Choose an account.');
+export const billInput = z.object({
+  name: z.string().trim().min(1, 'Enter a name.').max(100),
+  kind: z.enum(['bill', 'subscription', 'emi', 'insurance', 'sip', 'card']),
+  amount: paise.positive('Enter an amount above zero.'),
+  accountId,
+  category: z.string().max(80).optional(),
+  toAccountId: accountId.optional(),
+  frequency: z.enum(['once', 'weekly', 'monthly', 'quarterly', 'half_yearly', 'yearly']),
+  nextDue: day,
+  endDate: day.nullable().default(null),
+  remindDaysBefore: z.number().int().min(0).max(30),
+  responsibleId: userId.nullable().default(null),
+});
+export const paymentInput = z.union([
+  z.object({ dueDate: day, transactionId: z.uuid() }),
+  z.object({ dueDate: day, amount: paise.positive('Enter an amount above zero.'), date: day, accountId }),
+]);
+export const dueDateInput = z.object({ dueDate: day });
+export const reminderInput = z.object({
+  timezone: z.string().max(60),
+  hour: z.number().int().min(0).max(23),
+  email: z.boolean(),
+  showAmounts: z.boolean(),
+});
 
 export const spaceInput = z.object({ name });
 export const roleInput = z.object({ role: spaceRole });

@@ -1,5 +1,5 @@
 import type { Notification } from '@financetracker/contract';
-import { BellOff, CircleCheck, HardDrive, ShieldCheck, Users, type LucideIcon } from 'lucide-react';
+import { BellOff, CalendarClock, CircleCheck, HardDrive, ShieldCheck, Users, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useNotifications, useReadAll, useSetRead, useUnreadCount } from '@/data/api';
@@ -14,7 +14,12 @@ const TABS: { value: 'all' | 'unread'; label: string }[] = [
   { value: 'unread', label: 'Unread' },
 ];
 
-const ICONS: Record<Notification['category'], LucideIcon> = { security: ShieldCheck, people: Users, backup: HardDrive };
+const ICONS: Record<Notification['category'], LucideIcon> = {
+  security: ShieldCheck,
+  people: Users,
+  backup: HardDrive,
+  bills: CalendarClock,
+};
 
 export function NotificationsPage() {
   const [params, setParams] = useSearchParams();

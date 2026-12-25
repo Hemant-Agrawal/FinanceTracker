@@ -21,7 +21,7 @@ export interface Feature {
   built: boolean;
 }
 
-export type NotificationCategory = 'security' | 'people' | 'backup';
+export type NotificationCategory = 'security' | 'people' | 'backup' | 'bills';
 
 export interface Notification {
   id: string;
@@ -91,6 +91,7 @@ export interface Me {
   features: Record<FeatureKey, boolean>;
   /** Kinds of notifications this person turned off. */
   muted: NotificationCategory[];
+  reminders: ReminderSettings;
 }
 
 export interface Member {
@@ -152,10 +153,67 @@ export interface TodaySummary {
   spent: Paise;
   /** Moved into investments, so no longer free to spend. */
   saved: Paise;
+  /** Bills, EMIs and SIPs not paid yet, up to the end of the month. */
+  stillDue: Paise;
   left: Paise;
+  /** Late payments and those of the next 7 days, soonest first. */
+  dues: DueItem[];
   netWorth: Paise;
   accountCount: number;
   recent: Transaction[];
+}
+
+export type BillKind = 'bill' | 'subscription' | 'emi' | 'insurance' | 'sip' | 'card';
+export type Frequency = 'once' | 'weekly' | 'monthly' | 'quarterly' | 'half_yearly' | 'yearly';
+
+/** A payment that is expected again and again, or once. */
+export interface Bill {
+  id: string;
+  spaceId: string;
+  spaceName: string;
+  name: string;
+  kind: BillKind;
+  /** What is usually paid. The real amount is entered when paying. */
+  amount: Paise;
+  accountId: string;
+  account: string;
+  /** Category of the spending, or the account a SIP or card payment goes to. */
+  target: string;
+  targetId: string;
+  frequency: Frequency;
+  /** The oldest payment that is not done yet. Empty once the bill has ended. */
+  nextDue: Day | null;
+  endDate: Day | null;
+  remindDaysBefore: number;
+  /** Who gets the reminders. Empty means every owner of the space. */
+  responsibleId: string | null;
+  responsible: string | null;
+  canEdit: boolean;
+  /** The last payment or skip, which can be undone. */
+  last: { dueDate: Day; status: 'paid' | 'skipped' } | null;
+}
+
+export interface DueItem {
+  billId: string;
+  name: string;
+  kind: BillKind;
+  amount: Paise;
+  dueDate: Day;
+  account: string;
+  /** How much the paying account falls short, counting earlier payments. Zero when covered or not known. */
+  shortBy: Paise;
+  /** Only the oldest open payment of a bill can be marked as paid. */
+  isNext: boolean;
+  canEdit: boolean;
+}
+
+export interface ReminderSettings {
+  timezone: string;
+  /** Hour of the day for the daily summary, 0 to 23. */
+  hour: number;
+  email: boolean;
+  /** Whether emails may contain amounts. */
+  showAmounts: boolean;
 }
 
 export type SortKey = 'date' | 'description' | 'category' | 'account' | 'amount';

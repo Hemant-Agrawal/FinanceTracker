@@ -8,6 +8,7 @@ import { Shell } from '@/layout/shell';
 import { PreferencesProvider } from '@/lib/preferences';
 import { AccountsPage } from '@/pages/accounts';
 import { AdminPage } from '@/pages/admin';
+import { BillsPage } from '@/pages/bills';
 import { NotFoundPage } from '@/pages/not-found';
 import { NotificationsPage } from '@/pages/notifications';
 import { PlannedPage } from '@/pages/planned';
@@ -46,6 +47,7 @@ createRoot(document.getElementById('root')!).render(
               <Route index element={<TodayPage />} />
               <Route path="transactions" element={<TransactionsPage />} />
               <Route path="accounts" element={<AccountsPage />} />
+              <Route path="bills" element={<BillsPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="notifications" element={<NotificationsPage />} />
               <Route path="admin" element={<AdminPage />} />

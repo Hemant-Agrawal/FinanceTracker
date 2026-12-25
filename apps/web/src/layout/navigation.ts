@@ -60,7 +60,6 @@ export const NAVIGATION: NavGroup[] = [
         icon: CalendarClock,
         move: 'tip',
         feature: 'bills',
-        planned: 'Everything that repeats, with reminders before it is due.',
       },
     ],
   },

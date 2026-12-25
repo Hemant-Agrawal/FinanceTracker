@@ -2,6 +2,7 @@ import { hashPassword } from 'better-auth/crypto';
 import { eq } from 'drizzle-orm';
 import * as access from '@/core/access';
 import type { Actor } from '@/core/actor';
+import { createBill, type BillInput } from '@/core/bills';
 import { addEntry, createAccount } from '@/core/ledger';
 import { createFamilySpace, listSpaces } from '@/core/spaces';
 import { connect, runMigrations, type Database } from '@/db/client';
@@ -105,6 +106,40 @@ async function seed(db: Database) {
       });
     }
   }
+  const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  const bill = (details: Pick<BillInput, 'name' | 'kind' | 'amount' | 'accountId' | 'nextDue'> & Partial<BillInput>) =>
+    createBill(db, asha, {
+      category: 'Bills',
+      frequency: 'monthly',
+      endDate: null,
+      remindDaysBefore: 3,
+      responsibleId: asha.userId,
+      ...details,
+    });
+  await bill({
+    name: 'BESCOM electricity',
+    kind: 'bill',
+    amount: 1_840_00,
+    accountId: accounts.joint,
+    nextDue: inDays(-1),
+  });
+  await bill({
+    name: 'UTI Nifty 50 SIP',
+    kind: 'sip',
+    amount: 10_000_00,
+    accountId: accounts.bank,
+    toAccountId: accounts.funds,
+    nextDue: inDays(1),
+  });
+  await bill({ name: 'Car loan', kind: 'emi', amount: 1_15_000_00, accountId: accounts.joint, nextDue: inDays(4) });
+  await bill({
+    name: 'LIC premium',
+    kind: 'insurance',
+    amount: 14_500_00,
+    accountId: accounts.bank,
+    frequency: 'yearly',
+    nextDue: inDays(40),
+  });
   console.log('Added made-up people and money. Their logins are in apps/server/dev/settings.ts.');
 }
 

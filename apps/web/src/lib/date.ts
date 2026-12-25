@@ -29,3 +29,16 @@ const time = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 
 
 /** For moments, such as when a backup ran. Calendar days use formatDay. */
 export const formatTime = (moment: string) => time.format(new Date(moment));
+
+export function daysBetween(from: Day, to: Day): number {
+  // Rounded, because a day can be 23 or 25 hours long where clocks change.
+  return Math.round((toDate(to).getTime() - toDate(from).getTime()) / 86_400_000);
+}
+
+export function describeDue(due: Day): string {
+  const days = daysBetween(today(), due);
+  if (days < 0) return days === -1 ? '1 day late' : `${-days} days late`;
+  if (days === 0) return 'Due today';
+  if (days === 1) return 'Due tomorrow';
+  return days <= 14 ? `Due in ${days} days` : `Due ${formatFullDay(due)}`;
+}

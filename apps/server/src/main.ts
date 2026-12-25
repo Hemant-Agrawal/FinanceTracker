@@ -14,7 +14,7 @@ async function start() {
   const setupCode = new SetupCode();
   const sendEmail = createMailer(config);
   const backups = new BackupService(config, db, sendEmail);
-  const jobs = createJobs(db, () => backups.tick());
+  const jobs = createJobs(db, { checkBackups: () => backups.tick(), sendEmail, appUrl: config.APP_URL });
   const webFolder = fileURLToPath(new URL('../../web/dist', import.meta.url));
   const app = await createApp({ config, db, setupCode, backups, jobs, sendEmail, webFolder });
   await app.listen(config.PORT);

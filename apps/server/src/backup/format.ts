@@ -22,7 +22,14 @@ export function timeOf(fileName: string): Date | null {
 }
 
 /** Left out on purpose. People log in again after a restore, and run history describes the old server. */
-export const NOT_BACKED_UP = ['auth_session', 'auth_verification', 'auth_rate_limit', 'backup_run', 'job_status'];
+export const NOT_BACKED_UP = [
+  'auth_session',
+  'auth_verification',
+  'auth_rate_limit',
+  'backup_run',
+  'job_status',
+  'email_outbox',
+];
 
 export const ALL_TABLES = Object.values(schema)
   .filter(item => is(item, PgTable))

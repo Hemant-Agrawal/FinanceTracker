@@ -34,6 +34,12 @@ export const authUser = pgTable('auth_user', {
   /** Set while an admin has blocked this login. */
   blockedAt: timestamp('blocked_at', { withTimezone: true }),
   mutedNotifications: text('muted_notifications').array().notNull().default([]),
+  timezone: text('timezone').notNull().default('Asia/Kolkata'),
+  reminderHour: smallint('reminder_hour').notNull().default(8),
+  reminderEmail: boolean('reminder_email').notNull().default(true),
+  reminderAmounts: boolean('reminder_amounts').notNull().default(false),
+  /** The person's own calendar day of their last summary, so there is at most one a day. */
+  lastSummaryOn: date('last_summary_on', { mode: 'string' }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -211,6 +217,96 @@ export const posting = pgTable(
   ]
 );
 
+export const bill = pgTable(
+  'bill',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => space.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    kind: text('kind', { enum: ['bill', 'subscription', 'emi', 'insurance', 'sip', 'card'] }).notNull(),
+    amount: bigint('amount', { mode: 'number' }).notNull(),
+    accountId: uuid('account_id').notNull(),
+    /** A spending category, or the account that a SIP or card payment goes to. */
+    targetId: uuid('target_id').notNull(),
+    frequency: text('frequency', {
+      enum: ['once', 'weekly', 'monthly', 'quarterly', 'half_yearly', 'yearly'],
+    }).notNull(),
+    /** Dates are always counted from here, so a bill on the 31st returns to the 31st after February. */
+    startDate: date('start_date', { mode: 'string' }).notNull(),
+    /** How many periods after the start the next payment is. */
+    step: integer('step').notNull().default(0),
+    /** Empty once the bill has ended. */
+    nextDue: date('next_due', { mode: 'string' }),
+    endDate: date('end_date', { mode: 'string' }),
+    remindDaysBefore: smallint('remind_days_before').notNull().default(3),
+    responsibleId: text('responsible_id').references(() => authUser.id, { onDelete: 'set null' }),
+    /** Set when removed. Its payments stay in the ledger. */
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  table => [
+    foreignKey({
+      name: 'bill_account',
+      columns: [table.spaceId, table.accountId],
+      foreignColumns: [ledgerAccount.spaceId, ledgerAccount.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'bill_target',
+      columns: [table.spaceId, table.targetId],
+      foreignColumns: [ledgerAccount.spaceId, ledgerAccount.id],
+    }).onDelete('cascade'),
+    index().on(table.spaceId, table.nextDue),
+    check('bill_amount_positive', sql`${table.amount} > 0`),
+  ]
+);
+
+/** One finished payment date of a bill. The key makes it impossible to pay the same date twice. */
+export const billEvent = pgTable(
+  'bill_event',
+  {
+    billId: uuid('bill_id')
+      .notNull()
+      .references(() => bill.id, { onDelete: 'cascade' }),
+    dueDate: date('due_date', { mode: 'string' }).notNull(),
+    status: text('status', { enum: ['paid', 'skipped'] }).notNull(),
+    transactionId: uuid('transaction_id')
+      .unique()
+      .references(() => ledgerTransaction.id, { onDelete: 'cascade' }),
+    /** True when paying created the transaction, so undoing removes it again. */
+    createdTransaction: boolean('created_transaction').notNull().default(false),
+    createdAt: createdAt(),
+  },
+  table => [primaryKey({ columns: [table.billId, table.dueDate] })]
+);
+
+/** The last reminder each person got about a bill, so the same one is not sent again. */
+export const billReminder = pgTable(
+  'bill_reminder',
+  {
+    billId: uuid('bill_id')
+      .notNull()
+      .references(() => bill.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    stage: text('stage').notNull(),
+  },
+  table => [primaryKey({ columns: [table.billId, table.userId] })]
+);
+
+/** Emails waiting to be sent. Removed once delivered. */
+export const emailOutbox = pgTable('email_outbox', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  to: text('to_address').notNull(),
+  subject: text('subject').notNull(),
+  text: text('text').notNull(),
+  attempts: smallint('attempts').notNull().default(0),
+  sendAfter: timestamp('send_after', { withTimezone: true }).notNull().defaultNow(),
+  createdAt: createdAt(),
+});
+
 /** Who did what. The database refuses to change or delete rows. Never store amounts or secrets in `detail`. */
 export const auditLog = pgTable(
   'audit_log',
@@ -251,7 +347,7 @@ export const notification = pgTable(
     userId: text('user_id')
       .notNull()
       .references(() => authUser.id, { onDelete: 'cascade' }),
-    category: text('category', { enum: ['security', 'people', 'backup'] }).notNull(),
+    category: text('category', { enum: ['security', 'people', 'backup', 'bills'] }).notNull(),
     title: text('title').notNull(),
     body: text('body'),
     link: text('link'),

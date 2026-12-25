@@ -2,7 +2,7 @@
 
 A self-hosted money manager for India. Keep spending, savings and investments in one place on your own server, share a space with family, and keep your private money private.
 
-> **Early version.** Accounts, transactions, logins, family spaces and backups work. Investments, bill reminders and the AI connection are planned and not built yet. See [docs/PLAN.md](docs/PLAN.md).
+> **Early version.** Accounts, transactions, bills, SIP reminders, logins, family spaces and backups work. Investment tracking and the AI connection are planned and not built yet. See [docs/PLAN.md](docs/PLAN.md).
 
 ## Run it on your server
 
@@ -79,6 +79,10 @@ The files are standard [age](https://age-encryption.org) encryption around compr
 ```bash
 age -d -i key.txt financetracker-2026-12-25T023000Z.sql.gz.age | gunzip
 ```
+
+### Reminders
+
+Each person gets one summary a day of payments that need them, at the hour they choose in Settings. It appears under Notifications, and by email if you set `SMTP_URL`. Emails leave out amounts unless the person turns them on. Marking a bill as paid only records it. **The app never moves money.**
 
 ### Running the server
 

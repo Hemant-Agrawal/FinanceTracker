@@ -3,11 +3,14 @@ import type {
   AccountKind,
   BackupKey,
   BackupStatus,
+  Bill,
+  BillKind,
   CreatedLink,
   Day,
   EntryType,
   Feature,
   FeatureKey,
+  Frequency,
   LinkInfo,
   Me,
   Member,
@@ -17,6 +20,7 @@ import type {
   Page,
   Paise,
   Person,
+  ReminderSettings,
   ServerInfo,
   ServerRole,
   ServerStatus,
@@ -35,6 +39,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { useRef } from 'react';
 import { today } from '@/lib/date';
 import { request, RequestError } from '@/lib/http';
 
@@ -162,8 +167,27 @@ export function useTransactions(query: TransactionQuery) {
   });
 }
 
-export const useMembers = (spaceId: string) =>
-  useQuery({ queryKey: ['members', spaceId], queryFn: () => request<Member[]>('GET', `/spaces/${spaceId}/members`) });
+export const useMembers = (spaceId: string | undefined) =>
+  useQuery({
+    queryKey: ['members', spaceId],
+    queryFn: () => request<Member[]>('GET', `/spaces/${spaceId}/members`),
+    enabled: spaceId !== undefined,
+  });
+
+export const useBills = (space: SpaceFilter) =>
+  useQuery({
+    queryKey: ['bills', space],
+    queryFn: () => request<Bill[]>('GET', `/bills?${new URLSearchParams({ space })}`),
+  });
+
+/** Transactions that may already be the next payment of a bill. */
+export const useBillMatches = (billId: string) =>
+  useQuery({
+    queryKey: ['matches', billId],
+    queryFn: () =>
+      request<Pick<Transaction, 'id' | 'date' | 'description' | 'amount'>[]>('GET', `/bills/${billId}/matches`),
+    staleTime: 0,
+  });
 
 export interface Session {
   id: string;
@@ -222,7 +246,24 @@ export const useServerInfo = () =>
 
 function useChange<Input, Output>(run: (input: Input) => Promise<Output>) {
   const client = useQueryClient();
-  return useMutation({ mutationFn: run, onSuccess: () => client.invalidateQueries() });
+  const busy = useRef(false);
+  const mutation = useMutation({
+    mutationFn: async (input: Input) => {
+      try {
+        return await run(input);
+      } finally {
+        busy.current = false;
+      }
+    },
+    onSuccess: () => client.invalidateQueries(),
+  });
+  // Buttons are disabled while busy, but a very fast second press can arrive before that shows.
+  const mutate: typeof mutation.mutate = (...args) => {
+    if (busy.current) return;
+    busy.current = true;
+    mutation.mutate(...args);
+  };
+  return { ...mutation, mutate };
 }
 
 export interface NewAccount {
@@ -308,3 +349,40 @@ export const useSetFeature = () =>
     request('PUT', `/admin/features/${key}`, { enabled })
   );
 export const useTestEmail = () => useMutation({ mutationFn: () => request('POST', '/admin/test-email') });
+
+export interface BillInput {
+  name: string;
+  kind: BillKind;
+  amount: Paise;
+  accountId: string;
+  category?: string;
+  toAccountId?: string;
+  frequency: Frequency;
+  nextDue: Day;
+  endDate: Day | null;
+  remindDaysBefore: number;
+  responsibleId: string | null;
+}
+
+export type Payment = { dueDate: Day } & ({ amount: Paise; date: Day; accountId: string } | { transactionId: string });
+
+export const useSaveBill = (id: string | undefined) =>
+  useChange((body: BillInput) =>
+    id ? request('PUT', `/bills/${id}`, body) : request<unknown>('POST', '/bills', body)
+  );
+export const useRemoveBill = () => useChange((id: string) => request('DELETE', `/bills/${id}`));
+export const usePayBill = (id: string) => useChange((body: Payment) => request('POST', `/bills/${id}/pay`, body));
+export const useSkipPayment = (id: string) =>
+  useChange((dueDate: Day) => request('POST', `/bills/${id}/skip`, { dueDate }));
+
+/** Takes back the last thing done to a bill. */
+export type BillUndo = { id: string } & ({ dueDate: Day } | { removed: true });
+export const useUndoBill = () =>
+  useChange((undo: BillUndo) =>
+    'removed' in undo
+      ? request('POST', `/bills/${undo.id}/restore`)
+      : request('POST', `/bills/${undo.id}/undo`, { dueDate: undo.dueDate })
+  );
+
+export const useSetReminders = () =>
+  useChange((settings: ReminderSettings) => request('PUT', '/me/reminders', settings));

@@ -2,7 +2,7 @@
 
 Self-hosted money manager for India: spending, investments, SIPs and bills in one place, run through your own AI assistant. Built for the owner, their friends and family first. "FinanceTracker" is a working name, kept in one config value.
 
-Status: Release 0 is partly built in `apps/`. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files, encrypted backups with alerts and restore, admin panel, feature flags, notifications tab. Not yet: field encryption, invite and reset emails, single sign-on, two-factor codes, moving money between spaces, Group spaces. The code in the root `src/` is the old Next.js and MongoDB prototype. It is being replaced, so do not extend it.
+Status: Release 0 is mostly built in `apps/`, and Release 1 has started with bills, SIPs and reminders. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files, encrypted backups with alerts and restore, admin panel, feature flags, notifications tab. Not yet: field encryption, invite and reset emails, single sign-on, two-factor codes, moving money between spaces, Group spaces. The code in the root `src/` is the old Next.js and MongoDB prototype. It is being replaced, so do not extend it.
 
 ## Spaces and sharing
 
@@ -79,6 +79,10 @@ Status: Release 0 is partly built in `apps/`. Done: app layout, Postgres with st
 - Daily email digest plus a notifications tab. Phone push comes next, and Telegram is an optional add-on.
 - Default timing is 3 days before and on the day, adjustable per item, respecting timezone and quiet hours.
 - SIP reminders warn when the paying account looks short.
+- A payment is reminded of once ahead of time, once on the day, then once a week while late. If the server was off that day, the reminder comes with the next summary.
+- The oldest open payment of a bill is always the next one to pay. It can be paid with a new transaction, matched to one already there, or skipped, and the last step can be undone.
+- "Left to spend" sets aside unpaid bills, EMIs and SIPs up to the end of the month. Card payments are not set aside, because what was bought already counts as spent.
+- Bills on the 29th to 31st move to the last day of shorter months, and back again after.
 - Bills stay due until paid. Emails hide amounts by default. Family reminders go to the person responsible.
 - The notifications tab also shows AI approvals, invites, and failed imports or backups. Today it covers login security, people joining or leaving spaces, and backups.
 - People can turn off messages about people. Security and backup messages are always on.

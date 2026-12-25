@@ -29,6 +29,13 @@
       "when": 1798223206316,
       "tag": "0003_admin_and_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798223748767,
+      "tag": "0004_bills_and_reminders",
+      "breakpoints": true
     }
   ]
 }

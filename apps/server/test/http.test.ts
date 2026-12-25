@@ -30,7 +30,7 @@ beforeAll(async () => {
     db,
     setupCode: code,
     backups,
-    jobs: createJobs(db, () => backups.tick()),
+    jobs: createJobs(db, { checkBackups: () => backups.tick(), sendEmail, appUrl: ORIGIN }),
     sendEmail,
   });
   await app.listen(0, '127.0.0.1');
@@ -187,7 +187,10 @@ describe('over HTTP', () => {
 
   it('shows the server page to admins, and sends test email only to the one asking', async () => {
     const info = await call('/api/admin/server', { cookie });
-    expect(info.body).toMatchObject({ emailReady: true, jobs: [{ name: 'backups' }, { name: 'cleanup' }] });
+    expect(info.body).toMatchObject({
+      emailReady: true,
+      jobs: [{ name: 'reminders' }, { name: 'email' }, { name: 'backups' }, { name: 'cleanup' }],
+    });
     expect(info.body.version).toMatch(/^\d+\.\d+\.\d+$/);
     expect((await call('/api/admin/test-email', { cookie, method: 'POST' })).status).toBe(204);
     expect(sent).toMatchObject([{ to: [admin.email.toLowerCase()] }]);

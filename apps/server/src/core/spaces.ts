@@ -5,7 +5,7 @@ import { CoreError } from '@/core/errors';
 import { requireFeature } from '@/core/features';
 import { nameOf, notify } from '@/core/notifications';
 import type { Database, Queryable, Transaction } from '@/db/client';
-import { authUser, ledgerAccount, space, spaceMember } from '@/db/schema';
+import { authUser, bill, ledgerAccount, space, spaceMember } from '@/db/schema';
 
 const RANK: Record<SpaceRole, number> = { viewer: 0, editor: 1, owner: 2 };
 
@@ -150,6 +150,11 @@ export async function changeMember(
       ? await tx.update(spaceMember).set({ role }).where(target).returning({ id: spaceMember.userId })
       : await tx.delete(spaceMember).where(target).returning({ id: spaceMember.userId });
     if (changed.length === 0) throw new CoreError('missing', 'That person is not in this space.');
+    if (!role) {
+      // Their reminders go to the owners from now on, so no bill is forgotten.
+      const theirs = and(eq(bill.spaceId, spaceId), eq(bill.responsibleId, userId));
+      await tx.update(bill).set({ responsibleId: null }).where(theirs);
+    }
     await audit(tx, actor, {
       action: role ? 'member.role' : 'member.remove',
       spaceId,

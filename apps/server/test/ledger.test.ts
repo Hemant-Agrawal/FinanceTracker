@@ -5,6 +5,7 @@ import * as access from '@/core/access';
 import type { Actor } from '@/core/actor';
 import * as ledger from '@/core/ledger';
 import { createFamilySpace } from '@/core/spaces';
+import { getToday } from '@/core/today';
 import { runMigrations, type Database } from '@/db/client';
 import { ledgerTransaction, posting } from '@/db/schema';
 import { APP_URL, createAdmin, createDatabase, createMember, openAccount, privateSpace, tokenOf } from './helpers';
@@ -140,7 +141,7 @@ describe('privacy between people', () => {
         missing
       );
       await expect(ledger.listAccounts(db, actor, owner.spaceId)).rejects.toMatchObject(missing);
-      await expect(ledger.getToday(db, actor, owner.spaceId, DATE)).rejects.toMatchObject(missing);
+      await expect(getToday(db, actor, owner.spaceId, DATE)).rejects.toMatchObject(missing);
       await expect(ledger.listCategories(db, actor, owner.spaceId)).rejects.toMatchObject(missing);
       await expect(ledger.setDeleted(db, actor, id, true)).rejects.toMatchObject(missing);
       await expect(openAccount(db, actor, owner.spaceId, 'Sneaky')).rejects.toMatchObject(missing);
@@ -243,7 +244,7 @@ describe('today', () => {
     await spend(70_00, 'Last month', '2026-11-30');
     await spend(30_00, 'Later this month', '2026-12-28');
 
-    const today = await ledger.getToday(db, actor, 'all', '2026-12-25');
+    const today = await getToday(db, actor, 'all', '2026-12-25');
     expect(today).toMatchObject({ income: 500_00, spent: 100_00, saved: 150_00, left: 250_00, accountCount: 2 });
     // Opening balances count towards net worth, but are not income.
     expect(today.netWorth).toBe(1_000_00 + 2_000_00 + 500_00 - 100_00 - 70_00 - 30_00);

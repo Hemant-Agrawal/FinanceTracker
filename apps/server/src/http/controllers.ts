@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import type {
   Account,
   BackupKey,
@@ -23,10 +23,12 @@ import type { Actor } from '@/core/actor';
 import { readFeatures } from '@/core/features';
 import * as ledger from '@/core/ledger';
 import * as spaces from '@/core/spaces';
+import { getToday } from '@/core/today';
 import type { Database } from '@/db/client';
 import { authUser } from '@/db/schema';
 import { CurrentActor, Public } from '@/http/guards';
 import * as input from '@/http/input';
+import { setReminderSettings } from '@/reminders';
 import { BACKUPS, CONFIG, DATABASE, SETUP_CODE } from '@/http/tokens';
 
 const Id = (name: string) => Param(name, new input.Check(input.uuid));
@@ -106,22 +108,27 @@ export class AccessController {
 
   @Get('me')
   async me(@CurrentActor() actor: Actor): Promise<Me> {
-    const [user] = await this.db
-      .select({
-        id: authUser.id,
-        name: authUser.name,
-        email: authUser.email,
-        role: authUser.role,
-        muted: authUser.mutedNotifications,
-      })
-      .from(authUser)
-      .where(eq(authUser.id, actor.userId));
+    const [user] = await this.db.select().from(authUser).where(eq(authUser.id, actor.userId));
+    const { id, name, email, role, mutedNotifications, timezone, reminderHour, reminderEmail, reminderAmounts } = user!;
     return {
-      ...user!,
-      muted: user!.muted as Me['muted'],
+      id,
+      name,
+      email,
+      role,
+      muted: mutedNotifications as Me['muted'],
+      reminders: { timezone, hour: reminderHour, email: reminderEmail, showAmounts: reminderAmounts },
       spaces: await spaces.listSpaces(this.db, actor),
       features: await readFeatures(this.db),
     };
+  }
+
+  @Put('me/reminders')
+  @HttpCode(204)
+  async setReminders(
+    @CurrentActor() actor: Actor,
+    @Body(new input.Check(input.reminderInput)) body: z.infer<typeof input.reminderInput>
+  ): Promise<void> {
+    await setReminderSettings(this.db, actor, body);
   }
 }
 
@@ -178,7 +185,7 @@ export class LedgerController {
     @CurrentActor() actor: Actor,
     @Query(new input.Check(input.todayQuery)) query: z.infer<typeof input.todayQuery>
   ): Promise<TodaySummary> {
-    return ledger.getToday(this.db, actor, query.space, query.today);
+    return getToday(this.db, actor, query.space, query.today);
   }
 
   @Get('accounts')

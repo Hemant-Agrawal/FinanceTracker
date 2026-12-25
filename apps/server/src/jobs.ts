@@ -2,6 +2,9 @@ import type { Job } from '@financetracker/contract';
 import { and, isNotNull, lt, or, sql } from 'drizzle-orm';
 import type { Database } from '@/db/client';
 import { accessLink, authRateLimit, authSession, jobStatus, notification } from '@/db/schema';
+import type { SendEmail } from '@/email';
+import { sendQueued } from '@/outbox';
+import { sendReminders } from '@/reminders';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -89,11 +92,32 @@ export async function cleanUp(db: Database, now = new Date()): Promise<void> {
   await db.delete(authRateLimit).where(lt(authRateLimit.lastRequest, sql`${daysAgo(1).getTime()}`));
 }
 
-export function createJobs(db: Database, checkBackups: () => Promise<void>): Jobs {
+interface JobParts {
+  checkBackups: () => Promise<void>;
+  sendEmail: SendEmail | null;
+  appUrl: string;
+}
+
+export function createJobs(db: Database, { checkBackups, sendEmail, appUrl }: JobParts): Jobs {
+  const emailReady = sendEmail !== null;
   return new Jobs(db, [
     {
+      name: 'reminders',
+      label: 'Payment reminders',
+      every: 'every 5 minutes',
+      intervalMs: 5 * MINUTE,
+      run: () => sendReminders(db, { appUrl, emailReady }),
+    },
+    {
+      name: 'email',
+      label: 'Sending email',
+      every: 'every minute',
+      intervalMs: MINUTE,
+      run: () => sendQueued(db, sendEmail),
+    },
+    {
       name: 'backups',
-      label: 'Backups',
+      label: 'Backup check',
       every: 'every 10 minutes',
       intervalMs: 10 * MINUTE,
       run: checkBackups,

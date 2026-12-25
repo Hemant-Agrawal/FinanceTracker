@@ -11,6 +11,7 @@ import {
   useMembers,
   useMuteNotifications,
   useSessions,
+  useSetReminders,
 } from '@/data/api';
 import { SharedLink } from '@/pages/shared-link';
 import { Button } from '@/ui/button';
@@ -38,6 +39,7 @@ export function SettingsPage() {
         ))}
       {me.features.family_spaces && <NewSpaceSection />}
       <NotificationsSection />
+      {me.features.bills && <RemindersSection />}
     </div>
   );
 }
@@ -225,6 +227,7 @@ function NewSpaceSection() {
 }
 
 const MUTABLE: { category: NotificationCategory; label: string; description: string }[] = [
+  { category: 'bills', label: 'Bills and SIPs', description: 'A daily summary of payments that need you.' },
   { category: 'people', label: 'People', description: 'Someone joins or leaves, or your role changes.' },
 ];
 
@@ -249,6 +252,64 @@ function NotificationsSection() {
           <Problem error={mute.error} />
         </div>
       )}
+    </Section>
+  );
+}
+
+const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+const hourName = (hour: number) => `${hour % 12 || 12}:00 ${hour < 12 ? 'am' : 'pm'}`;
+
+/** The browser's own name for a timezone, because some have two, such as Asia/Kolkata and Asia/Calcutta. */
+const zoneName = (timeZone?: string) => new Intl.DateTimeFormat('en', { timeZone }).resolvedOptions().timeZone;
+
+function RemindersSection() {
+  const { reminders, muted, email } = useCurrentUser();
+  const save = useSetReminders();
+  const off = muted.includes('bills');
+  const device = zoneName();
+  return (
+    <Section title="Payment reminders">
+      <div className="flex flex-col items-start gap-3 px-4 py-3">
+        <div className="w-full max-w-72">
+          <SelectField
+            label="Send my daily summary at"
+            value={reminders.hour}
+            disabled={off || save.isPending}
+            onChange={event => save.mutate({ ...reminders, hour: Number(event.target.value) })}
+            hint={
+              off
+                ? 'Turned off under Notifications above.'
+                : `${reminders.timezone} time. No message when nothing is due.`
+            }
+          >
+            {HOURS.map(hour => (
+              <option key={hour} value={hour}>
+                {hourName(hour)}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+        {device !== zoneName(reminders.timezone) && (
+          <Button disabled={save.isPending} onClick={() => save.mutate({ ...reminders, timezone: device })}>
+            Use this device’s timezone, {device}
+          </Button>
+        )}
+        <Problem error={save.error} />
+      </div>
+      <SwitchRow
+        label="Also by email"
+        description={`To ${email}, if email is set up on this server.`}
+        checked={reminders.email}
+        disabled={off || save.isPending}
+        onChange={on => save.mutate({ ...reminders, email: on })}
+      />
+      <SwitchRow
+        label="Show amounts in emails"
+        description="Off keeps them out of inboxes and lock screens."
+        checked={reminders.showAmounts}
+        disabled={off || !reminders.email || save.isPending}
+        onChange={on => save.mutate({ ...reminders, showAmounts: on })}
+      />
     </Section>
   );
 }

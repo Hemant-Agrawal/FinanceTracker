@@ -29,7 +29,12 @@ const FEATURES: Record<FeatureKey, Definition> = {
     on: false,
     built: false,
   },
-  bills: { label: 'Bills and SIPs', description: 'Repeating payments and their reminders.', on: false, built: false },
+  bills: {
+    label: 'Bills and SIPs',
+    description: 'Repeating payments and their reminders. No reminders are sent while this is off.',
+    on: true,
+    built: true,
+  },
   investments: {
     label: 'Investments',
     description: 'Mutual funds, stocks and their returns.',

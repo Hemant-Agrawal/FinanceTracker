@@ -1,11 +1,13 @@
-import type { Paise, TodaySummary, Transaction } from '@financetracker/contract';
+import type { DueItem, Paise, TodaySummary, Transaction } from '@financetracker/contract';
 import { CalendarClock, CircleCheck, Landmark, TriangleAlert, WalletCards } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useBackups, useCurrentUser, useToday } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
 import { endOfMonth, formatDay, formatToday, today } from '@/lib/date';
+import { DueText, PayDialog, ShortWarning } from '@/pages/bill-parts';
 import { Amount, RollingAmount } from '@/ui/amount';
+import { Button } from '@/ui/button';
 import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Section } from '@/ui/section';
@@ -35,9 +37,7 @@ export function TodayPage() {
           )}
           {features.bills && (
             <Section title="Due in the next 7 days" wide={!features.approvals}>
-              <Message icon={CalendarClock} title="No reminders yet">
-                Bills and SIPs cannot be added yet. Keep your other reminders on until they can.
-              </Message>
+              <Dues items={data.dues} />
             </Section>
           )}
           <Section
@@ -104,10 +104,48 @@ function BackupWarning() {
   );
 }
 
-/** The month as one sum: what came in, less spent and saved, is what is left. */
+function Dues({ items }: { items: DueItem[] }) {
+  const [paying, setPaying] = useState<string>();
+  if (items.length === 0) {
+    return (
+      <Message
+        icon={CalendarClock}
+        title="Nothing due this week"
+        action={
+          <Link to="/bills" className={LINK}>
+            Go to Bills and SIPs
+          </Link>
+        }
+      >
+        Late payments and those of the next 7 days show up here.
+      </Message>
+    );
+  }
+  return (
+    <>
+      {items.map(item => (
+        <div key={`${item.billId}${item.dueDate}`} className="flex items-center gap-3 px-4 py-2">
+          <Details title={item.name}>
+            <DueText dueDate={item.dueDate} />, from {item.account}
+            <ShortWarning shortBy={item.shortBy} />
+          </Details>
+          <Amount value={item.amount} className="font-semibold" />
+          {item.canEdit && item.isNext && (
+            <Button small aria-label={`Mark ${item.name} as paid`} onClick={() => setPaying(item.billId)}>
+              Mark paid
+            </Button>
+          )}
+        </div>
+      ))}
+      <PayDialog billId={paying} onClose={() => setPaying(undefined)} />
+    </>
+  );
+}
+
+/** The month as one sum: what came in, less spent, saved and still due, is what is left. */
 function MonthLine({ summary }: { summary: TodaySummary }) {
-  const { income, spent, saved, left, netWorth } = summary;
-  const whole = Math.max(income, spent + saved, 1);
+  const { income, spent, saved, stillDue, left, netWorth } = summary;
+  const whole = Math.max(income, spent + saved + stillDue, 1);
   const share = (amount: Paise) => `${(Math.max(0, amount) / whole) * 100}%`;
   return (
     <section aria-label="This month" className="rounded-card border border-line bg-surface p-4 lg:col-span-2">
@@ -129,12 +167,14 @@ function MonthLine({ summary }: { summary: TodaySummary }) {
       <div aria-hidden="true" className="mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-hover">
         <span className="bg-ink transition-[width] duration-300" style={{ width: share(spent) }} />
         <span className="bg-muted transition-[width] duration-300" style={{ width: share(saved) }} />
+        <span className="bg-due-mark transition-[width] duration-300" style={{ width: share(stillDue) }} />
         <span className="bg-accent transition-[width] duration-300" style={{ width: share(left) }} />
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 md:flex md:gap-x-10">
         <SumPart label="Came in" value={income} />
         <SumPart label="Spent" value={-spent} mark="bg-ink" />
         <SumPart label="Saved" value={-saved} mark="bg-muted" />
+        {stillDue > 0 && <SumPart label="Still due" value={-stillDue} mark="bg-due-mark" />}
         <SumPart label="Left" value={left} mark="bg-accent" />
       </dl>
     </section>

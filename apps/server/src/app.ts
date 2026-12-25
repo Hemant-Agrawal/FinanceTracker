@@ -14,6 +14,7 @@ import { SetupCode } from '@/core/access';
 import type { Database } from '@/db/client';
 import type { SendEmail } from '@/email';
 import { AdminController, NotificationsController } from '@/http/admin-controllers';
+import { BillsController } from '@/http/bills-controller';
 import { AccessController, BackupsController, LedgerController, SpacesController } from '@/http/controllers';
 import { ErrorFilter } from '@/http/errors';
 import { SameOriginGuard, SessionGuard } from '@/http/guards';
@@ -28,6 +29,7 @@ import { AUTH, BACKUPS, CONFIG, DATABASE, JOBS, MAILER, SETUP_CODE } from '@/htt
     BackupsController,
     NotificationsController,
     AdminController,
+    BillsController,
   ],
 })
 class AppModule {}
