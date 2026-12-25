@@ -52,7 +52,7 @@ export function AccountForm({ account }: AccountFormProps) {
         ...data,
         openingBalance: parseFloat(data.openingBalance) || 0,
       };
-      
+
       if (isEdit && account?._id) {
         await updateAccount(account._id.toString(), accountData);
       } else {

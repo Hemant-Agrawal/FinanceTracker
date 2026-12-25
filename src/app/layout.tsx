@@ -11,7 +11,6 @@ import { auth } from '@/auth';
 import { InstallButton } from '@/components/pwa';
 // import { FirstVisitModal } from '@/components/first-visit-modal';
 
-
 export const metadata: Metadata = {
   title: {
     default: 'Finance Tracker',

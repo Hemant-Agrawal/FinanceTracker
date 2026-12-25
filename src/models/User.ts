@@ -28,7 +28,7 @@ export interface User extends Model {
     syncEnabled?: boolean;
     syncInProgress?: boolean;
     lastSyncedAt?: Date;
-  }
+  };
   pushSubscription?: PushSubscription[];
 }
 

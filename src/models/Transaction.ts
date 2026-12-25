@@ -45,34 +45,37 @@ export class TransactionModel extends BaseModel<Transaction> {
 
   async insert(document: OptionalId<Transaction>, userId: ObjectId | string): Promise<ObjectId | undefined> {
     if (!document.status) document.status = 'approved';
-    if(!document.history) document.history = [];
+    if (!document.history) document.history = [];
     return super.insert(document, userId);
   }
 
   async getTotalIncome(filter: Filter<Transaction>, userId: ObjectId | string) {
     const collection = await this.getCollection();
-    const totalIncome = await collection.find({
-      ...filter,
-      isDeleted: { $ne: true },
-      createdBy: new ObjectId(userId),
-      type: 'income',
-      status: 'approved',
-    }).toArray();
+    const totalIncome = await collection
+      .find({
+        ...filter,
+        isDeleted: { $ne: true },
+        createdBy: new ObjectId(userId),
+        type: 'income',
+        status: 'approved',
+      })
+      .toArray();
     return totalIncome.reduce((acc, curr) => acc + curr.amount, 0);
   }
 
   async getTotalExpenses(filter: Filter<Transaction>, userId: ObjectId | string) {
     const collection = await this.getCollection();
-    const totalExpenses = await collection.find({
-      isDeleted: { $ne: true },
-      createdBy: new ObjectId(userId),
-      ...filter,
-      type: 'expense',
-      status: 'approved',
-    }).toArray();
+    const totalExpenses = await collection
+      .find({
+        isDeleted: { $ne: true },
+        createdBy: new ObjectId(userId),
+        ...filter,
+        type: 'expense',
+        status: 'approved',
+      })
+      .toArray();
     return totalExpenses.reduce((acc, curr) => acc + curr.amount, 0);
   }
-
 
   async list(filter?: Filter<Transaction>, limit = 10, skip = 0, sort = {}): Promise<WithId<Transaction>[]> {
     if (!filter) filter = {};

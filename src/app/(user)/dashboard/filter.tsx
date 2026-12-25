@@ -9,7 +9,10 @@ const Filter = () => {
   const { updateSearchParams, searchParams } = useSearchParamsManager();
   return (
     <>
-      <Select defaultValue={searchParams.get('period') || 'week'} onValueChange={value => updateSearchParams({ period: value })}>
+      <Select
+        defaultValue={searchParams.get('period') || 'week'}
+        onValueChange={value => updateSearchParams({ period: value })}
+      >
         <SelectTrigger className="w-[120px] md:w-[180px]">
           <SelectValue placeholder="Select time period" />
         </SelectTrigger>

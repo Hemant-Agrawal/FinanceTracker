@@ -20,7 +20,6 @@ export function InvestmentsTable({
   onSelectAll,
   onViewDetails,
 }: Props) {
-
   const columns: Column<WithId<Investment>>[] = [
     {
       key: 'name',
@@ -32,7 +31,7 @@ export function InvestmentsTable({
       key: 'type',
       label: 'Type',
       sort: true,
-      render: (investment) => (
+      render: investment => (
         <div className="flex items-center">
           {getInvestmentTypeIcon(investment.type)}
           <Badge variant="outline">{investment.type}</Badge>
@@ -50,7 +49,7 @@ export function InvestmentsTable({
       label: 'Buy Price',
       sort: true,
       className: 'text-right',
-      render: (investment) => formatCurrency(investment.buyPrice),
+      render: investment => formatCurrency(investment.buyPrice),
       hideBreakpoint: 'md',
     },
     {
@@ -58,7 +57,7 @@ export function InvestmentsTable({
       label: 'Current Price',
       sort: true,
       className: 'text-right',
-      render: (investment) => formatCurrency(investment.currentPrice),
+      render: investment => formatCurrency(investment.currentPrice),
       hideBreakpoint: 'md',
     },
     {
@@ -66,13 +65,13 @@ export function InvestmentsTable({
       label: 'Value',
       sort: true,
       className: 'text-right font-medium',
-      render: (investment) => formatCurrency(investment.currentValue),
+      render: investment => formatCurrency(investment.currentValue),
     },
     {
       key: 'profitLossPercentage',
       label: 'Profit/Loss',
       sort: true,
-      render: (investment) => (
+      render: investment => (
         <div className="space-y-1 text-right">
           <div className={cn('font-medium', investment.profitLossPercentage >= 0 ? 'text-green-500' : 'text-red-500')}>
             {investment.profitLossPercentage >= 0 ? '+' : ''}
@@ -86,11 +85,10 @@ export function InvestmentsTable({
       key: 'status',
       label: 'Status',
       sort: true,
-      render: (investment) => <Badge className={getStatusColor(investment.status)}>{investment.status}</Badge>,
+      render: investment => <Badge className={getStatusColor(investment.status)}>{investment.status}</Badge>,
       hideBreakpoint: 'md',
     },
   ];
-  
 
   return (
     <DataTable
@@ -102,5 +100,4 @@ export function InvestmentsTable({
       selectedRows={selectedInvestments}
     />
   );
-
 }

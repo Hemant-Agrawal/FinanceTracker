@@ -1,61 +1,61 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { ArrowUpIcon, ArrowDownIcon, ExternalLink } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { cn, getInvestmentTypeIcon } from "@/lib/utils"
-import Link from "next/link"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { ArrowUpIcon, ArrowDownIcon, ExternalLink } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { cn, getInvestmentTypeIcon } from '@/lib/utils';
+import Link from 'next/link';
 
 // Sample data - would be fetched from API in production
 const INVESTMENTS_DATA = [
   {
-    id: "1",
-    name: "Reliance Industries",
-    type: "Stock",
+    id: '1',
+    name: 'Reliance Industries',
+    type: 'Stock',
     investedAmount: 250000,
     currentValue: 275000,
     profitLoss: 25000,
     profitLossPercentage: 10,
   },
   {
-    id: "2",
-    name: "HDFC Bank",
-    type: "Stock",
+    id: '2',
+    name: 'HDFC Bank',
+    type: 'Stock',
     investedAmount: 80000,
     currentValue: 77500,
     profitLoss: -2500,
     profitLossPercentage: -3.125,
   },
   {
-    id: "3",
-    name: "SBI Bluechip Fund",
-    type: "Mutual Fund",
+    id: '3',
+    name: 'SBI Bluechip Fund',
+    type: 'Mutual Fund',
     investedAmount: 45000,
     currentValue: 52000,
     profitLoss: 7000,
     profitLossPercentage: 15.56,
   },
   {
-    id: "4",
-    name: "Government Bond 2025",
-    type: "Bond",
+    id: '4',
+    name: 'Government Bond 2025',
+    type: 'Bond',
     investedAmount: 100000,
     currentValue: 102000,
     profitLoss: 2000,
     profitLossPercentage: 2,
   },
   {
-    id: "5",
-    name: "ICICI Bank FD",
-    type: "Fixed Deposit",
+    id: '5',
+    name: 'ICICI Bank FD',
+    type: 'Fixed Deposit',
     investedAmount: 100000,
     currentValue: 106500,
     profitLoss: 6500,
     profitLossPercentage: 6.5,
   },
-]
+];
 
 export default async function Page() {
-  await new Promise((resolve) => setTimeout(resolve, 1500));
+  await new Promise(resolve => setTimeout(resolve, 1500));
 
   return (
     <Card>
@@ -79,7 +79,7 @@ export default async function Page() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {INVESTMENTS_DATA.map((investment) => (
+                {INVESTMENTS_DATA.map(investment => (
                   <TableRow key={investment.id}>
                     <TableCell className="font-medium">{investment.name}</TableCell>
                     <TableCell>
@@ -92,16 +92,16 @@ export default async function Page() {
                     <TableCell className="text-right">₹{investment.currentValue.toLocaleString()}</TableCell>
                     <TableCell
                       className={cn(
-                        "text-right font-medium",
-                        investment.profitLoss >= 0 ? "text-green-500" : "text-red-500",
+                        'text-right font-medium',
+                        investment.profitLoss >= 0 ? 'text-green-500' : 'text-red-500'
                       )}
                     >
-                      {investment.profitLoss >= 0 ? "+" : ""}₹{investment.profitLoss.toLocaleString()}
+                      {investment.profitLoss >= 0 ? '+' : ''}₹{investment.profitLoss.toLocaleString()}
                     </TableCell>
                     <TableCell
                       className={cn(
-                        "text-right font-medium",
-                        investment.profitLossPercentage >= 0 ? "text-green-500" : "text-red-500",
+                        'text-right font-medium',
+                        investment.profitLossPercentage >= 0 ? 'text-green-500' : 'text-red-500'
                       )}
                     >
                       {investment.profitLossPercentage >= 0 ? (
@@ -127,5 +127,5 @@ export default async function Page() {
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }

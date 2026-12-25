@@ -6,7 +6,7 @@ export default async function EditPageModal({ params }: { params: Promise<{ id: 
   const { id } = await params;
   const transaction = await getTransactionById(id);
   if (!transaction) notFound();
-  
+
   const { data: accounts } = await getAccounts({});
 
   return (

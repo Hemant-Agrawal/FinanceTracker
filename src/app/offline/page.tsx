@@ -1,7 +1,7 @@
 'use client';
 
-import { Offline } from "@/components/offline"
+import { Offline } from '@/components/offline';
 
 export default function OfflinePage() {
-  return <Offline />
+  return <Offline />;
 }

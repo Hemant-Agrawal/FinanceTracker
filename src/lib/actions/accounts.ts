@@ -104,4 +104,3 @@ export async function deleteAccount(id: string) {
   revalidatePath('/accounts');
   return { message: 'Account deleted' };
 }
-

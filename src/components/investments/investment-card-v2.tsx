@@ -50,7 +50,6 @@ const getStatusBadgeVariant = (status: string): BadgeProps['variant'] => {
 };
 
 export function InvestmentCardV2({ investment, onViewDetails }: InvestmentCardProps) {
-
   // Check if investment has interest or dividends
   const hasInterest = investment.type === 'Bond' || investment.type === 'Fixed Deposit';
   const hasDividends = investment.type === 'Stock' || investment.type === 'ETF';

@@ -24,6 +24,5 @@ export const useSearchParamsManager = () => {
     router.push(`?${newSearchParams.toString()}`);
   };
 
-
   return { updateSearchParams, searchParams };
 };

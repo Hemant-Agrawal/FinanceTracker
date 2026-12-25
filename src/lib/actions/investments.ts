@@ -104,4 +104,3 @@ export async function deleteInvestment(id: string) {
   revalidatePath('/investments');
   return { message: 'Investment deleted' };
 }
-

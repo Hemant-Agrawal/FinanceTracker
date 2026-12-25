@@ -7,12 +7,7 @@ import { Input } from '@/ui/input';
 import { Button } from '@/ui/button';
 import { Badge } from '@/ui/badge';
 import { Filter } from 'lucide-react';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/ui/dropdown-menu';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/table';
 import { cn } from '@/lib/utils';
 

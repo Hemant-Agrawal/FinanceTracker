@@ -10,7 +10,6 @@ import { formatDateWithTime } from '@/lib/date';
 import { Column, DataTable } from '../common/table';
 import { useRouter } from 'next/navigation';
 
-
 interface Props {
   accounts: Account[];
   selectedAccounts: string[];

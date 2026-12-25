@@ -20,7 +20,9 @@ interface MagicLinkEmailProps {
 }
 
 export const MagicLinkEmail = ({ magicLink, name = '', isNewUser = false }: MagicLinkEmailProps) => {
-  const previewText = isNewUser ? 'Welcome to Finance Tracker! Verify your email to get started' : 'Sign in to Finance Tracker';
+  const previewText = isNewUser
+    ? 'Welcome to Finance Tracker! Verify your email to get started'
+    : 'Sign in to Finance Tracker';
 
   return (
     <Html>
@@ -35,8 +37,8 @@ export const MagicLinkEmail = ({ magicLink, name = '', isNewUser = false }: Magi
 
             {isNewUser ? (
               <Text className="text-gray-600">
-                Hi {name}, thanks for creating an account with Finance Tracker. Click the button below to verify your email
-                address and get started.
+                Hi {name}, thanks for creating an account with Finance Tracker. Click the button below to verify your
+                email address and get started.
               </Text>
             ) : (
               <Text className="text-gray-600">
@@ -45,15 +47,14 @@ export const MagicLinkEmail = ({ magicLink, name = '', isNewUser = false }: Magi
             )}
 
             <Section className="text-center">
-              <Button
-                className="rounded bg-primary px-6 py-3 text-center text-sm font-medium"
-                href={magicLink}
-              >
+              <Button className="rounded bg-primary px-6 py-3 text-center text-sm font-medium" href={magicLink}>
                 {isNewUser ? 'Verify Email & Sign In' : 'Sign In'}
               </Button>
             </Section>
 
-            <Text className="text-sm text-gray-500">If you didn&apos;t request this email, you can safely ignore it.</Text>
+            <Text className="text-sm text-gray-500">
+              If you didn&apos;t request this email, you can safely ignore it.
+            </Text>
 
             <Hr className="my-6 border-gray-300" />
 

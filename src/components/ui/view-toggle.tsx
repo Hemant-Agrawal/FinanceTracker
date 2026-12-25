@@ -2,7 +2,7 @@
 
 import { Grid3X3, List } from 'lucide-react';
 import { Button } from '@/ui/button';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/ui/tooltip'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/ui/tooltip';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 export function ViewToggle() {

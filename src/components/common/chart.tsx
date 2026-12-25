@@ -2,18 +2,7 @@
 
 import React from 'react';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartConfig } from '@/components/ui/chart';
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  BarChart,
-  Bar,
-  PieChart,
-  Pie,
-  Cell,
-} from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, BarChart, Bar, PieChart, Pie, Cell } from 'recharts';
 import { CurveType } from 'recharts/types/shape/Curve';
 import { cn } from '@/lib/utils';
 
@@ -52,9 +41,7 @@ const GenericChart: React.FC<GenericChartProps> = ({
   config = {},
   className = '',
 }) => {
-  const dataKeysWithLabels = dataKeys.map(key =>
-    typeof key !== 'string' ? key : { key: key, label: key }
-  );
+  const dataKeysWithLabels = dataKeys.map(key => (typeof key !== 'string' ? key : { key: key, label: key }));
   const renderChart = () => {
     switch (type) {
       case 'line':
@@ -85,7 +72,13 @@ const GenericChart: React.FC<GenericChartProps> = ({
             <YAxis />
             {showTooltip && <ChartTooltip content={<ChartTooltipContent />} />}
             {dataKeysWithLabels.map(({ key, label }, index) => (
-              <Bar key={key} dataKey={key} fill={colors[index % colors.length]} name={label} isAnimationActive={animation} />
+              <Bar
+                key={key}
+                dataKey={key}
+                fill={colors[index % colors.length]}
+                name={label}
+                isAnimationActive={animation}
+              />
             ))}
             {showLegend && <ChartLegend />}
           </BarChart>
@@ -114,8 +107,8 @@ const GenericChart: React.FC<GenericChartProps> = ({
   };
 
   return (
-    <ChartContainer 
-      config={config as ChartConfig} 
+    <ChartContainer
+      config={config as ChartConfig}
       className={cn('w-full h-full min-h-[300px]', className)}
       style={{ minHeight: '300px', height: '100%' }}
     >

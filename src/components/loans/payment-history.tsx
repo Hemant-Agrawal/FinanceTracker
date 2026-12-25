@@ -6,7 +6,6 @@ import { DataTable, Column } from '@/common/table';
 import { formatDate } from '@/lib/date';
 import { Loan } from '@/models/Loan';
 
-
 // Generate mock payment history
 const generatePaymentHistory = (loan: Loan) => {
   const history = [];

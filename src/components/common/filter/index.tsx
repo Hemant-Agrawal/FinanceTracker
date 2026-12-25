@@ -110,23 +110,26 @@ export function Filters({ filters = {}, searchPlaceholder = 'Search...' }: Filte
       {/* Active filters display */}
       {activeFilters > 0 && (
         <div className="flex flex-wrap gap-2">
-          {Object.entries(filters).map(([label, filter]) => searchParams.has(filter.key) && (
-            <Badge key={`${filter.key}-${filter}`} variant="secondary" className="flex items-center gap-1">
-              {label}: {searchParams.getAll(filter.key).join(', ')}
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-4 w-4 p-0 ml-1"
-                onClick={() => updateSearchParams({ [filter.key]: null })}
-              >
-                <X className="h-3 w-3" />
-                <span className="sr-only">Remove {filter.type} filter</span>
-              </Button>
-            </Badge>
-          ))}
+          {Object.entries(filters).map(
+            ([label, filter]) =>
+              searchParams.has(filter.key) && (
+                <Badge key={`${filter.key}-${filter}`} variant="secondary" className="flex items-center gap-1">
+                  {label}: {searchParams.getAll(filter.key).join(', ')}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-4 w-4 p-0 ml-1"
+                    onClick={() => updateSearchParams({ [filter.key]: null })}
+                  >
+                    <X className="h-3 w-3" />
+                    <span className="sr-only">Remove {filter.type} filter</span>
+                  </Button>
+                </Badge>
+              )
+          )}
           {dateRange && (
             <Badge variant="secondary" className="flex items-center gap-1">
-              Date: {dateRange.from  ? formatDate(dateRange.from) : 'Any'}
+              Date: {dateRange.from ? formatDate(dateRange.from) : 'Any'}
               {dateRange.to && dateRange.from && ' - '}
               {dateRange.to ? formatDate(dateRange.to) : 'Any'}
               <Button

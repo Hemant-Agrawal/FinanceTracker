@@ -17,10 +17,13 @@ export async function POST(req: NextRequest) {
   const subscription = await req.json();
   await UserColl.updateOne({ _id: new ObjectId(authUser.user.id) }, { $push: { pushSubscription: subscription } });
 
-  await webpush.sendNotification(subscription, JSON.stringify({
-    title: 'Subscription Success!',
-    body: 'You will now receive notifications for your transactions.',
-  }));
+  await webpush.sendNotification(
+    subscription,
+    JSON.stringify({
+      title: 'Subscription Success!',
+      body: 'You will now receive notifications for your transactions.',
+    })
+  );
 
   return NextResponse.json({ message: 'Subscribed' });
 }
@@ -32,7 +35,6 @@ export async function DELETE(req: NextRequest) {
   if (!authUser?.user?.id) return NextResponse.json({ message: 'Not authenticated' }, { status: 401 });
 
   await UserColl.updateOne({ _id: new ObjectId(authUser.user.id) }, { $pull: { pushSubscription: subscription } });
-
 
   return NextResponse.json({ message: 'Subscribed' });
 }

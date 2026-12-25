@@ -46,7 +46,8 @@ export async function getDashboardSummary(period = '7days'): Promise<DashboardSu
     balanceChange: ((currentBalance - previousBalance) / (previousBalance || 1)) * 100,
     incomeChange: ((currentTotalIncome - previousTotalIncome) / (previousTotalIncome || 1)) * 100,
     expensesChange: ((currentTotalExpenses - previousTotalExpenses) / (previousTotalExpenses || 1)) * 100,
-    savingsChange: ((currentTotalIncome + currentTotalExpenses) / (previousTotalIncome + previousTotalExpenses || 1)) * 100,
+    savingsChange:
+      ((currentTotalIncome + currentTotalExpenses) / (previousTotalIncome + previousTotalExpenses || 1)) * 100,
   };
 }
 
@@ -88,4 +89,3 @@ export async function getDashboardComparison(period = '7days'): Promise<Dashboar
 
   return data;
 }
-

@@ -20,7 +20,7 @@ interface TableGridContextType<T extends { _id: string | ObjectId }> {
 
 // Create context with default values
 
-const TableGridContext = createContext<TableGridContextType<unknown & {_id: string | ObjectId}>>({
+const TableGridContext = createContext<TableGridContextType<unknown & { _id: string | ObjectId }>>({
   // data: [],
   // setData: () => {},
   selectedItems: [],
@@ -41,7 +41,7 @@ interface TableGridProviderProps<T> {
 }
 
 // Provider Component
-export const TableGridProvider = <T extends {_id: string | ObjectId}>({
+export const TableGridProvider = <T extends { _id: string | ObjectId }>({
   children,
   initialData = [],
 }: TableGridProviderProps<T>) => {

@@ -1,57 +1,57 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { getInvestmentTypeIcon } from "@/lib/utils"
-import { ArrowUpIcon, ArrowDownIcon, TrendingUp, TrendingDown } from "lucide-react"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { getInvestmentTypeIcon } from '@/lib/utils';
+import { ArrowUpIcon, ArrowDownIcon, TrendingUp, TrendingDown } from 'lucide-react';
 
 // Sample data - would be fetched from API in production
 const TOP_GAINERS = [
   {
-    id: "1",
-    name: "Tata Motors",
-    type: "Stock",
+    id: '1',
+    name: 'Tata Motors',
+    type: 'Stock',
     profitLossPercentage: 15.56,
     profitLoss: 14000,
-    period: "This Month",
+    period: 'This Month',
   },
   {
-    id: "3",
-    name: "SBI Bluechip Fund",
-    type: "Mutual Fund",
+    id: '3',
+    name: 'SBI Bluechip Fund',
+    type: 'Mutual Fund',
     profitLossPercentage: 15.56,
     profitLoss: 7000,
-    period: "This Month",
+    period: 'This Month',
   },
   {
-    id: "6",
-    name: "Axis Midcap Fund",
-    type: "Mutual Fund",
+    id: '6',
+    name: 'Axis Midcap Fund',
+    type: 'Mutual Fund',
     profitLossPercentage: 13.33,
     profitLoss: 4000,
-    period: "This Month",
+    period: 'This Month',
   },
-]
+];
 
 const TOP_LOSERS = [
   {
-    id: "2",
-    name: "HDFC Bank",
-    type: "Stock",
+    id: '2',
+    name: 'HDFC Bank',
+    type: 'Stock',
     profitLossPercentage: -3.125,
     profitLoss: -2500,
-    period: "This Month",
+    period: 'This Month',
   },
   {
-    id: "11",
-    name: "Bitcoin ETF",
-    type: "ETF",
+    id: '11',
+    name: 'Bitcoin ETF',
+    type: 'ETF',
     profitLossPercentage: -8.5,
     profitLoss: -4250,
-    period: "This Week",
+    period: 'This Week',
   },
-]
+];
 
 export default async function TopPerformers() {
-  await new Promise((resolve) => setTimeout(resolve, 1500));
+  await new Promise(resolve => setTimeout(resolve, 1500));
 
   return (
     <Card>
@@ -74,7 +74,7 @@ export default async function TopPerformers() {
 
           <TabsContent value="gainers">
             <div className="grid gap-4 md:grid-cols-3">
-              {TOP_GAINERS.map((investment) => (
+              {TOP_GAINERS.map(investment => (
                 <Card key={investment.id} className="bg-green-50/30 dark:bg-green-950/10">
                   <CardContent className="p-4">
                     <div className="flex justify-between items-center mb-2">
@@ -99,7 +99,7 @@ export default async function TopPerformers() {
 
           <TabsContent value="losers">
             <div className="grid gap-4 md:grid-cols-3">
-              {TOP_LOSERS.map((investment) => (
+              {TOP_LOSERS.map(investment => (
                 <Card key={investment.id} className="bg-red-50/30 dark:bg-red-950/10">
                   <CardContent className="p-4">
                     <div className="flex justify-between items-center mb-2">
@@ -124,6 +124,5 @@ export default async function TopPerformers() {
         </Tabs>
       </CardContent>
     </Card>
-  )
+  );
 }
-

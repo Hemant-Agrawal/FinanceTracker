@@ -18,9 +18,7 @@ export function AccountDetails({ type, openingBalance, currentBalance, updatedAt
       </div>
       <div className="flex items-center justify-between">
         <span className="font-semibold">Opening Balance:</span>
-        <span className={openingBalance < 0 ? 'text-red-500' : 'text-green-500'}>
-          {formatCurrency(openingBalance)}
-        </span>
+        <span className={openingBalance < 0 ? 'text-red-500' : 'text-green-500'}>{formatCurrency(openingBalance)}</span>
       </div>
       <div className="flex items-center justify-between">
         <span className="font-semibold">Current Balance:</span>

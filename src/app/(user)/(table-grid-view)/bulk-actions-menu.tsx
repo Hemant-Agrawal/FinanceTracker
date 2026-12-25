@@ -2,12 +2,7 @@
 
 import { Trash, Download, Tag, Edit } from 'lucide-react';
 import { Button } from '@/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/ui/dropdown-menu';
 import { useTableGridContext } from './provider';
 
 export function BulkActionsMenu() {

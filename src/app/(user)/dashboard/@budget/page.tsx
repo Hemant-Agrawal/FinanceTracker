@@ -13,4 +13,4 @@ export default async function Budget() {
       <CardContent className="space-y-4"></CardContent>
     </Card>
   );
-};
+}

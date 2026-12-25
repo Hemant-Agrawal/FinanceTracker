@@ -1,71 +1,71 @@
-"use client"
+'use client';
 
-import { useEffect, useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Wifi, WifiOff, RefreshCw, Home } from "lucide-react"
-import Link from "next/link"
-import { useToast } from "@/hooks/use-toast"
-import { OfflineAnimation } from "./offline-animation"
+import { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Wifi, WifiOff, RefreshCw, Home } from 'lucide-react';
+import Link from 'next/link';
+import { useToast } from '@/hooks/use-toast';
+import { OfflineAnimation } from './offline-animation';
 
 export function Offline() {
-  const [isOnline, setIsOnline] = useState(true)
-  const [isRetrying, setIsRetrying] = useState(false)
-  const { toast } = useToast()
+  const [isOnline, setIsOnline] = useState(true);
+  const [isRetrying, setIsRetrying] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     // Check initial online status
-    setIsOnline(navigator.onLine)
+    setIsOnline(navigator.onLine);
 
     // Add event listeners for online/offline events
     const handleOnline = () => {
-      setIsOnline(true)
+      setIsOnline(true);
       toast({
         title: "You're back online!",
-        description: "Your internet connection has been restored.",
-        variant: "default",
-      })
-    }
+        description: 'Your internet connection has been restored.',
+        variant: 'default',
+      });
+    };
 
     const handleOffline = () => {
-      setIsOnline(false)
+      setIsOnline(false);
       toast({
         title: "You're offline",
-        description: "Please check your internet connection.",
-        variant: "destructive",
-      })
-    }
+        description: 'Please check your internet connection.',
+        variant: 'destructive',
+      });
+    };
 
-    window.addEventListener("online", handleOnline)
-    window.addEventListener("offline", handleOffline)
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
 
     return () => {
-      window.removeEventListener("online", handleOnline)
-      window.removeEventListener("offline", handleOffline)
-    }
-  }, [toast])
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [toast]);
 
   const handleRetry = () => {
-    setIsRetrying(true)
+    setIsRetrying(true);
 
     // Simulate checking for connection
     setTimeout(() => {
       if (navigator.onLine) {
-        setIsOnline(true)
+        setIsOnline(true);
         toast({
-          title: "Connection restored!",
+          title: 'Connection restored!',
           description: "You're back online now.",
-        })
+        });
       } else {
         toast({
-          title: "Still offline",
-          description: "Please check your internet connection and try again.",
-          variant: "destructive",
-        })
+          title: 'Still offline',
+          description: 'Please check your internet connection and try again.',
+          variant: 'destructive',
+        });
       }
-      setIsRetrying(false)
-    }, 1500)
-  }
+      setIsRetrying(false);
+    }, 1500);
+  };
 
   return (
     <div className="container flex items-center justify-center min-h-[80vh]">
@@ -85,7 +85,7 @@ export function Offline() {
 
           <p className="text-muted-foreground">
             {isOnline
-              ? "Your internet connection has been restored. You can continue using the app."
+              ? 'Your internet connection has been restored. You can continue using the app.'
               : "Don't worry! You can still access some features of the app while offline."}
           </p>
 
@@ -111,13 +111,13 @@ export function Offline() {
         </CardContent>
         <CardFooter className="flex flex-col sm:flex-row gap-2">
           <Button
-            variant={isOnline ? "default" : "outline"}
+            variant={isOnline ? 'default' : 'outline'}
             className="w-full sm:w-auto"
             onClick={handleRetry}
             disabled={isRetrying}
           >
-            <RefreshCw className={`mr-2 h-4 w-4 ${isRetrying ? "animate-spin" : ""}`} />
-            {isRetrying ? "Checking..." : "Check connection"}
+            <RefreshCw className={`mr-2 h-4 w-4 ${isRetrying ? 'animate-spin' : ''}`} />
+            {isRetrying ? 'Checking...' : 'Check connection'}
           </Button>
 
           <Link href="/" className="w-full sm:w-auto">
@@ -129,5 +129,5 @@ export function Offline() {
         </CardFooter>
       </Card>
     </div>
-  )
+  );
 }

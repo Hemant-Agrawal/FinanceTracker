@@ -73,9 +73,10 @@ export async function createTransaction(data: Partial<Transaction>) {
     throw new Error('Amount is required');
   }
 
-  const paymentMethodId = typeof data.paymentMethod === 'string' 
-    ? data.paymentMethod 
-    : (data.paymentMethod as { _id?: { toString: () => string } })?._id?.toString() || '';
+  const paymentMethodId =
+    typeof data.paymentMethod === 'string'
+      ? data.paymentMethod
+      : (data.paymentMethod as { _id?: { toString: () => string } })?._id?.toString() || '';
   const paymentMethod = await AccountColl.findById(paymentMethodId);
   if (!paymentMethod) {
     throw new Error('Invalid Payment Method');
@@ -228,4 +229,3 @@ export async function getTransactionsForReview() {
 
   return { transactions, emailRecords };
 }
-

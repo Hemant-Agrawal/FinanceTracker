@@ -1,4 +1,4 @@
-"use client"
+'use client';
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
@@ -22,7 +22,6 @@ const MONTHLY_DATA = [
 ];
 
 const Performance = () => {
-
   return (
     <Card className="col-span-1">
       <CardHeader>

@@ -31,14 +31,9 @@ export async function getInvestmentTransactions(params: GetInvestmentTransaction
   const sortField = params.sortField || 'createdAt';
   const sortOrder = params.sortOrder === 'asc' ? 1 : -1;
 
-  const transactions = await InvestmentTransactionColl.list(
-    filters,
-    pageSize,
-    (page - 1) * pageSize,
-    {
-      [sortField]: sortOrder,
-    }
-  );
+  const transactions = await InvestmentTransactionColl.list(filters, pageSize, (page - 1) * pageSize, {
+    [sortField]: sortOrder,
+  });
 
   return transactions;
 }
@@ -103,4 +98,3 @@ export async function deleteInvestmentTransaction(id: string) {
   revalidatePath('/investments');
   return { message: 'Investment transaction deleted' };
 }
-

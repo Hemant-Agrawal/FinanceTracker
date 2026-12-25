@@ -10,11 +10,11 @@ const PRECACHE_URLS = [
   OFFLINE_URL,
   '/manifest.json',
   '/icons/icon-192x192.png',
-  '/icons/icon-512x512.png'
+  '/icons/icon-512x512.png',
 ];
 
 // Installation: cache important files immediately
-self.addEventListener('install', (event) => {
+self.addEventListener('install', event => {
   console.log('[Service Worker] Install');
   event.waitUntil(
     (async () => {
@@ -26,13 +26,13 @@ self.addEventListener('install', (event) => {
 });
 
 // Activation: clean old caches
-self.addEventListener('activate', (event) => {
+self.addEventListener('activate', event => {
   console.log('[Service Worker] Activate');
   event.waitUntil(
     (async () => {
       const cacheNames = await caches.keys();
       await Promise.all(
-        cacheNames.map((cacheName) => {
+        cacheNames.map(cacheName => {
           if (cacheName !== CACHE_NAME) {
             console.log('[Service Worker] Deleting old cache:', cacheName);
             return caches.delete(cacheName);
@@ -45,7 +45,7 @@ self.addEventListener('activate', (event) => {
 });
 
 // Fetch Handling
-self.addEventListener('fetch', (event) => {
+self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') {
     // Only handle GET requests
     return;
@@ -64,7 +64,7 @@ self.addEventListener('fetch', (event) => {
           }
 
           const networkResponse = await fetch(event.request);
-          
+
           // Save to cache dynamically
           const cache = await caches.open(CACHE_NAME);
           cache.put(event.request, networkResponse.clone());
@@ -75,7 +75,7 @@ self.addEventListener('fetch', (event) => {
 
           const cache = await caches.open(CACHE_NAME);
           const cachedResponse = await cache.match(event.request);
-          return cachedResponse || await cache.match(OFFLINE_URL);
+          return cachedResponse || (await cache.match(OFFLINE_URL));
         }
       })()
     );
@@ -104,7 +104,7 @@ self.addEventListener('fetch', (event) => {
 });
 
 // Push Notifications (optional)
-self.addEventListener('push', (event) => {
+self.addEventListener('push', event => {
   const data = event.data?.json() || {};
 
   const title = data.title || 'Finance Tracker Notification';
@@ -114,13 +114,11 @@ self.addEventListener('push', (event) => {
     badge: '/chart.png',
   };
 
-  event.waitUntil(
-    self.registration.showNotification(title, options)
-  );
+  event.waitUntil(self.registration.showNotification(title, options));
 });
 
 // Notification Click
-self.addEventListener('notificationclick', (event) => {
+self.addEventListener('notificationclick', event => {
   event.notification.close();
   event.waitUntil(
     (async () => {

@@ -64,5 +64,7 @@ export function AmortizationSchedule({ loan }: Props) {
     },
   ];
 
-  return <DataTable columns={columns} data={amortizationSchedule.slice(0, 12)} getRowId={row => row.month.toString()} />;
+  return (
+    <DataTable columns={columns} data={amortizationSchedule.slice(0, 12)} getRowId={row => row.month.toString()} />
+  );
 }

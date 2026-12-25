@@ -7,19 +7,19 @@ interface PaymentMethod {
 }
 
 type Result = {
-  description: string,
-  amount: number,
-  date: string,
-  type: "income" | "expense" | "transfer",
+  description: string;
+  amount: number;
+  date: string;
+  type: 'income' | 'expense' | 'transfer';
   paymentMethod: {
-    id: string,
-    name: string,
-    details: string
-  },
-  tags: string[],
-  notes: string,
-  category: string
-}
+    id: string;
+    name: string;
+    details: string;
+  };
+  tags: string[];
+  notes: string;
+  category: string;
+};
 
 export const parseEmail = async (email: string, paymentMethods: PaymentMethod[]): Promise<Result> => {
   const prompt = `
@@ -52,17 +52,17 @@ ${JSON.stringify(paymentMethods)}
 **Email Text:**  
 "${email}" 
 Return only the JSON. No introductory text, no extra output — just the JSON object.`;
-  const response = await fetch(process.env.OLLAMA_URL + "/api/generate", {
-    method: "POST",
+  const response = await fetch(process.env.OLLAMA_URL + '/api/generate', {
+    method: 'POST',
     body: JSON.stringify({
-      model: "gemma3",
+      model: 'gemma3',
       prompt,
       stream: false,
-      format: "json",
+      format: 'json',
     }),
   });
   if (!response.ok) {
-    throw new Error("Failed to fetch data");
+    throw new Error('Failed to fetch data');
   }
 
   const data = await response.json();

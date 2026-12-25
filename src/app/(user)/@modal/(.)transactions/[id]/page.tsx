@@ -27,7 +27,12 @@ export default async function TransactionModal({ params }: { params: Promise<{ i
     </Link>,
   ];
   return (
-    <Modal title="Transaction Details" description="View and manage transaction details." actions={actions} className="w-full max-w-2xl">
+    <Modal
+      title="Transaction Details"
+      description="View and manage transaction details."
+      actions={actions}
+      className="w-full max-w-2xl"
+    >
       <TransactionDetails transaction={transaction} />
     </Modal>
   );

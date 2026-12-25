@@ -43,7 +43,15 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }: C
         ...classNames,
       }}
       components={{
-        Chevron: ({ orientation, className, ...props }: { orientation?: 'left' | 'right' | 'up' | 'down'; className?: string; [key: string]: unknown }) => {
+        Chevron: ({
+          orientation,
+          className,
+          ...props
+        }: {
+          orientation?: 'left' | 'right' | 'up' | 'down';
+          className?: string;
+          [key: string]: unknown;
+        }) => {
           const Icon = orientation === 'left' ? ChevronLeft : ChevronRight;
           return <Icon className={cn('h-4 w-4', className)} {...props} />;
         },

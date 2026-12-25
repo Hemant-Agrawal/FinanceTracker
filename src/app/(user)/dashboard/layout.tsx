@@ -1,7 +1,6 @@
 import { DashboardHeader, DashboardShell } from '@/components/dashboard';
 import Filter from './filter';
 
-
 export default function Layout({
   children,
   summary,

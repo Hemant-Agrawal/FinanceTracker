@@ -20,7 +20,7 @@ const Accounts = ({ accounts }: Props) => {
       selectedAccounts={selectedItems}
       onSelectAccount={handleSelectItem}
       onSelectAll={value => handleSelectAll(value, accounts)}
-      onViewDetails={(item) => router.push(`/accounts/${item._id}`)}
+      onViewDetails={item => router.push(`/accounts/${item._id}`)}
     />
   );
 };

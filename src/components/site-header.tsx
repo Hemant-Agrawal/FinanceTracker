@@ -54,7 +54,6 @@ const navItems: NavItem[] = [
   // },
 ];
 
-
 export function SiteHeader() {
   const { data: session, status } = useSession();
   const pathname = usePathname();

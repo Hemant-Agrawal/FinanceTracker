@@ -10,8 +10,6 @@ import {
   WithId,
 } from 'mongodb';
 
-
-
 export interface Model {
   _id?: ObjectId;
   createdAt?: Date;

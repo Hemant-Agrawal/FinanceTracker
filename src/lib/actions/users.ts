@@ -27,4 +27,3 @@ export async function updateUser(data: Record<string, unknown>) {
   revalidatePath('/settings');
   return updated;
 }
-

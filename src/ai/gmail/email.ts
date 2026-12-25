@@ -6,7 +6,6 @@ import { parseEmail, parseHtmlToText } from '../parser';
 import { getGmailClient } from './client';
 import { ObjectId } from 'mongodb';
 
-
 export async function getAccessToken(code: string) {
   const auth = await getGmailClient();
   const { tokens } = await auth.getToken(code);
@@ -71,7 +70,10 @@ export async function checkForCASEmail(id: string) {
         });
       }
     }
-    const res = await parseEmail(details.format === 'html' ? parseHtmlToText(details.body) : details.body, paymentMethods);
+    const res = await parseEmail(
+      details.format === 'html' ? parseHtmlToText(details.body) : details.body,
+      paymentMethods
+    );
     console.log('🔍 Parsed email:', res);
 
     const referenceId = await EmailRecordColl.insert(

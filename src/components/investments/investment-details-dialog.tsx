@@ -413,7 +413,7 @@ export function InvestmentDetailsDialog({ investment, open, onOpenChange }: Inve
                 <div className="h-[300px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart
-                      data={historicalData.map((item) => ({
+                      data={historicalData.map(item => ({
                         ...item,
                         benchmark: item.price * (0.9 + Math.random() * 0.2),
                       }))}

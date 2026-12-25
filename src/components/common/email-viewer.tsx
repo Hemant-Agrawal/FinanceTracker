@@ -92,7 +92,10 @@ export default function EmailViewer({ email, className }: EmailViewerProps) {
         </div>
       )}
       <ScrollArea className="h-[70vh] relative">
-        <iframe className="w-full h-full absolute inset-0" src={`data:text/html;charset=utf-8,${encodeURIComponent(email.body)}`} />
+        <iframe
+          className="w-full h-full absolute inset-0"
+          src={`data:text/html;charset=utf-8,${encodeURIComponent(email.body)}`}
+        />
       </ScrollArea>
     </div>
   );

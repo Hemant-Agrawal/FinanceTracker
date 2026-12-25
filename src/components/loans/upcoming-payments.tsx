@@ -32,7 +32,6 @@ const generateUpcomingPayments = (loan: Loan) => {
 export function UpcomingPayments({ loan }: { loan: Loan }) {
   const upcomingPayments = generateUpcomingPayments(loan);
 
-
   const columns: Column<(typeof upcomingPayments)[number]>[] = [
     {
       key: 'dueDate',
@@ -51,9 +50,9 @@ export function UpcomingPayments({ loan }: { loan: Loan }) {
     {
       key: 'status',
       label: 'Status',
-      render: row => row.status === 'upcoming' ? 'Due Soon' : 'Scheduled',
+      render: row => (row.status === 'upcoming' ? 'Due Soon' : 'Scheduled'),
     },
   ];
 
-  return <DataTable columns={columns} data={upcomingPayments} getRowId={row => row.id} />
+  return <DataTable columns={columns} data={upcomingPayments} getRowId={row => row.id} />;
 }

@@ -47,7 +47,7 @@ export function InvestmentTransactionForm() {
     try {
       // Convert transactionType to InvestmentTransactionType ('Buy' | 'Sell')
       const transactionType: InvestmentTransactionType = values.transactionType === 'buy' ? 'Buy' : 'Sell';
-      
+
       await createInvestmentTransaction({
         investmentId: new ObjectId(), // TODO: This should come from form or context
         accountId: new ObjectId(), // TODO: This should come from form or context

@@ -1,27 +1,27 @@
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Progress } from "@/components/ui/progress"
-import { Button } from "@/components/ui/button"
-import { formatCurrency } from "@/lib/utils"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Progress } from '@/components/ui/progress';
+import { Button } from '@/components/ui/button';
+import { formatCurrency } from '@/lib/utils';
 
 interface LoanProps {
   loan: {
-    id: string
-    name: string
-    lender: string
-    principalAmount: number
-    interestRate: number
-    tenure: number
-    emiAmount: number
-    startDate: string
-    remainingBalance: number
-    totalPaid: number
-    nextPaymentDate: string
-    status: string
-  }
+    id: string;
+    name: string;
+    lender: string;
+    principalAmount: number;
+    interestRate: number;
+    tenure: number;
+    emiAmount: number;
+    startDate: string;
+    remainingBalance: number;
+    totalPaid: number;
+    nextPaymentDate: string;
+    status: string;
+  };
 }
 
 export function LoanSummary({ loan }: LoanProps) {
-  const progressPercentage = (loan.totalPaid / loan.principalAmount) * 100
+  const progressPercentage = (loan.totalPaid / loan.principalAmount) * 100;
 
   return (
     <Card>
@@ -60,6 +60,5 @@ export function LoanSummary({ loan }: LoanProps) {
         </Button>
       </CardFooter>
     </Card>
-  )
+  );
 }
-

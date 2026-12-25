@@ -25,4 +25,4 @@ export default function HistoryCard({ action, date, details, user }: HistoryCard
       </div>
     </div>
   );
-};
+}

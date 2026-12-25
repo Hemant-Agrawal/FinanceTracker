@@ -54,9 +54,7 @@ export function DataTable<T>({
 }: DataTableProps<T>) {
   const allSelected = data.length > 0 && selectedRows.length === data.length;
 
-  const allActions = [
-    ...actions,
-  ];
+  const allActions = [...actions];
   if (onRowClick) {
     allActions.unshift({
       label: 'View',
@@ -128,7 +126,11 @@ export function DataTable<T>({
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       {allActions.map(action => (
-                        <DropdownMenuItem className={action.className}  key={action.label} onClick={() => action.onClick(row)}>
+                        <DropdownMenuItem
+                          className={action.className}
+                          key={action.label}
+                          onClick={() => action.onClick(row)}
+                        >
                           {action.icon}
                           {action.label}
                         </DropdownMenuItem>

@@ -17,7 +17,12 @@ interface InvestmentCardProps {
   onViewDetails: (investment: WithId<Investment>) => void;
 }
 
-export default function InvestmentCard({ investment, selectedInvestments, onSelectInvestment, onViewDetails }: InvestmentCardProps) {
+export default function InvestmentCard({
+  investment,
+  selectedInvestments,
+  onSelectInvestment,
+  onViewDetails,
+}: InvestmentCardProps) {
   return (
     <Card
       key={`${investment._id}`}
