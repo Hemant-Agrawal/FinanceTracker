@@ -2,7 +2,7 @@
 
 A self-hosted money manager for India. Keep spending, savings and investments in one place on your own server, share a space with family, and keep your private money private.
 
-> **Early version.** Accounts, transactions, bills, SIP reminders, logins, family spaces and backups work. Investment tracking and the AI connection are planned and not built yet. See [docs/PLAN.md](docs/PLAN.md).
+> **Early version.** Accounts, transactions, CSV statement import, bills, SIP reminders, logins, family spaces and backups work. Investment tracking and the AI connection are planned and not built yet. See [docs/PLAN.md](docs/PLAN.md).
 
 ## Run it on your server
 
@@ -79,6 +79,17 @@ The files are standard [age](https://age-encryption.org) encryption around compr
 ```bash
 age -d -i key.txt financetracker-2026-12-25T023000Z.sql.gz.age | gunzip
 ```
+
+### Importing statements
+
+Download a **CSV** file from your bank or card, then open Transactions and choose **Import**. You see every row before anything is saved.
+
+- Rows that came in before are recognised, so files may overlap.
+- A row that looks like a transaction you already have is offered as the same one, not added twice.
+- Categories are suggested from your earlier choices. Check the ones marked as not sure.
+- A whole import can be undone. The file itself is never stored.
+
+Excel and PDF files do not work yet. Save an Excel file as CSV first. To try it out, use the made-up [sample statement](apps/server/dev/sample-statement.csv).
 
 ### Reminders
 

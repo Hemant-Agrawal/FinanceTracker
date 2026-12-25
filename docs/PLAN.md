@@ -2,7 +2,7 @@
 
 Self-hosted money manager for India: spending, investments, SIPs and bills in one place, run through your own AI assistant. Built for the owner, their friends and family first. "FinanceTracker" is a working name, kept in one config value.
 
-Status: Release 0 is mostly built in `apps/`, and Release 1 has started with bills, SIPs and reminders. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files, encrypted backups with alerts and restore, admin panel, feature flags, notifications tab. Not yet: field encryption, invite and reset emails, single sign-on, two-factor codes, moving money between spaces, Group spaces. The code in the root `src/` is the old Next.js and MongoDB prototype. It is being replaced, so do not extend it.
+Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, reminders and CSV statement import. Still to come in Release 1: the AI connection (MCP) and editing transactions. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files, encrypted backups with alerts and restore, admin panel, feature flags, notifications tab. Not yet: field encryption, invite and reset emails, single sign-on, two-factor codes, moving money between spaces, Group spaces. The code in the root `src/` is the old Next.js and MongoDB prototype. It is being replaced, so do not extend it.
 
 ## Spaces and sharing
 
@@ -64,6 +64,16 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has started with bil
 - Approval happens in the app, never in the chat.
 - Every AI action is logged on behalf of the user, and any connection can be revoked at once.
 - Bank text, emails and imported files are untrusted input and never treated as instructions.
+
+## Statement import
+
+- CSV first. The columns are guessed, can be corrected, and are remembered per account and layout.
+- A line is identified by account, date, amount, bank text, and how often it appears that day. The same line can never come in twice, even from overlapping files.
+- A transaction with the same amount within 3 days is offered as the same one. This also covers moved money that appears in both accounts' statements.
+- Each account remembers the day its balance was entered. Older imported rows are already part of that balance, so the opening balance is moved back instead.
+- If the file has a balance column, the result is compared with the bank's own balance.
+- An import can be undone as a whole, unless one of its transactions paid a bill.
+- The file is not stored. The bank's text of each imported row is, so its origin can be checked later.
 
 ## Investments
 

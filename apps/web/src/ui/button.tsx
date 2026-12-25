@@ -24,3 +24,6 @@ export function Button({ look = 'plain', small, icon, className = '', ...props }
     />
   );
 }
+
+/** For links that should look like a plain button. */
+export const LINK_BUTTON = `inline-flex h-(--control-h) shrink-0 items-center justify-center gap-1.5 rounded-control px-3 text-body font-semibold whitespace-nowrap transition-colors ${LOOKS.plain}`;

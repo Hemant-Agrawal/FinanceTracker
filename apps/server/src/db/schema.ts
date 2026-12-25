@@ -1,3 +1,4 @@
+import type { StatementMapping } from '@financetracker/contract';
 import { sql } from 'drizzle-orm';
 import {
   bigint,
@@ -157,6 +158,12 @@ export const ledgerAccount = pgTable(
     kind: text('kind', { enum: [...MONEY_KINDS, 'income', 'expense', 'equity'] }).notNull(),
     holder: text('holder'),
     currency: text('currency').notNull().default('INR'),
+    /** The day the opening balance was entered for. Older imported rows are already part of it. */
+    balanceDate: date('balance_date', { mode: 'string' })
+      .notNull()
+      .default(sql`CURRENT_DATE`),
+    /** How the columns of this account's statements were matched last time. */
+    importMapping: jsonb('import_mapping').$type<{ columns: string[]; mapping: StatementMapping }>(),
     createdAt: createdAt(),
   },
   table => [
@@ -179,6 +186,8 @@ export const ledgerTransaction = pgTable(
     createdBy: text('created_by')
       .notNull()
       .references(() => authUser.id),
+    /** What the bank wrote, for imported transactions. */
+    bankText: text('bank_text'),
     /** Set when deleted. The rows stay, so the change can be undone and audited. */
     voidedAt: timestamp('voided_at', { withTimezone: true }),
     createdAt: createdAt(),
@@ -214,6 +223,54 @@ export const posting = pgTable(
     }).onDelete('cascade'),
     index().on(table.accountId),
     check('posting_not_zero', sql`${table.amount} <> 0`),
+  ]
+);
+
+export const importBatch = pgTable(
+  'import_batch',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id').notNull(),
+    accountId: uuid('account_id').notNull(),
+    fileName: text('file_name').notNull(),
+    /** How much each account's opening balance was changed, so undoing can change it back. */
+    openingShifts: jsonb('opening_shifts').$type<Record<string, number>>().notNull(),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => authUser.id),
+    createdAt: createdAt(),
+  },
+  table => [
+    foreignKey({
+      name: 'import_batch_account',
+      columns: [table.spaceId, table.accountId],
+      foreignColumns: [ledgerAccount.spaceId, ledgerAccount.id],
+    }).onDelete('cascade'),
+  ]
+);
+
+/** One statement line that was dealt with. The key makes it impossible to import the same line twice. */
+export const importRow = pgTable(
+  'import_row',
+  {
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => ledgerAccount.id, { onDelete: 'cascade' }),
+    key: text('key').notNull(),
+    batchId: uuid('batch_id')
+      .notNull()
+      .references(() => importBatch.id, { onDelete: 'cascade' }),
+    transactionId: uuid('transaction_id')
+      .notNull()
+      .references(() => ledgerTransaction.id, { onDelete: 'cascade' }),
+    /** False when the line was linked to a transaction that was already there. */
+    created: boolean('created').notNull(),
+  },
+  table => [
+    primaryKey({ columns: [table.accountId, table.key] }),
+    // Not unique: the same payment has another key when the bank changes its wording.
+    index().on(table.accountId, table.transactionId),
+    index().on(table.batchId),
   ]
 );
 

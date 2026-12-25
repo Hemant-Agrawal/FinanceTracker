@@ -1,0 +1,475 @@
+import { createHash, randomUUID } from 'node:crypto';
+import type {
+  Day,
+  ImportBatch,
+  ImportChoice,
+  ImportPreview,
+  ImportResult,
+  ImportRow,
+  ImportTarget,
+  Paise,
+  StatementMapping,
+} from '@financetracker/contract';
+import { and, desc, eq, gte, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
+import { audit, type Actor } from '@/core/actor';
+import { CoreError } from '@/core/errors';
+import { OPENING_ACCOUNT, requireRole } from '@/core/spaces';
+import { writableAccount } from '@/core/ledger';
+import { knownCategory, payeeKey, payeeOf } from '@/core/payee';
+import { addDays, daysBetween } from '@/core/schedule';
+import { closingBalance, guessMapping, parseCsv, readRows, StatementError, type StatementRow } from '@/core/statement';
+import type { Database, Queryable, Transaction } from '@/db/client';
+import {
+  authUser,
+  billEvent,
+  importBatch,
+  importRow,
+  ledgerAccount,
+  ledgerTransaction,
+  MONEY_KINDS,
+  posting,
+  spaceMember,
+} from '@/db/schema';
+
+/** Banks book a payment up to a few days after it was made. */
+const SIMILAR_DAYS = 3;
+const HISTORY = 3000;
+const CHUNK = 500;
+
+export interface StatementFile {
+  accountId: string;
+  text: string;
+  /** Left out at first, so the columns are guessed. */
+  mapping?: StatementMapping;
+}
+
+/**
+ * Identifies a statement line, however often it is downloaded again. Two equal lines on one day, such as two metro
+ * rides, are told apart by counting them. The line number is not part of it, because it differs between files.
+ */
+function withKeys(rows: StatementRow[]): (StatementRow & { key: string })[] {
+  const seen = new Map<string, number>();
+  return rows.map(row => {
+    const text = `${row.date}|${row.amount}|${row.bankText.toLowerCase().replace(/[^\p{L}\d]+/gu, '')}`;
+    const count = seen.get(text) ?? 0;
+    seen.set(text, count + 1);
+    return { ...row, key: createHash('sha256').update(`${text}|${count}`).digest('base64url') };
+  });
+}
+
+function read(file: StatementFile, isCard: boolean, saved: { columns: string[]; mapping: StatementMapping } | null) {
+  try {
+    const lines = parseCsv(file.text);
+    let mapping = file.mapping;
+    if (!mapping) {
+      mapping = guessMapping(lines, isCard);
+      // The same bank layout as last time, so the person's own corrections are used again.
+      const sameLayout = JSON.stringify(saved?.columns) === JSON.stringify(lines[mapping.headerLine]);
+      if (saved && sameLayout) mapping = { ...saved.mapping, headerLine: mapping.headerLine };
+    }
+    const columns = lines[mapping.headerLine];
+    if (!columns) throw new StatementError('The line with column names is not in this file.');
+    const { rows, leftOut } = readRows(lines, mapping);
+    return { columns, mapping, leftOut, rows: withKeys(rows) };
+  } catch (error) {
+    if (error instanceof StatementError) throw new CoreError('invalid', error.message);
+    throw error;
+  }
+}
+
+/**
+ * Existing transactions on this account that could be the same payment: added by hand, by a bill, from another
+ * account, or from an earlier file with other wording.
+ */
+async function findSimilar(db: Queryable, accountId: string, rows: StatementRow[], keysInFile: Set<string>) {
+  const similar = new Map<number, NonNullable<ImportRow['similar']>>();
+  if (rows.length === 0) return similar;
+  const dates = rows.map(row => row.date).sort();
+  const candidates = await db
+    .select({
+      transactionId: ledgerTransaction.id,
+      date: ledgerTransaction.date,
+      description: ledgerTransaction.description,
+      amount: posting.amount,
+      importedAs: sql<string[]>`array(
+        select ${importRow.key} from ${importRow}
+        where ${importRow.accountId} = ${accountId} and ${importRow.transactionId} = ${ledgerTransaction.id}
+      )`,
+    })
+    .from(posting)
+    .innerJoin(ledgerTransaction, eq(ledgerTransaction.id, posting.transactionId))
+    .where(
+      and(
+        eq(posting.accountId, accountId),
+        isNull(ledgerTransaction.voidedAt),
+        ne(ledgerTransaction.type, 'opening'),
+
+        gte(ledgerTransaction.date, addDays(dates[0]!, -SIMILAR_DAYS)),
+        lte(ledgerTransaction.date, addDays(dates.at(-1)!, SIMILAR_DAYS))
+      )
+    )
+    .orderBy(ledgerTransaction.date, ledgerTransaction.id);
+  // Closest dates first, and each transaction can only be the match of one line.
+  const pairs = rows.flatMap(row =>
+    candidates
+      // One that is itself in this file is a different payment.
+      .filter(item => item.amount === row.amount && !item.importedAs.some(key => keysInFile.has(key)))
+      .map(item => ({ row, item, days: Math.abs(daysBetween(row.date, item.date)) }))
+      // An imported one has the bank's own date. It only looks new because the wording or the columns changed.
+      .filter(pair => pair.days <= (pair.item.importedAs.length > 0 ? 0 : SIMILAR_DAYS))
+  );
+  pairs.sort((a, b) => a.days - b.days || a.row.line - b.row.line);
+  const used = new Set<string>();
+  for (const { row, item } of pairs) {
+    if (similar.has(row.line) || used.has(item.transactionId)) continue;
+    used.add(item.transactionId);
+    const { transactionId, date, description } = item;
+    similar.set(row.line, { transactionId, date, description });
+  }
+  return similar;
+}
+
+/** Where this space put each payee last time, separately for money out and in. */
+async function learnTargets(db: Queryable, spaceId: string): Promise<Map<string, ImportTarget>> {
+  const recent = await db
+    .select({
+      id: ledgerTransaction.id,
+      type: ledgerTransaction.type,
+      description: ledgerTransaction.description,
+      category: ledgerAccount.name,
+    })
+    .from(ledgerTransaction)
+    .innerJoin(posting, and(eq(posting.transactionId, ledgerTransaction.id), eq(posting.position, 1)))
+    .innerJoin(ledgerAccount, eq(ledgerAccount.id, posting.accountId))
+    .where(
+      and(
+        eq(ledgerTransaction.spaceId, spaceId),
+        isNull(ledgerTransaction.voidedAt),
+        inArray(ledgerTransaction.type, ['expense', 'income'])
+      )
+    )
+    .orderBy(desc(ledgerTransaction.date), desc(ledgerTransaction.createdAt), desc(ledgerTransaction.id))
+    .limit(HISTORY);
+  const learned = new Map<string, ImportTarget>();
+  for (const { type, description, category } of recent) {
+    const key = `${type}:${payeeKey(description)}`;
+    if (!learned.has(key)) learned.set(key, { category });
+  }
+  return learned;
+}
+
+function suggest(row: StatementRow, description: string, learned: Map<string, ImportTarget>) {
+  const isIncome = row.amount > 0;
+  const before = learned.get(`${isIncome ? 'income' : 'expense'}:${payeeKey(description)}`);
+  if (before) return { suggestion: before, isSure: true };
+  const known = knownCategory(row.bankText, isIncome);
+  if (known) return { suggestion: { category: known }, isSure: true };
+  return { suggestion: { category: isIncome ? 'Other income' : 'Other spending' }, isSure: false };
+}
+
+async function lockAccount(tx: Transaction, actor: Actor, accountId: string) {
+  const { spaceId } = await writableAccount(tx, actor, accountId);
+  // One import per account at a time, so two of them cannot add the same lines.
+  const [account] = await tx.select().from(ledgerAccount).where(eq(ledgerAccount.id, accountId)).for('update');
+  return { ...account!, spaceId };
+}
+
+async function classify(db: Queryable, account: typeof ledgerAccount.$inferSelect, file: StatementFile) {
+  const { rows, ...parsed } = read(file, account.kind === 'card', account.importMapping);
+  const known = new Set<string>();
+  for (let i = 0; i < rows.length; i += CHUNK) {
+    const keys = rows.slice(i, i + CHUNK).map(row => row.key);
+    const found = await db
+      .select({ key: importRow.key })
+      .from(importRow)
+      .where(and(eq(importRow.accountId, account.id), inArray(importRow.key, keys)));
+    found.forEach(item => known.add(item.key));
+  }
+  const keysInFile = new Set(rows.map(row => row.key));
+  const similar = await findSimilar(
+    db,
+    account.id,
+    rows.filter(row => !known.has(row.key)),
+    keysInFile
+  );
+  return { ...parsed, rows, known, similar };
+}
+
+/** Shows what a file holds. Nothing is saved, not even the file. */
+export async function previewImport(db: Database, actor: Actor, file: StatementFile): Promise<ImportPreview> {
+  return db.transaction(async tx => {
+    const account = await lockAccount(tx, actor, file.accountId);
+    const { columns, mapping, leftOut, rows, known, similar } = await classify(tx, account, file);
+    const learned = await learnTargets(tx, account.spaceId);
+    const closing = closingBalance(rows);
+    let check: ImportPreview['check'] = null;
+    if (closing) {
+      const [sum] = await tx
+        .select({ total: sql<string>`coalesce(sum(${posting.amount}), 0)` })
+        .from(posting)
+        .innerJoin(ledgerTransaction, eq(ledgerTransaction.id, posting.transactionId))
+        .where(
+          and(
+            eq(posting.accountId, account.id),
+            isNull(ledgerTransaction.voidedAt),
+            // The opening balance always counts, because an import moves it to before the first row.
+            sql`(${ledgerTransaction.type} = 'opening' or ${ledgerTransaction.date} <= ${closing.date})`
+          )
+        );
+      check = { date: closing.date, bank: closing.balance, app: Number(sum!.total) };
+    }
+    return {
+      columns,
+      mapping,
+      leftOut,
+      balanceDate: account.balanceDate,
+      check,
+      rows: rows.map(({ line, date, bankText, amount, key }): ImportRow => {
+        const description = payeeOf(bankText);
+        const match = similar.get(line) ?? null;
+        return {
+          line,
+          date,
+          description,
+          bankText,
+          amount,
+          status: known.has(key) ? 'imported' : match ? 'similar' : 'new',
+          similar: match,
+          ...suggest({ line, date, bankText, amount, balance: null }, description, learned),
+          payee: payeeKey(description),
+          beforeBalance: date <= account.balanceDate,
+        };
+      }),
+    };
+  });
+}
+
+export interface ImportInput extends StatementFile {
+  mapping: StatementMapping;
+  fileName: string;
+  /** Rows from before the balance was entered are already part of it, so the balance stays the same. */
+  keepBalance: boolean;
+  choices: ImportChoice[];
+}
+
+export async function runImport(db: Database, actor: Actor, input: ImportInput): Promise<ImportResult> {
+  return db.transaction(async tx => {
+    const account = await lockAccount(tx, actor, input.accountId);
+    const { spaceId } = account;
+    const { rows, columns, mapping, known, similar } = await classify(tx, account, input);
+    const choices = new Map(input.choices.map(choice => [choice.line, choice]));
+    // Every account of the space, to turn categories into accounts and check moved money.
+    const accounts = await tx.select().from(ledgerAccount).where(eq(ledgerAccount.spaceId, spaceId));
+
+    const batchId = randomUUID();
+    const transactions: (typeof ledgerTransaction.$inferInsert)[] = [];
+    const postings: (typeof posting.$inferInsert)[] = [];
+    const done: (typeof importRow.$inferInsert)[] = [];
+    const shifts = new Map<string, { amount: Paise; first: Day }>();
+    let linked = 0;
+
+    for (const row of rows) {
+      const choice = choices.get(row.line);
+      if (!choice) continue;
+      if (known.has(row.key)) throw new CoreError('conflict', 'Some rows were already imported. Read the file again.');
+      if (choice.action === 'same') {
+        const match = similar.get(row.line);
+        if (!match || match.transactionId !== choice.transactionId) {
+          throw new CoreError('conflict', 'The transactions have changed. Read the file again.');
+        }
+        done.push({ accountId: account.id, key: row.key, batchId, transactionId: match.transactionId, created: false });
+        linked++;
+        continue;
+      }
+
+      const { target } = choice;
+      if (!target) throw new CoreError('invalid', `Line ${row.line} has no category.`);
+      const isIncome = row.amount > 0;
+      const other = accounts.find(item =>
+        'accountId' in target
+          ? item.id === target.accountId && (MONEY_KINDS as readonly string[]).includes(item.kind)
+          : item.kind === (isIncome ? 'income' : 'expense') && item.name === target.category
+      );
+      if (!other || other.id === account.id) {
+        throw new CoreError('invalid', `Line ${row.line}: choose a category or account from the list.`);
+      }
+      const isTransfer = 'accountId' in target;
+      const id = randomUUID();
+      transactions.push({
+        id,
+        spaceId,
+        date: row.date,
+        description: payeeOf(row.bankText),
+        bankText: row.bankText,
+        type: isTransfer ? 'transfer' : isIncome ? 'income' : 'expense',
+        addedBy: 'import',
+        createdBy: actor.userId,
+      });
+      // Moved money is always listed under the account it left.
+      const [first, second] = isTransfer && isIncome ? [other, account] : [account, other];
+      const amount = isTransfer ? -Math.abs(row.amount) : row.amount;
+      postings.push(
+        { transactionId: id, position: 0, spaceId, accountId: first.id, amount },
+        { transactionId: id, position: 1, spaceId, accountId: second.id, amount: -amount }
+      );
+      done.push({ accountId: account.id, key: row.key, batchId, transactionId: id, created: true });
+
+      if (!input.keepBalance) continue;
+      for (const [touched, change] of [
+        [first, amount],
+        [second, -amount],
+      ] as const) {
+        const isMoney = (MONEY_KINDS as readonly string[]).includes(touched.kind);
+        if (!isMoney || row.date > touched.balanceDate) continue;
+        const shift = shifts.get(touched.id) ?? { amount: 0, first: row.date };
+        shifts.set(touched.id, {
+          amount: shift.amount - change,
+          first: row.date < shift.first ? row.date : shift.first,
+        });
+      }
+    }
+    if (done.length === 0) throw new CoreError('invalid', 'Choose at least one row to import.');
+
+    const insertAll = async <T>(items: T[], insert: (chunk: T[]) => PromiseLike<unknown>) => {
+      for (let i = 0; i < items.length; i += CHUNK) await insert(items.slice(i, i + CHUNK));
+    };
+    await tx.insert(importBatch).values({
+      id: batchId,
+      spaceId,
+      accountId: account.id,
+      fileName: input.fileName,
+      openingShifts: Object.fromEntries([...shifts].map(([id, shift]) => [id, shift.amount])),
+      createdBy: actor.userId,
+    });
+    await insertAll(transactions, chunk => tx.insert(ledgerTransaction).values(chunk));
+    await insertAll(postings, chunk => tx.insert(posting).values(chunk));
+    await insertAll(done, chunk => tx.insert(importRow).values(chunk));
+    for (const [id, shift] of shifts) await shiftOpening(tx, actor, spaceId, id, shift.amount, shift.first);
+    await tx.update(ledgerAccount).set({ importMapping: { columns, mapping } }).where(eq(ledgerAccount.id, account.id));
+    await audit(tx, actor, {
+      action: 'import.create',
+      spaceId,
+      subjectId: batchId,
+      detail: { added: String(transactions.length), linked: String(linked) },
+    });
+    return { batchId, added: transactions.length, linked };
+  });
+}
+
+/** Changes the balance an account started with, so that adding or removing older rows leaves today's balance alone. */
+async function shiftOpening(
+  tx: Transaction,
+  actor: Actor,
+  spaceId: string,
+  accountId: string,
+  change: Paise,
+  notAfter?: Day
+): Promise<void> {
+  if (change === 0) return;
+  const [opening] = await tx
+    .select({ id: ledgerTransaction.id, date: ledgerTransaction.date, amount: posting.amount })
+    .from(ledgerTransaction)
+    .innerJoin(posting, and(eq(posting.transactionId, ledgerTransaction.id), eq(posting.position, 0)))
+    .where(
+      and(eq(ledgerTransaction.type, 'opening'), eq(posting.accountId, accountId), isNull(ledgerTransaction.voidedAt))
+    )
+    .for('update');
+  const amount = (opening?.amount ?? 0) + change;
+  const date = opening && (!notAfter || opening.date < notAfter) ? opening.date : notAfter;
+
+  // A balance of zero has no transaction.
+  if (opening && amount === 0) {
+    await tx.update(ledgerTransaction).set({ voidedAt: new Date() }).where(eq(ledgerTransaction.id, opening.id));
+    return;
+  }
+  if (opening) {
+    await tx.update(ledgerTransaction).set({ date }).where(eq(ledgerTransaction.id, opening.id));
+    await tx
+      .update(posting)
+      .set({ amount: sql`case when ${posting.position} = 0 then ${amount}::bigint else ${-amount}::bigint end` })
+      .where(eq(posting.transactionId, opening.id));
+    return;
+  }
+  const [equity] = await tx
+    .select({ id: ledgerAccount.id })
+    .from(ledgerAccount)
+    .where(
+      and(eq(ledgerAccount.spaceId, spaceId), eq(ledgerAccount.kind, 'equity'), eq(ledgerAccount.name, OPENING_ACCOUNT))
+    );
+  const [account] = await tx
+    .select({ date: ledgerAccount.balanceDate })
+    .from(ledgerAccount)
+    .where(eq(ledgerAccount.id, accountId));
+  const id = randomUUID();
+  await tx.insert(ledgerTransaction).values({
+    id,
+    spaceId,
+    date: date ?? account!.date,
+    description: OPENING_ACCOUNT,
+    type: 'opening',
+    addedBy: 'import',
+    createdBy: actor.userId,
+  });
+  await tx.insert(posting).values([
+    { transactionId: id, position: 0, spaceId, accountId, amount },
+    { transactionId: id, position: 1, spaceId, accountId: equity!.id, amount: -amount },
+  ]);
+}
+
+export async function listImports(db: Queryable, actor: Actor): Promise<ImportBatch[]> {
+  const rows = await db
+    .select({
+      id: importBatch.id,
+      account: ledgerAccount.name,
+      fileName: importBatch.fileName,
+      createdAt: importBatch.createdAt,
+      by: authUser.name,
+      added: db.$count(importRow, and(eq(importRow.batchId, importBatch.id), eq(importRow.created, true))),
+      role: spaceMember.role,
+    })
+    .from(importBatch)
+    .innerJoin(ledgerAccount, eq(ledgerAccount.id, importBatch.accountId))
+    .innerJoin(authUser, eq(authUser.id, importBatch.createdBy))
+    .innerJoin(spaceMember, and(eq(spaceMember.spaceId, importBatch.spaceId), eq(spaceMember.userId, actor.userId)))
+    .orderBy(desc(importBatch.createdAt), desc(importBatch.id))
+    .limit(10);
+  return rows.map(({ role, createdAt, ...row }) => ({
+    ...row,
+    createdAt: createdAt.toISOString(),
+    canUndo: role !== 'viewer',
+  }));
+}
+
+/** Removes everything an import added. The same file can be imported again afterwards. */
+export async function undoImport(db: Database, actor: Actor, batchId: string): Promise<void> {
+  await db.transaction(async tx => {
+    const [batch] = await tx.select().from(importBatch).where(eq(importBatch.id, batchId)).for('update');
+    const missing = () => new CoreError('missing', 'Import not found.');
+    if (!batch) throw missing();
+    await requireRole(tx, actor, batch.spaceId, 'viewer').catch(() => {
+      throw missing();
+    });
+    await requireRole(tx, actor, batch.spaceId, 'editor');
+    const created = tx
+      .select({ id: importRow.transactionId })
+      .from(importRow)
+      .where(and(eq(importRow.batchId, batchId), eq(importRow.created, true)));
+    if ((await tx.$count(billEvent, inArray(billEvent.transactionId, created))) > 0) {
+      throw new CoreError(
+        'conflict',
+        'Some of these transactions paid a bill. Undo those payments under Bills and SIPs first.'
+      );
+    }
+    await tx
+      .update(ledgerTransaction)
+      .set({ voidedAt: new Date() })
+      .where(and(inArray(ledgerTransaction.id, created), isNull(ledgerTransaction.voidedAt)));
+    for (const [accountId, amount] of Object.entries(batch.openingShifts)) {
+      await shiftOpening(tx, actor, batch.spaceId, accountId, -amount);
+    }
+    // Moved money may also be linked to a line of the other account's statement. That line can be imported again too.
+    await tx.delete(importRow).where(inArray(importRow.transactionId, created));
+    await tx.delete(importBatch).where(eq(importBatch.id, batchId));
+    await audit(tx, actor, { action: 'import.undo', spaceId: batch.spaceId, subjectId: batchId });
+  });
+}

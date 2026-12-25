@@ -145,6 +145,8 @@ export interface Transaction {
   amount: Paise;
   addedBy: AddedBy;
   addedByName: string;
+  /** What the bank wrote, for imported transactions. */
+  bankText: string | null;
   canEdit: boolean;
 }
 
@@ -161,6 +163,87 @@ export interface TodaySummary {
   netWorth: Paise;
   accountCount: number;
   recent: Transaction[];
+}
+
+export type DateOrder = 'dmy' | 'mdy' | 'ymd';
+
+/** Which column of a statement holds what. Columns are counted from 0. */
+export interface StatementMapping {
+  /** Line with the column names, counted from 0. */
+  headerLine: number;
+  date: number;
+  dateOrder: DateOrder;
+  description: number;
+  /** Either separate columns for money out and in, or one amount column. */
+  moneyOut: number | null;
+  moneyIn: number | null;
+  amount: number | null;
+  /** Column that says Dr or Cr next to a single amount. */
+  direction: number | null;
+  /** For card statements that list spending without a minus. */
+  spendingIsPositive: boolean;
+  balance: number | null;
+}
+
+/** Where the other half of an imported transaction goes: a category, or another account for moved money. */
+export type ImportTarget = { category: string } | { accountId: string };
+
+export interface ImportRow {
+  /** Line in the file, counted from 1. Identifies the row between the preview and the import. */
+  line: number;
+  date: Day;
+  description: string;
+  bankText: string;
+  amount: Paise;
+  /**
+   * new: not seen before. imported: already came in with an earlier import.
+   * similar: looks like a transaction that was added in another way.
+   */
+  status: 'new' | 'imported' | 'similar';
+  similar: { transactionId: string; date: Day; description: string } | null;
+  suggestion: ImportTarget;
+  /** False when the suggestion is only a fallback. */
+  isSure: boolean;
+  /** Rows with the same key are from the same shop or person. */
+  payee: string;
+  /** Dated on or before the day the account's balance was entered. */
+  beforeBalance: boolean;
+}
+
+export interface ImportPreview {
+  columns: string[];
+  mapping: StatementMapping;
+  /** Lines that have no date or amount, such as totals and notes. */
+  leftOut: number;
+  rows: ImportRow[];
+  /** The day the account's balance was entered in the app. */
+  balanceDate: Day;
+  /** The bank's balance at the end of the file, and what the app has without the new rows. */
+  check: { date: Day; bank: Paise; app: Paise } | null;
+}
+
+export interface ImportChoice {
+  line: number;
+  /** `same` links the row to the similar transaction, so it is not added twice. */
+  action: 'add' | 'same';
+  target?: ImportTarget;
+  transactionId?: string;
+}
+
+export interface ImportResult {
+  batchId: string;
+  added: number;
+  linked: number;
+}
+
+export interface ImportBatch {
+  id: string;
+  account: string;
+  fileName: string;
+  createdAt: string;
+  by: string;
+  added: number;
+  canUndo: boolean;
 }
 
 export type BillKind = 'bill' | 'subscription' | 'emi' | 'insurance' | 'sip' | 'card';

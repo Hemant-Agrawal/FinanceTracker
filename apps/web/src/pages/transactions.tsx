@@ -1,14 +1,14 @@
 import type { SortKey, Transaction, TransactionQuery } from '@financetracker/contract';
-import { Plus, Search, SearchX, Sparkles, WalletCards } from 'lucide-react';
+import { Plus, Search, SearchX, Sparkles, Upload, WalletCards } from 'lucide-react';
 import { useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useCurrentUser, useDeleteTransaction, useRestoreTransaction, useTransactions } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
 import { formatDay, formatFullDay } from '@/lib/date';
 import { PHONE, useMedia } from '@/lib/media';
 import { EntryDialog } from '@/pages/entry-dialog';
 import { Amount } from '@/ui/amount';
-import { Button } from '@/ui/button';
+import { Button, LINK_BUTTON } from '@/ui/button';
 import { DataTable, DEFAULT_PAGE_SIZE, type Column } from '@/ui/data-table';
 import { Dialog } from '@/ui/dialog';
 import { Problem } from '@/ui/field';
@@ -126,10 +126,16 @@ export function TransactionsPage() {
       <div className="flex min-h-(--control-h) shrink-0 items-center justify-between gap-3">
         <h1 className="text-title font-bold">Transactions</h1>
         {canAdd && (
-          <Button look="main" onClick={() => setAdding(true)}>
-            <Plus size={16} />
-            Add transaction
-          </Button>
+          <div className="flex gap-2">
+            <Link to="/import" className={LINK_BUTTON}>
+              <Upload size={16} aria-hidden="true" />
+              Import
+            </Link>
+            <Button look="main" onClick={() => setAdding(true)}>
+              <Plus size={16} />
+              Add<span className="max-sm:sr-only"> transaction</span>
+            </Button>
+          </div>
         )}
       </div>
       <Problem error={error ?? restore.error} />
@@ -232,6 +238,7 @@ function DetailsDialog({ row, onClose, onDeleted }: DetailsDialogProps) {
     [row.type === 'transfer' ? 'From' : 'Account', row.account],
     [row.type === 'transfer' ? 'To' : 'Category', row.category],
     ['Space', spaces.find(item => item.id === row.spaceId)?.name],
+    ...(row.bankText ? [['Bank wrote', row.bankText]] : []),
   ];
   return (
     <Dialog title={row.description} open onOpenChange={onClose}>
@@ -242,7 +249,7 @@ function DetailsDialog({ row, onClose, onDeleted }: DetailsDialogProps) {
         {details.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-4 py-2">
             <dt className="text-muted">{label}</dt>
-            <dd className="text-right font-medium">{value}</dd>
+            <dd className="min-w-0 text-right font-medium break-words">{value}</dd>
           </div>
         ))}
         <div className="flex justify-between gap-4 py-2">

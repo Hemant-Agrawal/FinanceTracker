@@ -1,0 +1,2 @@
+ALTER TABLE "import_row" DROP CONSTRAINT "import_row_account_id_transaction_id_unique";--> statement-breakpoint
+CREATE INDEX "import_row_account_id_transaction_id_index" ON "import_row" USING btree ("account_id","transaction_id");

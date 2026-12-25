@@ -78,6 +78,44 @@ export const reminderInput = z.object({
   showAmounts: z.boolean(),
 });
 
+const column = z.number().int().min(0).max(200);
+const mapping = z
+  .object({
+    headerLine: z.number().int().min(0).max(1000),
+    date: column,
+    dateOrder: z.enum(['dmy', 'mdy', 'ymd']),
+    description: column,
+    moneyOut: column.nullable(),
+    moneyIn: column.nullable(),
+    amount: column.nullable(),
+    direction: column.nullable(),
+    spendingIsPositive: z.boolean(),
+    balance: column.nullable(),
+  })
+  .refine(
+    value => value.amount !== null || value.moneyOut !== null || value.moneyIn !== null,
+    'Choose the column with the amount.'
+  );
+const statementText = z.string().min(1, 'The file is empty.').max(5_000_000, 'The file is too large.');
+export const previewInput = z.object({ accountId, text: statementText, mapping: mapping.optional() });
+export const importInput = z.object({
+  accountId,
+  text: statementText,
+  mapping,
+  fileName: z.string().trim().min(1).max(200),
+  keepBalance: z.boolean(),
+  choices: z
+    .array(
+      z.object({
+        line: z.number().int().min(1),
+        action: z.enum(['add', 'same']),
+        target: z.union([z.object({ category: z.string().max(80) }), z.object({ accountId: z.uuid() })]).optional(),
+        transactionId: z.uuid().optional(),
+      })
+    )
+    .max(20_000),
+});
+
 export const spaceInput = z.object({ name });
 export const roleInput = z.object({ role: spaceRole });
 

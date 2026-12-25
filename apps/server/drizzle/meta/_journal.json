@@ -36,6 +36,20 @@
       "when": 1798223748767,
       "tag": "0004_bills_and_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798224632560,
+      "tag": "0005_csv_import",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798224857838,
+      "tag": "0006_import_links",
+      "breakpoints": true
     }
   ]
 }

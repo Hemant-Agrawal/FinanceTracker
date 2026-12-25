@@ -80,7 +80,7 @@ export async function createAccount(db: Database, actor: Actor, input: NewAccoun
     await requireRole(tx, actor, spaceId, 'editor');
     const [created] = await tx
       .insert(ledgerAccount)
-      .values({ spaceId, name, kind, holder })
+      .values({ spaceId, name, kind, holder, balanceDate: date })
       .onConflictDoNothing()
       .returning({ id: ledgerAccount.id });
     if (!created) throw new CoreError('conflict', `This space already has an account called ${name}.`);
@@ -156,7 +156,7 @@ export async function listCategories(db: Queryable, actor: Actor, spaceId: strin
 }
 
 /** Finds a money account the person may write to. Hidden accounts look the same as missing ones. */
-async function writableAccount(tx: Transaction, actor: Actor, accountId: string) {
+export async function writableAccount(tx: Transaction, actor: Actor, accountId: string) {
   const [found] = await tx
     .select({ id: ledgerAccount.id, spaceId: ledgerAccount.spaceId, kind: ledgerAccount.kind })
     .from(ledgerAccount)
@@ -297,6 +297,7 @@ export async function listTransactions(
       amount: main.amount,
       addedBy: ledgerTransaction.addedBy,
       addedByName: authUser.name,
+      bankText: ledgerTransaction.bankText,
       role: spaceMember.role,
     })
     .from(ledgerTransaction)

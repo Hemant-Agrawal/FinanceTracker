@@ -11,6 +11,10 @@ import type {
   Feature,
   FeatureKey,
   Frequency,
+  ImportBatch,
+  ImportChoice,
+  ImportPreview,
+  ImportResult,
   LinkInfo,
   Me,
   Member,
@@ -27,6 +31,7 @@ import type {
   Space,
   SpaceFilter,
   SpaceRole,
+  StatementMapping,
   TodaySummary,
   Transaction,
   TransactionQuery,
@@ -166,6 +171,9 @@ export function useTransactions(query: TransactionQuery) {
     },
   });
 }
+
+export const useImports = () =>
+  useQuery({ queryKey: ['imports'], queryFn: () => request<ImportBatch[]>('GET', '/imports') });
 
 export const useMembers = (spaceId: string | undefined) =>
   useQuery({
@@ -386,3 +394,23 @@ export const useUndoBill = () =>
 
 export const useSetReminders = () =>
   useChange((settings: ReminderSettings) => request('PUT', '/me/reminders', settings));
+
+export interface StatementFile {
+  accountId: string;
+  text: string;
+  mapping?: StatementMapping;
+}
+
+/** Only looks at a file. Nothing is saved. */
+export const usePreviewImport = () =>
+  useMutation({ mutationFn: (file: StatementFile) => request<ImportPreview>('POST', '/imports/preview', file) });
+
+export interface ImportInput extends StatementFile {
+  mapping: StatementMapping;
+  fileName: string;
+  keepBalance: boolean;
+  choices: ImportChoice[];
+}
+
+export const useRunImport = () => useChange((body: ImportInput) => request<ImportResult>('POST', '/imports', body));
+export const useUndoImport = () => useChange((id: string) => request('DELETE', `/imports/${id}`));
