@@ -1,10 +1,14 @@
 import type { AddressInfo } from 'node:net';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '@/app';
 import { BackupService } from '@/backup/service';
 import { readConfig } from '@/config';
 import { SetupCode } from '@/core/access';
+import { authRateLimit } from '@/db/schema';
+import type { Database } from '@/db/client';
+import type { Email } from '@/email';
+import { createJobs } from '@/jobs';
 import { createDatabase, newUser, tokenOf } from './helpers';
 
 const ORIGIN = 'http://localhost:3000';
@@ -12,14 +16,28 @@ const code = new SetupCode();
 const admin = newUser('admin');
 let app: NestExpressApplication;
 let base: string;
+let database: Database;
+const sent: Email[] = [];
+const sendEmail = async (email: Email) => void sent.push(email);
 
 beforeAll(async () => {
   const { url, db } = await createDatabase();
   const config = readConfig({ DATABASE_URL: url, APP_SECRET: 'x'.repeat(32), APP_URL: ORIGIN });
-  app = await createApp({ config, db, setupCode: code, backups: new BackupService(config, db, null) });
+  database = db;
+  const backups = new BackupService(config, db, null);
+  app = await createApp({
+    config,
+    db,
+    setupCode: code,
+    backups,
+    jobs: createJobs(db, () => backups.tick()),
+    sendEmail,
+  });
   await app.listen(0, '127.0.0.1');
   base = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`;
 });
+// Tests share one address, so tries from one would count against the next.
+beforeEach(async () => void (await database.delete(authRateLimit)));
 afterAll(() => app.close());
 
 interface Options {
@@ -82,6 +100,9 @@ describe('over HTTP', () => {
       '/api/transactions',
       '/api/today?today=2026-12-25',
       '/api/backups',
+      '/api/notifications',
+      '/api/admin/people',
+      '/api/admin/server',
     ]) {
       expect((await call(path)).status, path).toBe(401);
     }
@@ -101,6 +122,10 @@ describe('over HTTP', () => {
     expect((await call('/api/me', { cookie: session.cookie })).body.role).toBe('member');
     expect((await call('/api/invites', { cookie: session.cookie, body: {} })).status).toBe(403);
     expect((await call('/api/backups', { cookie: session.cookie })).status).toBe(403);
+    for (const path of ['people', 'links', 'features', 'server']) {
+      expect((await call(`/api/admin/${path}`, { cookie: session.cookie })).status, path).toBe(403);
+    }
+    expect((await call('/api/admin/test-email', { cookie: session.cookie, method: 'POST' })).status).toBe(403);
     expect((await call('/api/backups/key', { cookie: session.cookie, method: 'POST' })).status).toBe(403);
   });
 
@@ -122,6 +147,53 @@ describe('over HTTP', () => {
       description: 'x',
     };
     expect((await call('/api/transactions', { cookie, body: entry })).status).toBe(400);
+  });
+
+  it('blocks a login at once, says so only to someone with the right password, and can undo it', async () => {
+    const invite = await call('/api/invites', { cookie, body: {} });
+    const person = newUser('blocked');
+    await call('/api/join', { body: { token: tokenOf(invite.body.url), ...person } });
+    const session = await login(person);
+    const { id } = (await call('/api/me', { cookie: session.cookie })).body;
+    const block = (blocked: boolean) =>
+      call(`/api/admin/people/${id}/blocked`, { cookie, method: 'PUT', body: { blocked } });
+
+    expect((await block(true)).status).toBe(204);
+    expect((await call('/api/me', { cookie: session.cookie })).status).toBe(401);
+    const refused = await login(person);
+    expect(refused).toMatchObject({ status: 403, body: { message: expect.stringContaining('blocked') } });
+    expect(refused.cookie).not.toContain('session_token');
+    expect((await login({ ...person, password: 'not the password' })).status).toBe(401);
+    await block(false);
+    expect((await login(person)).status).toBe(200);
+  });
+
+  it('tells people when their password changes', async () => {
+    const invite = await call('/api/invites', { cookie, body: {} });
+    const person = newUser('changer');
+    await call('/api/join', { body: { token: tokenOf(invite.body.url), ...person } });
+    const session = await login(person);
+    const change = (currentPassword: string) =>
+      call('/api/auth/change-password', {
+        cookie: session.cookie,
+        body: { currentPassword, newPassword: 'another long password' },
+      });
+    expect((await change('wrong password')).status).toBe(400);
+    expect((await call('/api/notifications/unread', { cookie: session.cookie })).body.count).toBe(0);
+    expect((await change(person.password)).status).toBe(200);
+    const list = await call('/api/notifications', { cookie: session.cookie });
+    expect(list.body.rows).toMatchObject([{ category: 'security', title: 'Your password was changed', read: false }]);
+  });
+
+  it('shows the server page to admins, and sends test email only to the one asking', async () => {
+    const info = await call('/api/admin/server', { cookie });
+    expect(info.body).toMatchObject({ emailReady: true, jobs: [{ name: 'backups' }, { name: 'cleanup' }] });
+    expect(info.body.version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect((await call('/api/admin/test-email', { cookie, method: 'POST' })).status).toBe(204);
+    expect(sent).toMatchObject([{ to: [admin.email.toLowerCase()] }]);
+    expect((await call('/api/admin/features/nope', { cookie, method: 'PUT', body: { enabled: true } })).status).toBe(
+      400
+    );
   });
 
   it('logs the person out everywhere after a password reset', async () => {

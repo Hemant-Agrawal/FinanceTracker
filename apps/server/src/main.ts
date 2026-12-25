@@ -5,17 +5,20 @@ import { readConfig } from '@/config';
 import { needsSetup, SetupCode } from '@/core/access';
 import { connect, runMigrations } from '@/db/client';
 import { createMailer } from '@/email';
+import { createJobs } from '@/jobs';
 
 async function start() {
   const config = readConfig();
   await runMigrations(config.DATABASE_URL);
   const { db } = connect(config.DATABASE_URL);
   const setupCode = new SetupCode();
-  const backups = new BackupService(config, db, createMailer(config));
+  const sendEmail = createMailer(config);
+  const backups = new BackupService(config, db, sendEmail);
+  const jobs = createJobs(db, () => backups.tick());
   const webFolder = fileURLToPath(new URL('../../web/dist', import.meta.url));
-  const app = await createApp({ config, db, setupCode, backups, webFolder });
+  const app = await createApp({ config, db, setupCode, backups, jobs, sendEmail, webFolder });
   await app.listen(config.PORT);
-  backups.start();
+  jobs.start();
 
   console.log(`Ready at ${config.APP_URL}`);
   if (await needsSetup(db)) {

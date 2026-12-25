@@ -4,6 +4,7 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { sql } from 'drizzle-orm';
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -15,7 +16,8 @@ import { RemoteStorage } from '@/backup/storage';
 import { readConfig } from '@/config';
 import type { Actor } from '@/core/actor';
 import { addEntry, listAccounts, setDeleted } from '@/core/ledger';
-import { runMigrations, type Database } from '@/db/client';
+import { countUnread, listNotifications } from '@/core/notifications';
+import { connect, runMigrations, type Database } from '@/db/client';
 import { auditLog, authSession } from '@/db/schema';
 import type { Email } from '@/email';
 import { createAdmin, createDatabase, createMember, openAccount, privateSpace } from './helpers';
@@ -138,7 +140,6 @@ describe('backup and restore', () => {
     expect(after.audit_log!.filter(row => !row.includes('server.restore'))).toEqual(before.audit_log);
     expect({ ...after, audit_log: [] }).toEqual({ ...before, audit_log: [] });
 
-    const { connect } = await import('@/db/client');
     const restored = connect(target);
     const [account] = await listAccounts(restored.db, admin, 'all');
     expect(account!.balance).toBe(1_00_000_00 - 7 * 101);
@@ -155,6 +156,24 @@ describe('backup and restore', () => {
     // The guards came back too.
     await expect(restored.db.delete(auditLog)).rejects.toThrow();
     await expect(restored.db.execute(sql`UPDATE posting SET amount = 1 WHERE position = 0`)).rejects.toThrow();
+    await restored.pool.end();
+  });
+
+  it('restores a backup made by an older version, then updates it', async () => {
+    // Made-up data, saved before the admin and notification tables existed. This key opens nothing else.
+    const key = 'AGE-SECRET-KEY-1Q8NEMQ33DLJUGAD7SKADX2Z5UFKG62Y2SZ3C4GNS2TJZHD9ZYDMQFZUE45';
+    const target = await emptyDatabase();
+    await restoreTo(target, fileURLToPath(new URL('./fixtures/backup-3-migrations.sql.gz.age', import.meta.url)), key);
+    await runMigrations(target);
+    const restored = connect(target);
+    const user = await restored.db.query.authUser.findFirst();
+    const actor: Actor = { userId: user!.id, via: 'app' };
+    expect((await listAccounts(restored.db, actor, 'all'))[0]).toMatchObject({
+      name: 'HDFC',
+      balance: 5_000_00 - 123_45,
+    });
+    expect(await countUnread(restored.db, actor)).toBe(0);
+    expect(user).toMatchObject({ blockedAt: null, mutedNotifications: [] });
     await restored.pool.end();
   });
 
@@ -300,6 +319,10 @@ describe('schedule and alerts', () => {
     await broken.tick();
     expect(sent).toHaveLength(2);
     expect(sent[1]!.text).toContain('more than 2 days');
+
+    // In the app too, once per calendar day.
+    const seen = await listNotifications(own, boss, { unreadOnly: true, page: 1, pageSize: 10 });
+    expect(seen.rows.map(row => row.title)).toEqual(['Backups need attention', 'Backups need attention']);
 
     later(1);
     await works.tick();

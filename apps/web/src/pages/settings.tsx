@@ -1,4 +1,4 @@
-import type { CreatedLink, Space, SpaceRole } from '@financetracker/contract';
+import type { NotificationCategory, Space, SpaceRole } from '@financetracker/contract';
 import type { FormEvent } from 'react';
 import {
   logOut,
@@ -9,15 +9,15 @@ import {
   useInvite,
   useLogOutOthers,
   useMembers,
-  useResetLink,
+  useMuteNotifications,
   useSessions,
 } from '@/data/api';
-import { formatTime } from '@/lib/date';
-import { BackupsSection } from '@/pages/backups-section';
+import { SharedLink } from '@/pages/shared-link';
 import { Button } from '@/ui/button';
-import { CopyField } from '@/ui/copy-field';
+
 import { Field, Problem, SelectField } from '@/ui/field';
 import { Section } from '@/ui/section';
+import { SwitchRow } from '@/ui/switch-row';
 
 const ROLES: { value: SpaceRole; label: string }[] = [
   { value: 'viewer', label: 'Viewer: can look' },
@@ -36,13 +36,8 @@ export function SettingsPage() {
         .map(space => (
           <SpaceSection key={space.id} space={space} />
         ))}
-      <NewSpaceSection />
-      {me.role === 'admin' && (
-        <>
-          <ServerSection />
-          <BackupsSection />
-        </>
-      )}
+      {me.features.family_spaces && <NewSpaceSection />}
+      <NotificationsSection />
     </div>
   );
 }
@@ -229,55 +224,31 @@ function NewSpaceSection() {
   );
 }
 
-function ServerSection() {
-  const invite = useInvite();
-  const reset = useResetLink();
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    reset.mutate(String(new FormData(event.currentTarget).get('email')));
-  };
-  return (
-    <Section title="Server admin">
-      <div className="flex flex-col items-start gap-3 px-4 py-3">
-        <p className="text-muted">
-          Give a friend their own login. They get a private space you cannot open in the app.
-        </p>
-        <Button disabled={invite.isPending} onClick={() => invite.mutate(undefined)}>
-          Create invite link
-        </Button>
-        <Problem error={invite.error} />
-        <SharedLink link={invite.data} />
-      </div>
-      <form onSubmit={submit} className="flex flex-col items-start gap-3 px-4 py-3">
-        <div className="flex w-full flex-wrap items-end gap-3">
-          <div className="min-w-56 flex-1">
-            <Field
-              label="Email of someone who forgot their password"
-              name="email"
-              type="email"
-              required
-              autoComplete="off"
-            />
-          </div>
-          <Button type="submit" disabled={reset.isPending}>
-            Create reset link
-          </Button>
-        </div>
-        <Problem error={reset.error} />
-        <SharedLink link={reset.data} />
-      </form>
-    </Section>
-  );
-}
+const MUTABLE: { category: NotificationCategory; label: string; description: string }[] = [
+  { category: 'people', label: 'People', description: 'Someone joins or leaves, or your role changes.' },
+];
 
-function SharedLink({ link }: { link: CreatedLink | undefined }) {
-  if (!link) return null;
-  const until = formatTime(link.expiresAt);
+function NotificationsSection() {
+  const { muted } = useCurrentUser();
+  const mute = useMuteNotifications();
   return (
-    <CopyField
-      label="Send this link privately"
-      value={link.url}
-      hint={`Works once, until ${until}. Anyone who has it can use it.`}
-    />
+    <Section title="Notifications">
+      {MUTABLE.map(({ category, label, description }) => (
+        <SwitchRow
+          key={category}
+          label={label}
+          description={description}
+          checked={!muted.includes(category)}
+          disabled={mute.isPending}
+          onChange={on => mute.mutate(on ? muted.filter(item => item !== category) : [...muted, category])}
+        />
+      ))}
+      <p className="px-4 py-3 text-muted">Security messages about your login are always on.</p>
+      {mute.error && (
+        <div className="px-4 py-3">
+          <Problem error={mute.error} />
+        </div>
+      )}
+    </Section>
   );
 }

@@ -2,7 +2,7 @@
 
 Self-hosted money manager for India: spending, investments, SIPs and bills in one place, run through your own AI assistant. Built for the owner, their friends and family first. "FinanceTracker" is a working name, kept in one config value.
 
-Status: Release 0 is partly built in `apps/`. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files, encrypted backups with alerts and restore. Not yet: admin panel, feature flags, notifications tab, field encryption, invite and reset emails, single sign-on, two-factor codes, moving money between spaces, Group spaces. The code in the root `src/` is the old Next.js and MongoDB prototype. It is being replaced, so do not extend it.
+Status: Release 0 is partly built in `apps/`. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files, encrypted backups with alerts and restore, admin panel, feature flags, notifications tab. Not yet: field encryption, invite and reset emails, single sign-on, two-factor codes, moving money between spaces, Group spaces. The code in the root `src/` is the old Next.js and MongoDB prototype. It is being replaced, so do not extend it.
 
 ## Spaces and sharing
 
@@ -80,11 +80,15 @@ Status: Release 0 is partly built in `apps/`. Done: app layout, Postgres with st
 - Default timing is 3 days before and on the day, adjustable per item, respecting timezone and quiet hours.
 - SIP reminders warn when the paying account looks short.
 - Bills stay due until paid. Emails hide amounts by default. Family reminders go to the person responsible.
-- The notifications tab also shows AI approvals, invites, and failed imports or backups.
+- The notifications tab also shows AI approvals, invites, and failed imports or backups. Today it covers login security, people joining or leaving spaces, and backups.
+- People can turn off messages about people. Security and backup messages are always on.
+- Notifications never contain amounts.
 
 ## Admin panel and feature flags
 
 - Admin panel: users, invites, feature flags, email test, backups, background jobs, version.
+- Blocking a login logs the person out and stops sign-in. Nothing they own is deleted. At least one working admin always remains.
+- Unfinished features start off, which also hides them from the menu.
 - It never shows anyone's private money data.
 - Feature flags are simple switches in Postgres. They hide features. Permissions protect data.
 

@@ -38,7 +38,7 @@ To use your own Postgres instead of the bundled one, set `DATABASE_URL` in `.env
 
 ### Backups
 
-Open Settings as an admin and choose **Create backup key**. Save the key away from the server, for example in a password manager. **Without it, no one can open your backups.**
+As an admin, open **Server admin**, then the **Server** tab, and choose **Create backup key**. Save the key away from the server, for example in a password manager. **Without it, no one can open your backups.**
 
 After that, the app saves everything once a day in an encrypted file, and keeps the last 7 days and 4 weeks. Admins see a warning in the app when something is wrong, and get an email if you set `SMTP_URL`. A server that is switched off cannot warn you, so look in now and then.
 
@@ -79,6 +79,14 @@ The files are standard [age](https://age-encryption.org) encryption around compr
 ```bash
 age -d -i key.txt financetracker-2026-12-25T023000Z.sql.gz.age | gunzip
 ```
+
+### Running the server
+
+Admins have a **Server admin** page:
+
+- **People:** invite, block, make someone an admin, create a password reset link, or cancel a link that was not used yet. It never shows anyone's money.
+- **Features:** turn parts of the app on or off for everyone. Unfinished parts start off.
+- **Server:** backups, a test email, background work and version.
 
 ### Locked out?
 

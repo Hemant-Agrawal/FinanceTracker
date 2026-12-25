@@ -9,6 +9,68 @@ export type SpaceKind = 'private' | 'family';
 /** `all` is the personal "All my money" view across every space. */
 export type SpaceFilter = 'all' | (string & {});
 
+/** Parts of the app an admin can show or hide. */
+export type FeatureKey = 'family_spaces' | 'approvals' | 'bills' | 'investments' | 'goals' | 'reports';
+
+export interface Feature {
+  key: FeatureKey;
+  label: string;
+  description: string;
+  enabled: boolean;
+  /** False while the feature is only a preview page. */
+  built: boolean;
+}
+
+export type NotificationCategory = 'security' | 'people' | 'backup';
+
+export interface Notification {
+  id: string;
+  category: NotificationCategory;
+  title: string;
+  body: string | null;
+  /** Page in the app with more about it. */
+  link: string | null;
+  createdAt: string;
+  read: boolean;
+}
+
+export interface Person {
+  id: string;
+  name: string;
+  email: string;
+  role: ServerRole;
+  /** Blocked people cannot sign in. Their data stays. */
+  blocked: boolean;
+  joinedAt: string;
+}
+
+/** An invite or reset link that was not used yet. The link itself is never shown again. */
+export interface OpenLink {
+  id: string;
+  kind: 'invite' | 'reset';
+  /** Who a reset link is for. */
+  forName: string | null;
+  createdBy: string | null;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface Job {
+  name: string;
+  label: string;
+  every: string;
+  lastRunAt: string | null;
+  /** Empty when the last run went well. */
+  problem: string | null;
+}
+
+export interface ServerInfo {
+  version: string;
+  databaseVersion: string;
+  emailReady: boolean;
+  jobs: Job[];
+}
+
 export interface ServerStatus {
   needsSetup: boolean;
 }
@@ -26,6 +88,9 @@ export interface Me {
   email: string;
   role: ServerRole;
   spaces: Space[];
+  features: Record<FeatureKey, boolean>;
+  /** Kinds of notifications this person turned off. */
+  muted: NotificationCategory[];
 }
 
 export interface Member {

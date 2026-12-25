@@ -2,6 +2,8 @@ import type { Member, Space, SpaceFilter, SpaceRole } from '@financetracker/cont
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { audit, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
+import { requireFeature } from '@/core/features';
+import { nameOf, notify } from '@/core/notifications';
 import type { Database, Queryable, Transaction } from '@/db/client';
 import { authUser, ledgerAccount, space, spaceMember } from '@/db/schema';
 
@@ -77,6 +79,7 @@ export async function openSpace(tx: Transaction, ownerId: string, kind: Space['k
 }
 
 export async function createFamilySpace(db: Database, actor: Actor, name: string): Promise<Space> {
+  await requireFeature(db, 'family_spaces');
   return db.transaction(async tx => {
     const id = await openSpace(tx, actor.userId, 'family', name);
     await audit(tx, actor, { action: 'space.create', spaceId: id });
@@ -94,11 +97,24 @@ export async function listMembers(db: Queryable, actor: Actor, spaceId: string):
     .orderBy(asc(authUser.name), asc(authUser.id));
 }
 
-/** Adds someone to a family space. Joining again never lowers or raises the role they already have. */
-export async function addMember(tx: Transaction, spaceId: string, userId: string, role: SpaceRole): Promise<void> {
+export async function ownersOf(db: Queryable, spaceId: string): Promise<string[]> {
+  const owners = await db
+    .select({ userId: spaceMember.userId })
+    .from(spaceMember)
+    .where(and(eq(spaceMember.spaceId, spaceId), eq(spaceMember.role, 'owner')));
+  return owners.map(owner => owner.userId);
+}
+
+/** Adds someone to a family space. Returns false if they were already in it, and then keeps their role. */
+export async function addMember(tx: Transaction, spaceId: string, userId: string, role: SpaceRole): Promise<boolean> {
   const [target] = await tx.select({ kind: space.kind }).from(space).where(eq(space.id, spaceId));
   if (target?.kind !== 'family') throw new CoreError('invalid', 'A private space cannot be shared.');
-  await tx.insert(spaceMember).values({ spaceId, userId, role }).onConflictDoNothing();
+  const added = await tx
+    .insert(spaceMember)
+    .values({ spaceId, userId, role })
+    .onConflictDoNothing()
+    .returning({ userId: spaceMember.userId });
+  return added.length > 0;
 }
 
 /** Changes a role, or removes the person when `role` is null. A space always keeps at least one owner. */
@@ -112,7 +128,7 @@ export async function changeMember(
   await db.transaction(async tx => {
     // People may always leave. Anything else is for owners.
     const leaving = role === null && userId === actor.userId;
-    const { kind } = await requireRole(tx, actor, spaceId, leaving ? 'viewer' : 'owner');
+    const { kind, name } = await requireRole(tx, actor, spaceId, leaving ? 'viewer' : 'owner');
     if (kind === 'private') throw new CoreError('invalid', 'A private space always belongs to you alone.');
 
     // Locking every owner row stops two owners from removing each other at the same moment.
@@ -140,5 +156,12 @@ export async function changeMember(
       subjectId: userId,
       ...(role && { detail: { role } }),
     });
+    if (leaving) {
+      const title = `${await nameOf(tx, userId)} left ${name}`;
+      await notify(tx, await ownersOf(tx, spaceId), { category: 'people', title, link: '/settings' });
+    } else if (userId !== actor.userId) {
+      const title = role ? `Your role in ${name} is now ${role}` : `You were removed from ${name}`;
+      await notify(tx, [userId], { category: 'people', title });
+    }
   });
 }

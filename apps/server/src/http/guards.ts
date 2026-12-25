@@ -58,7 +58,7 @@ export class SessionGuard implements CanActivate {
     if (this.reflector.getAllAndOverride<boolean>(PUBLIC, [context.getHandler(), context.getClass()])) return true;
     const request = context.switchToHttp().getRequest<SignedInRequest>();
     const session = await this.auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
-    if (!session) throw new UnauthorizedException('Log in first.');
+    if (!session || session.user.blockedAt) throw new UnauthorizedException('Log in first.');
     request.actor = { userId: session.user.id, via: 'app' };
     return true;
   }

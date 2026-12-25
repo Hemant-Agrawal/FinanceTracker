@@ -50,15 +50,16 @@ All sizes are shared CSS variables. No one-off sizes on single screens.
 - The space picker sits in the top bar and nowhere else.
 - Title, tabs, search and first column start on the same left line. Main actions sit on the right.
 - One tab style: small pills, one row, scrolling sideways when they do not fit.
-- Settings are split into My settings, Space settings and Server admin.
+- Settings holds a person's own login, spaces and notification choices. Server admin is its own page, shown to admins only, with the tabs People, Features and Server.
+- The menu hides features that are turned off. Unread notifications show as a small count.
 
 ## Today screen
 
 The home page shows what needs attention, not a wall of charts:
 
 1. Money left this month (income less spent, saved and still due) and net worth
-2. AI entries waiting for approval
-3. Bills and SIPs due this week, with a warning if the paying account looks short
+2. AI entries waiting for approval, once that feature is on
+3. Bills and SIPs due this week, once that feature is on, with a warning if the paying account looks short
 4. Recent transactions
 
 Charts are one tap away. A "hide amounts" button covers every number.

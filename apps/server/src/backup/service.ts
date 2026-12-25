@@ -1,15 +1,16 @@
 import type { BackupKey, BackupStatus } from '@financetracker/contract';
 import { Encrypter, generateX25519Identity, identityToRecipient } from 'age-encryption';
-import { desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import { Client } from 'pg';
 import { fileNameFor } from '@/backup/format';
 import { outdated } from '@/backup/retention';
 import { deleteLocal, listLocal, RemoteStorage } from '@/backup/storage';
 import { writeBackup } from '@/backup/write';
 import type { Config } from '@/config';
-import { isServerAdmin } from '@/core/access';
+import { requireAdmin } from '@/core/admin';
 import { audit, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
+import { notify } from '@/core/notifications';
 import type { Database } from '@/db/client';
 import { authUser, backupRun, serverSetting } from '@/db/schema';
 import type { SendEmail } from '@/email';
@@ -19,11 +20,12 @@ const BACKUP_EVERY = 24 * HOUR;
 const RETRY_AFTER = HOUR;
 const TOO_OLD = 48 * HOUR;
 const EMAIL_AGAIN_AFTER = 24 * HOUR;
-const CHECK_EVERY = 10 * 60_000;
+
 const BACKUP_LOCK = 7_264_903;
 
 const SETTINGS = 'backup';
 const LAST_ALERT = 'backup_alert';
+const ADMIN_PAGE = '/admin?tab=server';
 
 /** Wording for people. Anything unexpected goes to the server log instead. */
 function explain(error: unknown): string {
@@ -37,7 +39,6 @@ function explain(error: unknown): string {
 
 export class BackupService {
   private readonly remote: RemoteStorage | null;
-  private timer?: NodeJS.Timeout;
 
   constructor(
     private readonly config: Config,
@@ -48,33 +49,21 @@ export class BackupService {
     this.remote = RemoteStorage.from(config);
   }
 
-  /** Looks every few minutes whether a backup is due, instead of waiting for one exact time that a restart could miss. */
-  start(): void {
-    const check = () =>
-      void this.tick().catch(error => console.error('Backup check failed:', (error as Error).message));
-    check();
-    this.timer = setInterval(check, CHECK_EVERY);
-    this.timer.unref();
-  }
-
-  stop(): void {
-    clearInterval(this.timer);
-  }
-
+  /** Run every few minutes. Looks whether a backup is due, so a restart cannot miss one exact time. */
   async tick(): Promise<void> {
     if (await this.isDue()) await this.run();
     await this.alertAdmins();
   }
 
   async createKey(actor: Actor): Promise<BackupKey> {
-    await this.requireAdmin(actor);
+    await requireAdmin(this.db, actor);
     const key = await generateX25519Identity();
     return { key, recipient: await identityToRecipient(key) };
   }
 
   /** Turns backups on, or switches future ones to a new key. */
   async enable(actor: Actor, recipient: string): Promise<void> {
-    await this.requireAdmin(actor);
+    await requireAdmin(this.db, actor);
     try {
       new Encrypter().addRecipient(recipient);
     } catch {
@@ -91,14 +80,15 @@ export class BackupService {
   }
 
   async runNow(actor: Actor): Promise<void> {
-    await this.requireAdmin(actor);
+    await requireAdmin(this.db, actor);
     if (!(await this.settings())) throw new CoreError('invalid', 'Turn on backups first.');
     if (!(await this.run())) throw new CoreError('conflict', 'A backup is already running.');
   }
 
   /** For the command line, where access to the server itself is the permission. */
   async runFromServer(): Promise<{ ok: boolean; message: string }> {
-    if (!(await this.settings())) return { ok: false, message: 'Backups are off. Turn them on in Settings first.' };
+    if (!(await this.settings()))
+      return { ok: false, message: 'Backups are off. Turn them on under Server admin first.' };
     if (!(await this.run())) return { ok: false, message: 'A backup is already running.' };
     const last = (await this.look()).runs[0]!;
     return last.succeeded
@@ -107,7 +97,7 @@ export class BackupService {
   }
 
   async status(actor: Actor): Promise<BackupStatus> {
-    await this.requireAdmin(actor);
+    await requireAdmin(this.db, actor);
     const { settings, runs, lastSuccess, warning } = await this.look();
     return {
       enabled: settings !== null,
@@ -195,11 +185,6 @@ export class BackupService {
     return this.remote !== null || this.config.BACKUP_DIR_IS_OFF_SERVER;
   }
 
-  private async requireAdmin(actor: Actor): Promise<void> {
-    if (!(await isServerAdmin(this.db, actor)))
-      throw new CoreError('forbidden', 'Only server admins can manage backups.');
-  }
-
   private async settings(): Promise<{ recipient: string; enabledAt: string } | null> {
     const [found] = await this.db.select().from(serverSetting).where(eq(serverSetting.key, SETTINGS));
     return (found?.value as { recipient: string; enabledAt: string } | undefined) ?? null;
@@ -240,21 +225,38 @@ export class BackupService {
     return !last || last.succeeded !== false || age(last.startedAt) >= RETRY_AFTER;
   }
 
-  /** Emails every admin about an urgent problem, at most once a day. */
+  /** Tells every admin about an urgent problem, in the app and by email, at most once a day. */
   private async alertAdmins(): Promise<void> {
-    if (!this.sendEmail) return;
     const { warning } = await this.look();
+    const admins = await this.db
+      .select({ id: authUser.id, email: authUser.email })
+      .from(authUser)
+      .where(and(eq(authUser.role, 'admin'), isNull(authUser.blockedAt)));
+    if (warning?.urgent) {
+      await notify(
+        this.db,
+        admins.map(admin => admin.id),
+        {
+          category: 'backup',
+          title: 'Backups need attention',
+          body: warning.message,
+          link: ADMIN_PAGE,
+          onceKey: `backup:${this.now().toISOString().slice(0, 10)}`,
+        }
+      );
+    }
+    if (!this.sendEmail) return;
     if (!warning?.urgent) {
       await this.db.delete(serverSetting).where(eq(serverSetting.key, LAST_ALERT));
       return;
     }
     const [last] = await this.db.select().from(serverSetting).where(eq(serverSetting.key, LAST_ALERT));
     if (last && this.now().getTime() - last.updatedAt.getTime() < EMAIL_AGAIN_AFTER) return;
-    const admins = await this.db.select({ email: authUser.email }).from(authUser).where(eq(authUser.role, 'admin'));
+
     await this.sendEmail({
       to: admins.map(admin => admin.email),
       subject: 'FinanceTracker backup needs attention',
-      text: `${warning.message}\n\nSee Settings in the app: ${new URL('/settings', this.config.APP_URL).href}\n`,
+      text: `${warning.message}\n\nSee Server admin in the app: ${new URL(ADMIN_PAGE, this.config.APP_URL).href}\n`,
     });
     // Recorded only once sent, so a failed email is tried again.
     await this.db

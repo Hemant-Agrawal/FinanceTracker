@@ -3,7 +3,8 @@ import { Tooltip } from 'radix-ui';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { APP_NAME } from '@/config';
-import { NAVIGATION, type NavItem } from '@/layout/navigation';
+import { useUnreadCount } from '@/data/api';
+import { useNavigation, type NavItem } from '@/layout/navigation';
 import { useMedia, TABLET } from '@/lib/media';
 import { usePreferences } from '@/lib/preferences';
 import { Button } from '@/ui/button';
@@ -42,13 +43,15 @@ export function Sidebar() {
 
 export function NavList({ folded = false, onNavigate }: { folded?: boolean; onNavigate?: () => void }) {
   const { pathname } = useLocation();
+  const groups = useNavigation();
+  const unread = useUnreadCount();
   const list = useRef<HTMLElement>(null);
   const [top, setTop] = useState<number>();
 
   useLayoutEffect(() => {
     const current = list.current?.querySelector<HTMLElement>('[aria-current="page"]');
     setTop(current?.offsetTop);
-  }, [pathname, folded]);
+  }, [pathname, folded, groups.length]);
 
   return (
     <nav ref={list} aria-label="Main" className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pb-3">
@@ -60,7 +63,7 @@ export function NavList({ folded = false, onNavigate }: { folded?: boolean; onNa
         />
       )}
       <Tooltip.Provider delayDuration={0}>
-        {NAVIGATION.map((group, index) => (
+        {groups.map((group, index) => (
           <div key={group.label ?? index}>
             {group.label && (
               <div className="flex h-9 items-end px-2 pb-1 text-small font-semibold text-muted">
@@ -68,7 +71,13 @@ export function NavList({ folded = false, onNavigate }: { folded?: boolean; onNa
               </div>
             )}
             {group.items.map(item => (
-              <NavRow key={item.to} item={item} folded={folded} onNavigate={onNavigate} />
+              <NavRow
+                key={item.to}
+                item={item}
+                folded={folded}
+                badge={item.to === '/notifications' ? unread : 0}
+                onNavigate={onNavigate}
+              />
             ))}
           </div>
         ))}
@@ -77,7 +86,15 @@ export function NavList({ folded = false, onNavigate }: { folded?: boolean; onNa
   );
 }
 
-function NavRow({ item, folded, onNavigate }: { item: NavItem; folded: boolean; onNavigate?: () => void }) {
+interface NavRowProps {
+  item: NavItem;
+  folded: boolean;
+  /** Things waiting there. Hidden when zero. */
+  badge: number;
+  onNavigate?: () => void;
+}
+
+function NavRow({ item, folded, badge, onNavigate }: NavRowProps) {
   const Icon = item.icon;
   const link = (
     <NavLink
@@ -88,6 +105,18 @@ function NavRow({ item, folded, onNavigate }: { item: NavItem; folded: boolean; 
     >
       <Icon size={20} strokeWidth={1.75} data-move={item.move} className="shrink-0" aria-hidden="true" />
       <span className={folded ? 'sr-only' : ''}>{item.label}</span>
+      {badge > 0 && (
+        <span
+          className={
+            folded
+              ? 'absolute top-1 right-1 size-2 rounded-full bg-accent'
+              : 'ml-auto rounded-full bg-accent px-1.5 text-small font-semibold text-on-accent'
+          }
+        >
+          <span aria-hidden="true">{!folded && (badge > 99 ? '99+' : badge)}</span>
+          <span className="sr-only">{badge} unread</span>
+        </span>
+      )}
     </NavLink>
   );
   if (!folded) return link;

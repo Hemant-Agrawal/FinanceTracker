@@ -12,12 +12,24 @@ import type { BackupService } from '@/backup/service';
 import type { Config } from '@/config';
 import { SetupCode } from '@/core/access';
 import type { Database } from '@/db/client';
+import type { SendEmail } from '@/email';
+import { AdminController, NotificationsController } from '@/http/admin-controllers';
 import { AccessController, BackupsController, LedgerController, SpacesController } from '@/http/controllers';
 import { ErrorFilter } from '@/http/errors';
 import { SameOriginGuard, SessionGuard } from '@/http/guards';
-import { AUTH, BACKUPS, CONFIG, DATABASE, SETUP_CODE } from '@/http/tokens';
+import type { Jobs } from '@/jobs';
+import { AUTH, BACKUPS, CONFIG, DATABASE, JOBS, MAILER, SETUP_CODE } from '@/http/tokens';
 
-@Module({ controllers: [AccessController, SpacesController, LedgerController, BackupsController] })
+@Module({
+  controllers: [
+    AccessController,
+    SpacesController,
+    LedgerController,
+    BackupsController,
+    NotificationsController,
+    AdminController,
+  ],
+})
 class AppModule {}
 
 interface AppParts {
@@ -25,11 +37,14 @@ interface AppParts {
   db: Database;
   setupCode: SetupCode;
   backups: BackupService;
+  jobs: Jobs;
+  /** Empty when email is not set up. */
+  sendEmail: SendEmail | null;
   /** Holds the built web app. Left out in development. */
   webFolder?: string;
 }
 
-export async function createApp({ config, db, setupCode, backups, webFolder }: AppParts) {
+export async function createApp({ config, db, setupCode, backups, jobs, sendEmail, webFolder }: AppParts) {
   const auth = createAuth(db, config);
   const app = await NestFactory.create<NestExpressApplication>(
     {
@@ -40,6 +55,8 @@ export async function createApp({ config, db, setupCode, backups, webFolder }: A
         { provide: AUTH, useValue: auth },
         { provide: SETUP_CODE, useValue: setupCode },
         { provide: BACKUPS, useValue: backups },
+        { provide: JOBS, useValue: jobs },
+        { provide: MAILER, useValue: sendEmail },
         SameOriginGuard,
         SessionGuard,
       ],

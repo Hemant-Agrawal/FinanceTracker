@@ -9,7 +9,7 @@ export class RequestError extends Error {
 
 /** Calls the server. Failures always carry a message that can be shown as it is. */
 export async function request<T = void>(
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   body?: unknown
 ): Promise<T> {

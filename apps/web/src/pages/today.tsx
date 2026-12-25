@@ -2,7 +2,7 @@ import type { Paise, TodaySummary, Transaction } from '@financetracker/contract'
 import { CalendarClock, CircleCheck, Landmark, TriangleAlert, WalletCards } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { useBackups, useToday } from '@/data/api';
+import { useBackups, useCurrentUser, useToday } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
 import { endOfMonth, formatDay, formatToday, today } from '@/lib/date';
 import { Amount, RollingAmount } from '@/ui/amount';
@@ -15,6 +15,7 @@ const LINK = 'font-semibold text-accent underline-offset-4 hover:underline';
 export function TodayPage() {
   const space = useChosenSpace();
   const { data, error } = useToday(space);
+  const { features } = useCurrentUser();
 
   return (
     <div className="max-w-6xl pb-4">
@@ -25,16 +26,20 @@ export function TodayPage() {
       {data ? (
         <div className="mt-2 grid gap-3 lg:grid-cols-2">
           <MonthLine summary={data} />
-          <Section title="Waiting for your approval">
-            <Message icon={CircleCheck} title="Nothing to approve">
-              AI assistants cannot be connected yet. Once they can, entries that need your check wait here.
-            </Message>
-          </Section>
-          <Section title="Due in the next 7 days">
-            <Message icon={CalendarClock} title="No reminders yet">
-              Bills and SIPs cannot be added yet. Keep your other reminders on until they can.
-            </Message>
-          </Section>
+          {features.approvals && (
+            <Section title="Waiting for your approval" wide={!features.bills}>
+              <Message icon={CircleCheck} title="Nothing to approve">
+                AI assistants cannot be connected yet. Once they can, entries that need your check wait here.
+              </Message>
+            </Section>
+          )}
+          {features.bills && (
+            <Section title="Due in the next 7 days" wide={!features.approvals}>
+              <Message icon={CalendarClock} title="No reminders yet">
+                Bills and SIPs cannot be added yet. Keep your other reminders on until they can.
+              </Message>
+            </Section>
+          )}
           <Section
             title="Latest transactions"
             wide
@@ -91,7 +96,7 @@ function BackupWarning() {
       <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-due" />
       <span>
         {data.warning.message}{' '}
-        <Link to="/settings#backups" className={LINK}>
+        <Link to="/admin?tab=server" className={LINK}>
           Backup settings
         </Link>
       </span>
@@ -177,7 +182,10 @@ function Details({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** Same cards as the page itself, so nothing jumps when the numbers arrive. */
 function TodaySkeleton() {
+  const { features } = useCurrentUser();
+  const cards = [...(features.approvals ? ['approvals'] : []), ...(features.bills ? ['bills'] : []), 'latest'];
   return (
     <div aria-busy="true" className="mt-2 grid gap-3 lg:grid-cols-2">
       <span className="sr-only">Loading</span>
@@ -186,8 +194,11 @@ function TodaySkeleton() {
         <div className="skeleton mt-3 h-10 w-52" />
         <div className="skeleton mt-6 h-2.5 w-full" />
       </div>
-      {['approvals', 'dues'].map(card => (
-        <div key={card} className="h-[152px] rounded-card border border-line bg-surface p-4">
+      {cards.map((card, index) => (
+        <div
+          key={card}
+          className={`h-[152px] rounded-card border border-line bg-surface p-4 ${index === 2 || cards.length < 3 ? 'lg:col-span-2' : ''}`}
+        >
           <div className="skeleton h-4 w-40" />
           <div className="skeleton mt-8 h-4 w-full" />
           <div className="skeleton mt-6 h-4 w-full" />

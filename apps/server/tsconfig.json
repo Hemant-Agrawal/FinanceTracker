@@ -14,7 +14,8 @@
     "types": ["node"],
     "paths": {
       "@/*": ["./src/*"]
-    }
+    },
+    "resolveJsonModule": true
   },
   "include": ["src", "test", "dev", "*.ts"]
 }

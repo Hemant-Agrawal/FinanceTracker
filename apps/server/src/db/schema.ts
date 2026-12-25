@@ -31,6 +31,9 @@ export const authUser = pgTable('auth_user', {
   role: text('role', { enum: ['admin', 'member'] })
     .notNull()
     .default('member'),
+  /** Set while an admin has blocked this login. */
+  blockedAt: timestamp('blocked_at', { withTimezone: true }),
+  mutedNotifications: text('muted_notifications').array().notNull().default([]),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -232,6 +235,39 @@ export const serverSetting = pgTable('server_setting', {
   key: text('key').primaryKey(),
   value: jsonb('value').notNull(),
   updatedAt: updatedAt(),
+});
+
+/** Only flags an admin has changed. The rest use the default from core/features.ts. */
+export const featureFlag = pgTable('feature_flag', {
+  key: text('key').primaryKey(),
+  enabled: boolean('enabled').notNull(),
+  updatedAt: updatedAt(),
+});
+
+export const notification = pgTable(
+  'notification',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    category: text('category', { enum: ['security', 'people', 'backup'] }).notNull(),
+    title: text('title').notNull(),
+    body: text('body'),
+    link: text('link'),
+    /** Stops the same thing from being reported twice to the same person. */
+    onceKey: text('once_key'),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  table => [index().on(table.userId, table.createdAt), unique().on(table.userId, table.onceKey)]
+);
+
+/** The last run of each background job. */
+export const jobStatus = pgTable('job_status', {
+  name: text('name').primaryKey(),
+  lastRunAt: timestamp('last_run_at', { withTimezone: true }).notNull(),
+  problem: text('problem'),
 });
 
 export const backupRun = pgTable(

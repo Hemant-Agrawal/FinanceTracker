@@ -1,7 +1,6 @@
 import type { BackupKey, BackupRun, BackupStatus } from '@financetracker/contract';
 import { TriangleAlert } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useLocation } from 'react-router';
+import { useState, type FormEvent } from 'react';
 import { useBackups, useBackUpNow, useCreateBackupKey, useEnableBackups } from '@/data/api';
 import { formatTime } from '@/lib/date';
 import { Button } from '@/ui/button';
@@ -12,40 +11,31 @@ import { Section } from '@/ui/section';
 export function BackupsSection() {
   const { data, error } = useBackups();
   const createKey = useCreateBackupKey();
-  const anchor = useRef<HTMLDivElement>(null);
-  const { hash } = useLocation();
-  const loaded = data !== undefined;
-
-  useEffect(() => {
-    if (loaded && hash === '#backups') anchor.current?.scrollIntoView();
-  }, [loaded, hash]);
 
   return (
-    <div ref={anchor} id="backups" className="scroll-mt-4">
-      <Section title="Backups">
-        {error && (
-          <div className="px-4 py-3">
-            <Problem error={error} />
-          </div>
-        )}
-        {data?.warning && (
-          <p className="flex items-start gap-2 px-4 py-3">
-            <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-due" />
-            {data.warning.message}
-          </p>
-        )}
-        {createKey.data ? (
-          <SaveKey backupKey={createKey.data} replacing={data?.enabled ?? false} onDone={createKey.reset} />
-        ) : (
-          data && <Overview status={data} creating={createKey.isPending} onCreateKey={() => createKey.mutate()} />
-        )}
-        {createKey.error && (
-          <div className="px-4 py-3">
-            <Problem error={createKey.error} />
-          </div>
-        )}
-      </Section>
-    </div>
+    <Section title="Backups">
+      {error && (
+        <div className="px-4 py-3">
+          <Problem error={error} />
+        </div>
+      )}
+      {data?.warning && (
+        <p className="flex items-start gap-2 px-4 py-3">
+          <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-due" />
+          {data.warning.message}
+        </p>
+      )}
+      {createKey.data ? (
+        <SaveKey backupKey={createKey.data} replacing={data?.enabled ?? false} onDone={createKey.reset} />
+      ) : (
+        data && <Overview status={data} creating={createKey.isPending} onCreateKey={() => createKey.mutate()} />
+      )}
+      {createKey.error && (
+        <div className="px-4 py-3">
+          <Problem error={createKey.error} />
+        </div>
+      )}
+    </Section>
   );
 }
 

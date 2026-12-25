@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, type PipeTransform } from '@nestjs/common';
 import { z } from 'zod';
 import { PASSWORD_MAX, PASSWORD_MIN } from '@/auth';
+import { isFeature } from '@/core/features';
 import { MONEY_KINDS } from '@/db/schema';
 
 /** Checks a body or query against a schema. Anything not listed in the schema is dropped. */
@@ -37,6 +38,19 @@ export const inviteInput = z.object({ target: z.object({ spaceId: z.uuid(), role
 export const resetLinkInput = z.object({ email: z.email('Enter a valid email.') });
 
 export const recipientInput = z.object({ recipient: z.string().max(200) });
+
+export const serverRoleInput = z.object({ role: z.enum(['admin', 'member']) });
+export const switchInput = z.object({ enabled: z.boolean() });
+export const blockedInput = z.object({ blocked: z.boolean() });
+export const featureKey = z.string().refine(isFeature, 'Unknown feature.');
+
+export const notificationQuery = z.object({
+  unread: z.stringbool().default(false),
+  page: z.coerce.number().int().min(1).max(1_000_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(500).default(25),
+});
+export const readInput = z.object({ read: z.boolean() });
+export const mutedInput = z.object({ muted: z.array(z.enum(['security', 'people', 'backup'])).max(3) });
 
 export const spaceInput = z.object({ name });
 export const roleInput = z.object({ role: spaceRole });

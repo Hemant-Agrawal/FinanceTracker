@@ -7,7 +7,9 @@ import { NAV_ITEMS } from '@/layout/navigation';
 import { Shell } from '@/layout/shell';
 import { PreferencesProvider } from '@/lib/preferences';
 import { AccountsPage } from '@/pages/accounts';
+import { AdminPage } from '@/pages/admin';
 import { NotFoundPage } from '@/pages/not-found';
+import { NotificationsPage } from '@/pages/notifications';
 import { PlannedPage } from '@/pages/planned';
 import { SettingsPage } from '@/pages/settings';
 import { TodayPage } from '@/pages/today';
@@ -45,6 +47,8 @@ createRoot(document.getElementById('root')!).render(
               <Route path="transactions" element={<TransactionsPage />} />
               <Route path="accounts" element={<AccountsPage />} />
               <Route path="settings" element={<SettingsPage />} />
+              <Route path="notifications" element={<NotificationsPage />} />
+              <Route path="admin" element={<AdminPage />} />
               {NAV_ITEMS.filter(item => item.planned).map(item => (
                 <Route key={item.to} path={item.to} element={<PlannedPage item={item} />} />
               ))}

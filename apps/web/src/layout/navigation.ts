@@ -1,3 +1,4 @@
+import type { FeatureKey } from '@financetracker/contract';
 import {
   ArrowLeftRight,
   Bell,
@@ -5,13 +6,18 @@ import {
   ChartPie,
   Goal,
   Landmark,
+  Server,
   Settings,
   Sun,
   TrendingUp,
   type LucideIcon,
 } from 'lucide-react';
+import { useCurrentUser } from '@/data/api';
 
 export interface NavItem {
+  /** Hidden while this feature is turned off. */
+  feature?: FeatureKey;
+  adminOnly?: boolean;
   to: string;
   label: string;
   icon: LucideIcon;
@@ -35,7 +41,6 @@ export const NAVIGATION: NavGroup[] = [
         label: 'Notifications',
         icon: Bell,
         move: 'tip',
-        planned: 'Dues, approvals, invites, and failed imports or backups will collect here.',
       },
     ],
   },
@@ -54,6 +59,7 @@ export const NAVIGATION: NavGroup[] = [
         label: 'Bills and SIPs',
         icon: CalendarClock,
         move: 'tip',
+        feature: 'bills',
         planned: 'Everything that repeats, with reminders before it is due.',
       },
     ],
@@ -66,6 +72,7 @@ export const NAVIGATION: NavGroup[] = [
         label: 'Investments',
         icon: TrendingUp,
         move: 'lift',
+        feature: 'investments',
         planned: 'Mutual funds from your CAS, stocks from CSV, and their returns.',
       },
       {
@@ -73,6 +80,7 @@ export const NAVIGATION: NavGroup[] = [
         label: 'Goals',
         icon: Goal,
         move: 'lift',
+        feature: 'goals',
         planned: 'Save towards something alone or together, with each person’s share shown.',
       },
       {
@@ -80,6 +88,7 @@ export const NAVIGATION: NavGroup[] = [
         label: 'Reports',
         icon: ChartPie,
         move: 'turn',
+        feature: 'reports',
         planned: 'Charts for spending, income and net worth.',
       },
     ],
@@ -93,11 +102,28 @@ export const NAVIGATION: NavGroup[] = [
         icon: Settings,
         move: 'turn',
       },
+      { to: '/admin', label: 'Server admin', icon: Server, move: 'dip', adminOnly: true },
     ],
   },
 ];
 
 export const NAV_ITEMS = NAVIGATION.flatMap(group => group.items);
 
-/** The items kept within thumb reach on phones. The rest sit under Menu. */
-export const PHONE_ITEMS = NAV_ITEMS.filter(item => ['/', '/transactions', '/bills'].includes(item.to));
+/** The menu for this person: without features that are off, and without groups that end up empty. */
+export function useNavigation(): NavGroup[] {
+  const { role, features } = useCurrentUser();
+  return NAVIGATION.map(group => ({
+    ...group,
+    items: group.items.filter(
+      item => (!item.feature || features[item.feature]) && (!item.adminOnly || role === 'admin')
+    ),
+  })).filter(group => group.items.length > 0);
+}
+
+/** The three items kept within thumb reach on phones. The rest sit under Menu. */
+export function usePhoneItems(): NavItem[] {
+  const items = useNavigation().flatMap(group => group.items);
+  return ['/', '/transactions', '/bills', '/accounts']
+    .flatMap(to => items.find(item => item.to === to) ?? [])
+    .slice(0, 3);
+}

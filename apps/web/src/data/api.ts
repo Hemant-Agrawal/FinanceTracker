@@ -6,11 +6,19 @@ import type {
   CreatedLink,
   Day,
   EntryType,
+  Feature,
+  FeatureKey,
   LinkInfo,
   Me,
   Member,
+  Notification,
+  NotificationCategory,
+  OpenLink,
   Page,
   Paise,
+  Person,
+  ServerInfo,
+  ServerRole,
   ServerStatus,
   Space,
   SpaceFilter,
@@ -176,6 +184,40 @@ export function useBackups() {
   });
 }
 
+const NOTIFICATIONS_PER_PAGE = 25;
+
+/** Grows by one page at a time, so the list stays in place while more is loaded. */
+export const useNotifications = (unread: boolean, pages: number) =>
+  useQuery({
+    queryKey: ['notifications', unread, pages],
+    queryFn: () => {
+      const params = { unread: String(unread), pageSize: String(pages * NOTIFICATIONS_PER_PAGE) };
+      return request<Page<Notification>>('GET', `/notifications?${new URLSearchParams(params)}`);
+    },
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[1] === unread ? previous : undefined),
+  });
+
+/** Zero while unknown, so a failed check never shows a wrong number. */
+export function useUnreadCount(): number {
+  const { data } = useQuery({
+    queryKey: ['unread'],
+    queryFn: () => request<{ count: number }>('GET', '/notifications/unread'),
+    refetchInterval: 60_000,
+  });
+  return data?.count ?? 0;
+}
+
+// Server admin
+
+export const usePeople = () =>
+  useQuery({ queryKey: ['people'], queryFn: () => request<Person[]>('GET', '/admin/people') });
+export const useOpenLinks = () =>
+  useQuery({ queryKey: ['links'], queryFn: () => request<OpenLink[]>('GET', '/admin/links') });
+export const useFeatures = () =>
+  useQuery({ queryKey: ['features'], queryFn: () => request<Feature[]>('GET', '/admin/features') });
+export const useServerInfo = () =>
+  useQuery({ queryKey: ['server'], queryFn: () => request<ServerInfo>('GET', '/admin/server') });
+
 // Changing. Every change refreshes what is on screen.
 
 function useChange<Input, Output>(run: (input: Input) => Promise<Output>) {
@@ -218,11 +260,15 @@ export const useChangeMember = (spaceId: string) =>
 
 export const useInvite = () =>
   useMutation({
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['links'] }),
     mutationFn: (target?: { spaceId: string; role: SpaceRole }) => request<CreatedLink>('POST', '/invites', { target }),
   });
 
 export const useResetLink = () =>
-  useMutation({ mutationFn: (email: string) => request<CreatedLink>('POST', '/reset-links', { email }) });
+  useMutation({
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['links'] }),
+    mutationFn: (email: string) => request<CreatedLink>('POST', '/reset-links', { email }),
+  });
 
 export const useChangePassword = () =>
   useChange((body: { currentPassword: string; newPassword: string }) =>
@@ -243,3 +289,22 @@ export const useEnableBackups = () =>
   });
 
 export const useBackUpNow = () => useChange(() => request('POST', '/backups/run'));
+
+export const useSetRead = () =>
+  useChange(({ id, read }: { id: string; read: boolean }) => request('PATCH', `/notifications/${id}`, { read }));
+export const useReadAll = () => useChange(() => request('POST', '/notifications/read-all'));
+export const useMuteNotifications = () =>
+  useChange((muted: NotificationCategory[]) => request('PUT', '/notifications/muted', { muted }));
+
+export const useSetServerRole = () =>
+  useChange(({ id, role }: { id: string; role: ServerRole }) => request('PUT', `/admin/people/${id}/role`, { role }));
+export const useSetBlocked = () =>
+  useChange(({ id, blocked }: { id: string; blocked: boolean }) =>
+    request('PUT', `/admin/people/${id}/blocked`, { blocked })
+  );
+export const useCancelLink = () => useChange((id: string) => request('DELETE', `/admin/links/${id}`));
+export const useSetFeature = () =>
+  useChange(({ key, enabled }: { key: FeatureKey; enabled: boolean }) =>
+    request('PUT', `/admin/features/${key}`, { enabled })
+  );
+export const useTestEmail = () => useMutation({ mutationFn: () => request('POST', '/admin/test-email') });

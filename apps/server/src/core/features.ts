@@ -1,0 +1,77 @@
+import type { Feature, FeatureKey } from '@financetracker/contract';
+import { audit, type Actor } from '@/core/actor';
+import { requireAdmin } from '@/core/admin';
+import { CoreError } from '@/core/errors';
+import type { Database, Queryable } from '@/db/client';
+import { featureFlag } from '@/db/schema';
+
+interface Definition {
+  label: string;
+  description: string;
+  on: boolean;
+  built: boolean;
+}
+
+/**
+ * Every switch in the app. Unfinished parts start off. A flag decides what is shown, never who may see
+ * which data: that is always the job of the role checks in spaces.ts.
+ */
+const FEATURES: Record<FeatureKey, Definition> = {
+  family_spaces: {
+    label: 'New family spaces',
+    description: 'People can create spaces to share. Spaces that already exist keep working when this is off.',
+    on: true,
+    built: true,
+  },
+  approvals: {
+    label: 'AI approvals',
+    description: 'Shows where entries from an AI assistant will wait for a check.',
+    on: false,
+    built: false,
+  },
+  bills: { label: 'Bills and SIPs', description: 'Repeating payments and their reminders.', on: false, built: false },
+  investments: {
+    label: 'Investments',
+    description: 'Mutual funds, stocks and their returns.',
+    on: false,
+    built: false,
+  },
+  goals: { label: 'Goals', description: 'Saving towards something, alone or together.', on: false, built: false },
+  reports: { label: 'Reports', description: 'Charts for spending, income and net worth.', on: false, built: false },
+};
+
+const KEYS = Object.keys(FEATURES) as FeatureKey[];
+export const isFeature = (key: string): key is FeatureKey => (KEYS as string[]).includes(key);
+
+export async function readFeatures(db: Queryable): Promise<Record<FeatureKey, boolean>> {
+  const changed = new Map((await db.select().from(featureFlag)).map(row => [row.key, row.enabled]));
+  return Object.fromEntries(KEYS.map(key => [key, changed.get(key) ?? FEATURES[key].on])) as Record<
+    FeatureKey,
+    boolean
+  >;
+}
+
+export async function requireFeature(db: Queryable, key: FeatureKey): Promise<void> {
+  if (!(await readFeatures(db))[key])
+    throw new CoreError('forbidden', `${FEATURES[key].label} are turned off on this server.`);
+}
+
+export async function listFeatures(db: Queryable, actor: Actor): Promise<Feature[]> {
+  await requireAdmin(db, actor);
+  const enabled = await readFeatures(db);
+  return KEYS.map(key => {
+    const { label, description, built } = FEATURES[key];
+    return { key, label, description, built, enabled: enabled[key] };
+  });
+}
+
+export async function setFeature(db: Database, actor: Actor, key: FeatureKey, enabled: boolean): Promise<void> {
+  await db.transaction(async tx => {
+    await requireAdmin(tx, actor);
+    await tx
+      .insert(featureFlag)
+      .values({ key, enabled })
+      .onConflictDoUpdate({ target: featureFlag.key, set: { enabled, updatedAt: new Date() } });
+    await audit(tx, actor, { action: 'feature.change', subjectId: key, detail: { enabled: String(enabled) } });
+  });
+}

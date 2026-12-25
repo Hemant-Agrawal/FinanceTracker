@@ -20,6 +20,7 @@ import type { BackupService } from '@/backup/service';
 import type { Config } from '@/config';
 import * as access from '@/core/access';
 import type { Actor } from '@/core/actor';
+import { readFeatures } from '@/core/features';
 import * as ledger from '@/core/ledger';
 import * as spaces from '@/core/spaces';
 import type { Database } from '@/db/client';
@@ -106,10 +107,21 @@ export class AccessController {
   @Get('me')
   async me(@CurrentActor() actor: Actor): Promise<Me> {
     const [user] = await this.db
-      .select({ id: authUser.id, name: authUser.name, email: authUser.email, role: authUser.role })
+      .select({
+        id: authUser.id,
+        name: authUser.name,
+        email: authUser.email,
+        role: authUser.role,
+        muted: authUser.mutedNotifications,
+      })
       .from(authUser)
       .where(eq(authUser.id, actor.userId));
-    return { ...user!, spaces: await spaces.listSpaces(this.db, actor) };
+    return {
+      ...user!,
+      muted: user!.muted as Me['muted'],
+      spaces: await spaces.listSpaces(this.db, actor),
+      features: await readFeatures(this.db),
+    };
   }
 }
 

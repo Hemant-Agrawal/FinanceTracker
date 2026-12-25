@@ -2,8 +2,10 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypt
 import type { CreatedLink, LinkInfo, SpaceRole } from '@financetracker/contract';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { audit, type Actor } from '@/core/actor';
+import { isServerAdmin } from '@/core/admin';
+import { nameOf, notify } from '@/core/notifications';
 import { CoreError } from '@/core/errors';
-import { addMember, openSpace, requireRole } from '@/core/spaces';
+import { addMember, openSpace, ownersOf, requireRole } from '@/core/spaces';
 import type { Database, Queryable, Transaction } from '@/db/client';
 import { accessLink, authAccount, authSession, authUser, space } from '@/db/schema';
 
@@ -130,13 +132,16 @@ export async function createResetLink(
     const createdBy = actor === 'cli' ? null : actor.userId;
     const link = await insertLink(tx, appUrl, RESET_HOURS, { kind: 'reset', createdBy, userId: user.id });
     await audit(tx, actor, { action: 'reset.create', subjectId: user.id });
+    if (actor === 'cli' || actor.userId !== user.id) {
+      const who = actor === 'cli' ? 'Someone with access to the server' : await nameOf(tx, actor.userId);
+      await notify(tx, [user.id], {
+        category: 'security',
+        title: 'A password reset link was made for you',
+        body: `${who} made it. If you did not ask for it, talk to them.`,
+      });
+    }
     return link;
   });
-}
-
-export async function isServerAdmin(db: Queryable, actor: Actor): Promise<boolean> {
-  const [user] = await db.select({ role: authUser.role }).from(authUser).where(eq(authUser.id, actor.userId));
-  return user?.role === 'admin';
 }
 
 async function insertLink(
@@ -181,6 +186,13 @@ async function useLink(tx: Transaction, token: string, kind: LinkInfo['kind']) {
   return link;
 }
 
+async function reportJoin(tx: Transaction, spaceId: string, userId: string): Promise<void> {
+  const [joined] = await tx.select({ name: space.name }).from(space).where(eq(space.id, spaceId));
+  const owners = (await ownersOf(tx, spaceId)).filter(id => id !== userId);
+  const title = `${await nameOf(tx, userId)} joined ${joined!.name}`;
+  await notify(tx, owners, { category: 'people', title, link: '/settings' });
+}
+
 /** Creates a login from an invite. */
 export async function joinWithInvite(db: Database, token: string, user: NewUser, hash: HashPassword): Promise<void> {
   // Checked before hashing, so a made-up token cannot be used to keep the server busy.
@@ -190,7 +202,12 @@ export async function joinWithInvite(db: Database, token: string, user: NewUser,
   await db.transaction(async tx => {
     const link = await useLink(tx, token, 'invite');
     const userId = await insertUser(tx, user, password, 'member');
-    if (link.spaceId && link.spaceRole) await addMember(tx, link.spaceId, userId, link.spaceRole);
+    if (link.spaceId && link.spaceRole) {
+      await addMember(tx, link.spaceId, userId, link.spaceRole);
+      await reportJoin(tx, link.spaceId, userId);
+    } else if (link.createdBy) {
+      await notify(tx, [link.createdBy], { category: 'people', title: `${user.name} joined with your invite` });
+    }
     await audit(
       tx,
       { userId, via: 'app' },
@@ -206,7 +223,9 @@ export async function acceptInvite(db: Database, actor: Actor, token: string): P
     if (!link.spaceId || !link.spaceRole) {
       throw new CoreError('invalid', 'You already have a login here. This invite is for someone new.');
     }
-    await addMember(tx, link.spaceId, actor.userId, link.spaceRole);
+    if (await addMember(tx, link.spaceId, actor.userId, link.spaceRole)) {
+      await reportJoin(tx, link.spaceId, actor.userId);
+    }
     await audit(tx, actor, { action: 'member.join', spaceId: link.spaceId, subjectId: actor.userId });
   });
 }
@@ -229,5 +248,10 @@ export async function resetPassword(
       .where(and(eq(authAccount.userId, userId), eq(authAccount.providerId, 'credential')));
     await tx.delete(authSession).where(eq(authSession.userId, userId));
     await audit(tx, { userId, via: 'app' }, { action: 'user.reset', subjectId: userId });
+    await notify(tx, [userId], {
+      category: 'security',
+      title: 'Your password was reset',
+      body: 'You were logged out on every device.',
+    });
   });
 }
