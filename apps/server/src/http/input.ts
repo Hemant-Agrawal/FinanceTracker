@@ -50,7 +50,9 @@ export const notificationQuery = z.object({
   pageSize: z.coerce.number().int().min(1).max(500).default(25),
 });
 export const readInput = z.object({ read: z.boolean() });
-export const mutedInput = z.object({ muted: z.array(z.enum(['security', 'people', 'backup', 'bills'])).max(4) });
+export const mutedInput = z.object({
+  muted: z.array(z.enum(['security', 'people', 'backup', 'bills', 'approvals'])).max(5),
+});
 
 const accountId = z.uuid('Choose an account.');
 export const billInput = z.object({
@@ -115,6 +117,13 @@ export const importInput = z.object({
     )
     .max(20_000),
 });
+
+export const connectionInput = z.object({
+  name,
+  access: z.enum(['read', 'propose', 'mixed']),
+  spaceIds: z.array(z.uuid()).min(1, 'Choose at least one space.').max(100),
+});
+export const decisionInput = z.object({ approve: z.boolean() });
 
 export const spaceInput = z.object({ name });
 export const roleInput = z.object({ role: spaceRole });

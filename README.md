@@ -2,7 +2,7 @@
 
 A self-hosted money manager for India. Keep spending, savings and investments in one place on your own server, share a space with family, and keep your private money private.
 
-> **Early version.** Accounts, transactions, CSV statement import, bills, SIP reminders, logins, family spaces and backups work. Investment tracking and the AI connection are planned and not built yet. See [docs/PLAN.md](docs/PLAN.md).
+> **Early version.** Accounts, transactions, CSV statement import, bills, SIP reminders, logins, family spaces and backups work. AI assistants such as Claude can be connected. Investment tracking is planned and not built yet. See [docs/PLAN.md](docs/PLAN.md).
 
 ## Run it on your server
 
@@ -90,6 +90,21 @@ Download a **CSV** file from your bank or card, then open Transactions and choos
 - A whole import can be undone. The file itself is never stored.
 
 Excel and PDF files do not work yet. Save an Excel file as CSV first. To try it out, use the made-up [sample statement](apps/server/dev/sample-statement.csv).
+
+### AI assistants
+
+Open **AI assistants** and choose **Connect**. You pick what the assistant may see and do:
+
+- **Only look:** it answers questions.
+- **Ask before every change:** each change waits for your approval in the app.
+- **Do small things directly:** it adds single transactions and changes names or categories in your private space. You can undo them. Amount changes, deletions, several transactions at once, bills, and everything in shared spaces still wait for you.
+
+An assistant can never approve its own requests, or reach people, logins and server settings. You can disconnect it at any time.
+
+- **Claude Code** works with any address your computer can reach.
+- **The Claude app and claude.ai** connect over the internet, so your server needs a public `https://` address on port 443.
+
+What an assistant reads is sent to the company that runs it. This app cannot control what happens to it there.
 
 ### Reminders
 

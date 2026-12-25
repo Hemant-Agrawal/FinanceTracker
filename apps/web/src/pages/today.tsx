@@ -1,11 +1,12 @@
 import type { DueItem, Paise, TodaySummary, Transaction } from '@financetracker/contract';
-import { CalendarClock, CircleCheck, Landmark, TriangleAlert, WalletCards } from 'lucide-react';
+import { CalendarClock, Landmark, TriangleAlert, WalletCards } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { useBackups, useCurrentUser, useToday } from '@/data/api';
+import { useAiRequests, useBackups, useCurrentUser, useToday } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
 import { endOfMonth, formatDay, formatToday, today } from '@/lib/date';
 import { DueText, PayDialog, ShortWarning } from '@/pages/bill-parts';
+import { RequestCard } from '@/pages/request-card';
 import { Amount, RollingAmount } from '@/ui/amount';
 import { Button } from '@/ui/button';
 import { Problem } from '@/ui/field';
@@ -18,6 +19,7 @@ export function TodayPage() {
   const space = useChosenSpace();
   const { data, error } = useToday(space);
   const { features } = useCurrentUser();
+  const waiting = useAiRequests().data?.filter(item => item.canDecide) ?? [];
 
   return (
     <div className="max-w-6xl pb-4">
@@ -28,15 +30,23 @@ export function TodayPage() {
       {data ? (
         <div className="mt-2 grid gap-3 lg:grid-cols-2">
           <MonthLine summary={data} />
-          {features.approvals && (
-            <Section title="Waiting for your approval" wide={!features.bills}>
-              <Message icon={CircleCheck} title="Nothing to approve">
-                AI assistants cannot be connected yet. Once they can, entries that need your check wait here.
-              </Message>
+          {waiting.length > 0 && (
+            <Section
+              title="Waiting for your approval"
+              wide
+              action={
+                <Link to="/assistants" className={`-mr-2 flex h-(--control-h) items-center px-2 ${LINK}`}>
+                  {waiting.length > 3 ? `See all ${waiting.length}` : 'See all'}
+                </Link>
+              }
+            >
+              {waiting.slice(0, 3).map(item => (
+                <RequestCard key={item.id} request={item} />
+              ))}
             </Section>
           )}
           {features.bills && (
-            <Section title="Due in the next 7 days" wide={!features.approvals}>
+            <Section title="Due in the next 7 days" wide>
               <Dues items={data.dues} />
             </Section>
           )}
@@ -225,7 +235,7 @@ function Details({ title, children }: { title: string; children: ReactNode }) {
 /** Same cards as the page itself, so nothing jumps when the numbers arrive. */
 function TodaySkeleton() {
   const { features } = useCurrentUser();
-  const cards = [...(features.approvals ? ['approvals'] : []), ...(features.bills ? ['bills'] : []), 'latest'];
+  const cards = [...(features.bills ? ['bills'] : []), 'latest'];
   return (
     <div aria-busy="true" className="mt-2 grid gap-3 lg:grid-cols-2">
       <span className="sr-only">Loading</span>
@@ -234,11 +244,8 @@ function TodaySkeleton() {
         <div className="skeleton mt-3 h-10 w-52" />
         <div className="skeleton mt-6 h-2.5 w-full" />
       </div>
-      {cards.map((card, index) => (
-        <div
-          key={card}
-          className={`h-[152px] rounded-card border border-line bg-surface p-4 ${index === 2 || cards.length < 3 ? 'lg:col-span-2' : ''}`}
-        >
+      {cards.map(card => (
+        <div key={card} className={`h-[152px] rounded-card border border-line bg-surface p-4 lg:col-span-2`}>
           <div className="skeleton h-4 w-40" />
           <div className="skeleton mt-8 h-4 w-full" />
           <div className="skeleton mt-6 h-4 w-full" />

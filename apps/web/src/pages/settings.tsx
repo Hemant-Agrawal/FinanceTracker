@@ -228,6 +228,7 @@ function NewSpaceSection() {
 
 const MUTABLE: { category: NotificationCategory; label: string; description: string }[] = [
   { category: 'bills', label: 'Bills and SIPs', description: 'A daily summary of payments that need you.' },
+  { category: 'approvals', label: 'AI assistants', description: 'An assistant is waiting for your approval.' },
   { category: 'people', label: 'People', description: 'Someone joins or leaves, or your role changes.' },
 ];
 

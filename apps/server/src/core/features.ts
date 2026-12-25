@@ -23,11 +23,12 @@ const FEATURES: Record<FeatureKey, Definition> = {
     on: true,
     built: true,
   },
-  approvals: {
-    label: 'AI approvals',
-    description: 'Shows where entries from an AI assistant will wait for a check.',
-    on: false,
-    built: false,
+  ai: {
+    label: 'AI assistants',
+    description:
+      'People can connect an assistant such as Claude to their own spaces. Turning this off cuts off all of them.',
+    on: true,
+    built: true,
   },
   bills: {
     label: 'Bills and SIPs',

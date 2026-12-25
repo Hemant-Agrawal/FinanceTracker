@@ -1,7 +1,7 @@
 import type { OpenLink, Person, ServerRole } from '@financetracker/contract';
 import { and, asc, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { audit, type Actor } from '@/core/actor';
+import { audit, type Actor, refuseAi } from '@/core/actor';
 import { requireAdmin } from '@/core/admin';
 import { CoreError } from '@/core/errors';
 import { nameOf, notify } from '@/core/notifications';
@@ -24,6 +24,7 @@ export async function listPeople(db: Queryable, actor: Actor): Promise<Person[]>
 
 /** Locks the working admins, so two of them cannot remove each other at the same moment. */
 async function lockAdmins(tx: Transaction, actor: Actor): Promise<string[]> {
+  refuseAi(actor);
   const admins = await tx
     .select({ id: authUser.id })
     .from(authUser)

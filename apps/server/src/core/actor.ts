@@ -1,3 +1,4 @@
+import { CoreError } from '@/core/errors';
 import type { Queryable } from '@/db/client';
 import { auditLog } from '@/db/schema';
 
@@ -5,6 +6,13 @@ import { auditLog } from '@/db/schema';
 export interface Actor {
   userId: string;
   via: 'app' | 'ai';
+  /** Limits an AI assistant to these spaces, even if the person belongs to more. */
+  spaces?: string[];
+}
+
+/** People, logins and server settings are never open to an assistant, whatever its connection allows. */
+export function refuseAi(actor: Actor): void {
+  if (actor.via === 'ai') throw new CoreError('forbidden', 'An AI assistant cannot do this.');
 }
 
 export interface AuditEntry {

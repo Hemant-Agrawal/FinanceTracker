@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { CreatedLink, LinkInfo, SpaceRole } from '@financetracker/contract';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
-import { audit, type Actor } from '@/core/actor';
+import { audit, refuseAi, type Actor } from '@/core/actor';
 import { isServerAdmin } from '@/core/admin';
 import { nameOf, notify } from '@/core/notifications';
 import { CoreError } from '@/core/errors';
@@ -89,6 +89,7 @@ export async function createInvite(
   appUrl: string,
   target?: { spaceId: string; role: SpaceRole }
 ): Promise<CreatedLink> {
+  refuseAi(actor);
   return db.transaction(async tx => {
     const isAdmin = await isServerAdmin(tx, actor);
     if (target) {
@@ -120,6 +121,7 @@ export async function createResetLink(
   appUrl: string,
   email: string
 ): Promise<CreatedLink> {
+  if (actor !== 'cli') refuseAi(actor);
   return db.transaction(async tx => {
     if (actor !== 'cli' && !(await isServerAdmin(tx, actor))) {
       throw new CoreError('forbidden', 'Only server admins can create reset links.');
@@ -218,6 +220,7 @@ export async function joinWithInvite(db: Database, token: string, user: NewUser,
 
 /** Adds someone who is already logged in to the invite's space. */
 export async function acceptInvite(db: Database, actor: Actor, token: string): Promise<void> {
+  refuseAi(actor);
   await db.transaction(async tx => {
     const link = await useLink(tx, token, 'invite');
     if (!link.spaceId || !link.spaceRole) {

@@ -1,6 +1,6 @@
 import type { Member, Space, SpaceFilter, SpaceRole } from '@financetracker/contract';
-import { and, asc, eq, sql } from 'drizzle-orm';
-import { audit, type Actor } from '@/core/actor';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { audit, refuseAi, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
 import { requireFeature } from '@/core/features';
 import { nameOf, notify } from '@/core/notifications';
@@ -38,7 +38,7 @@ export async function requireRole(db: Queryable, actor: Actor, spaceId: string, 
     .from(spaceMember)
     .innerJoin(space, eq(space.id, spaceMember.spaceId))
     .where(and(eq(spaceMember.spaceId, spaceId), eq(spaceMember.userId, actor.userId)));
-  if (!found) throw new CoreError('missing', 'Space not found.');
+  if (!found || (actor.spaces && !actor.spaces.includes(spaceId))) throw new CoreError('missing', 'Space not found.');
   if (RANK[found.role] < RANK[needed]) {
     throw new CoreError('forbidden', `Only ${needed === 'owner' ? 'owners' : 'owners and editors'} can do this.`);
   }
@@ -50,7 +50,7 @@ export async function listSpaces(db: Queryable, actor: Actor): Promise<Space[]> 
     .select({ id: space.id, name: space.name, kind: space.kind, role: spaceMember.role })
     .from(spaceMember)
     .innerJoin(space, eq(space.id, spaceMember.spaceId))
-    .where(eq(spaceMember.userId, actor.userId))
+    .where(and(eq(spaceMember.userId, actor.userId), actor.spaces && inArray(space.id, actor.spaces)))
     .orderBy(sql`${space.kind} = 'private' desc`, asc(space.name), asc(space.id));
 }
 
@@ -79,6 +79,7 @@ export async function openSpace(tx: Transaction, ownerId: string, kind: Space['k
 }
 
 export async function createFamilySpace(db: Database, actor: Actor, name: string): Promise<Space> {
+  refuseAi(actor);
   await requireFeature(db, 'family_spaces');
   return db.transaction(async tx => {
     const id = await openSpace(tx, actor.userId, 'family', name);
@@ -125,6 +126,7 @@ export async function changeMember(
   userId: string,
   role: SpaceRole | null
 ): Promise<void> {
+  refuseAi(actor);
   await db.transaction(async tx => {
     // People may always leave. Anything else is for owners.
     const leaving = role === null && userId === actor.userId;

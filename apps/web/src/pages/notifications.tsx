@@ -1,5 +1,14 @@
 import type { Notification } from '@financetracker/contract';
-import { BellOff, CalendarClock, CircleCheck, HardDrive, ShieldCheck, Users, type LucideIcon } from 'lucide-react';
+import {
+  BellOff,
+  Sparkles,
+  CalendarClock,
+  CircleCheck,
+  HardDrive,
+  ShieldCheck,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useNotifications, useReadAll, useSetRead, useUnreadCount } from '@/data/api';
@@ -19,6 +28,7 @@ const ICONS: Record<Notification['category'], LucideIcon> = {
   people: Users,
   backup: HardDrive,
   bills: CalendarClock,
+  approvals: Sparkles,
 };
 
 export function NotificationsPage() {

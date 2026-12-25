@@ -1,6 +1,6 @@
 import type { Notification, NotificationCategory, Page } from '@financetracker/contract';
 import { and, desc, eq, inArray, isNull, not, sql } from 'drizzle-orm';
-import type { Actor } from '@/core/actor';
+import { type Actor, refuseAi } from '@/core/actor';
 import { CoreError } from '@/core/errors';
 import type { Queryable } from '@/db/client';
 import { authUser, notification } from '@/db/schema';
@@ -87,6 +87,7 @@ export function countUnread(db: Queryable, actor: Actor): Promise<number> {
 
 /** Marks one as read or unread, or all of them as read when no id is given. */
 export async function setRead(db: Queryable, actor: Actor, read: boolean, id?: string): Promise<void> {
+  refuseAi(actor);
   const own = eq(notification.userId, actor.userId);
   const changed = await db
     .update(notification)
@@ -97,6 +98,7 @@ export async function setRead(db: Queryable, actor: Actor, read: boolean, id?: s
 }
 
 export async function setMuted(db: Queryable, actor: Actor, muted: NotificationCategory[]): Promise<void> {
+  refuseAi(actor);
   if (muted.some(category => ALWAYS_ON.includes(category))) {
     throw new CoreError('invalid', 'Security and backup notifications cannot be turned off.');
   }

@@ -10,7 +10,7 @@ export type SpaceKind = 'private' | 'family';
 export type SpaceFilter = 'all' | (string & {});
 
 /** Parts of the app an admin can show or hide. */
-export type FeatureKey = 'family_spaces' | 'approvals' | 'bills' | 'investments' | 'goals' | 'reports';
+export type FeatureKey = 'family_spaces' | 'ai' | 'bills' | 'investments' | 'goals' | 'reports';
 
 export interface Feature {
   key: FeatureKey;
@@ -21,7 +21,7 @@ export interface Feature {
   built: boolean;
 }
 
-export type NotificationCategory = 'security' | 'people' | 'backup' | 'bills';
+export type NotificationCategory = 'security' | 'people' | 'backup' | 'bills' | 'approvals';
 
 export interface Notification {
   id: string;
@@ -300,6 +300,56 @@ export interface ReminderSettings {
   email: boolean;
   /** Whether emails may contain amounts. */
   showAmounts: boolean;
+}
+
+/**
+ * read: may only look. propose: every change waits for approval.
+ * mixed: small, reversible changes in the private space happen directly, the rest waits.
+ */
+export type AiAccess = 'read' | 'propose' | 'mixed';
+
+export interface AiConnection {
+  id: string;
+  name: string;
+  access: AiAccess;
+  spaces: string[];
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+export interface NewAiConnection {
+  id: string;
+  /** Shown once. Only a hash is stored. */
+  token: string;
+  /** Address of the MCP server. */
+  url: string;
+}
+
+/** A text or an amount, kept apart so amounts can be hidden. */
+export type AiValue = { text: string } | { amount: Paise };
+
+export interface AiChange {
+  label: string;
+  before?: AiValue;
+  after?: AiValue;
+}
+
+/** Something an AI assistant did or wants to do. Everything here is worked out by the server, except `reason`. */
+export interface AiRequest {
+  id: string;
+  title: string;
+  changes: AiChange[];
+  /** Why it waits instead of being done directly. */
+  note: string | null;
+  /** What the assistant says about it. Not checked. */
+  reason: string | null;
+  connection: string;
+  requestedBy: string;
+  spaceName: string;
+  status: 'pending' | 'done' | 'approved' | 'rejected' | 'undone';
+  createdAt: string;
+  canDecide: boolean;
+  canUndo: boolean;
 }
 
 export type SortKey = 'date' | 'description' | 'category' | 'account' | 'amount';

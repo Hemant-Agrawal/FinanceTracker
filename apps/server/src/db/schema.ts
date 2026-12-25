@@ -1,4 +1,4 @@
-import type { StatementMapping } from '@financetracker/contract';
+import type { AiChange, StatementMapping } from '@financetracker/contract';
 import { sql } from 'drizzle-orm';
 import {
   bigint,
@@ -17,6 +17,7 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
+import type { AiAction } from '@/core/ai';
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () => timestamp('updated_at', { withTimezone: true }).notNull().defaultNow();
@@ -355,6 +356,54 @@ export const billReminder = pgTable(
   table => [primaryKey({ columns: [table.billId, table.userId] })]
 );
 
+/** One AI assistant's access. The token itself is never stored. */
+export const aiConnection = pgTable(
+  'ai_connection',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    access: text('access', { enum: ['read', 'propose', 'mixed'] }).notNull(),
+    spaceIds: uuid('space_ids').array().notNull(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    /** Set when disconnected. The row stays, so past requests keep their origin. */
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  table => [index().on(table.userId)]
+);
+
+/** Every change an AI assistant made or asked for. */
+export const aiRequest = pgTable(
+  'ai_request',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    connectionId: uuid('connection_id')
+      .notNull()
+      .references(() => aiConnection.id, { onDelete: 'cascade' }),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => space.id, { onDelete: 'cascade' }),
+    action: jsonb('action').$type<AiAction>().notNull(),
+    /** What was there before a change, to notice other changes in between and to undo. */
+    before: jsonb('before').$type<Record<string, unknown>>(),
+    title: text('title').notNull(),
+    changes: jsonb('changes').$type<AiChange[]>().notNull(),
+    note: text('note'),
+    reason: text('reason'),
+    status: text('status', { enum: ['pending', 'done', 'approved', 'rejected', 'undone'] }).notNull(),
+    /** Transactions or bills this created. */
+    resultIds: uuid('result_ids').array().notNull().default([]),
+    decidedBy: text('decided_by').references(() => authUser.id, { onDelete: 'set null' }),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  table => [index().on(table.spaceId, table.status, table.createdAt), index().on(table.connectionId, table.createdAt)]
+);
+
 /** Emails waiting to be sent. Removed once delivered. */
 export const emailOutbox = pgTable('email_outbox', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -406,7 +455,7 @@ export const notification = pgTable(
     userId: text('user_id')
       .notNull()
       .references(() => authUser.id, { onDelete: 'cascade' }),
-    category: text('category', { enum: ['security', 'people', 'backup', 'bills'] }).notNull(),
+    category: text('category', { enum: ['security', 'people', 'backup', 'bills', 'approvals'] }).notNull(),
     title: text('title').notNull(),
     body: text('body'),
     link: text('link'),

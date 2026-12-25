@@ -8,6 +8,7 @@ import {
   Landmark,
   Server,
   Settings,
+  Sparkles,
   Sun,
   TrendingUp,
   type LucideIcon,
@@ -95,6 +96,7 @@ export const NAVIGATION: NavGroup[] = [
   {
     label: 'Manage',
     items: [
+      { to: '/assistants', label: 'AI assistants', icon: Sparkles, move: 'lift', feature: 'ai' },
       {
         to: '/settings',
         label: 'Settings',

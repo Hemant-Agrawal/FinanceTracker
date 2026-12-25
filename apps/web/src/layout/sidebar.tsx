@@ -3,7 +3,7 @@ import { Tooltip } from 'radix-ui';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { APP_NAME } from '@/config';
-import { useUnreadCount } from '@/data/api';
+import { useUnreadCount, useWaitingCount } from '@/data/api';
 import { useNavigation, type NavItem } from '@/layout/navigation';
 import { useMedia, TABLET } from '@/lib/media';
 import { usePreferences } from '@/lib/preferences';
@@ -45,6 +45,7 @@ export function NavList({ folded = false, onNavigate }: { folded?: boolean; onNa
   const { pathname } = useLocation();
   const groups = useNavigation();
   const unread = useUnreadCount();
+  const waiting = useWaitingCount();
   const list = useRef<HTMLElement>(null);
   const [top, setTop] = useState<number>();
 
@@ -75,7 +76,7 @@ export function NavList({ folded = false, onNavigate }: { folded?: boolean; onNa
                 key={item.to}
                 item={item}
                 folded={folded}
-                badge={item.to === '/notifications' ? unread : 0}
+                badge={item.to === '/notifications' ? unread : item.to === '/assistants' ? waiting : 0}
                 onNavigate={onNavigate}
               />
             ))}
@@ -114,7 +115,7 @@ function NavRow({ item, folded, badge, onNavigate }: NavRowProps) {
           }
         >
           <span aria-hidden="true">{!folded && (badge > 99 ? '99+' : badge)}</span>
-          <span className="sr-only">{badge} unread</span>
+          <span className="sr-only">{badge} new</span>
         </span>
       )}
     </NavLink>

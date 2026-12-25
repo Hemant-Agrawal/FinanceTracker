@@ -2,7 +2,7 @@
 
 Self-hosted money manager for India: spending, investments, SIPs and bills in one place, run through your own AI assistant. Built for the owner, their friends and family first. "FinanceTracker" is a working name, kept in one config value.
 
-Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, reminders and CSV statement import. Still to come in Release 1: the AI connection (MCP) and editing transactions. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files, encrypted backups with alerts and restore, admin panel, feature flags, notifications tab. Not yet: field encryption, invite and reset emails, single sign-on, two-factor codes, moving money between spaces, Group spaces. The code in the root `src/` is the old Next.js and MongoDB prototype. It is being replaced, so do not extend it.
+Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, reminders and CSV statement import. Transactions can be edited, and AI assistants connect over MCP. That completes the planned parts of Release 1. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files, encrypted backups with alerts and restore, admin panel, feature flags, notifications tab. Not yet: field encryption, invite and reset emails, single sign-on, two-factor codes, moving money between spaces, Group spaces. The code in the root `src/` is the old Next.js and MongoDB prototype. It is being replaced, so do not extend it.
 
 ## Spaces and sharing
 
@@ -60,6 +60,12 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 | Bulk import, amount edits, deletes, any change in Family/Group | Waits for approval    |
 | Members, roles, login, tokens, server settings                 | Never available to AI |
 
+- Each connection has its own access key, sent in the `Authorization` header. Claude supports this on every plan, so there is no OAuth server. Only a hash of the key is stored.
+- The assistant acts as its person, limited to the chosen spaces. Every rule is checked again when a request is approved.
+- At most 20 direct changes an hour. More, or one that looks like a duplicate, wait for approval.
+- In shared spaces, any owner or editor may decide.
+- The app shows what a request changes from its own data. The assistant's reason is shown as a quote.
+- Everything an assistant did can be undone, unless a person changed it again since.
 - New connections start read-only on the Private space. The user chooses spaces and access per connection.
 - Approval happens in the app, never in the chat.
 - Every AI action is logged on behalf of the user, and any connection can be revoked at once.

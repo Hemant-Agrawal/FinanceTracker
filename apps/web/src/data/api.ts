@@ -1,6 +1,9 @@
 import type {
   Account,
   AccountKind,
+  AiAccess,
+  AiConnection,
+  AiRequest,
   BackupKey,
   BackupStatus,
   Bill,
@@ -18,6 +21,7 @@ import type {
   LinkInfo,
   Me,
   Member,
+  NewAiConnection,
   Notification,
   NotificationCategory,
   OpenLink,
@@ -170,6 +174,32 @@ export function useTransactions(query: TransactionQuery) {
       return before?.space === query.space ? keepPreviousData(previous) : undefined;
     },
   });
+}
+
+export const useAssistants = () =>
+  useQuery({ queryKey: ['assistants'], queryFn: () => request<AiConnection[]>('GET', '/assistants') });
+
+export function useAiRequests() {
+  const { features } = useCurrentUser();
+  return useQuery({
+    queryKey: ['ai-requests'],
+    queryFn: () => request<AiRequest[]>('GET', '/assistants/requests'),
+    enabled: features.ai,
+    // New requests arrive from outside the app.
+    refetchInterval: 30_000,
+  });
+}
+
+/** Zero while unknown, so a failed check never shows a wrong number. */
+export function useWaitingCount(): number {
+  const { features } = useCurrentUser();
+  const { data } = useQuery({
+    queryKey: ['waiting'],
+    queryFn: () => request<{ count: number }>('GET', '/assistants/waiting'),
+    enabled: features.ai,
+    refetchInterval: 60_000,
+  });
+  return data?.count ?? 0;
 }
 
 export const useImports = () =>
@@ -417,3 +447,14 @@ export const useUndoImport = () => useChange((id: string) => request('DELETE', `
 
 export const useUpdateEntry = () =>
   useChange(({ id, entry }: { id: string; entry: NewEntry }) => request('PUT', `/transactions/${id}`, entry));
+
+export const useConnectAssistant = () =>
+  useChange((body: { name: string; access: AiAccess; spaceIds: string[] }) =>
+    request<NewAiConnection>('POST', '/assistants', body)
+  );
+export const useDisconnectAssistant = () => useChange((id: string) => request('DELETE', `/assistants/${id}`));
+export const useDecide = () =>
+  useChange(({ id, approve }: { id: string; approve: boolean }) =>
+    request('POST', `/assistants/requests/${id}/decide`, { approve })
+  );
+export const useUndoRequest = () => useChange((id: string) => request('POST', `/assistants/requests/${id}/undo`));

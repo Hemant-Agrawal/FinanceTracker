@@ -15,7 +15,9 @@ import type { Database } from '@/db/client';
 import type { SendEmail } from '@/email';
 import { AdminController, NotificationsController } from '@/http/admin-controllers';
 import { BillsController } from '@/http/bills-controller';
+import { AssistantsController } from '@/http/assistants-controller';
 import { ImportsController } from '@/http/imports-controller';
+import { createMcpHandler } from '@/mcp/http';
 import { AccessController, BackupsController, LedgerController, SpacesController } from '@/http/controllers';
 import { ErrorFilter } from '@/http/errors';
 import { SameOriginGuard, SessionGuard } from '@/http/guards';
@@ -32,6 +34,7 @@ import { AUTH, BACKUPS, CONFIG, DATABASE, JOBS, MAILER, SETUP_CODE } from '@/htt
     AdminController,
     BillsController,
     ImportsController,
+    AssistantsController,
   ],
 })
 class AppModule {}
@@ -100,6 +103,9 @@ export async function createApp({ config, db, setupCode, backups, jobs, sendEmai
   // Statements are larger than anything else that is sent.
   app.use('/api/imports', express.json({ limit: '8mb' }));
   app.use(express.json({ limit: '100kb' }));
+
+  // AI assistants bring their own token instead of a login, so this stays outside the session checks below.
+  app.use('/mcp', createMcpHandler(db));
 
   if (webFolder && existsSync(webFolder)) {
     // File names in assets/ change with their content, so they can be kept forever.

@@ -1,6 +1,6 @@
 import type { Day, DueItem, ReminderSettings } from '@financetracker/contract';
 import { and, eq, isNull, sql } from 'drizzle-orm';
-import type { Actor } from '@/core/actor';
+import { type Actor, refuseAi } from '@/core/actor';
 import { openPayments } from '@/core/bills';
 import { CoreError } from '@/core/errors';
 import { readFeatures } from '@/core/features';
@@ -11,6 +11,7 @@ import { authUser, bill, billReminder, spaceMember } from '@/db/schema';
 import { queueEmail } from '@/outbox';
 
 export async function setReminderSettings(db: Queryable, actor: Actor, settings: ReminderSettings): Promise<void> {
+  refuseAi(actor);
   if (!isTimezone(settings.timezone)) throw new CoreError('invalid', 'Unknown timezone.');
   await db
     .update(authUser)

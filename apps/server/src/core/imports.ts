@@ -11,7 +11,7 @@ import type {
   StatementMapping,
 } from '@financetracker/contract';
 import { and, desc, eq, gte, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
-import { audit, type Actor } from '@/core/actor';
+import { audit, type Actor, refuseAi } from '@/core/actor';
 import { CoreError } from '@/core/errors';
 import { OPENING_ACCOUNT, requireRole } from '@/core/spaces';
 import { writableAccount } from '@/core/ledger';
@@ -197,6 +197,7 @@ async function classify(db: Queryable, account: typeof ledgerAccount.$inferSelec
 
 /** Shows what a file holds. Nothing is saved, not even the file. */
 export async function previewImport(db: Database, actor: Actor, file: StatementFile): Promise<ImportPreview> {
+  refuseAi(actor);
   return db.transaction(async tx => {
     const account = await lockAccount(tx, actor, file.accountId);
     const { columns, mapping, leftOut, rows, known, similar } = await classify(tx, account, file);
@@ -253,6 +254,7 @@ export interface ImportInput extends StatementFile {
 }
 
 export async function runImport(db: Database, actor: Actor, input: ImportInput): Promise<ImportResult> {
+  refuseAi(actor);
   return db.transaction(async tx => {
     const account = await lockAccount(tx, actor, input.accountId);
     const { spaceId } = account;
@@ -443,6 +445,7 @@ export async function listImports(db: Queryable, actor: Actor): Promise<ImportBa
 
 /** Removes everything an import added. The same file can be imported again afterwards. */
 export async function undoImport(db: Database, actor: Actor, batchId: string): Promise<void> {
+  refuseAi(actor);
   await db.transaction(async tx => {
     const [batch] = await tx.select().from(importBatch).where(eq(importBatch.id, batchId)).for('update');
     const missing = () => new CoreError('missing', 'Import not found.');

@@ -93,7 +93,7 @@ async function resolve(tx: Transaction, actor: Actor, input: BillInput) {
   return { ...plain, spaceId, targetId: target.id };
 }
 
-export async function createBill(db: Database, actor: Actor, input: BillInput): Promise<string> {
+export async function createBill(db: Queryable, actor: Actor, input: BillInput): Promise<string> {
   await requireFeature(db, 'bills');
   return db.transaction(async tx => {
     const values = await resolve(tx, actor, input);
@@ -141,7 +141,7 @@ export async function updateBill(db: Database, actor: Actor, id: string, input: 
   });
 }
 
-export async function setBillRemoved(db: Database, actor: Actor, id: string, removed: boolean): Promise<void> {
+export async function setBillRemoved(db: Queryable, actor: Actor, id: string, removed: boolean): Promise<void> {
   await db.transaction(async tx => {
     const current = await lockBill(tx, actor, id, !removed);
     await tx
@@ -182,7 +182,7 @@ export type Payment = { dueDate: Day } & (
   | { transactionId: string }
 );
 
-export async function payBill(db: Database, actor: Actor, id: string, payment: Payment): Promise<void> {
+export async function payBill(db: Queryable, actor: Actor, id: string, payment: Payment): Promise<void> {
   await db.transaction(async tx => {
     const current = await lockBill(tx, actor, id);
     requireCurrentDate(current, payment.dueDate);
@@ -249,7 +249,7 @@ export async function skipPayment(db: Database, actor: Actor, id: string, dueDat
 }
 
 /** Takes back the last payment or skip. A transaction that paying created is deleted too. */
-export async function undoPayment(db: Database, actor: Actor, id: string, dueDate: Day): Promise<void> {
+export async function undoPayment(db: Queryable, actor: Actor, id: string, dueDate: Day): Promise<void> {
   await db.transaction(async tx => {
     const current = await lockBill(tx, actor, id);
     const [last] = await tx
