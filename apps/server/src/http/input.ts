@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, type PipeTransform } from '@nestjs/com
 import { z } from 'zod';
 import { PASSWORD_MAX, PASSWORD_MIN } from '@/auth';
 import { isFeature } from '@/core/features';
+import { EXPENSE_CATEGORIES } from '@/core/spaces';
 import { MONEY_KINDS } from '@/db/schema';
 
 /** Checks a body or query against a schema. Anything not listed in the schema is dropped. */
@@ -34,7 +35,9 @@ export const setupInput = z.object({ code: z.string().max(100), ...newUser });
 export const tokenInput = z.object({ token });
 export const joinInput = z.object({ token, ...newUser });
 export const resetInput = z.object({ token, password });
-export const inviteInput = z.object({ target: z.object({ spaceId: z.uuid(), role: spaceRole }).optional() });
+export const inviteInput = z.object({
+  target: z.object({ spaceId: z.uuid(), role: spaceRole, personId: z.uuid().optional() }).optional(),
+});
 export const resetLinkInput = z.object({ email: z.email('Enter a valid email.') });
 
 export const recipientInput = z.object({ recipient: z.string().max(200) });
@@ -210,6 +213,35 @@ export const goalEntryInput = z.object({
   person: name,
   amount: paise.refine(value => value !== 0, 'Enter an amount that is not zero.'),
 });
+
+export const pageQuery = z.object({
+  page: z.coerce.number().int().min(1).max(1_000_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(500).default(25),
+});
+export const groupInput = z.object({ name, people: z.array(name).max(50) });
+const personId = z.uuid('Choose a person.');
+const parts = z.array(z.object({ personId, value: z.number().int().min(0).max(1e12) })).max(100);
+const sharedAmount = paise.positive('Enter an amount above zero.').max(1e11, 'This amount is too large to split.');
+export const sharedInput = z.union([
+  z.object({
+    date: day,
+    description: z.string().trim().min(1, 'Enter a description.').max(200),
+    amount: sharedAmount,
+    category: z.enum(EXPENSE_CATEGORIES),
+    paidById: personId,
+    split: z.discriminatedUnion('type', [
+      z.object({ type: z.literal('equal'), personIds: z.array(personId).max(100) }),
+      z.object({ type: z.literal('exact'), parts }),
+      z.object({
+        type: z.literal('parts'),
+        parts: z.array(z.object({ personId, value: z.number().int().min(0).max(1000) })).max(100),
+      }),
+    ]),
+    accountId: accountId.nullable(),
+  }),
+  z.object({ date: day, amount: sharedAmount, fromId: personId, toId: personId, accountId: accountId.nullable() }),
+]);
+export const ownMoneyInput = z.object({ accountId: accountId.nullable() });
 
 export const connectionInput = z.object({
   name,

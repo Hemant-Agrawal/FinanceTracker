@@ -16,6 +16,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { audit, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
 import { investmentValues } from '@/core/holdings';
+import { refuseSplit } from '@/core/split-guard';
 import { canEdit, OPENING_ACCOUNT, requireRole, visibleSpaces } from '@/core/spaces';
 import type { Queryable, Transaction } from '@/db/client';
 import {
@@ -78,7 +79,8 @@ export async function post(
 export async function createAccount(db: Queryable, actor: Actor, input: NewAccount): Promise<string> {
   return db.transaction(async tx => {
     const { spaceId, name, kind, holder, openingBalance, date } = input;
-    await requireRole(tx, actor, spaceId, 'editor');
+    const { kind: spaceKind } = await requireRole(tx, actor, spaceId, 'editor');
+    if (spaceKind === 'group') throw new CoreError('invalid', 'A group holds shared expenses only, never accounts.');
     const [created] = await tx
       .insert(ledgerAccount)
       .values({ spaceId, name, kind, holder, balanceDate: date })
@@ -236,6 +238,7 @@ export async function setDeleted(db: Queryable, actor: Actor, id: string, delete
     if (deleted && paidBill) {
       throw new CoreError('conflict', 'This paid a bill. Undo the payment under Bills and SIPs instead.');
     }
+    await refuseSplit(tx, id);
     const halves = [{ id, spaceId: found.spaceId }];
     if (found.moveId) {
       const other = await findOtherHalf(tx, found.moveId, id);

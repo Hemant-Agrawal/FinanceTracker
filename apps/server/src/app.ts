@@ -18,6 +18,7 @@ import { BillsController } from '@/http/bills-controller';
 import { AssistantsController } from '@/http/assistants-controller';
 import { AssetsController } from '@/http/assets-controller';
 import { GoalsController } from '@/http/goals-controller';
+import { SplittingController } from '@/http/splitting-controller';
 import { InvestmentsController } from '@/http/investments-controller';
 import { ImportsController } from '@/http/imports-controller';
 import { createMcpHandler } from '@/mcp/http';
@@ -40,6 +41,7 @@ import { AUTH, BACKUPS, CONFIG, DATABASE, JOBS, MAILER, SETUP_CODE } from '@/htt
     InvestmentsController,
     AssetsController,
     GoalsController,
+    SplittingController,
     AssistantsController,
   ],
 })

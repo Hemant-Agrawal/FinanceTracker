@@ -2,7 +2,7 @@
 
 Self-hosted money manager for India: spending, investments, SIPs and bills in one place, run through your own AI assistant. Built for the owner, their friends and family first. "FinanceTracker" is a working name, kept in one config value.
 
-Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, reminders and CSV statement import. Transactions can be edited, and AI assistants connect over MCP. That completes the planned parts of Release 1. Release 2 (investments) and Release 3 (goals, moving money between spaces) are built, but not yet tried with real files and people. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files, encrypted backups with alerts and restore, admin panel, feature flags, notifications tab. Not yet: field encryption, invite and reset emails, single sign-on, two-factor codes, Group spaces. The code in the root `src/` is the old Next.js and MongoDB prototype. It is being replaced, so do not extend it.
+Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, reminders and CSV statement import. Transactions can be edited, and AI assistants connect over MCP. That completes the planned parts of Release 1. Release 2 (investments), Release 3 (goals, moving money between spaces) and Release 4 (splitting) are built, but not yet tried with real files and people. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files, encrypted backups with alerts and restore, admin panel, feature flags, notifications tab. Not yet: field encryption, invite and reset emails, single sign-on, two-factor codes. The code in the root `src/` is the old Next.js and MongoDB prototype. It is being replaced, so do not extend it.
 
 ## Spaces and sharing
 
@@ -106,6 +106,18 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Daily AMFI prices start off, because AMFI allows its site for personal, non-commercial use. An admin decides. Only prices of funds held on the server are kept.
 - The newest import of an account can be undone.
 - Facts only. The app gives no investment advice.
+
+## Splitting
+
+- Groups are for friends and hold only shared expenses. Accounts, bills and goals cannot be put in one, and AI assistants cannot see them. Family spaces can be split in too.
+- An expense is split equally, by parts or by exact amounts. Paise that cannot be split go to the first people, so nothing is lost.
+- Everyone with a login has one account per group in their private space. Their share is spent from it, and money they really paid is moved into it, so its balance is what they are owed or owe.
+- Only the person themself says which of their accounts money left or reached. Others never see it. They can also say it is already in their accounts, for example from a bank statement.
+- Changing, deleting or restoring an expense changes everyone's books with it. Those transactions cannot be changed anywhere else.
+- Balances are settled with few payments. That can suggest paying someone you did not share an expense with.
+- A friend is only a name at first. An invite made for that name hands over the name and its history, once.
+- Someone who leaves keeps their books as they are, and gets their place back when they return.
+- A group can be deleted once everyone is settled.
 
 ## Goals
 

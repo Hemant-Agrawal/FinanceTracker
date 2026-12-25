@@ -1,6 +1,7 @@
 import type { AiChange, StatementMapping } from '@financetracker/contract';
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -107,7 +108,7 @@ export const authRateLimit = pgTable('auth_rate_limit', {
 export const space = pgTable('space', {
   id: uuid('id').primaryKey().defaultRandom(),
   name: text('name').notNull(),
-  kind: text('kind', { enum: ['private', 'family'] }).notNull(),
+  kind: text('kind', { enum: ['private', 'family', 'group'] }).notNull(),
   createdAt: createdAt(),
 });
 
@@ -137,6 +138,8 @@ export const accessLink = pgTable('access_link', {
   allowsSignup: boolean('allows_signup').notNull().default(false),
   spaceId: uuid('space_id').references(() => space.id, { onDelete: 'cascade' }),
   spaceRole: text('space_role', { enum: ['owner', 'editor', 'viewer'] }),
+  /** The named friend this invite is for, who then takes over that name. */
+  personId: uuid('person_id').references((): AnyPgColumn => splitPerson.id, { onDelete: 'set null' }),
   /** The person whose password a reset link changes. */
   userId: text('user_id').references(() => authUser.id, { onDelete: 'cascade' }),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
@@ -568,6 +571,113 @@ export const goalEntry = pgTable(
     createdAt: createdAt(),
   },
   table => [index().on(table.goalId), check('goal_entry_not_zero', sql`${table.amount} <> 0`)]
+);
+
+// Splitting
+
+/** Someone who shares expenses in a group or family. Friends are only a name until they claim it with an invite. */
+export const splitPerson = pgTable(
+  'split_person',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => space.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    /** Stays when they leave, so they get their place back when they return. */
+    userId: text('user_id').references(() => authUser.id),
+    createdAt: createdAt(),
+  },
+  table => [
+    unique('split_person_space_id').on(table.spaceId, table.id),
+    unique('split_person_user').on(table.spaceId, table.userId),
+  ]
+);
+
+/** A shared expense, or a payment between two people that settles one. */
+export const splitEntry = pgTable(
+  'split_entry',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id').notNull(),
+    kind: text('kind', { enum: ['expense', 'payment'] }).notNull(),
+    date: date('date', { mode: 'string' }).notNull(),
+    description: text('description').notNull(),
+    category: text('category').notNull(),
+    amount: bigint('amount', { mode: 'number' }).notNull(),
+    paidById: uuid('paid_by_id').notNull(),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => authUser.id),
+    voidedAt: timestamp('voided_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  table => [
+    foreignKey({ name: 'split_entry_space', columns: [table.spaceId], foreignColumns: [space.id] }).onDelete('cascade'),
+    // Carries the space, so nobody from another group can be the payer.
+    foreignKey({
+      name: 'split_entry_payer',
+      columns: [table.spaceId, table.paidById],
+      foreignColumns: [splitPerson.spaceId, splitPerson.id],
+    }).onDelete('cascade'),
+    index().on(table.spaceId, table.date),
+    check('split_entry_amount', sql`${table.amount} > 0`),
+  ]
+);
+
+/** Who an entry was for. The parts of one entry add up to its amount. */
+export const splitShare = pgTable(
+  'split_share',
+  {
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => splitEntry.id, { onDelete: 'cascade' }),
+    personId: uuid('person_id')
+      .notNull()
+      .references(() => splitPerson.id, { onDelete: 'cascade' }),
+    amount: bigint('amount', { mode: 'number' }).notNull(),
+  },
+  table => [
+    primaryKey({ columns: [table.entryId, table.personId] }),
+    index().on(table.personId),
+    check('split_share_amount', sql`${table.amount} > 0`),
+  ]
+);
+
+/** The account in someone's private space that shows where they stand in a group. */
+export const splitAccount = pgTable(
+  'split_account',
+  {
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => space.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => ledgerAccount.id, { onDelete: 'cascade' }),
+  },
+  table => [primaryKey({ columns: [table.spaceId, table.userId] })]
+);
+
+/** Which transaction in someone's own books belongs to a shared entry. */
+export const splitLink = pgTable(
+  'split_link',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => splitEntry.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id),
+    /** share: their part of the cost. money: what they really paid or received. */
+    part: text('part', { enum: ['share', 'money'] }).notNull(),
+    /** Empty when the person said it is already in their books. */
+    transactionId: uuid('transaction_id').references(() => ledgerTransaction.id, { onDelete: 'cascade' }),
+  },
+  table => [unique().on(table.entryId, table.userId, table.part), index().on(table.transactionId)]
 );
 
 /** One AI assistant's access. The token itself is never stored. */

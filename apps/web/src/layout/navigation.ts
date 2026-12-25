@@ -9,6 +9,7 @@ import {
   Server,
   Settings,
   Sparkles,
+  Split,
   Sun,
   TrendingUp,
   type LucideIcon,
@@ -62,6 +63,7 @@ export const NAVIGATION: NavGroup[] = [
         move: 'tip',
         feature: 'bills',
       },
+      { to: '/splitting', label: 'Splitting', icon: Split, move: 'turn', feature: 'splitting' },
     ],
   },
   {

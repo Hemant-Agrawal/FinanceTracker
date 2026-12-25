@@ -1,15 +1,15 @@
 import type { Member, Space, SpaceFilter, SpaceRole } from '@financetracker/contract';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
 import { requireFeature } from '@/core/features';
 import { nameOf, notify } from '@/core/notifications';
 import type { Database, Queryable, Transaction } from '@/db/client';
-import { authUser, bill, ledgerAccount, space, spaceMember } from '@/db/schema';
+import { authUser, bill, ledgerAccount, space, spaceMember, splitPerson } from '@/db/schema';
 
 const RANK: Record<SpaceRole, number> = { viewer: 0, editor: 1, owner: 2 };
 
-const EXPENSE_CATEGORIES = [
+export const EXPENSE_CATEGORIES = [
   'Bills',
   'Eating out',
   'Fuel',
@@ -20,7 +20,7 @@ const EXPENSE_CATEGORIES = [
   'Other spending',
   'Shopping',
   'Travel',
-];
+] as const;
 const INCOME_CATEGORIES = ['Interest', 'Other income', 'Salary'];
 export const OPENING_ACCOUNT = 'Opening balance';
 
@@ -45,12 +45,19 @@ export async function requireRole(db: Queryable, actor: Actor, spaceId: string, 
   return found;
 }
 
+/** Spaces that hold accounts. Groups only hold shared expenses, so they have their own list in splitting.ts. */
 export async function listSpaces(db: Queryable, actor: Actor): Promise<Space[]> {
   return db
     .select({ id: space.id, name: space.name, kind: space.kind, role: spaceMember.role })
     .from(spaceMember)
     .innerJoin(space, eq(space.id, spaceMember.spaceId))
-    .where(and(eq(spaceMember.userId, actor.userId), actor.spaces && inArray(space.id, actor.spaces)))
+    .where(
+      and(
+        eq(spaceMember.userId, actor.userId),
+        ne(space.kind, 'group'),
+        actor.spaces && inArray(space.id, actor.spaces)
+      )
+    )
     .orderBy(sql`${space.kind} = 'private' desc`, asc(space.name), asc(space.id));
 }
 
@@ -68,6 +75,10 @@ export async function openSpace(tx: Transaction, ownerId: string, kind: Space['k
   const [created] = await tx.insert(space).values({ kind, name }).returning({ id: space.id });
   const spaceId = created!.id;
   await tx.insert(spaceMember).values({ spaceId, userId: ownerId, role: 'owner' });
+  if (kind !== 'private')
+    await tx.insert(splitPerson).values({ spaceId, userId: ownerId, name: await nameOf(tx, ownerId) });
+  // A group never has accounts, so it needs no categories either.
+  if (kind === 'group') return spaceId;
   await tx
     .insert(ledgerAccount)
     .values([
@@ -106,10 +117,10 @@ export async function ownersOf(db: Queryable, spaceId: string): Promise<string[]
   return owners.map(owner => owner.userId);
 }
 
-/** Adds someone to a family space. Returns false if they were already in it, and then keeps their role. */
+/** Adds someone to a family space or group. Returns false if they were already in it, and then keeps their role. */
 export async function addMember(tx: Transaction, spaceId: string, userId: string, role: SpaceRole): Promise<boolean> {
   const [target] = await tx.select({ kind: space.kind }).from(space).where(eq(space.id, spaceId));
-  if (target?.kind !== 'family') throw new CoreError('invalid', 'A private space cannot be shared.');
+  if (!target || target.kind === 'private') throw new CoreError('invalid', 'A private space cannot be shared.');
   const added = await tx
     .insert(spaceMember)
     .values({ spaceId, userId, role })

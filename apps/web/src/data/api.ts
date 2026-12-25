@@ -46,6 +46,10 @@ import type {
   Space,
   SpaceFilter,
   SpaceRole,
+  SharedEntry,
+  SharedInput,
+  SplitGroup,
+  SplitGroupDetail,
   StatementMapping,
   StockExtra,
   TodaySummary,
@@ -354,7 +358,8 @@ export const useChangeMember = (spaceId: string) =>
 export const useInvite = () =>
   useMutation({
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['links'] }),
-    mutationFn: (target?: { spaceId: string; role: SpaceRole }) => request<CreatedLink>('POST', '/invites', { target }),
+    mutationFn: (target?: { spaceId: string; role: SpaceRole; personId?: string }) =>
+      request<CreatedLink>('POST', '/invites', { target }),
   });
 
 export const useResetLink = () =>
@@ -577,3 +582,35 @@ export const useAddGoalEntry = (id: string) =>
   useChange((body: Omit<GoalEntry, 'id'>) => request('POST', `/goals/${id}/entries`, body));
 export const useRemoveGoalEntry = (id: string) =>
   useChange((entryId: string) => request('DELETE', `/goals/${id}/entries/${entryId}`));
+
+export const useGroups = () =>
+  useQuery({ queryKey: ['groups'], queryFn: () => request<SplitGroup[]>('GET', '/splitting/groups') });
+export const useGroup = (id: string) =>
+  useQuery({ queryKey: ['group', id], queryFn: () => request<SplitGroupDetail>('GET', `/splitting/groups/${id}`) });
+/** Grows by one page at a time, so the list stays in place while more is loaded. */
+export const useShared = (id: string, pageSize: number) =>
+  useQuery({
+    queryKey: ['shared', id, pageSize],
+    queryFn: () => request<Page<SharedEntry>>('GET', `/splitting/groups/${id}/entries?pageSize=${pageSize}`),
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[1] === id ? previous : undefined),
+  });
+export const useAddGroup = () =>
+  useChange((body: { name: string; people: string[] }) => request<{ id: string }>('POST', '/splitting/groups', body));
+export const useDeleteGroup = () => useChange((id: string) => request('DELETE', `/splitting/groups/${id}`));
+export const useAddPerson = (groupId: string) =>
+  useChange((name: string) => request<{ id: string }>('POST', `/splitting/groups/${groupId}/people`, { name }));
+export const useRemovePerson = (groupId: string) =>
+  useChange((id: string) => request('DELETE', `/splitting/groups/${groupId}/people/${id}`));
+export const useSaveShared = (groupId: string, id: string | undefined) =>
+  useChange((body: SharedInput) =>
+    id
+      ? request('PUT', `/splitting/entries/${id}`, body)
+      : request<unknown>('POST', `/splitting/groups/${groupId}/entries`, body)
+  );
+export const useSetSharedDeleted = () =>
+  useChange(({ id, deleted }: { id: string; deleted: boolean }) =>
+    deleted ? request('DELETE', `/splitting/entries/${id}`) : request('POST', `/splitting/entries/${id}/restore`)
+  );
+export const useRecordMoney = (id: string) =>
+  useChange((accountId: string | null) => request('PUT', `/splitting/entries/${id}/money`, { accountId }));
+export const useForgetMoney = (id: string) => useChange(() => request('DELETE', `/splitting/entries/${id}/money`));

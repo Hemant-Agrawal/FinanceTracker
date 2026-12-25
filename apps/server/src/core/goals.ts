@@ -160,7 +160,8 @@ export async function createGoal(
   refuseAi(actor);
   return db.transaction(async tx => {
     await requireFeature(tx, 'goals');
-    await requireRole(tx, actor, spaceId, 'editor');
+    const { kind } = await requireRole(tx, actor, spaceId, 'editor');
+    if (kind === 'group') throw new CoreError('invalid', 'A group cannot have goals. Use a family space.');
     const { name, target, targetDate, accountIds } = input;
     const [created] = await tx.insert(goal).values({ spaceId, name, target, targetDate }).returning({ id: goal.id });
     await linkAccounts(tx, spaceId, created!.id, accountIds);

@@ -6,8 +6,9 @@ import { isServerAdmin } from '@/core/admin';
 import { nameOf, notify } from '@/core/notifications';
 import { CoreError } from '@/core/errors';
 import { addMember, openSpace, ownersOf, requireRole } from '@/core/spaces';
+import { joinSplitting } from '@/core/splitting';
 import type { Database, Queryable, Transaction } from '@/db/client';
-import { accessLink, authAccount, authSession, authUser, space } from '@/db/schema';
+import { accessLink, authAccount, authSession, authUser, space, splitPerson } from '@/db/schema';
 
 /** Turns a password into a stored hash. Supplied by the login library, so there is only one method in use. */
 export type HashPassword = (password: string) => Promise<string>;
@@ -87,7 +88,7 @@ export async function createInvite(
   db: Database,
   actor: Actor,
   appUrl: string,
-  target?: { spaceId: string; role: SpaceRole }
+  target?: { spaceId: string; role: SpaceRole; personId?: string }
 ): Promise<CreatedLink> {
   refuseAi(actor);
   return db.transaction(async tx => {
@@ -95,6 +96,14 @@ export async function createInvite(
     if (target) {
       const { kind } = await requireRole(tx, actor, target.spaceId, 'owner');
       if (kind === 'private') throw new CoreError('invalid', 'A private space cannot be shared.');
+      if (target.personId) {
+        const [person] = await tx
+          .select({ userId: splitPerson.userId })
+          .from(splitPerson)
+          .where(and(eq(splitPerson.id, target.personId), eq(splitPerson.spaceId, target.spaceId)));
+        if (!person) throw new CoreError('missing', 'Person not found.');
+        if (person.userId) throw new CoreError('conflict', 'This person already has a login here.');
+      }
     } else if (!isAdmin) {
       throw new CoreError('forbidden', 'Only server admins can invite new people.');
     }
@@ -104,6 +113,7 @@ export async function createInvite(
       allowsSignup: isAdmin,
       spaceId: target?.spaceId,
       spaceRole: target?.role,
+      personId: target?.personId,
     });
     await audit(tx, actor, {
       action: 'invite.create',
@@ -189,10 +199,11 @@ async function useLink(tx: Transaction, token: string, kind: LinkInfo['kind']) {
 }
 
 async function reportJoin(tx: Transaction, spaceId: string, userId: string): Promise<void> {
-  const [joined] = await tx.select({ name: space.name }).from(space).where(eq(space.id, spaceId));
+  const [joined] = await tx.select({ name: space.name, kind: space.kind }).from(space).where(eq(space.id, spaceId));
   const owners = (await ownersOf(tx, spaceId)).filter(id => id !== userId);
   const title = `${await nameOf(tx, userId)} joined ${joined!.name}`;
-  await notify(tx, owners, { category: 'people', title, link: '/settings' });
+  const link = joined!.kind === 'group' ? `/splitting/${spaceId}` : '/settings';
+  await notify(tx, owners, { category: 'people', title, link });
 }
 
 /** Creates a login from an invite. */
@@ -206,6 +217,7 @@ export async function joinWithInvite(db: Database, token: string, user: NewUser,
     const userId = await insertUser(tx, user, password, 'member');
     if (link.spaceId && link.spaceRole) {
       await addMember(tx, link.spaceId, userId, link.spaceRole);
+      await joinSplitting(tx, link.spaceId, userId, link.personId);
       await reportJoin(tx, link.spaceId, userId);
     } else if (link.createdBy) {
       await notify(tx, [link.createdBy], { category: 'people', title: `${user.name} joined with your invite` });
@@ -227,6 +239,7 @@ export async function acceptInvite(db: Database, actor: Actor, token: string): P
       throw new CoreError('invalid', 'You already have a login here. This invite is for someone new.');
     }
     if (await addMember(tx, link.spaceId, actor.userId, link.spaceRole)) {
+      await joinSplitting(tx, link.spaceId, actor.userId, link.personId);
       await reportJoin(tx, link.spaceId, actor.userId);
     }
     await audit(tx, actor, { action: 'member.join', spaceId: link.spaceId, subjectId: actor.userId });

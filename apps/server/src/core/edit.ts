@@ -2,6 +2,7 @@ import type { Paise } from '@financetracker/contract';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { audit, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
+import { refuseSplit } from '@/core/split-guard';
 import { shiftOpening } from '@/core/imports';
 import { resolveEntry, type NewEntry } from '@/core/ledger';
 import { requireRole } from '@/core/spaces';
@@ -37,6 +38,7 @@ export async function getEntry(db: Queryable, actor: Actor, id: string): Promise
   await requireRole(db, actor, spaceId, 'viewer').catch(() => {
     throw new CoreError('missing', 'Transaction not found.');
   });
+  await refuseSplit(db, id);
   if (found.entry.moveId) {
     throw new CoreError('conflict', 'Money moved between spaces cannot be changed. Delete it and add it again.');
   }

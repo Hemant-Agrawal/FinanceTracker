@@ -49,6 +49,12 @@ const FEATURES: Record<FeatureKey, Definition> = {
     on: false,
     built: true,
   },
+  splitting: {
+    label: 'Splitting',
+    description: 'Shared expenses with friends or family, and who owes whom.',
+    on: true,
+    built: true,
+  },
   goals: { label: 'Goals', description: 'Saving towards something, alone or together.', on: true, built: true },
   reports: { label: 'Reports', description: 'Charts for spending, income and net worth.', on: false, built: false },
 };

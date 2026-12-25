@@ -5,12 +5,20 @@ export type Day = string;
 
 export type ServerRole = 'admin' | 'member';
 export type SpaceRole = 'owner' | 'editor' | 'viewer';
-export type SpaceKind = 'private' | 'family';
+export type SpaceKind = 'private' | 'family' | 'group';
 /** `all` is the personal "All my money" view across every space. */
 export type SpaceFilter = 'all' | (string & {});
 
 /** Parts of the app an admin can show or hide. */
-export type FeatureKey = 'family_spaces' | 'ai' | 'bills' | 'investments' | 'fund_prices' | 'goals' | 'reports';
+export type FeatureKey =
+  | 'family_spaces'
+  | 'ai'
+  | 'bills'
+  | 'investments'
+  | 'fund_prices'
+  | 'goals'
+  | 'splitting'
+  | 'reports';
 
 export interface Feature {
   key: FeatureKey;
@@ -457,6 +465,76 @@ export interface GoalEntry {
   person: string;
   /** Below zero when it was taken out again. */
   amount: Paise;
+}
+
+export interface SplitGroup {
+  id: string;
+  name: string;
+  kind: 'group' | 'family';
+  role: SpaceRole;
+  people: number;
+  /** What you are owed. Below zero, what you owe. */
+  balance: Paise;
+}
+
+export interface SplitPerson {
+  id: string;
+  name: string;
+  /** Set once they have a login, also after they left. */
+  userId: string | null;
+  /** False for a friend without a login, and for someone who left. */
+  isMember: boolean;
+  balance: Paise;
+}
+
+/** One payment that would help settle a group. */
+export interface Debt {
+  from: string;
+  to: string;
+  amount: Paise;
+}
+
+export interface SplitGroupDetail {
+  id: string;
+  name: string;
+  kind: 'group' | 'family';
+  role: SpaceRole;
+  canEdit: boolean;
+  /** Your own entry in `people`. */
+  me: string | null;
+  people: SplitPerson[];
+  debts: Debt[];
+}
+
+export type SplitInput =
+  | { type: 'equal'; personIds: string[] }
+  /** exact: `value` is an amount. parts: `value` is a number of parts, such as 2 for a couple. */
+  | { type: 'exact' | 'parts'; parts: { personId: string; value: number }[] };
+
+export type SharedInput =
+  | {
+      date: Day;
+      description: string;
+      amount: Paise;
+      category: string;
+      paidById: string;
+      split: SplitInput;
+      accountId: string | null;
+    }
+  | { date: Day; amount: Paise; fromId: string; toId: string; accountId: string | null };
+
+export interface SharedEntry {
+  id: string;
+  kind: 'expense' | 'payment';
+  date: Day;
+  description: string;
+  category: string;
+  amount: Paise;
+  paidById: string;
+  shares: { personId: string; amount: Paise }[];
+  addedBy: string;
+  /** Whether you said which of your accounts your money left or reached. none: no money of yours moved. */
+  money: 'none' | 'todo' | 'done';
 }
 
 export interface CasScheme {

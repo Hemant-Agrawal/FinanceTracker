@@ -1,0 +1,425 @@
+import type {
+  Day,
+  Page,
+  Paise,
+  SharedEntry,
+  SplitGroup,
+  SplitGroupDetail,
+  SplitInput,
+  SplitPerson,
+} from '@financetracker/contract';
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { audit, refuseAi, type Actor } from '@/core/actor';
+import { CoreError } from '@/core/errors';
+import { requireFeature } from '@/core/features';
+import { nameOf, notify } from '@/core/notifications';
+import { canEdit, openSpace, requireRole } from '@/core/spaces';
+import { activePeople, forgetMoney, landAll, landEntry, landMoney, moneyOf } from '@/core/split-books';
+import { settle, splitAmount } from '@/core/split-math';
+import type { Database, Queryable, Transaction } from '@/db/client';
+import { authUser, space, spaceMember, splitEntry, splitLink, splitPerson, splitShare } from '@/db/schema';
+
+const missing = () => new CoreError('missing', 'Group not found.');
+
+/** Groups and family spaces can be split in. A private space has no one to split with. */
+async function requireGroup(db: Queryable, actor: Actor, spaceId: string, role: 'viewer' | 'editor' | 'owner') {
+  refuseAi(actor);
+  await requireFeature(db, 'splitting');
+  const found = await requireRole(db, actor, spaceId, role).catch((error: unknown) => {
+    throw error instanceof CoreError && error.kind === 'missing' ? missing() : error;
+  });
+  if (found.kind === 'private') throw missing();
+  return found;
+}
+
+/** Like requireGroup, and holds back other changes to the group until this one is done. */
+async function lockGroup(tx: Transaction, actor: Actor, spaceId: string, role: 'viewer' | 'editor' | 'owner') {
+  const found = await requireGroup(tx, actor, spaceId, role);
+  await tx.select({ id: space.id }).from(space).where(eq(space.id, spaceId)).for('update');
+  return found;
+}
+
+/** What each person is owed, or below zero, owes: everything they paid less everything that was for them. */
+async function balancesOf(db: Queryable, spaceIds: string[]) {
+  if (spaceIds.length === 0) return [];
+  const people = await db
+    .select({ person: splitPerson, memberId: spaceMember.userId })
+    .from(splitPerson)
+    .leftJoin(
+      spaceMember,
+      and(eq(spaceMember.spaceId, splitPerson.spaceId), eq(spaceMember.userId, splitPerson.userId))
+    )
+    .where(inArray(splitPerson.spaceId, spaceIds))
+    .orderBy(asc(splitPerson.createdAt), asc(splitPerson.id));
+  const open = and(inArray(splitEntry.spaceId, spaceIds), isNull(splitEntry.voidedAt));
+  const paid = await db
+    .select({ id: splitEntry.paidById, total: sql<number>`sum(${splitEntry.amount})`.mapWith(Number) })
+    .from(splitEntry)
+    .where(open)
+    .groupBy(splitEntry.paidById);
+  const used = await db
+    .select({ id: splitShare.personId, total: sql<number>`sum(${splitShare.amount})`.mapWith(Number) })
+    .from(splitShare)
+    .innerJoin(splitEntry, eq(splitEntry.id, splitShare.entryId))
+    .where(open)
+    .groupBy(splitShare.personId);
+  const totalOf = (rows: { id: string; total: number }[], id: string) => rows.find(row => row.id === id)?.total ?? 0;
+  return people.map(({ person, memberId }) => ({
+    ...person,
+    isMember: memberId !== null,
+    balance: totalOf(paid, person.id) - totalOf(used, person.id),
+  }));
+}
+
+/** Every group and family space of this person, with where they stand in it. */
+export async function listGroups(db: Queryable, actor: Actor): Promise<SplitGroup[]> {
+  refuseAi(actor);
+  const spaces = await db
+    .select({ id: space.id, name: space.name, kind: space.kind, role: spaceMember.role })
+    .from(spaceMember)
+    .innerJoin(space, eq(space.id, spaceMember.spaceId))
+    .where(and(eq(spaceMember.userId, actor.userId), ne(space.kind, 'private')))
+    .orderBy(sql`${space.kind} = 'group' desc`, asc(space.name), asc(space.id));
+  const people = await balancesOf(
+    db,
+    spaces.map(item => item.id)
+  );
+  return spaces.map(item => {
+    const own = people.filter(person => person.spaceId === item.id);
+    return {
+      ...item,
+      kind: item.kind as SplitGroup['kind'],
+      people: own.length,
+      balance: own.find(person => person.userId === actor.userId)?.balance ?? 0,
+    };
+  });
+}
+
+export async function getGroup(db: Queryable, actor: Actor, spaceId: string): Promise<SplitGroupDetail> {
+  const { kind, name, role } = await requireGroup(db, actor, spaceId, 'viewer');
+  const people = await balancesOf(db, [spaceId]);
+  return {
+    id: spaceId,
+    name,
+    kind: kind as SplitGroup['kind'],
+    role,
+    canEdit: canEdit(role),
+    me: people.find(person => person.userId === actor.userId)?.id ?? null,
+    people: people.map(
+      ({ id, name: personName, userId, isMember, balance }): SplitPerson => ({
+        id,
+        name: personName,
+        userId,
+        isMember,
+        balance,
+      })
+    ),
+    debts: settle(people.map(person => ({ personId: person.id, balance: person.balance }))),
+  };
+}
+
+export async function createGroup(db: Database, actor: Actor, name: string, people: string[]): Promise<{ id: string }> {
+  refuseAi(actor);
+  return db.transaction(async tx => {
+    await requireFeature(tx, 'splitting');
+    const id = await openSpace(tx, actor.userId, 'group', name);
+    await audit(tx, actor, { action: 'space.create', spaceId: id });
+    for (const person of people) await insertPerson(tx, id, person);
+    return { id };
+  });
+}
+
+/** Only once nobody owes anything. What landed in people's own books stays there. */
+export async function deleteGroup(db: Database, actor: Actor, spaceId: string): Promise<void> {
+  await db.transaction(async tx => {
+    const { kind } = await lockGroup(tx, actor, spaceId, 'owner');
+    if (kind !== 'group') throw new CoreError('invalid', 'Only a group can be deleted here.');
+    if ((await balancesOf(tx, [spaceId])).some(person => person.balance !== 0)) {
+      throw new CoreError('conflict', 'Someone still owes money. Settle up first.');
+    }
+    await audit(tx, actor, { action: 'space.delete', spaceId });
+    await tx.delete(space).where(eq(space.id, spaceId));
+  });
+}
+
+async function insertPerson(tx: Transaction, spaceId: string, name: string): Promise<string> {
+  const [same] = await tx
+    .select({ id: splitPerson.id })
+    .from(splitPerson)
+    .where(and(eq(splitPerson.spaceId, spaceId), sql`lower(${splitPerson.name}) = lower(${name})`));
+  if (same) throw new CoreError('conflict', `There is already someone called ${name} here.`);
+  const [created] = await tx.insert(splitPerson).values({ spaceId, name }).returning({ id: splitPerson.id });
+  return created!.id;
+}
+
+/** Adds a friend by name. They do not need a login. */
+export async function addPerson(db: Database, actor: Actor, spaceId: string, name: string): Promise<{ id: string }> {
+  return db.transaction(async tx => {
+    await lockGroup(tx, actor, spaceId, 'editor');
+    const id = await insertPerson(tx, spaceId, name);
+    await audit(tx, actor, { action: 'split.person', spaceId, subjectId: id });
+    return { id };
+  });
+}
+
+export async function removePerson(db: Database, actor: Actor, spaceId: string, personId: string): Promise<void> {
+  await db.transaction(async tx => {
+    await lockGroup(tx, actor, spaceId, 'editor');
+    const [person] = await tx
+      .select()
+      .from(splitPerson)
+      .where(and(eq(splitPerson.id, personId), eq(splitPerson.spaceId, spaceId)));
+    if (!person) throw new CoreError('missing', 'Person not found.');
+    if (person.userId) throw new CoreError('conflict', 'This person has a login. Remove them as a member instead.');
+    // Deleted entries count too, because they can be brought back.
+    const paid = await tx.$count(splitEntry, eq(splitEntry.paidById, personId));
+    const shared = await tx.$count(splitShare, eq(splitShare.personId, personId));
+    if (paid + shared > 0) throw new CoreError('conflict', `${person.name} is part of an expense here.`);
+    await tx.delete(splitPerson).where(eq(splitPerson.id, personId));
+    await audit(tx, actor, { action: 'split.person', spaceId, subjectId: personId });
+  });
+}
+
+/**
+ * Called when someone joins a space. An invite made for a named friend hands over that name, with everything in it.
+ * Someone who comes back gets their old place again.
+ */
+export async function joinSplitting(
+  tx: Transaction,
+  spaceId: string,
+  userId: string,
+  personId: string | null
+): Promise<void> {
+  const actor: Actor = { userId, via: 'app' };
+  await tx.select({ id: space.id }).from(space).where(eq(space.id, spaceId)).for('update');
+  const [before] = await tx
+    .select({ id: splitPerson.id })
+    .from(splitPerson)
+    .where(and(eq(splitPerson.spaceId, spaceId), eq(splitPerson.userId, userId)));
+  if (!before) {
+    const claimed = personId
+      ? await tx
+          .update(splitPerson)
+          .set({ userId })
+          .where(and(eq(splitPerson.id, personId), eq(splitPerson.spaceId, spaceId), isNull(splitPerson.userId)))
+          .returning({ id: splitPerson.id })
+      : [];
+    if (claimed.length === 0) {
+      await tx.insert(splitPerson).values({ spaceId, userId, name: await nameOf(tx, userId) });
+    }
+  }
+  await landAll(tx, actor, spaceId);
+}
+
+export interface EntryInput {
+  date: Day;
+  description: string;
+  amount: Paise;
+  category: string;
+  paidById: string;
+  split: SplitInput;
+  /** Own account the money left, when the person adding this paid. */
+  accountId: string | null;
+}
+
+export interface PaymentInput {
+  date: Day;
+  amount: Paise;
+  fromId: string;
+  toId: string;
+  accountId: string | null;
+}
+
+async function checkPeople(tx: Transaction, spaceId: string, ids: string[]): Promise<void> {
+  const wanted = [...new Set(ids)];
+  const found = await tx.$count(splitPerson, and(eq(splitPerson.spaceId, spaceId), inArray(splitPerson.id, wanted)));
+  if (found < wanted.length) throw new CoreError('invalid', 'Choose people of this group.');
+}
+
+type Details = Pick<
+  typeof splitEntry.$inferInsert,
+  'kind' | 'date' | 'description' | 'amount' | 'category' | 'paidById'
+>;
+
+/** Checks an expense or payment, and works out who it was for. */
+async function prepare(tx: Transaction, spaceId: string, input: EntryInput | PaymentInput) {
+  if (!Number.isSafeInteger(input.amount) || input.amount <= 0) {
+    throw new CoreError('invalid', 'Enter an amount above zero.');
+  }
+  if ('split' in input) {
+    const { date, description, amount, category, paidById } = input;
+    const shares = splitAmount(amount, input.split);
+    await checkPeople(tx, spaceId, [paidById, ...shares.map(share => share.personId)]);
+    const details: Details = { kind: 'expense', date, description, amount, category, paidById };
+    return { details, shares };
+  }
+  const { date, amount, fromId, toId } = input;
+  if (fromId === toId) throw new CoreError('invalid', 'Choose two different people.');
+  await checkPeople(tx, spaceId, [fromId, toId]);
+  const details: Details = { kind: 'payment', date, description: 'Settled up', amount, category: '', paidById: fromId };
+  return { details, shares: [{ personId: toId, amount }] };
+}
+
+export async function addShared(
+  db: Database,
+  actor: Actor,
+  spaceId: string,
+  input: EntryInput | PaymentInput
+): Promise<{ id: string }> {
+  return db.transaction(async tx => {
+    const { name } = await lockGroup(tx, actor, spaceId, 'editor');
+    const { details, shares } = await prepare(tx, spaceId, input);
+    const [entry] = await tx
+      .insert(splitEntry)
+      .values({ ...details, spaceId, createdBy: actor.userId })
+      .returning();
+    await tx.insert(splitShare).values(shares.map(share => ({ ...share, entryId: entry!.id })));
+    await landEntry(tx, actor, entry!);
+    if (input.accountId) await recordOwnMoney(tx, actor, entry!, input.accountId);
+    await audit(tx, actor, { action: 'split.add', spaceId, subjectId: entry!.id });
+
+    const others = (await activePeople(tx, spaceId)).map(person => person.userId).filter(id => id !== actor.userId);
+    const who = await nameOf(tx, actor.userId);
+    await notify(tx, others, {
+      category: 'people',
+      title:
+        details.kind === 'payment' ? `${who} settled up in ${name}` : `${who} added ${details.description} to ${name}`,
+      link: `/splitting/${spaceId}`,
+    });
+    return { id: entry!.id };
+  });
+}
+
+/** Finds an entry of a group someone belongs to, without telling others that it exists. */
+async function lockEntry(tx: Transaction, actor: Actor, id: string, role: 'viewer' | 'editor') {
+  const gone = () => new CoreError('missing', 'Shared expense not found.');
+  const [seen] = await tx.select({ spaceId: splitEntry.spaceId }).from(splitEntry).where(eq(splitEntry.id, id));
+  if (!seen) throw gone();
+  await lockGroup(tx, actor, seen.spaceId, role).catch((error: unknown) => {
+    throw error instanceof CoreError && error.kind === 'missing' ? gone() : error;
+  });
+  const [entry] = await tx.select().from(splitEntry).where(eq(splitEntry.id, id));
+  return entry!;
+}
+
+export async function updateShared(
+  db: Database,
+  actor: Actor,
+  id: string,
+  input: EntryInput | PaymentInput
+): Promise<void> {
+  await db.transaction(async tx => {
+    const before = await lockEntry(tx, actor, id, 'editor');
+    if (before.voidedAt) throw new CoreError('missing', 'Shared expense not found.');
+    const { details, shares } = await prepare(tx, before.spaceId, input);
+    if (details.kind !== before.kind) throw new CoreError('invalid', 'An expense cannot become a payment.');
+    const [entry] = await tx.update(splitEntry).set(details).where(eq(splitEntry.id, id)).returning();
+    await tx.delete(splitShare).where(eq(splitShare.entryId, id));
+    await tx.insert(splitShare).values(shares.map(share => ({ ...share, entryId: id })));
+    await landEntry(tx, actor, entry!);
+    await audit(tx, actor, { action: 'split.change', spaceId: before.spaceId, subjectId: id });
+  });
+}
+
+/** Deletes an entry, or brings it back. Everyone's books follow. */
+export async function setSharedDeleted(db: Database, actor: Actor, id: string, deleted: boolean): Promise<void> {
+  await db.transaction(async tx => {
+    const before = await lockEntry(tx, actor, id, 'editor');
+    if ((before.voidedAt !== null) === deleted) return;
+    const [entry] = await tx
+      .update(splitEntry)
+      .set({ voidedAt: deleted ? new Date() : null })
+      .where(eq(splitEntry.id, id))
+      .returning();
+    await landEntry(tx, actor, entry!);
+    await audit(tx, actor, {
+      action: deleted ? 'split.delete' : 'split.restore',
+      spaceId: before.spaceId,
+      subjectId: id,
+    });
+  });
+}
+
+/** Only ever touches the books of the person asking. */
+async function recordOwnMoney(
+  tx: Transaction,
+  actor: Actor,
+  entry: typeof splitEntry.$inferSelect,
+  accountId: string | null
+): Promise<void> {
+  const me = (await activePeople(tx, entry.spaceId)).find(person => person.userId === actor.userId);
+  const amount = me ? await moneyOf(tx, entry, me.id) : null;
+  if (amount === null) throw new CoreError('invalid', 'You did not pay or receive money here.');
+  await forgetMoney(tx, entry.id, actor.userId);
+  await landMoney(tx, actor, entry, actor.userId, amount, accountId);
+}
+
+/** Says which own account the money left or reached. Without one, it is already recorded some other way. */
+export async function recordMoney(db: Database, actor: Actor, id: string, accountId: string | null): Promise<void> {
+  await db.transaction(async tx => {
+    const entry = await lockEntry(tx, actor, id, 'viewer');
+    if (entry.voidedAt) throw new CoreError('missing', 'Shared expense not found.');
+    await recordOwnMoney(tx, actor, entry, accountId);
+  });
+}
+
+export async function unrecordMoney(db: Database, actor: Actor, id: string): Promise<void> {
+  await db.transaction(async tx => {
+    await lockEntry(tx, actor, id, 'viewer');
+    await forgetMoney(tx, id, actor.userId);
+  });
+}
+
+export async function listShared(
+  db: Queryable,
+  actor: Actor,
+  spaceId: string,
+  query: { page: number; pageSize: number }
+): Promise<Page<SharedEntry>> {
+  await requireGroup(db, actor, spaceId, 'viewer');
+  const matches = and(eq(splitEntry.spaceId, spaceId), isNull(splitEntry.voidedAt));
+  const total = await db.$count(splitEntry, matches);
+  const pageCount = Math.max(1, Math.ceil(total / query.pageSize));
+  const page = Math.min(query.page, pageCount);
+  const rows = await db
+    .select({ entry: splitEntry, addedBy: authUser.name })
+    .from(splitEntry)
+    .innerJoin(authUser, eq(authUser.id, splitEntry.createdBy))
+    .where(matches)
+    .orderBy(desc(splitEntry.date), desc(splitEntry.createdAt), desc(splitEntry.id))
+    .limit(query.pageSize)
+    .offset((page - 1) * query.pageSize);
+  const ids = rows.map(row => row.entry.id);
+  const shares = ids.length === 0 ? [] : await db.select().from(splitShare).where(inArray(splitShare.entryId, ids));
+  const links =
+    ids.length === 0
+      ? []
+      : await db
+          .select({ entryId: splitLink.entryId })
+          .from(splitLink)
+          .where(and(inArray(splitLink.entryId, ids), eq(splitLink.userId, actor.userId), eq(splitLink.part, 'money')));
+  const me = (await activePeople(db, spaceId)).find(person => person.userId === actor.userId)?.id;
+  return {
+    rows: rows.map(({ entry, addedBy }): SharedEntry => {
+      const own = shares.filter(share => share.entryId === entry.id);
+      const isMine = entry.paidById === me || (entry.kind === 'payment' && own.some(share => share.personId === me));
+      let money: SharedEntry['money'] = 'none';
+      if (isMine) money = links.some(link => link.entryId === entry.id) ? 'done' : 'todo';
+      return {
+        id: entry.id,
+        kind: entry.kind,
+        date: entry.date,
+        description: entry.description,
+        category: entry.category,
+        amount: entry.amount,
+        paidById: entry.paidById,
+        shares: own.map(({ personId, amount }) => ({ personId, amount })),
+        addedBy,
+        money,
+      };
+    }),
+    total,
+    page,
+    pageCount,
+  };
+}

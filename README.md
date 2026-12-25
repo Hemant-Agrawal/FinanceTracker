@@ -127,6 +127,15 @@ Open **Goals** to save for something, alone or in a family space. Link accounts 
 
 To move your own money to the family, add a transaction as **Moved** and choose the family account. The family sees the amount and description, but not the account it came from.
 
+### Splitting with friends
+
+Open **Splitting** and make a group for a trip, a flat or a dinner. Add friends by name: they do not need a login, and nobody in a group ever sees your accounts.
+
+- Split equally, by parts or by exact amounts. The app shows who should pay whom.
+- Your share counts as your own spending. What others owe you is kept in an account called "Splitting: " and the group's name.
+- Say which of your accounts you paid from, or that it is already there from a bank statement. Such a bank transaction must be **Moved** to or from the splitting account, or it counts twice. Only you see this.
+- After paying someone back, note it with **Settle up**. The app never moves money.
+
 ### AI assistants
 
 Open **AI assistants** and choose **Connect**. You pick what the assistant may see and do:

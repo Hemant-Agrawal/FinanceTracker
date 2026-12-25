@@ -11,6 +11,8 @@ import { AdminPage } from '@/pages/admin';
 import { AssistantsPage } from '@/pages/assistants';
 import { BillsPage } from '@/pages/bills';
 import { ImportPage } from '@/pages/import';
+import { SplitGroupPage } from '@/pages/split-group';
+import { SplittingPage } from '@/pages/splitting';
 import { GoalsPage } from '@/pages/goals';
 import { TradesPage } from '@/pages/stock-trades';
 import { InvestmentsPage } from '@/pages/investments';
@@ -59,6 +61,8 @@ createRoot(document.getElementById('root')!).render(
               <Route path="investments" element={<InvestmentsPage />} />
               <Route path="investments/statement" element={<StatementPage />} />
               <Route path="investments/trades" element={<TradesPage />} />
+              <Route path="splitting" element={<SplittingPage />} />
+              <Route path="splitting/:id" element={<SplitGroupPage />} />
               <Route path="goals" element={<GoalsPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="notifications" element={<NotificationsPage />} />
