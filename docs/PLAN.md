@@ -2,7 +2,7 @@
 
 Self-hosted money manager for India: spending, investments, SIPs and bills in one place, run through your own AI assistant. Built for the owner, their friends and family first. "FinanceTracker" is a working name, kept in one config value.
 
-Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, reminders and CSV statement import. Transactions can be edited, and AI assistants connect over MCP. That completes the planned parts of Release 1. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files, encrypted backups with alerts and restore, admin panel, feature flags, notifications tab. Not yet: field encryption, invite and reset emails, single sign-on, two-factor codes, moving money between spaces, Group spaces. The code in the root `src/` is the old Next.js and MongoDB prototype. It is being replaced, so do not extend it.
+Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, reminders and CSV statement import. Transactions can be edited, and AI assistants connect over MCP. That completes the planned parts of Release 1. Release 2 (investments) and Release 3 (goals, moving money between spaces) are built, but not yet tried with real files and people. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files, encrypted backups with alerts and restore, admin panel, feature flags, notifications tab. Not yet: field encryption, invite and reset emails, single sign-on, two-factor codes, Group spaces. The code in the root `src/` is the old Next.js and MongoDB prototype. It is being replaced, so do not extend it.
 
 ## Spaces and sharing
 
@@ -24,7 +24,8 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 - Double-entry ledger underneath, simple income and expense screens on top.
 - Exact amounts, never floating point. Currency is stored per account and defaults to INR.
-- Transfers between spaces are two linked entries. Each space sees only its own side.
+- Transfers between spaces are two linked entries. Each space sees only its own side: the amount, date, description and who added it, but never the other account or space.
+- Such a transfer is deleted and restored as one, by someone who may change both spaces. It cannot be edited, or made by an AI assistant.
 - Reports follow April to March, with calendar year as an option.
 
 ## Stack
@@ -105,6 +106,14 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Daily AMFI prices start off, because AMFI allows its site for personal, non-commercial use. An admin decides. Only prices of funds held on the server are kept.
 - The newest import of an account can be undone.
 - Facts only. The app gives no investment advice.
+
+## Goals
+
+- A goal belongs to one space, with a target and an optional date. The app shows what is needed each month to get there.
+- Its savings are the balances of accounts used only for it, plus money noted by hand. A note moves no money.
+- Money moved into such an account from someone's own space counts as that person's share. The rest goes to the account's holder, or to "Shared money".
+- People are named by hand, so family members do not need a login.
+- An account can belong to one open goal. Finished goals can be opened again.
 
 ## Reminders and notifications
 

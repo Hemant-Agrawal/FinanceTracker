@@ -121,6 +121,12 @@ Open **Investments** and choose **Add by hand** for an FD, PPF, EPF, NPS, gold o
 - You get a reminder a week before a deposit matures, and on the day.
 - Choose **Mark as closed** when the money is back. It can record the transfer to your bank, and you can undo it.
 
+### Goals and family money
+
+Open **Goals** to save for something, alone or in a family space. Link accounts that you use only for that goal, or note by hand what you put aside. You see what is needed each month, and who put in how much.
+
+To move your own money to the family, add a transaction as **Moved** and choose the family account. The family sees the amount and description, but not the account it came from.
+
 ### AI assistants
 
 Open **AI assistants** and choose **Connect**. You pick what the assistant may see and do:

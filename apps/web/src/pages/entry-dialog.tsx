@@ -68,8 +68,12 @@ function EntryForm({ row, onDone }: { row?: Transaction; onDone: () => void }) {
   const mainId = type === 'income' ? toId || fromId : fromId || (type === 'expense' ? toId : '');
   const other = (id: string) => editable.find(item => item.id !== id);
   const from = editable.find(item => item.id === mainId) ?? (type === 'transfer' && toId ? other(toId) : editable[0]);
-  const receivers = editable.filter(item => item.spaceId === from?.spaceId && item.id !== from.id);
+  // Accounts of the same space come first, so moving money to another space is always a choice.
+  const receivers = editable
+    .filter(item => item.id !== from?.id)
+    .sort((a, b) => Number(b.spaceId === from?.spaceId) - Number(a.spaceId === from?.spaceId));
   const receiver = receivers.find(item => item.id === toId) ?? receivers[0];
+  const crosses = type === 'transfer' && receiver !== undefined && receiver.spaceId !== from?.spaceId;
   const categories = useCategories(from?.spaceId);
   const severalSpaces = new Set(editable.map(item => item.spaceId)).size > 1;
 
@@ -145,11 +149,16 @@ function EntryForm({ row, onDone }: { row?: Transaction; onDone: () => void }) {
           value={receiver?.id ?? ''}
           disabled={noReceiver || isToFixed}
           onChange={event => setToId(event.target.value)}
-          hint={noReceiver && 'You need a second account in the same space.'}
+          hint={
+            noReceiver
+              ? 'You need a second account.'
+              : crosses &&
+                `This goes to ${receiver.spaceName}. People there see the amount and description, but not the account it came from.`
+          }
         >
           {receivers.map(item => (
             <option key={item.id} value={item.id}>
-              {item.name}
+              {severalSpaces ? `${item.name} (${item.spaceName})` : item.name}
             </option>
           ))}
         </SelectField>

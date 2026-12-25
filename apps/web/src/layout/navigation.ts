@@ -80,7 +80,6 @@ export const NAVIGATION: NavGroup[] = [
         icon: Goal,
         move: 'lift',
         feature: 'goals',
-        planned: 'Save towards something alone or together, with each person’s share shown.',
       },
       {
         to: '/reports',

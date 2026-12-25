@@ -6,6 +6,7 @@ import { actorOf, listRequests, MAX_ENTRIES, requestAction, type AiAction, type 
 import { listBills } from '@/core/bills';
 import { CoreError } from '@/core/errors';
 import { listAssets } from '@/core/assets';
+import { listGoals } from '@/core/goals';
 import { getPortfolio } from '@/core/holdings';
 import { listAccounts, listCategories, listTransactions, type NewEntry } from '@/core/ledger';
 import { report } from '@/core/report';
@@ -324,6 +325,30 @@ export function createMcpServer(db: Database, connection: Connection): McpServer
             })),
         };
       })
+  );
+
+  server.registerTool(
+    'list_goals',
+    {
+      title: 'List savings goals',
+      description:
+        'What the person saves for: target, saved so far, date, what is needed each month, and who put in how much. Read only.',
+      inputSchema: { space: spaceName },
+      annotations: READ,
+    },
+    ({ space }) =>
+      answer(async () =>
+        (await listGoals(db, actor, await spaceFilter(space), today())).map(item => ({
+          name: item.name,
+          space: item.spaceName,
+          target: toRupees(item.target),
+          saved: toRupees(item.saved),
+          target_date: item.targetDate,
+          needed_each_month: item.monthly === null ? null : toRupees(item.monthly),
+          put_in_by: item.shares.map(share => ({ person: share.person, amount: toRupees(share.amount) })),
+          finished: item.finished,
+        }))
+      )
   );
 
   if (connection.access === 'read') return server;

@@ -154,6 +154,8 @@ export interface Transaction {
   /** What the bank wrote, for imported transactions. */
   bankText: string | null;
   canEdit: boolean;
+  /** One half of money moved between two spaces. The other half cannot be seen here. */
+  acrossSpaces: boolean;
 }
 
 export interface TodaySummary {
@@ -416,6 +418,45 @@ export interface AssetInput {
   date: Day;
   value: Paise;
   invested: Paise | null;
+}
+
+export interface GoalShare {
+  person: string;
+  amount: Paise;
+}
+
+export interface Goal {
+  id: string;
+  spaceId: string;
+  spaceName: string;
+  canEdit: boolean;
+  name: string;
+  target: Paise;
+  targetDate: Day | null;
+  /** Balances of its accounts, plus what was put aside by hand. */
+  saved: Paise;
+  /** What to put aside each month to get there in time. Empty without a date, when it has passed, or when done. */
+  monthly: Paise | null;
+  /** Who put in how much. Adds up to `saved`. */
+  shares: GoalShare[];
+  accounts: { id: string; name: string; balance: Paise }[];
+  finished: boolean;
+}
+
+export interface GoalInput {
+  name: string;
+  target: Paise;
+  targetDate: Day | null;
+  /** Accounts used only for this goal. */
+  accountIds: string[];
+}
+
+export interface GoalEntry {
+  id: string;
+  date: Day;
+  person: string;
+  /** Below zero when it was taken out again. */
+  amount: Paise;
 }
 
 export interface CasScheme {

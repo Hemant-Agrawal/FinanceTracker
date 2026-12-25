@@ -85,6 +85,13 @@
       "when": 1798227698255,
       "tag": "0011_assets",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798228367488,
+      "tag": "0012_goals",
+      "breakpoints": true
     }
   ]
 }

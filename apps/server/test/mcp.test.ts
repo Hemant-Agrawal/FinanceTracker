@@ -185,6 +185,7 @@ describe('what an assistant sees', () => {
       yearly_return_percent: 'unknown',
     });
     expect(data.funds).toMatchObject([{ name: 'Example Fund', units: 100, price_date: '2026-04-30' }]);
+    expect((await (await connect('read')).call('list_goals')).data).toEqual([]);
     const elsewhere = (await (await connect('read', [family.id])).call('list_investments')).data;
     expect(elsewhere.funds).toEqual([]);
   });

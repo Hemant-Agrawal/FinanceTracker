@@ -190,6 +190,8 @@ export const ledgerTransaction = pgTable(
       .references(() => authUser.id),
     /** What the bank wrote, for imported transactions. */
     bankText: text('bank_text'),
+    /** Shared by the two halves of money moved between spaces. Empty for everything else. */
+    moveId: uuid('move_id'),
     /** Set when deleted. The rows stay, so the change can be undone and audited. */
     voidedAt: timestamp('voided_at', { withTimezone: true }),
     createdAt: createdAt(),
@@ -197,6 +199,7 @@ export const ledgerTransaction = pgTable(
   table => [
     unique('ledger_transaction_space_id').on(table.spaceId, table.id),
     index('ledger_transaction_list').on(table.spaceId, table.date, table.id),
+    index('ledger_transaction_move').on(table.moveId),
   ]
 );
 
@@ -505,6 +508,66 @@ export const assetValue = pgTable(
     primaryKey({ columns: [table.accountId, table.date] }),
     check('asset_value_not_negative', sql`${table.value} >= 0 and ${table.invested} >= 0`),
   ]
+);
+
+/** Something to save for. A family goal belongs to the whole space. */
+export const goal = pgTable(
+  'goal',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => space.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    target: bigint('target', { mode: 'number' }).notNull(),
+    targetDate: date('target_date', { mode: 'string' }),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  table => [unique('goal_space_id').on(table.spaceId, table.id), check('goal_target', sql`${table.target} > 0`)]
+);
+
+/** An account whose whole balance is for one goal. */
+export const goalAccount = pgTable(
+  'goal_account',
+  {
+    accountId: uuid('account_id').primaryKey(),
+    spaceId: uuid('space_id').notNull(),
+    goalId: uuid('goal_id').notNull(),
+  },
+  table => [
+    // Both keys carry the space, so a goal can never count an account of another space.
+    foreignKey({
+      name: 'goal_account_account',
+      columns: [table.spaceId, table.accountId],
+      foreignColumns: [ledgerAccount.spaceId, ledgerAccount.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'goal_account_goal',
+      columns: [table.spaceId, table.goalId],
+      foreignColumns: [goal.spaceId, goal.id],
+    }).onDelete('cascade'),
+  ]
+);
+
+/** Money put aside for a goal by hand. Below zero when it was taken out again. */
+export const goalEntry = pgTable(
+  'goal_entry',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    goalId: uuid('goal_id')
+      .notNull()
+      .references(() => goal.id, { onDelete: 'cascade' }),
+    date: date('date', { mode: 'string' }).notNull(),
+    /** A name, not a login, because family members do not need one. */
+    person: text('person').notNull(),
+    amount: bigint('amount', { mode: 'number' }).notNull(),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => authUser.id),
+    createdAt: createdAt(),
+  },
+  table => [index().on(table.goalId), check('goal_entry_not_zero', sql`${table.amount} <> 0`)]
 );
 
 /** One AI assistant's access. The token itself is never stored. */

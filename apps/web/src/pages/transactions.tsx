@@ -297,10 +297,15 @@ function DetailsDialog({ row, onClose, onEdit, onDeleted }: DetailsDialogProps) 
           </dd>
         </div>
       </dl>
+      {row.acrossSpaces && (
+        <p className="text-small text-muted">
+          Money moved between spaces. Deleting it removes both sides. To change it, delete it and add it again.
+        </p>
+      )}
       <Problem error={remove.error} />
       {row.canEdit && (
         <div className="mt-3 flex gap-2">
-          {row.type !== 'opening' && (
+          {row.type !== 'opening' && !row.acrossSpaces && (
             <Button disabled={remove.isPending} onClick={() => onEdit(row)}>
               Change
             </Button>

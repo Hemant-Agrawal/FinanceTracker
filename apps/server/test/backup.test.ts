@@ -305,12 +305,12 @@ describe('schedule and alerts', () => {
     const member = await createMember(db, admin, 'member');
     const service = new BackupService(configFor(), db, null);
     for (const attempt of [
-      service.status(member),
-      service.createKey(member),
-      service.enable(member, 'x'),
-      service.runNow(member),
+      () => service.status(member),
+      () => service.createKey(member),
+      () => service.enable(member, 'x'),
+      () => service.runNow(member),
     ]) {
-      await expect(attempt).rejects.toMatchObject({ kind: 'forbidden' });
+      await expect(attempt()).rejects.toMatchObject({ kind: 'forbidden' });
     }
   });
 

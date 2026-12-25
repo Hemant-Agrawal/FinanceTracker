@@ -22,6 +22,7 @@ import * as access from '@/core/access';
 import type { Actor } from '@/core/actor';
 import { updateEntry } from '@/core/edit';
 import { readFeatures } from '@/core/features';
+import { addTransaction } from '@/core/moves';
 import * as ledger from '@/core/ledger';
 import * as spaces from '@/core/spaces';
 import { getToday } from '@/core/today';
@@ -218,7 +219,7 @@ export class LedgerController {
     @CurrentActor() actor: Actor,
     @Body(new input.Check(input.entryInput)) body: z.infer<typeof input.entryInput>
   ): Promise<{ id: string }> {
-    return { id: await ledger.addEntry(this.db, actor, body) };
+    return { id: await addTransaction(this.db, actor, body) };
   }
 
   @Put('transactions/:id')

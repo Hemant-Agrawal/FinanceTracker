@@ -37,6 +37,9 @@ export async function getEntry(db: Queryable, actor: Actor, id: string): Promise
   await requireRole(db, actor, spaceId, 'viewer').catch(() => {
     throw new CoreError('missing', 'Transaction not found.');
   });
+  if (found.entry.moveId) {
+    throw new CoreError('conflict', 'Money moved between spaces cannot be changed. Delete it and add it again.');
+  }
   if (type === 'opening') {
     throw new CoreError('invalid', 'This is the balance the account started with. It cannot be changed here.');
   }

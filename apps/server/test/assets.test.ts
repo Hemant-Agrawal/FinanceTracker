@@ -177,7 +177,7 @@ describe('investments entered by hand', () => {
     const family = await createFamilySpace(db, actor, 'Other');
     const elsewhere = await openAccount(db, actor, family.id, 'Joint');
     const payout = { toAccountId: elsewhere, amount: 1_00 };
-    await expect(assets.closeAsset(db, actor, id, { date: '2026-05-01', payout })).rejects.toThrow(/between spaces/);
+    await expect(assets.closeAsset(db, actor, id, { date: '2026-05-01', payout })).rejects.toThrow(/same space/);
     expect((await get(id)).closedOn).toBeNull();
     const list = {
       space: 'all',

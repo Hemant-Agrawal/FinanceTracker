@@ -197,6 +197,20 @@ export const closeInput = z.object({
   payout: z.object({ toAccountId: accountId, amount: paise.positive('Enter an amount above zero.') }).nullable(),
 });
 
+export const goalInput = z.object({
+  name,
+  target: paise.positive('Enter a target above zero.'),
+  targetDate: day.nullable(),
+  accountIds: z.array(z.uuid()).max(50),
+});
+export const newGoalInput = goalInput.extend({ spaceId: z.uuid('Choose a space.') });
+export const finishedInput = z.object({ finished: z.boolean() });
+export const goalEntryInput = z.object({
+  date: day,
+  person: name,
+  amount: paise.refine(value => value !== 0, 'Enter an amount that is not zero.'),
+});
+
 export const connectionInput = z.object({
   name,
   access: z.enum(['read', 'propose', 'mixed']),

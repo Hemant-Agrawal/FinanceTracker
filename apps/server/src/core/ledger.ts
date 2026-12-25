@@ -11,7 +11,7 @@ import type {
   Transaction as TransactionRow,
   TransactionQuery,
 } from '@financetracker/contract';
-import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { audit, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
@@ -54,10 +54,10 @@ export interface NewEntry {
 }
 
 /** Writes one balanced transaction. The database checks the balance again at commit. */
-async function post(
+export async function post(
   tx: Transaction,
   actor: Actor,
-  details: Pick<typeof ledgerTransaction.$inferInsert, 'spaceId' | 'date' | 'description' | 'type'>,
+  details: Pick<typeof ledgerTransaction.$inferInsert, 'spaceId' | 'date' | 'description' | 'type' | 'moveId'>,
   fromAccountId: string,
   toAccountId: string,
   amount: Paise
@@ -192,7 +192,7 @@ export async function resolveEntry(tx: Transaction, actor: Actor, input: NewEntr
     if (!input.toAccountId) throw new CoreError('invalid', 'Choose the account the money went to.');
     const to = await writableAccount(tx, actor, input.toAccountId);
     if (to.id === from.id) throw new CoreError('invalid', 'Choose two different accounts.');
-    if (to.spaceId !== spaceId) throw new CoreError('invalid', 'Moving money between spaces is not supported yet.');
+    if (to.spaceId !== spaceId) throw new CoreError('invalid', 'Both accounts must be in the same space here.');
     return { spaceId, accountId: from.id, targetId: to.id, amount };
   }
   const [category] = await tx
@@ -222,7 +222,7 @@ export async function writeEntry(tx: Transaction, actor: Actor, input: NewEntry)
 export async function setDeleted(db: Queryable, actor: Actor, id: string, deleted: boolean): Promise<void> {
   await db.transaction(async tx => {
     const [found] = await tx
-      .select({ spaceId: ledgerTransaction.spaceId })
+      .select({ spaceId: ledgerTransaction.spaceId, moveId: ledgerTransaction.moveId })
       .from(ledgerTransaction)
       .innerJoin(
         spaceMember,
@@ -236,16 +236,38 @@ export async function setDeleted(db: Queryable, actor: Actor, id: string, delete
     if (deleted && paidBill) {
       throw new CoreError('conflict', 'This paid a bill. Undo the payment under Bills and SIPs instead.');
     }
-    await tx
-      .update(ledgerTransaction)
-      .set({ voidedAt: deleted ? new Date() : null })
-      .where(eq(ledgerTransaction.id, id));
-    await audit(tx, actor, {
-      action: deleted ? 'transaction.delete' : 'transaction.restore',
-      spaceId: found.spaceId,
-      subjectId: id,
-    });
+    const halves = [{ id, spaceId: found.spaceId }];
+    if (found.moveId) {
+      const other = await findOtherHalf(tx, found.moveId, id);
+      // Deleting one half alone would make money appear or disappear.
+      await requireRole(tx, { ...actor, spaces: undefined }, other.spaceId, 'editor').catch(() => {
+        throw new CoreError('conflict', 'This is linked to a space you cannot change. Ask the person who moved it.');
+      });
+      if (actor.via === 'ai')
+        throw new CoreError('forbidden', 'An assistant cannot change money moved between spaces.');
+      halves.push(other);
+    }
+    for (const half of halves) {
+      await tx
+        .update(ledgerTransaction)
+        .set({ voidedAt: deleted ? new Date() : null })
+        .where(eq(ledgerTransaction.id, half.id));
+      await audit(tx, actor, {
+        action: deleted ? 'transaction.delete' : 'transaction.restore',
+        spaceId: half.spaceId,
+        subjectId: half.id,
+      });
+    }
   });
+}
+
+/** The same move as the other space has it. */
+async function findOtherHalf(tx: Transaction, moveId: string, id: string) {
+  const [found] = await tx
+    .select({ id: ledgerTransaction.id, spaceId: ledgerTransaction.spaceId })
+    .from(ledgerTransaction)
+    .where(and(eq(ledgerTransaction.moveId, moveId), ne(ledgerTransaction.id, id)));
+  return found!;
 }
 
 const main = alias(posting, 'main');
@@ -312,6 +334,7 @@ export async function listTransactions(
       addedBy: ledgerTransaction.addedBy,
       addedByName: authUser.name,
       bankText: ledgerTransaction.bankText,
+      moveId: ledgerTransaction.moveId,
       role: spaceMember.role,
     })
     .from(ledgerTransaction)
@@ -336,8 +359,9 @@ export async function listTransactions(
     .offset((page - 1) * query.pageSize);
 
   return {
-    rows: rows.map(({ role, ...row }) => ({
+    rows: rows.map(({ role, moveId, ...row }) => ({
       ...row,
+      acrossSpaces: moveId !== null,
       amount: row.type === 'transfer' ? Math.abs(row.amount) : row.amount,
       canEdit: canEdit(role),
     })),

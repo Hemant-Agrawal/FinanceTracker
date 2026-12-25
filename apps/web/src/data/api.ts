@@ -18,6 +18,9 @@ import type {
   Feature,
   FeatureKey,
   Frequency,
+  Goal,
+  GoalEntry,
+  GoalInput,
   HandEntry,
   HoldingEntry,
   ImportBatch,
@@ -553,3 +556,24 @@ export const useCloseAsset = (accountId: string) =>
     request('POST', `/assets/${accountId}/close`, body)
   );
 export const useReopenAsset = () => useChange((accountId: string) => request('POST', `/assets/${accountId}/reopen`));
+
+export function useGoals(space: SpaceFilter) {
+  const day = today();
+  return useQuery({
+    queryKey: ['goals', space, day],
+    queryFn: () => request<Goal[]>('GET', `/goals?${new URLSearchParams({ space, today: day })}`),
+  });
+}
+export const useGoalEntries = (id: string) =>
+  useQuery({ queryKey: ['goal-entries', id], queryFn: () => request<GoalEntry[]>('GET', `/goals/${id}/entries`) });
+export const useSaveGoal = (id: string | undefined) =>
+  useChange((body: GoalInput & { spaceId: string }) =>
+    id ? request('PUT', `/goals/${id}`, body) : request<unknown>('POST', '/goals', body)
+  );
+export const useFinishGoal = (id: string) =>
+  useChange((finished: boolean) => request('PUT', `/goals/${id}/finished`, { finished }));
+export const useDeleteGoal = () => useChange((id: string) => request('DELETE', `/goals/${id}`));
+export const useAddGoalEntry = (id: string) =>
+  useChange((body: Omit<GoalEntry, 'id'>) => request('POST', `/goals/${id}/entries`, body));
+export const useRemoveGoalEntry = (id: string) =>
+  useChange((entryId: string) => request('DELETE', `/goals/${id}/entries/${entryId}`));

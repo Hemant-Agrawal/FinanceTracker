@@ -49,7 +49,7 @@ const FEATURES: Record<FeatureKey, Definition> = {
     on: false,
     built: true,
   },
-  goals: { label: 'Goals', description: 'Saving towards something, alone or together.', on: false, built: false },
+  goals: { label: 'Goals', description: 'Saving towards something, alone or together.', on: true, built: true },
   reports: { label: 'Reports', description: 'Charts for spending, income and net worth.', on: false, built: false },
 };
 
