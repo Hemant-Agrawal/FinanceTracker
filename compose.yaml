@@ -1,0 +1,38 @@
+# Settings come from a .env file next to this one. Start by copying .env.example.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      # Only this computer can reach the app. Put a reverse proxy with HTTPS in front to share it.
+      - '${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-3000}:3000'
+    environment:
+      APP_URL: ${APP_URL:?Copy .env.example to .env and fill it in}
+      APP_SECRET: ${APP_SECRET:?Copy .env.example to .env and fill it in}
+      DATABASE_URL: ${DATABASE_URL:-postgres://financetracker:${POSTGRES_PASSWORD:-}@db:5432/financetracker}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+    depends_on:
+      db:
+        condition: service_healthy
+        # Not needed when DATABASE_URL points at your own server.
+        required: false
+
+  # Started by COMPOSE_PROFILES=bundled-db in .env.
+  db:
+    image: postgres:18-alpine
+    profiles: [bundled-db]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: financetracker
+      POSTGRES_DB: financetracker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U financetracker]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  database:

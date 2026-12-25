@@ -1,0 +1,180 @@
+import type { Paise, TodaySummary, Transaction } from '@financetracker/contract';
+import { CalendarClock, CircleCheck, Landmark, WalletCards } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import { useToday } from '@/data/api';
+import { useChosenSpace } from '@/data/space';
+import { endOfMonth, formatDay, formatToday, today } from '@/lib/date';
+import { Amount, RollingAmount } from '@/ui/amount';
+import { Problem } from '@/ui/field';
+import { Message } from '@/ui/message';
+import { Section } from '@/ui/section';
+
+const LINK = 'font-semibold text-accent underline-offset-4 hover:underline';
+
+export function TodayPage() {
+  const space = useChosenSpace();
+  const { data, error } = useToday(space);
+
+  return (
+    <div className="max-w-6xl pb-4">
+      <h1 className="text-title font-bold">{formatToday()}</h1>
+      <p className="flex min-h-7 items-center text-muted">What needs you, and where the month stands.</p>
+      <Problem error={error} />
+      {data ? (
+        <div className="mt-2 grid gap-3 lg:grid-cols-2">
+          <MonthLine summary={data} />
+          <Section title="Waiting for your approval">
+            <Message icon={CircleCheck} title="Nothing to approve">
+              AI assistants cannot be connected yet. Once they can, entries that need your check wait here.
+            </Message>
+          </Section>
+          <Section title="Due in the next 7 days">
+            <Message icon={CalendarClock} title="No reminders yet">
+              Bills and SIPs cannot be added yet. Keep your other reminders on until they can.
+            </Message>
+          </Section>
+          <Section
+            title="Latest transactions"
+            wide
+            action={
+              data.recent.length > 0 && (
+                <Link to="/transactions" className={`-mr-2 flex h-(--control-h) items-center px-2 ${LINK}`}>
+                  See all
+                </Link>
+              )
+            }
+          >
+            {data.recent.length > 0 && data.recent.map(item => <RecentRow key={item.id} item={item} />)}
+            {data.recent.length === 0 &&
+              (data.accountCount === 0 ? (
+                <Message
+                  icon={Landmark}
+                  title="Start with an account"
+                  action={
+                    <Link to="/accounts" className={LINK}>
+                      Go to Accounts
+                    </Link>
+                  }
+                >
+                  Add a bank account, card or cash with what is in it today.
+                </Message>
+              ) : (
+                <Message
+                  icon={WalletCards}
+                  title="No transactions yet"
+                  action={
+                    <Link to="/transactions" className={LINK}>
+                      Go to Transactions
+                    </Link>
+                  }
+                >
+                  What you spend, receive and move appears here.
+                </Message>
+              ))}
+          </Section>
+        </div>
+      ) : (
+        !error && <TodaySkeleton />
+      )}
+    </div>
+  );
+}
+
+/** The month as one sum: what came in, less spent and saved, is what is left. */
+function MonthLine({ summary }: { summary: TodaySummary }) {
+  const { income, spent, saved, left, netWorth } = summary;
+  const whole = Math.max(income, spent + saved, 1);
+  const share = (amount: Paise) => `${(Math.max(0, amount) / whole) * 100}%`;
+  return (
+    <section aria-label="This month" className="rounded-card border border-line bg-surface p-4 lg:col-span-2">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+        <div>
+          <p className="text-muted">
+            {left < 0 ? 'Short this month' : `Left to spend until ${formatDay(endOfMonth(today()))}`}
+          </p>
+          <RollingAmount
+            value={left}
+            className={`mt-2 block text-[40px] font-semibold ${left < 0 ? 'text-loss' : ''}`}
+          />
+        </div>
+        <div className="md:text-right">
+          <p className="text-muted">Net worth</p>
+          <RollingAmount value={netWorth} format="short" className="mt-2 block text-title font-semibold" />
+        </div>
+      </div>
+      <div aria-hidden="true" className="mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-hover">
+        <span className="bg-ink transition-[width] duration-300" style={{ width: share(spent) }} />
+        <span className="bg-muted transition-[width] duration-300" style={{ width: share(saved) }} />
+        <span className="bg-accent transition-[width] duration-300" style={{ width: share(left) }} />
+      </div>
+      <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 md:flex md:gap-x-10">
+        <SumPart label="Came in" value={income} />
+        <SumPart label="Spent" value={-spent} mark="bg-ink" />
+        <SumPart label="Saved" value={-saved} mark="bg-muted" />
+        <SumPart label="Left" value={left} mark="bg-accent" />
+      </dl>
+    </section>
+  );
+}
+
+function SumPart({ label, value, mark }: { label: string; value: Paise; mark?: string }) {
+  return (
+    <div>
+      <dt className="flex items-center gap-1.5 text-muted">
+        {mark && <span aria-hidden="true" className={`size-2 rounded-full ${mark}`} />}
+        {label}
+      </dt>
+      <dd className="text-section font-semibold">
+        <Amount value={value} format="signed" />
+      </dd>
+    </div>
+  );
+}
+
+function RecentRow({ item }: { item: Transaction }) {
+  return (
+    <div className="flex items-center gap-3 px-4 py-2">
+      <Details title={item.description}>
+        {item.type === 'transfer' ? `${item.account} to ${item.category}` : `${item.category}, ${item.account}`}
+      </Details>
+      <span className="text-right">
+        <Amount
+          value={item.amount}
+          format={item.type === 'transfer' ? 'plain' : 'signed'}
+          className="block font-semibold"
+        />
+        <span className="text-small text-muted">{formatDay(item.date)}</span>
+      </span>
+    </div>
+  );
+}
+
+function Details({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0 flex-1">
+      <p className="truncate font-semibold">{title}</p>
+      <div className="text-small text-muted">{children}</div>
+    </div>
+  );
+}
+
+function TodaySkeleton() {
+  return (
+    <div aria-busy="true" className="mt-2 grid gap-3 lg:grid-cols-2">
+      <span className="sr-only">Loading</span>
+      <div className="h-[186px] rounded-card border border-line bg-surface p-4 max-md:h-[294px] lg:col-span-2">
+        <div className="skeleton h-4 w-44" />
+        <div className="skeleton mt-3 h-10 w-52" />
+        <div className="skeleton mt-6 h-2.5 w-full" />
+      </div>
+      {['approvals', 'dues'].map(card => (
+        <div key={card} className="h-[152px] rounded-card border border-line bg-surface p-4">
+          <div className="skeleton h-4 w-40" />
+          <div className="skeleton mt-8 h-4 w-full" />
+          <div className="skeleton mt-6 h-4 w-full" />
+        </div>
+      ))}
+    </div>
+  );
+}

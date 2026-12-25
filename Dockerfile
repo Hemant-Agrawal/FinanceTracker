@@ -1,0 +1,24 @@
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY apps/server/package.json apps/server/
+COPY apps/web/package.json apps/web/
+COPY packages/contract/package.json packages/contract/
+RUN npm ci --workspace @financetracker/web --workspace @financetracker/server --no-audit --no-fund
+COPY apps apps
+COPY packages packages
+RUN npm run build:app
+
+FROM node:24-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+# The build puts every library the server needs into dist, so there is no node_modules here.
+COPY --from=build /app/apps/server/package.json apps/server/
+COPY --from=build /app/apps/server/dist apps/server/dist
+COPY --from=build /app/apps/server/drizzle apps/server/drizzle
+COPY --from=build /app/apps/web/dist apps/web/dist
+USER node
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s \
+  CMD wget -qO- http://127.0.0.1:3000/api/status || exit 1
+CMD ["node", "--enable-source-maps", "apps/server/dist/main.js"]

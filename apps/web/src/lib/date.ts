@@ -1,0 +1,26 @@
+import type { Day } from '@financetracker/contract';
+
+const short = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' });
+const full = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+const long = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+
+/** Reads a calendar day as local midnight, so it never slips to the day before. */
+function toDate(day: Day): Date {
+  const [year, month, date] = day.split('-').map(Number);
+  return new Date(year!, month! - 1, date);
+}
+
+export function toDay(date: Date): Day {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export const today = (): Day => toDay(new Date());
+export const formatDay = (day: Day) => short.format(toDate(day));
+export const formatFullDay = (day: Day) => full.format(toDate(day));
+export const formatToday = () => long.format(new Date());
+
+export function endOfMonth(day: Day): Day {
+  const date = toDate(day);
+  return toDay(new Date(date.getFullYear(), date.getMonth() + 1, 0));
+}

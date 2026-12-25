@@ -1,0 +1,212 @@
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Query } from '@nestjs/common';
+import type {
+  Account,
+  CreatedLink,
+  LinkInfo,
+  Me,
+  Member,
+  Page,
+  ServerStatus,
+  Space,
+  TodaySummary,
+  Transaction,
+} from '@financetracker/contract';
+import { eq } from 'drizzle-orm';
+import { hashPassword } from 'better-auth/crypto';
+import type { z } from 'zod';
+import type { Config } from '@/config';
+import * as access from '@/core/access';
+import type { Actor } from '@/core/actor';
+import * as ledger from '@/core/ledger';
+import * as spaces from '@/core/spaces';
+import type { Database } from '@/db/client';
+import { authUser } from '@/db/schema';
+import { CurrentActor, Public } from '@/http/guards';
+import * as input from '@/http/input';
+import { CONFIG, DATABASE, SETUP_CODE } from '@/http/tokens';
+
+const Id = (name: string) => Param(name, new input.Check(input.uuid));
+
+/** Getting in: first setup, invites and password resets. Logging in itself is under /api/auth. */
+@Controller('api')
+export class AccessController {
+  constructor(
+    @Inject(DATABASE) private readonly db: Database,
+    @Inject(CONFIG) private readonly config: Config,
+    @Inject(SETUP_CODE) private readonly setupCode: access.SetupCode
+  ) {}
+
+  @Public()
+  @Get('status')
+  async status(): Promise<ServerStatus> {
+    return { needsSetup: await access.needsSetup(this.db) };
+  }
+
+  @Public()
+  @Post('setup')
+  @HttpCode(204)
+  async setup(
+    @Body(new input.Check(input.setupInput)) { code, ...user }: z.infer<typeof input.setupInput>
+  ): Promise<void> {
+    await access.createFirstAdmin(this.db, this.setupCode, code, user, hashPassword);
+  }
+
+  // A POST, so the token stays out of addresses and logs.
+  @Public()
+  @Post('links/check')
+  @HttpCode(200)
+  checkLink(@Body(new input.Check(input.tokenInput)) body: z.infer<typeof input.tokenInput>): Promise<LinkInfo> {
+    return access.describeLink(this.db, body.token);
+  }
+
+  @Public()
+  @Post('join')
+  @HttpCode(204)
+  async join(
+    @Body(new input.Check(input.joinInput)) { token, ...user }: z.infer<typeof input.joinInput>
+  ): Promise<void> {
+    await access.joinWithInvite(this.db, token, user, hashPassword);
+  }
+
+  @Public()
+  @Post('reset')
+  @HttpCode(204)
+  async reset(@Body(new input.Check(input.resetInput)) body: z.infer<typeof input.resetInput>): Promise<void> {
+    await access.resetPassword(this.db, body.token, body.password, hashPassword);
+  }
+
+  @Post('links/accept')
+  @HttpCode(204)
+  async accept(
+    @CurrentActor() actor: Actor,
+    @Body(new input.Check(input.tokenInput)) body: z.infer<typeof input.tokenInput>
+  ): Promise<void> {
+    await access.acceptInvite(this.db, actor, body.token);
+  }
+
+  @Post('invites')
+  invite(
+    @CurrentActor() actor: Actor,
+    @Body(new input.Check(input.inviteInput)) body: z.infer<typeof input.inviteInput>
+  ): Promise<CreatedLink> {
+    return access.createInvite(this.db, actor, this.config.APP_URL, body.target);
+  }
+
+  @Post('reset-links')
+  resetLink(
+    @CurrentActor() actor: Actor,
+    @Body(new input.Check(input.resetLinkInput)) body: z.infer<typeof input.resetLinkInput>
+  ): Promise<CreatedLink> {
+    return access.createResetLink(this.db, actor, this.config.APP_URL, body.email);
+  }
+
+  @Get('me')
+  async me(@CurrentActor() actor: Actor): Promise<Me> {
+    const [user] = await this.db
+      .select({ id: authUser.id, name: authUser.name, email: authUser.email, role: authUser.role })
+      .from(authUser)
+      .where(eq(authUser.id, actor.userId));
+    return { ...user!, spaces: await spaces.listSpaces(this.db, actor) };
+  }
+}
+
+@Controller('api/spaces')
+export class SpacesController {
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  @Post()
+  create(
+    @CurrentActor() actor: Actor,
+    @Body(new input.Check(input.spaceInput)) body: z.infer<typeof input.spaceInput>
+  ): Promise<Space> {
+    return spaces.createFamilySpace(this.db, actor, body.name);
+  }
+
+  @Get(':id/members')
+  members(@CurrentActor() actor: Actor, @Id('id') id: string): Promise<Member[]> {
+    return spaces.listMembers(this.db, actor, id);
+  }
+
+  @Patch(':id/members/:userId')
+  @HttpCode(204)
+  async changeRole(
+    @CurrentActor() actor: Actor,
+    @Id('id') id: string,
+    @Param('userId', new input.Check(input.userId)) userId: string,
+    @Body(new input.Check(input.roleInput)) body: z.infer<typeof input.roleInput>
+  ): Promise<void> {
+    await spaces.changeMember(this.db, actor, id, userId, body.role);
+  }
+
+  @Delete(':id/members/:userId')
+  @HttpCode(204)
+  async removeMember(
+    @CurrentActor() actor: Actor,
+    @Id('id') id: string,
+    @Param('userId', new input.Check(input.userId)) userId: string
+  ): Promise<void> {
+    await spaces.changeMember(this.db, actor, id, userId, null);
+  }
+
+  @Get(':id/categories')
+  categories(@CurrentActor() actor: Actor, @Id('id') id: string): Promise<{ expense: string[]; income: string[] }> {
+    return ledger.listCategories(this.db, actor, id);
+  }
+}
+
+@Controller('api')
+export class LedgerController {
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  @Get('today')
+  today(
+    @CurrentActor() actor: Actor,
+    @Query(new input.Check(input.todayQuery)) query: z.infer<typeof input.todayQuery>
+  ): Promise<TodaySummary> {
+    return ledger.getToday(this.db, actor, query.space, query.today);
+  }
+
+  @Get('accounts')
+  accounts(
+    @CurrentActor() actor: Actor,
+    @Query(new input.Check(input.spaceQuery)) query: z.infer<typeof input.spaceQuery>
+  ): Promise<Account[]> {
+    return ledger.listAccounts(this.db, actor, query.space);
+  }
+
+  @Post('accounts')
+  async createAccount(
+    @CurrentActor() actor: Actor,
+    @Body(new input.Check(input.accountInput)) body: z.infer<typeof input.accountInput>
+  ): Promise<{ id: string }> {
+    return { id: await ledger.createAccount(this.db, actor, body) };
+  }
+
+  @Get('transactions')
+  transactions(
+    @CurrentActor() actor: Actor,
+    @Query(new input.Check(input.transactionQuery)) query: z.infer<typeof input.transactionQuery>
+  ): Promise<Page<Transaction>> {
+    return ledger.listTransactions(this.db, actor, query);
+  }
+
+  @Post('transactions')
+  async addTransaction(
+    @CurrentActor() actor: Actor,
+    @Body(new input.Check(input.entryInput)) body: z.infer<typeof input.entryInput>
+  ): Promise<{ id: string }> {
+    return { id: await ledger.addEntry(this.db, actor, body) };
+  }
+
+  @Delete('transactions/:id')
+  @HttpCode(204)
+  async deleteTransaction(@CurrentActor() actor: Actor, @Id('id') id: string): Promise<void> {
+    await ledger.setDeleted(this.db, actor, id, true);
+  }
+
+  @Post('transactions/:id/restore')
+  @HttpCode(204)
+  async restoreTransaction(@CurrentActor() actor: Actor, @Id('id') id: string): Promise<void> {
+    await ledger.setDeleted(this.db, actor, id, false);
+  }
+}

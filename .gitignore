@@ -41,3 +41,12 @@ yarn-error.log*
 next-env.d.ts
 
 certificates
+
+# workspace builds
+dist
+node_modules
+
+# local development database
+/apps/server/.data
+
+!.env.example

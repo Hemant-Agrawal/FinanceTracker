@@ -1,0 +1,144 @@
+import type { Member, Space, SpaceFilter, SpaceRole } from '@financetracker/contract';
+import { and, asc, eq, sql } from 'drizzle-orm';
+import { audit, type Actor } from '@/core/actor';
+import { CoreError } from '@/core/errors';
+import type { Database, Queryable, Transaction } from '@/db/client';
+import { authUser, ledgerAccount, space, spaceMember } from '@/db/schema';
+
+const RANK: Record<SpaceRole, number> = { viewer: 0, editor: 1, owner: 2 };
+
+const EXPENSE_CATEGORIES = [
+  'Bills',
+  'Eating out',
+  'Fuel',
+  'Fun',
+  'Groceries',
+  'Health',
+  'Home',
+  'Other spending',
+  'Shopping',
+  'Travel',
+];
+const INCOME_CATEGORIES = ['Interest', 'Other income', 'Salary'];
+export const OPENING_ACCOUNT = 'Opening balance';
+
+export function canEdit(role: SpaceRole): boolean {
+  return RANK[role] >= RANK.editor;
+}
+
+/**
+ * The permission check behind every space. Someone outside the space gets the same answer as for a space
+ * that does not exist, so ids cannot be probed. Server admins get no special treatment.
+ */
+export async function requireRole(db: Queryable, actor: Actor, spaceId: string, needed: SpaceRole) {
+  const [found] = await db
+    .select({ role: spaceMember.role, kind: space.kind, name: space.name })
+    .from(spaceMember)
+    .innerJoin(space, eq(space.id, spaceMember.spaceId))
+    .where(and(eq(spaceMember.spaceId, spaceId), eq(spaceMember.userId, actor.userId)));
+  if (!found) throw new CoreError('missing', 'Space not found.');
+  if (RANK[found.role] < RANK[needed]) {
+    throw new CoreError('forbidden', `Only ${needed === 'owner' ? 'owners' : 'owners and editors'} can do this.`);
+  }
+  return found;
+}
+
+export async function listSpaces(db: Queryable, actor: Actor): Promise<Space[]> {
+  return db
+    .select({ id: space.id, name: space.name, kind: space.kind, role: spaceMember.role })
+    .from(spaceMember)
+    .innerJoin(space, eq(space.id, spaceMember.spaceId))
+    .where(eq(spaceMember.userId, actor.userId))
+    .orderBy(sql`${space.kind} = 'private' desc`, asc(space.name), asc(space.id));
+}
+
+/** The spaces a filter covers. Never returns one the person does not belong to. */
+export async function visibleSpaces(db: Queryable, actor: Actor, filter: SpaceFilter): Promise<string[]> {
+  if (filter !== 'all') {
+    await requireRole(db, actor, filter, 'viewer');
+    return [filter];
+  }
+  return (await listSpaces(db, actor)).map(item => item.id);
+}
+
+/** Creates a space with its owner and starting categories. */
+export async function openSpace(tx: Transaction, ownerId: string, kind: Space['kind'], name: string): Promise<string> {
+  const [created] = await tx.insert(space).values({ kind, name }).returning({ id: space.id });
+  const spaceId = created!.id;
+  await tx.insert(spaceMember).values({ spaceId, userId: ownerId, role: 'owner' });
+  await tx
+    .insert(ledgerAccount)
+    .values([
+      ...EXPENSE_CATEGORIES.map(category => ({ spaceId, name: category, kind: 'expense' as const })),
+      ...INCOME_CATEGORIES.map(category => ({ spaceId, name: category, kind: 'income' as const })),
+      { spaceId, name: OPENING_ACCOUNT, kind: 'equity' as const },
+    ]);
+  return spaceId;
+}
+
+export async function createFamilySpace(db: Database, actor: Actor, name: string): Promise<Space> {
+  return db.transaction(async tx => {
+    const id = await openSpace(tx, actor.userId, 'family', name);
+    await audit(tx, actor, { action: 'space.create', spaceId: id });
+    return { id, name, kind: 'family', role: 'owner' };
+  });
+}
+
+export async function listMembers(db: Queryable, actor: Actor, spaceId: string): Promise<Member[]> {
+  await requireRole(db, actor, spaceId, 'viewer');
+  return db
+    .select({ userId: authUser.id, name: authUser.name, email: authUser.email, role: spaceMember.role })
+    .from(spaceMember)
+    .innerJoin(authUser, eq(authUser.id, spaceMember.userId))
+    .where(eq(spaceMember.spaceId, spaceId))
+    .orderBy(asc(authUser.name), asc(authUser.id));
+}
+
+/** Adds someone to a family space. Joining again never lowers or raises the role they already have. */
+export async function addMember(tx: Transaction, spaceId: string, userId: string, role: SpaceRole): Promise<void> {
+  const [target] = await tx.select({ kind: space.kind }).from(space).where(eq(space.id, spaceId));
+  if (target?.kind !== 'family') throw new CoreError('invalid', 'A private space cannot be shared.');
+  await tx.insert(spaceMember).values({ spaceId, userId, role }).onConflictDoNothing();
+}
+
+/** Changes a role, or removes the person when `role` is null. A space always keeps at least one owner. */
+export async function changeMember(
+  db: Database,
+  actor: Actor,
+  spaceId: string,
+  userId: string,
+  role: SpaceRole | null
+): Promise<void> {
+  await db.transaction(async tx => {
+    // People may always leave. Anything else is for owners.
+    const leaving = role === null && userId === actor.userId;
+    const { kind } = await requireRole(tx, actor, spaceId, leaving ? 'viewer' : 'owner');
+    if (kind === 'private') throw new CoreError('invalid', 'A private space always belongs to you alone.');
+
+    // Locking every owner row stops two owners from removing each other at the same moment.
+    const owners = await tx
+      .select({ userId: spaceMember.userId })
+      .from(spaceMember)
+      .where(and(eq(spaceMember.spaceId, spaceId), eq(spaceMember.role, 'owner')))
+      .orderBy(asc(spaceMember.userId))
+      .for('update');
+    if (role !== 'owner' && owners.length === 1 && owners[0]!.userId === userId) {
+      throw new CoreError('conflict', 'Make someone else an owner first.');
+    }
+    if (!leaving && !owners.some(owner => owner.userId === actor.userId)) {
+      throw new CoreError('forbidden', 'Only owners can do this.');
+    }
+
+    const target = and(eq(spaceMember.spaceId, spaceId), eq(spaceMember.userId, userId));
+    const changed = role
+      ? await tx.update(spaceMember).set({ role }).where(target).returning({ id: spaceMember.userId })
+      : await tx.delete(spaceMember).where(target).returning({ id: spaceMember.userId });
+    if (changed.length === 0) throw new CoreError('missing', 'That person is not in this space.');
+    await audit(tx, actor, {
+      action: role ? 'member.role' : 'member.remove',
+      spaceId,
+      subjectId: userId,
+      ...(role && { detail: { role } }),
+    });
+  });
+}

@@ -1,0 +1,77 @@
+import { BadRequestException, Injectable, type PipeTransform } from '@nestjs/common';
+import { z } from 'zod';
+import { PASSWORD_MAX, PASSWORD_MIN } from '@/auth';
+import { MONEY_KINDS } from '@/db/schema';
+
+/** Checks a body or query against a schema. Anything not listed in the schema is dropped. */
+@Injectable()
+export class Check<T> implements PipeTransform<unknown, T> {
+  constructor(private readonly schema: z.ZodType<T>) {}
+
+  transform(value: unknown): T {
+    const result = this.schema.safeParse(value);
+    if (result.success) return result.data;
+    const issue = result.error.issues[0]!;
+    throw new BadRequestException(`${issue.path.join('.') || 'Request'}: ${issue.message}`);
+  }
+}
+
+const name = z.string().trim().min(1, 'Enter a name.').max(80);
+const password = z.string().min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters.`).max(PASSWORD_MAX);
+const token = z.string().min(1).max(200);
+const day = z.iso.date('Use a date like 2026-12-25.');
+/** Up to ₹1,000 crore. Far below the point where whole numbers stop being exact. */
+const paise = z.number().int().min(-1e12).max(1e12);
+const spaceFilter = z.union([z.literal('all'), z.uuid()]);
+const spaceRole = z.enum(['owner', 'editor', 'viewer']);
+
+export const uuid = z.uuid('Not a valid id.');
+export const userId = z.string().min(1).max(100);
+const newUser = { name, email: z.email('Enter a valid email.').max(200), password };
+
+export const setupInput = z.object({ code: z.string().max(100), ...newUser });
+export const tokenInput = z.object({ token });
+export const joinInput = z.object({ token, ...newUser });
+export const resetInput = z.object({ token, password });
+export const inviteInput = z.object({ target: z.object({ spaceId: z.uuid(), role: spaceRole }).optional() });
+export const resetLinkInput = z.object({ email: z.email('Enter a valid email.') });
+
+export const spaceInput = z.object({ name });
+export const roleInput = z.object({ role: spaceRole });
+
+export const spaceQuery = z.object({ space: spaceFilter.default('all') });
+export const todayQuery = z.object({ space: spaceFilter.default('all'), today: day });
+export const transactionQuery = z.object({
+  space: spaceFilter.default('all'),
+  search: z.string().max(100).default(''),
+  type: z.enum(['all', 'expense', 'income', 'transfer']).default('all'),
+  sort: z.enum(['date', 'description', 'category', 'account', 'amount']).default('date'),
+  direction: z.enum(['asc', 'desc']).default('desc'),
+  page: z.coerce.number().int().min(1).max(1_000_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(500).default(25),
+});
+
+export const accountInput = z.object({
+  spaceId: z.uuid(),
+  name,
+  kind: z.enum(MONEY_KINDS),
+  holder: z
+    .string()
+    .trim()
+    .max(80)
+    .transform(value => value || null)
+    .nullable()
+    .default(null),
+  openingBalance: paise.default(0),
+  date: day,
+});
+
+export const entryInput = z.object({
+  type: z.enum(['expense', 'income', 'transfer']),
+  accountId: z.uuid('Choose an account.'),
+  category: z.string().max(80).optional(),
+  toAccountId: z.uuid('Choose an account.').optional(),
+  amount: paise.positive('Enter an amount above zero.'),
+  date: day,
+  description: z.string().trim().min(1, 'Enter a description.').max(200),
+});

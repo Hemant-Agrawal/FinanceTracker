@@ -1,0 +1,26 @@
+import { fileURLToPath } from 'node:url';
+import { createApp } from '@/app';
+import { readConfig } from '@/config';
+import { needsSetup, SetupCode } from '@/core/access';
+import { connect, runMigrations } from '@/db/client';
+
+async function start() {
+  const config = readConfig();
+  await runMigrations(config.DATABASE_URL);
+  const { db } = connect(config.DATABASE_URL);
+  const setupCode = new SetupCode();
+  const app = await createApp(config, db, setupCode, fileURLToPath(new URL('../../web/dist', import.meta.url)));
+  await app.listen(config.PORT);
+
+  console.log(`Ready at ${config.APP_URL}`);
+  if (await needsSetup(db)) {
+    console.log(`\n  First time here? Open ${config.APP_URL} and enter this setup code:\n\n      ${setupCode.value}\n`);
+  }
+}
+
+start().catch((error: unknown) => {
+  // Refuse to run on settings or a database that are not right.
+  const cause = error instanceof Error && error.cause instanceof Error ? `\n${error.cause.message}` : '';
+  console.error(`Could not start. ${error instanceof Error ? error.message : String(error)}${cause}`);
+  process.exit(1);
+});

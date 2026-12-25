@@ -1,0 +1,226 @@
+import { sql } from 'drizzle-orm';
+import {
+  bigint,
+  boolean,
+  check,
+  date,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
+const updatedAt = () => timestamp('updated_at', { withTimezone: true }).notNull().defaultNow();
+
+// Login tables. Their shape is set by Better Auth.
+
+export const authUser = pgTable('auth_user', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  email: text('email').notNull().unique(),
+  emailVerified: boolean('email_verified').notNull().default(false),
+  image: text('image'),
+  role: text('role', { enum: ['admin', 'member'] })
+    .notNull()
+    .default('member'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const authSession = pgTable(
+  'auth_session',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    token: text('token').notNull().unique(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    ipAddress: text('ip_address'),
+    userAgent: text('user_agent'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  table => [index().on(table.userId)]
+);
+
+export const authAccount = pgTable(
+  'auth_account',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    accountId: text('account_id').notNull(),
+    providerId: text('provider_id').notNull(),
+    accessToken: text('access_token'),
+    refreshToken: text('refresh_token'),
+    idToken: text('id_token'),
+    accessTokenExpiresAt: timestamp('access_token_expires_at', { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp('refresh_token_expires_at', { withTimezone: true }),
+    scope: text('scope'),
+    password: text('password'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  table => [unique().on(table.providerId, table.accountId), index().on(table.userId)]
+);
+
+export const authVerification = pgTable('auth_verification', {
+  id: text('id').primaryKey(),
+  identifier: text('identifier').notNull(),
+  value: text('value').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const authRateLimit = pgTable('auth_rate_limit', {
+  id: text('id').primaryKey(),
+  key: text('key').notNull().unique(),
+  count: integer('count').notNull(),
+  lastRequest: bigint('last_request', { mode: 'number' }).notNull(),
+});
+
+// Spaces
+
+export const space = pgTable('space', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull(),
+  kind: text('kind', { enum: ['private', 'family'] }).notNull(),
+  createdAt: createdAt(),
+});
+
+export const spaceMember = pgTable(
+  'space_member',
+  {
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => space.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id),
+    role: text('role', { enum: ['owner', 'editor', 'viewer'] }).notNull(),
+    createdAt: createdAt(),
+  },
+  table => [primaryKey({ columns: [table.spaceId, table.userId] }), index().on(table.userId)]
+);
+
+/** One-time invite and password reset links. Only a hash of the token is stored. */
+export const accessLink = pgTable('access_link', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  kind: text('kind', { enum: ['invite', 'reset'] }).notNull(),
+  tokenHash: text('token_hash').notNull().unique(),
+  /** Empty when created from the server command line. */
+  createdBy: text('created_by').references(() => authUser.id),
+  /** Invites from admins may create a login. Others only add an existing user to a space. */
+  allowsSignup: boolean('allows_signup').notNull().default(false),
+  spaceId: uuid('space_id').references(() => space.id, { onDelete: 'cascade' }),
+  spaceRole: text('space_role', { enum: ['owner', 'editor', 'viewer'] }),
+  /** The person whose password a reset link changes. */
+  userId: text('user_id').references(() => authUser.id, { onDelete: 'cascade' }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  usedAt: timestamp('used_at', { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
+// Ledger. Every transaction is a set of postings that add up to zero.
+
+export const MONEY_KINDS = ['bank', 'cash', 'card', 'investment', 'other'] as const;
+
+export const ledgerAccount = pgTable(
+  'ledger_account',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => space.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    /** Money kinds hold real balances. Income and expense are categories. Equity is for opening balances. */
+    kind: text('kind', { enum: [...MONEY_KINDS, 'income', 'expense', 'equity'] }).notNull(),
+    holder: text('holder'),
+    currency: text('currency').notNull().default('INR'),
+    createdAt: createdAt(),
+  },
+  table => [
+    unique('ledger_account_space_id').on(table.spaceId, table.id),
+    unique().on(table.spaceId, table.kind, table.name),
+  ]
+);
+
+export const ledgerTransaction = pgTable(
+  'ledger_transaction',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => space.id, { onDelete: 'cascade' }),
+    date: date('date', { mode: 'string' }).notNull(),
+    description: text('description').notNull(),
+    type: text('type', { enum: ['expense', 'income', 'transfer', 'opening'] }).notNull(),
+    addedBy: text('added_by', { enum: ['user', 'ai', 'import'] }).notNull(),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => authUser.id),
+    /** Set when deleted. The rows stay, so the change can be undone and audited. */
+    voidedAt: timestamp('voided_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  table => [
+    unique('ledger_transaction_space_id').on(table.spaceId, table.id),
+    index('ledger_transaction_list').on(table.spaceId, table.date, table.id),
+  ]
+);
+
+export const posting = pgTable(
+  'posting',
+  {
+    transactionId: uuid('transaction_id').notNull(),
+    /** 0 is the account the transaction is listed under. The rest are where the money went or came from. */
+    position: smallint('position').notNull(),
+    spaceId: uuid('space_id').notNull(),
+    accountId: uuid('account_id').notNull(),
+    amount: bigint('amount', { mode: 'number' }).notNull(),
+  },
+  table => [
+    primaryKey({ columns: [table.transactionId, table.position] }),
+    // Both keys carry the space, so the database itself refuses postings that cross spaces.
+    foreignKey({
+      name: 'posting_transaction',
+      columns: [table.spaceId, table.transactionId],
+      foreignColumns: [ledgerTransaction.spaceId, ledgerTransaction.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'posting_account',
+      columns: [table.spaceId, table.accountId],
+      foreignColumns: [ledgerAccount.spaceId, ledgerAccount.id],
+    }).onDelete('cascade'),
+    index().on(table.accountId),
+    check('posting_not_zero', sql`${table.amount} <> 0`),
+  ]
+);
+
+/** Who did what. The database refuses to change or delete rows. Never store amounts or secrets in `detail`. */
+export const auditLog = pgTable(
+  'audit_log',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+    /** No foreign keys here: the record outlives the person and the space. */
+    userId: text('user_id'),
+    via: text('via', { enum: ['app', 'ai', 'cli'] }).notNull(),
+    spaceId: uuid('space_id'),
+    action: text('action').notNull(),
+    subjectId: text('subject_id'),
+    detail: jsonb('detail').$type<Record<string, string>>(),
+  },
+  table => [index().on(table.spaceId, table.at)]
+);

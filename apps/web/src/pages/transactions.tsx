@@ -1,0 +1,267 @@
+import type { SortKey, Transaction, TransactionQuery } from '@financetracker/contract';
+import { Plus, Search, SearchX, Sparkles, WalletCards } from 'lucide-react';
+import { useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { useCurrentUser, useDeleteTransaction, useRestoreTransaction, useTransactions } from '@/data/api';
+import { useChosenSpace } from '@/data/space';
+import { formatDay, formatFullDay } from '@/lib/date';
+import { PHONE, useMedia } from '@/lib/media';
+import { EntryDialog } from '@/pages/entry-dialog';
+import { Amount } from '@/ui/amount';
+import { Button } from '@/ui/button';
+import { DataTable, DEFAULT_PAGE_SIZE, type Column } from '@/ui/data-table';
+import { Dialog } from '@/ui/dialog';
+import { Problem } from '@/ui/field';
+import { Message } from '@/ui/message';
+import { PillTabs } from '@/ui/pill-tabs';
+
+const TYPES: { value: TransactionQuery['type']; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'expense', label: 'Spent' },
+  { value: 'income', label: 'Received' },
+  { value: 'transfer', label: 'Moved' },
+];
+
+const SORT_KEYS: SortKey[] = ['date', 'description', 'category', 'account', 'amount'];
+
+function TransactionAmount({ row }: { row: Transaction }) {
+  return <Amount value={row.amount} format={row.type === 'transfer' ? 'plain' : 'signed'} className="font-semibold" />;
+}
+
+function AddedBy({ row }: { row: Transaction }) {
+  return (
+    <span className="inline-flex items-center gap-1 align-top text-muted">
+      {row.addedBy === 'ai' && <Sparkles size={14} aria-hidden="true" className="text-accent" />}
+      {row.addedBy === 'user' ? row.addedByName : `${row.addedBy === 'ai' ? 'AI' : 'Import'} for ${row.addedByName}`}
+    </span>
+  );
+}
+
+const columns = (open: (row: Transaction) => void): Column<Transaction, SortKey>[] => [
+  {
+    label: 'Description',
+    sort: 'description',
+    cell: row => (
+      <button
+        className="max-w-96 truncate text-left align-middle font-semibold hover:underline"
+        onClick={() => open(row)}
+      >
+        {row.description}
+      </button>
+    ),
+  },
+  { label: 'Date', sort: 'date', cell: row => formatFullDay(row.date), className: 'whitespace-nowrap' },
+  { label: 'Category', sort: 'category', cell: row => row.category },
+  { label: 'Account', sort: 'account', cell: row => row.account },
+  { label: 'Added by', cell: row => <AddedBy row={row} />, className: 'max-lg:hidden' },
+  {
+    label: 'Amount',
+    sort: 'amount',
+    cell: row => <TransactionAmount row={row} />,
+    alignRight: true,
+    className: 'whitespace-nowrap',
+  },
+];
+
+/** The address holds the search, filter, sort and page, so refresh, Back and shared links work. */
+function useTransactionQuery() {
+  const space = useChosenSpace();
+  const [params, setParams] = useSearchParams();
+  const positive = (name: string, fallback: number) => {
+    const value = Number(params.get(name));
+    return Number.isInteger(value) && value > 0 ? value : fallback;
+  };
+  const size = positive('size', DEFAULT_PAGE_SIZE);
+  const query: TransactionQuery = {
+    space,
+    search: params.get('q') ?? '',
+    type: TYPES.find(item => item.value === params.get('type'))?.value ?? 'all',
+    sort: SORT_KEYS.find(key => key === params.get('sort')) ?? 'date',
+    direction: params.get('dir') === 'asc' ? 'asc' : 'desc',
+    page: positive('page', 1),
+    pageSize: [10, 25, 50].includes(size) ? size : DEFAULT_PAGE_SIZE,
+  };
+
+  /** Any change other than the page itself starts again from page 1. */
+  const update = (changes: Record<string, string>, replace = false) =>
+    setParams(
+      current => {
+        const next = new URLSearchParams(current);
+        next.delete('page');
+        for (const [name, value] of Object.entries(changes)) {
+          if (value) next.set(name, value);
+          else next.delete(name);
+        }
+        return next;
+      },
+      { replace }
+    );
+
+  return { query, update };
+}
+
+export function TransactionsPage() {
+  const { query, update } = useTransactionQuery();
+  const isPhone = useMedia(PHONE);
+  // Phones grow one long list instead of turning pages.
+  const { data, isPlaceholderData, error } = useTransactions(
+    isPhone ? { ...query, page: 1, pageSize: query.page * query.pageSize } : query
+  );
+  const [adding, setAdding] = useState(false);
+  const [opened, setOpened] = useState<Transaction>();
+  const [deleted, setDeleted] = useState<Transaction>();
+  const restore = useRestoreTransaction();
+  const { spaces } = useCurrentUser();
+  const canAdd = spaces.some(item => item.role !== 'viewer');
+  const filtered = query.search !== '' || query.type !== 'all';
+
+  const sortBy = (key: SortKey) => {
+    const flipped = query.direction === 'asc' ? 'desc' : 'asc';
+    const first = key === 'date' || key === 'amount' ? 'desc' : 'asc';
+    update({ sort: key, dir: key === query.sort ? flipped : first });
+  };
+
+  return (
+    <div className="flex flex-col gap-3 md:h-full">
+      <div className="flex min-h-(--control-h) shrink-0 items-center justify-between gap-3">
+        <h1 className="text-title font-bold">Transactions</h1>
+        {canAdd && (
+          <Button look="main" onClick={() => setAdding(true)}>
+            <Plus size={16} />
+            Add transaction
+          </Button>
+        )}
+      </div>
+      <Problem error={error ?? restore.error} />
+      {deleted && (
+        <p role="status" className="text-muted">
+          Deleted {deleted.description}.{' '}
+          <button
+            className="font-semibold text-accent underline underline-offset-4"
+            onClick={() => restore.mutate(deleted.id, { onSuccess: () => setDeleted(undefined) })}
+          >
+            Undo
+          </button>
+        </p>
+      )}
+      <PillTabs
+        label="Type"
+        value={query.type}
+        options={TYPES}
+        onChange={type => update({ type: type === 'all' ? '' : type })}
+      />
+      <DataTable
+        label="Transactions"
+        columns={columns(setOpened)}
+        data={data}
+        updating={isPlaceholderData}
+        sort={{ key: query.sort, direction: query.direction }}
+        onSort={sortBy}
+        pageSize={query.pageSize}
+        onPage={page => update({ page: String(page) })}
+        onPageSize={size => update({ size: String(size) })}
+        onLoadMore={() => update({ page: String(query.page + 1) }, true)}
+        filters={
+          <label className="relative w-full md:w-72">
+            <span className="sr-only">Search transactions</span>
+            <Search size={16} aria-hidden="true" className="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted" />
+            <input
+              type="search"
+              placeholder="Search name, category or account"
+              value={query.search}
+              onChange={event => update({ q: event.target.value }, true)}
+              className="h-(--control-h) w-full rounded-control border border-field-line bg-surface pr-3 pl-8 placeholder:text-muted max-md:text-base"
+            />
+          </label>
+        }
+        empty={
+          filtered ? (
+            <Message
+              icon={SearchX}
+              title="No matching transactions"
+              action={<Button onClick={() => update({ q: '', type: '' })}>Clear search and filter</Button>}
+            >
+              Try a shorter word, or look in another space.
+            </Message>
+          ) : (
+            <Message icon={WalletCards} title="No transactions yet">
+              Transactions you add or import into this space appear here.
+            </Message>
+          )
+        }
+        phoneRow={row => (
+          <button className="flex w-full items-center gap-3 px-4 py-2 text-left" onClick={() => setOpened(row)}>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-semibold">{row.description}</p>
+              <p className="truncate text-small text-muted">
+                {row.type === 'transfer' ? `${row.account} to ${row.category}` : `${row.category}, ${row.account}`}
+              </p>
+            </div>
+            <div className="text-right">
+              <TransactionAmount row={row} />
+              <p className="text-small text-muted">{formatDay(row.date)}</p>
+            </div>
+          </button>
+        )}
+      />
+      <EntryDialog open={adding} onOpenChange={setAdding} />
+      <DetailsDialog
+        row={opened}
+        onClose={() => setOpened(undefined)}
+        onDeleted={row => {
+          setOpened(undefined);
+          setDeleted(row);
+        }}
+      />
+    </div>
+  );
+}
+
+interface DetailsDialogProps {
+  row: Transaction | undefined;
+  onClose: () => void;
+  onDeleted: (row: Transaction) => void;
+}
+
+function DetailsDialog({ row, onClose, onDeleted }: DetailsDialogProps) {
+  const remove = useDeleteTransaction();
+  const { spaces } = useCurrentUser();
+  if (!row) return null;
+  const details = [
+    ['Date', formatFullDay(row.date)],
+    [row.type === 'transfer' ? 'From' : 'Account', row.account],
+    [row.type === 'transfer' ? 'To' : 'Category', row.category],
+    ['Space', spaces.find(item => item.id === row.spaceId)?.name],
+  ];
+  return (
+    <Dialog title={row.description} open onOpenChange={onClose}>
+      <p className="text-title font-semibold">
+        <TransactionAmount row={row} />
+      </p>
+      <dl className="mt-3 divide-y divide-line">
+        {details.map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-4 py-2">
+            <dt className="text-muted">{label}</dt>
+            <dd className="text-right font-medium">{value}</dd>
+          </div>
+        ))}
+        <div className="flex justify-between gap-4 py-2">
+          <dt className="text-muted">Added by</dt>
+          <dd>
+            <AddedBy row={row} />
+          </dd>
+        </div>
+      </dl>
+      <Problem error={remove.error} />
+      {row.canEdit && (
+        <Button
+          className="mt-3 text-loss"
+          disabled={remove.isPending}
+          onClick={() => remove.mutate(row.id, { onSuccess: () => onDeleted(row) })}
+        >
+          Delete transaction
+        </Button>
+      )}
+    </Dialog>
+  );
+}

@@ -1,0 +1,14 @@
+{
+  "name": "@financetracker/contract",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "description": "Types shared by the server and the web app. Types only, so nothing here exists at run time.",
+  "types": "./index.ts",
+  "exports": {
+    ".": {
+      "types": "./index.ts"
+    }
+  }
+}

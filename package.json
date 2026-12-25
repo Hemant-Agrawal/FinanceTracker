@@ -2,12 +2,24 @@
   "name": "finance-tracker",
   "version": "0.1.0",
   "private": true,
+  "license": "AGPL-3.0-only",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "next dev -p 3333",
+    "dev": "concurrently -k -n db,server,web -c blue,green,magenta \"npm:dev:db\" \"npm:dev:server\" \"npm:dev:web\"",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "format": "prettier --write ."
+    "lint": "npm run lint --workspaces --if-present",
+    "format": "prettier --write .",
+    "dev:web": "npm run dev -w @financetracker/web",
+    "test": "npm run test --workspaces --if-present",
+    "dev:server": "npm run dev -w @financetracker/server",
+    "dev:old": "next dev -p 3333",
+    "dev:db": "npm run dev:db -w @financetracker/server",
+    "build:app": "npm run build -w @financetracker/web && npm run build -w @financetracker/server",
+    "dev:seed": "npm run dev:seed -w @financetracker/server"
   },
   "dependencies": {
     "@auth/core": "latest",
@@ -83,6 +95,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/web-push": "^3.6.4",
+    "concurrently": "^9.0.0",
     "eslint": "^9",
     "eslint-config-next": "16.1.1",
     "postcss": "^8",

@@ -1,0 +1,214 @@
+import type {
+  Account,
+  AccountKind,
+  CreatedLink,
+  Day,
+  EntryType,
+  LinkInfo,
+  Me,
+  Member,
+  Page,
+  Paise,
+  ServerStatus,
+  Space,
+  SpaceFilter,
+  SpaceRole,
+  TodaySummary,
+  Transaction,
+  TransactionQuery,
+} from '@financetracker/contract';
+import {
+  keepPreviousData,
+  QueryCache,
+  QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { today } from '@/lib/date';
+import { request, RequestError } from '@/lib/http';
+
+const isLoggedOut = (error: unknown) => error instanceof RequestError && error.status === 401;
+
+export const queryClient: QueryClient = new QueryClient({
+  queryCache: new QueryCache({
+    // A session can end at any time. Asking who we are again brings up the login page.
+    onError: error => {
+      if (isLoggedOut(error)) void queryClient.invalidateQueries({ queryKey: ['me'] });
+    },
+  }),
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      retry: (count, error) =>
+        count < 2 && !(error instanceof RequestError && error.status >= 400 && error.status < 500),
+    },
+  },
+});
+
+// Who is here
+
+export function useMe() {
+  return useQuery({
+    queryKey: ['me'],
+    queryFn: async () => {
+      try {
+        return await request<Me>('GET', '/me');
+      } catch (error) {
+        if (isLoggedOut(error)) return null;
+        throw error;
+      }
+    },
+  });
+}
+
+/** For screens inside the app, where someone is always logged in. */
+export function useCurrentUser(): Me {
+  const { data } = useMe();
+  if (!data) throw new Error('useCurrentUser needs a logged in person');
+  return data;
+}
+
+export function useServerStatus() {
+  return useQuery({ queryKey: ['status'], queryFn: () => request<ServerStatus>('GET', '/status') });
+}
+
+export function useLink(token: string) {
+  return useQuery({
+    queryKey: ['link', token],
+    queryFn: () => request<LinkInfo>('POST', '/links/check', { token }),
+    enabled: token !== '',
+  });
+}
+
+export async function logIn(email: string, password: string): Promise<void> {
+  try {
+    await request('POST', '/auth/sign-in/email', { email, password });
+  } catch (error) {
+    if (isLoggedOut(error)) throw new RequestError(401, 'Email or password is not right.');
+    if (error instanceof RequestError && error.status === 429) {
+      throw new RequestError(429, 'Too many tries. Wait a minute, then try again.');
+    }
+    throw error;
+  }
+  // Start clean, so nothing from an earlier login on this device is shown. The invite being used stays.
+  const old = { predicate: (query: { queryKey: readonly unknown[] }) => query.queryKey[0] !== 'link' };
+  queryClient.removeQueries({ ...old, type: 'inactive' });
+  await queryClient.resetQueries(old);
+}
+
+export async function logOut(): Promise<void> {
+  await request('POST', '/auth/sign-out', {});
+  localStorage.removeItem('space');
+  // A full reload drops everything held in memory.
+  location.assign('/');
+}
+
+export const setUp = (body: { code: string; name: string; email: string; password: string }) =>
+  request('POST', '/setup', body);
+export const join = (body: { token: string; name: string; email: string; password: string }) =>
+  request('POST', '/join', body);
+export const resetPassword = (body: { token: string; password: string }) => request('POST', '/reset', body);
+
+// Reading
+
+export const useAccounts = (space: SpaceFilter) =>
+  useQuery({
+    queryKey: ['accounts', space],
+    queryFn: () => request<Account[]>('GET', `/accounts?${new URLSearchParams({ space })}`),
+  });
+
+export const useCategories = (spaceId: string | undefined) =>
+  useQuery({
+    queryKey: ['categories', spaceId],
+    queryFn: () => request<{ expense: string[]; income: string[] }>('GET', `/spaces/${spaceId}/categories`),
+    enabled: spaceId !== undefined,
+  });
+
+export function useToday(space: SpaceFilter) {
+  const day = today();
+  return useQuery({
+    queryKey: ['today', space, day],
+    queryFn: () => request<TodaySummary>('GET', `/today?${new URLSearchParams({ space, today: day })}`),
+  });
+}
+
+export function useTransactions(query: TransactionQuery) {
+  const params = Object.entries(query).map(([name, value]) => [name, String(value)]);
+  return useQuery({
+    queryKey: ['transactions', query],
+    queryFn: () => request<Page<Transaction>>('GET', `/transactions?${new URLSearchParams(params)}`),
+    // Keep rows on screen while turning pages, but never rows from a space that was just left.
+    placeholderData: (previous, previousQuery) => {
+      const before = previousQuery?.queryKey[1] as TransactionQuery | undefined;
+      return before?.space === query.space ? keepPreviousData(previous) : undefined;
+    },
+  });
+}
+
+export const useMembers = (spaceId: string) =>
+  useQuery({ queryKey: ['members', spaceId], queryFn: () => request<Member[]>('GET', `/spaces/${spaceId}/members`) });
+
+export interface Session {
+  id: string;
+  userAgent?: string | null;
+  updatedAt: string;
+}
+
+export const useSessions = () =>
+  useQuery({ queryKey: ['sessions'], queryFn: () => request<Session[]>('GET', '/auth/list-sessions') });
+
+// Changing. Every change refreshes what is on screen.
+
+function useChange<Input, Output>(run: (input: Input) => Promise<Output>) {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: run, onSuccess: () => client.invalidateQueries() });
+}
+
+export interface NewAccount {
+  spaceId: string;
+  name: string;
+  kind: AccountKind;
+  holder: string;
+  openingBalance: Paise;
+  date: Day;
+}
+
+export interface NewEntry {
+  type: EntryType;
+  accountId: string;
+  category?: string;
+  toAccountId?: string;
+  amount: Paise;
+  date: Day;
+  description: string;
+}
+
+export const useAddAccount = () => useChange((body: NewAccount) => request<{ id: string }>('POST', '/accounts', body));
+export const useAddEntry = () => useChange((body: NewEntry) => request<{ id: string }>('POST', '/transactions', body));
+export const useDeleteTransaction = () => useChange((id: string) => request('DELETE', `/transactions/${id}`));
+export const useRestoreTransaction = () => useChange((id: string) => request('POST', `/transactions/${id}/restore`));
+export const useAddSpace = () => useChange((name: string) => request<Space>('POST', '/spaces', { name }));
+export const useAcceptInvite = () => useChange((token: string) => request('POST', '/links/accept', { token }));
+
+export const useChangeMember = (spaceId: string) =>
+  useChange(({ userId, role }: { userId: string; role: SpaceRole | null }) =>
+    role
+      ? request('PATCH', `/spaces/${spaceId}/members/${userId}`, { role })
+      : request('DELETE', `/spaces/${spaceId}/members/${userId}`)
+  );
+
+export const useInvite = () =>
+  useMutation({
+    mutationFn: (target?: { spaceId: string; role: SpaceRole }) => request<CreatedLink>('POST', '/invites', { target }),
+  });
+
+export const useResetLink = () =>
+  useMutation({ mutationFn: (email: string) => request<CreatedLink>('POST', '/reset-links', { email }) });
+
+export const useChangePassword = () =>
+  useChange((body: { currentPassword: string; newPassword: string }) =>
+    request('POST', '/auth/change-password', { ...body, revokeOtherSessions: true })
+  );
+
+export const useLogOutOthers = () => useChange(() => request('POST', '/auth/revoke-other-sessions', {}));

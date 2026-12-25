@@ -1,0 +1,127 @@
+# FinanceTracker plan
+
+Self-hosted money manager for India: spending, investments, SIPs and bills in one place, run through your own AI assistant. Built for the owner, their friends and family first. "FinanceTracker" is a working name, kept in one config value.
+
+Status: Release 0 is partly built in `apps/`. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files. Not yet: admin panel, feature flags, notifications, backups, field encryption, SMTP, single sign-on, two-factor codes, moving money between spaces, Group spaces. The code in the root `src/` is the old Next.js and MongoDB prototype. It is being replaced, so do not extend it.
+
+## Spaces and sharing
+
+| Space   | Who             | What they see                                                      |
+| ------- | --------------- | ------------------------------------------------------------------ |
+| Private | One person      | Everything they own                                                |
+| Family  | Spouse, parents | All accounts, SIPs, bills and goals placed there, by role          |
+| Group   | Friends, trips  | Only shared expenses and who owes whom. Never accounts or balances |
+
+- An account lives in Private or Family, never both. There are no hidden or balance-only accounts.
+- Space roles are owner, editor and viewer. Server roles are admin and member. They are separate.
+- A person's "All my money" view combines the spaces they belong to.
+- Accounts and holdings carry a holder label, such as Self, Spouse or Papa, which does not need a login.
+- Splitting works in Group and Family. A person's share lands in their own books.
+- Friends can be added by name without a login and claim that identity later by invite.
+- Settling up records a payment. The app never moves money.
+
+## Money rules
+
+- Double-entry ledger underneath, simple income and expense screens on top.
+- Exact amounts, never floating point. Currency is stored per account and defaults to INR.
+- Transfers between spaces are two linked entries. Each space sees only its own side.
+- Reports follow April to March, with calendar year as an option.
+
+## Stack
+
+- Backend: NestJS, TypeScript, Drizzle, Postgres. Jobs are queued in Postgres, without Redis.
+- Frontend: React, Vite, React Router, TanStack Query, Tailwind, shadcn/ui, Apache ECharts.
+- Animation: CSS only. No animation library.
+- Tests: Vitest for logic, Playwright for key screens.
+- Shipping: Docker Compose and GitHub Actions. Vercel is not a target.
+- Business rules and permission checks live in a plain TypeScript core. API, MCP and worker are thin callers.
+
+## Running it
+
+- `docker compose up` starts the app with a bundled Postgres. Setting `DATABASE_URL` uses another server.
+- On startup the app takes a lock, applies pending migrations, then starts. If a migration fails, it refuses to start and shows why.
+- Nothing is carried over from MongoDB.
+
+## Login
+
+- Email and password by default, through a maintained login library.
+- SMTP, single sign-on and two-factor codes are optional. Admins are prompted to turn on two-factor.
+- The first admin needs a one-time setup code printed in the server logs.
+- Everyone else joins by invite. Without SMTP, the admin copies the invite or reset link.
+- A server command recovers a locked-out admin.
+- Login is rate limited, and people can see and end their active sessions.
+
+## AI access through MCP
+
+| Action                                                         | Default               |
+| -------------------------------------------------------------- | --------------------- |
+| Search, summaries, reports                                     | Allowed               |
+| Add one transaction, change a category or note, in Private     | Direct, with undo     |
+| Bulk import, amount edits, deletes, any change in Family/Group | Waits for approval    |
+| Members, roles, login, tokens, server settings                 | Never available to AI |
+
+- New connections start read-only on the Private space. The user chooses spaces and access per connection.
+- Approval happens in the app, never in the chat.
+- Every AI action is logged on behalf of the user, and any connection can be revoked at once.
+- Bank text, emails and imported files are untrusted input and never treated as instructions.
+
+## Investments
+
+- Mutual funds: CAS upload, daily AMFI prices, returns (XIRR), SIP reminders.
+- Stocks and ETFs: CSV import of trades, end-of-day prices, manual splits and bonuses.
+- FD, PPF, EPF, gold and NPS: value and maturity date entered by hand.
+- Re-importing never duplicates. If units do not match the statement, the import stops and shows the mismatch.
+- The CAS password is used once and never stored. The PDF is deleted after import unless the user keeps it.
+- Facts only. The app gives no investment advice.
+
+## Reminders and notifications
+
+- Daily email digest plus a notifications tab. Phone push comes next, and Telegram is an optional add-on.
+- Default timing is 3 days before and on the day, adjustable per item, respecting timezone and quiet hours.
+- SIP reminders warn when the paying account looks short.
+- Bills stay due until paid. Emails hide amounts by default. Family reminders go to the person responsible.
+- The notifications tab also shows AI approvals, invites, and failed imports or backups.
+
+## Admin panel and feature flags
+
+- Admin panel: users, invites, feature flags, email test, backups, background jobs, version.
+- It never shows anyone's private money data.
+- Feature flags are simple switches in Postgres. They hide features. Permissions protect data.
+
+## Security and privacy
+
+- Integration tokens, two-factor secrets, PAN and folio numbers are encrypted by the app.
+- Someone with direct database access can read other data. The app says so plainly.
+- Daily encrypted backups, keeping 7 daily and 4 weekly copies, with optional S3-compatible storage.
+- Admins are alerted when a backup fails or is older than two days. Restore is tested in CI.
+- The encryption key is shown once at setup, to be saved elsewhere.
+- Everyone can export their own data as CSV or JSON.
+- No telemetry. Logs never contain amounts, tokens or email content.
+
+## License
+
+- AGPL-3.0, everything free, no contributor agreement.
+- Only permissively licensed libraries. CI checks licenses, and a third-party notices file ships with the app.
+
+## Build order
+
+0. Foundation: app layout, themes, login, spaces, roles, ledger, audit log, notifications, flags, admin panel, Docker, backups
+1. Daily use: accounts, transactions, CSV statement import, reminders, MCP
+2. Investments
+3. Family and goals
+4. Splitting
+5. Gmail import
+
+Each release is used for real for two weeks before the next one starts.
+
+First step: app shell, today screen and transactions table on marked sample data, then stop for review.
+
+## Not planned
+
+Native mobile app, built-in chat, broker connections, tax reports, moving money, WhatsApp.
+
+## Still open
+
+- CAS parsing in TypeScript is unproven. Prototype it before Release 2. A small Python helper is the fallback.
+- Usage terms for exchange price files need checking.
+- The final name must be chosen before the public release.

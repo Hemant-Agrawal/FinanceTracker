@@ -1,0 +1,222 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/anek-latin';
+@import '@fontsource-variable/anek-devanagari';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+  color-scheme: light;
+  --page: #f6f7f9;
+  --surface: #ffffff;
+  --line: #e3e6eb;
+  --field-line: #8790a1;
+  --ink: #1b2130;
+  --muted: #5d667a;
+  --accent: #2b46b8;
+  --on-accent: #ffffff;
+  --accent-soft: #e9edfb;
+  --hover: #eef0f4;
+  --gain: #1b7a4b;
+  --loss: #b8322a;
+  --due: #8a5a00;
+  --due-mark: #d9a441;
+  --float-shadow: 0 8px 24px rgb(27 33 48 / 0.14);
+
+  --row-h: 36px;
+  --control-h: 36px;
+  --control-h-small: 28px;
+  --topbar-h: 56px;
+  --bottombar-h: 56px;
+  --menu-w: 224px;
+  --menu-w-folded: 60px;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #12151c;
+  --surface: #191d26;
+  --line: #2a303d;
+  --field-line: #6b7588;
+  --ink: #e8ebf2;
+  --muted: #98a2b6;
+  --accent: #93a7ff;
+  --on-accent: #12151c;
+  --accent-soft: #232b47;
+  --hover: #222733;
+  --gain: #5cc48d;
+  --loss: #f08a80;
+  --due: #e0b35a;
+  --due-mark: #e0b35a;
+  --float-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+}
+
+/* Touch screens get larger targets everywhere at once. */
+@media (pointer: coarse), (max-width: 767px) {
+  :root {
+    --control-h: 40px;
+    --control-h-small: 40px;
+  }
+}
+
+@theme inline {
+  --font-sans: 'Anek Latin Variable', 'Anek Devanagari Variable', system-ui, sans-serif;
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-field-line: var(--field-line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-hover: var(--hover);
+  --color-gain: var(--gain);
+  --color-loss: var(--loss);
+  --color-due: var(--due);
+  --color-due-mark: var(--due-mark);
+  --shadow-float: var(--float-shadow);
+  --radius-card: 14px;
+  --radius-control: 8px;
+  --text-title: 20px;
+  --text-title--line-height: 28px;
+  --text-section: 15px;
+  --text-section--line-height: 22px;
+  --text-body: 13px;
+  --text-body--line-height: 20px;
+  --text-small: 12px;
+  --text-small--line-height: 16px;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 20px;
+    font-variant-numeric: tabular-nums;
+  }
+  button:not(:disabled),
+  [role='menuitemradio'] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Motion. CSS only, and removed entirely when the device asks for less. */
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes roll {
+  from {
+    transform: translateY(0);
+  }
+}
+@keyframes pulse-bar {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes tip {
+  40% {
+    transform: rotate(-12deg);
+  }
+  75% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes dip {
+  45% {
+    transform: translateY(2px);
+  }
+}
+@keyframes lift {
+  45% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes slide {
+  45% {
+    transform: translateX(2px);
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(60deg);
+  }
+}
+
+.page-enter {
+  animation: appear 150ms ease-out;
+}
+.float-enter {
+  animation: appear 120ms ease-out;
+}
+.skeleton {
+  border-radius: 4px;
+  background: var(--line);
+  animation: pulse-bar 1.4s ease-in-out infinite;
+}
+.glide {
+  transition:
+    transform 200ms cubic-bezier(0.2, 0, 0, 1),
+    width 200ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 120ms;
+}
+
+/* One digit: a strip of 0 to 9 moved up by --digit steps. */
+.digit {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+  line-height: 1;
+}
+.digit > span {
+  display: block;
+  transform: translateY(calc(var(--digit) * -1em));
+  transition: transform 450ms cubic-bezier(0.2, 0, 0, 1);
+  animation: roll 450ms cubic-bezier(0.2, 0, 0, 1) calc(120ms + var(--place) * 45ms) backwards;
+}
+.digit > span > span {
+  display: block;
+  height: 1em;
+}
+
+.nav-row:hover [data-move] {
+  animation-duration: 350ms;
+  animation-timing-function: ease-in-out;
+}
+.nav-row:hover [data-move='tip'] {
+  animation-name: tip;
+}
+.nav-row:hover [data-move='dip'] {
+  animation-name: dip;
+}
+.nav-row:hover [data-move='lift'] {
+  animation-name: lift;
+}
+.nav-row:hover [data-move='slide'] {
+  animation-name: slide;
+}
+.nav-row:hover [data-move='turn'] {
+  animation-name: turn;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
