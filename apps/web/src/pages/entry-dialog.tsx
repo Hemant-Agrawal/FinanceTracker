@@ -1,8 +1,8 @@
-import type { EntryType } from '@financetracker/contract';
+import type { EntryType, Transaction } from '@financetracker/contract';
 import { useState, type FormEvent } from 'react';
-import { useAccounts, useAddEntry, useCategories } from '@/data/api';
+import { useAccounts, useAddEntry, useCategories, useUpdateEntry, type NewEntry } from '@/data/api';
 import { today } from '@/lib/date';
-import { parseMoney } from '@/lib/money';
+import { formatMoney, parseMoney } from '@/lib/money';
 import { Button } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
 import { Field, Problem, SelectField } from '@/ui/field';
@@ -14,30 +14,63 @@ const TYPES: { value: EntryType; label: string }[] = [
   { value: 'transfer', label: 'Moved' },
 ];
 
+/** A saved transaction as it would be typed in, for example to put it back after a change. */
+export function toEntry(row: Transaction): NewEntry {
+  const type = row.type as EntryType;
+  return {
+    type,
+    accountId: row.accountId,
+    amount: Math.abs(row.amount),
+    date: row.date,
+    description: row.description,
+    ...(type === 'transfer' ? { toAccountId: row.targetId } : { category: row.category }),
+  };
+}
+
 interface EntryDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The transaction to change. Left out when adding a new one. */
+  row?: Transaction;
+  onSaved?: () => void;
 }
 
-export function EntryDialog(props: EntryDialogProps) {
+export function EntryDialog({ row, onSaved, ...props }: EntryDialogProps) {
   return (
-    <Dialog title="Add transaction" {...props}>
-      <EntryForm onDone={() => props.onOpenChange(false)} />
+    <Dialog title={row ? `Change ${row.description}` : 'Add transaction'} {...props}>
+      <EntryForm
+        row={row}
+        onDone={() => {
+          props.onOpenChange(false);
+          onSaved?.();
+        }}
+      />
     </Dialog>
   );
 }
 
-function EntryForm({ onDone }: { onDone: () => void }) {
+function EntryForm({ row, onDone }: { row?: Transaction; onDone: () => void }) {
   const accounts = useAccounts('all');
   const add = useAddEntry();
-  const [type, setType] = useState<EntryType>('expense');
-  const [chosenId, setChosenId] = useState('');
+  const update = useUpdateEntry();
+  const save = row ? update : add;
+  const [type, setType] = useState<EntryType>(row ? (row.type as EntryType) : 'expense');
+  // Where money left and arrived. Kept apart, so changing the kind does not mix them up.
+  const [fromId, setFromId] = useState(row && row.type !== 'income' ? row.accountId : '');
+  const [toId, setToId] = useState(
+    row ? (row.type === 'income' ? row.accountId : row.type === 'transfer' ? row.targetId : '') : ''
+  );
   const [problem, setProblem] = useState<string>();
 
-  const editable = accounts.data?.filter(item => item.canEdit) ?? [];
-  const account = editable.find(item => item.id === chosenId) ?? editable[0];
-  const others = editable.filter(item => item.spaceId === account?.spaceId && item.id !== account.id);
-  const categories = useCategories(account?.spaceId);
+  // What the bank reported stays as it is.
+  const fromBank = row !== undefined && row.bankText !== null;
+  const editable = accounts.data?.filter(item => item.canEdit && (!row || item.spaceId === row.spaceId)) ?? [];
+  const mainId = type === 'income' ? toId || fromId : fromId || (type === 'expense' ? toId : '');
+  const other = (id: string) => editable.find(item => item.id !== id);
+  const from = editable.find(item => item.id === mainId) ?? (type === 'transfer' && toId ? other(toId) : editable[0]);
+  const receivers = editable.filter(item => item.spaceId === from?.spaceId && item.id !== from.id);
+  const receiver = receivers.find(item => item.id === toId) ?? receivers[0];
+  const categories = useCategories(from?.spaceId);
   const severalSpaces = new Set(editable.map(item => item.spaceId)).size > 1;
 
   if (accounts.data && editable.length === 0) {
@@ -47,40 +80,58 @@ function EntryForm({ onDone }: { onDone: () => void }) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const amount = parseMoney(String(data.get('amount')));
+    const amount = fromBank ? Math.abs(row.amount) : parseMoney(String(data.get('amount')));
     if (!amount || amount < 0) return setProblem('Enter an amount above zero, such as 450 or 1,250.50.');
-    if (!account) return;
+    if (!from) return;
     setProblem(undefined);
-    add.mutate(
-      {
-        type,
-        accountId: account.id,
-        amount,
-        date: String(data.get('date')),
-        description: String(data.get('description')),
-        ...(type === 'transfer' ? { toAccountId: String(data.get('to')) } : { category: String(data.get('category')) }),
-      },
-      { onSuccess: onDone }
-    );
+    const entry: NewEntry = {
+      type,
+      accountId: from.id,
+      amount,
+      date: fromBank ? row.date : String(data.get('date')),
+      description: String(data.get('description')),
+      ...(type === 'transfer' ? { toAccountId: receiver?.id } : { category: String(data.get('category')) }),
+    };
+    if (row) update.mutate({ id: row.id, entry }, { onSuccess: onDone });
+    else add.mutate(entry, { onSuccess: onDone });
   };
 
+  const noReceiver = type === 'transfer' && receivers.length === 0;
+  // The bank's own account cannot be swapped, but the other side of moved money can.
+  const isFromFixed = fromBank && !(type === 'transfer' && row.type !== 'expense');
+  const isToFixed = fromBank && row.type === 'income';
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <PillTabs label="Type" value={type} options={TYPES} onChange={setType} />
+      {fromBank && (
+        <p className="text-muted">
+          The date, amount and account came from your bank, so they stay as they are. To change them, delete this one.
+        </p>
+      )}
       <Field
         label="Amount in rupees"
         name="amount"
         inputMode="decimal"
         required
-        autoFocus
+        autoFocus={!row}
         autoComplete="off"
         placeholder="0"
+        disabled={fromBank}
+        defaultValue={row && formatMoney(row.amount).slice(1)}
       />
-      <Field label="Description" name="description" required maxLength={200} autoComplete="off" />
+      <Field
+        label="Description"
+        name="description"
+        required
+        maxLength={200}
+        autoComplete="off"
+        defaultValue={row?.description}
+      />
       <SelectField
         label={type === 'transfer' ? 'From account' : 'Account'}
-        value={account?.id ?? ''}
-        onChange={event => setChosenId(event.target.value)}
+        value={from?.id ?? ''}
+        disabled={isFromFixed}
+        onChange={event => (type === 'income' ? setToId(event.target.value) : setFromId(event.target.value))}
       >
         {editable.map(item => (
           <option key={item.id} value={item.id}>
@@ -91,19 +142,26 @@ function EntryForm({ onDone }: { onDone: () => void }) {
       {type === 'transfer' ? (
         <SelectField
           label="To account"
-          name="to"
-          required
-          disabled={others.length === 0}
-          hint={others.length === 0 && 'You need a second account in the same space.'}
+          value={receiver?.id ?? ''}
+          disabled={noReceiver || isToFixed}
+          onChange={event => setToId(event.target.value)}
+          hint={noReceiver && 'You need a second account in the same space.'}
         >
-          {others.map(item => (
+          {receivers.map(item => (
             <option key={item.id} value={item.id}>
               {item.name}
             </option>
           ))}
         </SelectField>
       ) : (
-        <SelectField key={`${type}${account?.spaceId}`} label="Category" name="category" required defaultValue="">
+        <SelectField
+          // The list loads after the form, so the saved category is chosen once it is there.
+          key={`${type}${from?.spaceId}${categories.data !== undefined}`}
+          label="Category"
+          name="category"
+          required
+          defaultValue={row?.type === type ? row.category : ''}
+        >
           <option value="" disabled>
             Choose one
           </option>
@@ -112,14 +170,10 @@ function EntryForm({ onDone }: { onDone: () => void }) {
           ))}
         </SelectField>
       )}
-      <Field label="Date" name="date" type="date" required defaultValue={today()} />
-      <Problem error={problem ?? add.error} />
-      <Button
-        type="submit"
-        look="main"
-        disabled={add.isPending || !account || (type === 'transfer' && others.length === 0)}
-      >
-        Add transaction
+      <Field label="Date" name="date" type="date" required disabled={fromBank} defaultValue={row?.date ?? today()} />
+      <Problem error={problem ?? save.error} />
+      <Button type="submit" look="main" disabled={save.isPending || !from || noReceiver}>
+        {row ? 'Save changes' : 'Add transaction'}
       </Button>
     </form>
   );

@@ -338,6 +338,7 @@ export async function runImport(db: Database, actor: Actor, input: ImportInput):
       spaceId,
       accountId: account.id,
       fileName: input.fileName,
+      keepBalance: input.keepBalance,
       openingShifts: Object.fromEntries([...shifts].map(([id, shift]) => [id, shift.amount])),
       createdBy: actor.userId,
     });
@@ -357,7 +358,7 @@ export async function runImport(db: Database, actor: Actor, input: ImportInput):
 }
 
 /** Changes the balance an account started with, so that adding or removing older rows leaves today's balance alone. */
-async function shiftOpening(
+export async function shiftOpening(
   tx: Transaction,
   actor: Actor,
   spaceId: string,

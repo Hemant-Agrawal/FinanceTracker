@@ -2,11 +2,17 @@ import type { SortKey, Transaction, TransactionQuery } from '@financetracker/con
 import { Plus, Search, SearchX, Sparkles, Upload, WalletCards } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { useCurrentUser, useDeleteTransaction, useRestoreTransaction, useTransactions } from '@/data/api';
+import {
+  useCurrentUser,
+  useDeleteTransaction,
+  useRestoreTransaction,
+  useTransactions,
+  useUpdateEntry,
+} from '@/data/api';
 import { useChosenSpace } from '@/data/space';
 import { formatDay, formatFullDay } from '@/lib/date';
 import { PHONE, useMedia } from '@/lib/media';
-import { EntryDialog } from '@/pages/entry-dialog';
+import { EntryDialog, toEntry } from '@/pages/entry-dialog';
 import { Amount } from '@/ui/amount';
 import { Button, LINK_BUTTON } from '@/ui/button';
 import { DataTable, DEFAULT_PAGE_SIZE, type Column } from '@/ui/data-table';
@@ -110,6 +116,9 @@ export function TransactionsPage() {
   const [adding, setAdding] = useState(false);
   const [opened, setOpened] = useState<Transaction>();
   const [deleted, setDeleted] = useState<Transaction>();
+  const [editing, setEditing] = useState<Transaction>();
+  const [changed, setChanged] = useState<Transaction>();
+  const putBack = useUpdateEntry();
   const restore = useRestoreTransaction();
   const { spaces } = useCurrentUser();
   const canAdd = spaces.some(item => item.role !== 'viewer');
@@ -138,7 +147,20 @@ export function TransactionsPage() {
           </div>
         )}
       </div>
-      <Problem error={error ?? restore.error} />
+      <Problem error={error ?? restore.error ?? putBack.error} />
+      {changed && (
+        <p role="status" className="text-muted">
+          Changed {changed.description}.{' '}
+          <button
+            className="font-semibold text-accent underline underline-offset-4"
+            onClick={() =>
+              putBack.mutate({ id: changed.id, entry: toEntry(changed) }, { onSuccess: () => setChanged(undefined) })
+            }
+          >
+            Undo
+          </button>
+        </p>
+      )}
       {deleted && (
         <p role="status" className="text-muted">
           Deleted {deleted.description}.{' '}
@@ -211,11 +233,26 @@ export function TransactionsPage() {
         )}
       />
       <EntryDialog open={adding} onOpenChange={setAdding} />
+      <EntryDialog
+        key={editing?.id}
+        row={editing}
+        open={editing !== undefined}
+        onOpenChange={() => setEditing(undefined)}
+        onSaved={() => {
+          setDeleted(undefined);
+          setChanged(editing);
+        }}
+      />
       <DetailsDialog
         row={opened}
         onClose={() => setOpened(undefined)}
+        onEdit={row => {
+          setOpened(undefined);
+          setEditing(row);
+        }}
         onDeleted={row => {
           setOpened(undefined);
+          setChanged(undefined);
           setDeleted(row);
         }}
       />
@@ -226,10 +263,11 @@ export function TransactionsPage() {
 interface DetailsDialogProps {
   row: Transaction | undefined;
   onClose: () => void;
+  onEdit: (row: Transaction) => void;
   onDeleted: (row: Transaction) => void;
 }
 
-function DetailsDialog({ row, onClose, onDeleted }: DetailsDialogProps) {
+function DetailsDialog({ row, onClose, onEdit, onDeleted }: DetailsDialogProps) {
   const remove = useDeleteTransaction();
   const { spaces } = useCurrentUser();
   if (!row) return null;
@@ -261,13 +299,20 @@ function DetailsDialog({ row, onClose, onDeleted }: DetailsDialogProps) {
       </dl>
       <Problem error={remove.error} />
       {row.canEdit && (
-        <Button
-          className="mt-3 text-loss"
-          disabled={remove.isPending}
-          onClick={() => remove.mutate(row.id, { onSuccess: () => onDeleted(row) })}
-        >
-          Delete transaction
-        </Button>
+        <div className="mt-3 flex gap-2">
+          {row.type !== 'opening' && (
+            <Button disabled={remove.isPending} onClick={() => onEdit(row)}>
+              Change
+            </Button>
+          )}
+          <Button
+            className="text-loss"
+            disabled={remove.isPending}
+            onClick={() => remove.mutate(row.id, { onSuccess: () => onDeleted(row) })}
+          >
+            Delete
+          </Button>
+        </div>
       )}
     </Dialog>
   );

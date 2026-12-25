@@ -235,6 +235,8 @@ export const importBatch = pgTable(
     fileName: text('file_name').notNull(),
     /** How much each account's opening balance was changed, so undoing can change it back. */
     openingShifts: jsonb('opening_shifts').$type<Record<string, number>>().notNull(),
+    /** Whether older rows were kept out of the balances. Later changes to those rows follow the same choice. */
+    keepBalance: boolean('keep_balance').notNull().default(true),
     createdBy: text('created_by')
       .notNull()
       .references(() => authUser.id),

@@ -141,6 +141,9 @@ export interface Transaction {
   /** Category name, or the receiving account for a transfer. */
   category: string;
   account: string;
+  accountId: string;
+  /** The category or receiving account. */
+  targetId: string;
   /** Negative for money out, positive for money in. Transfers show the amount moved. */
   amount: Paise;
   addedBy: AddedBy;
@@ -309,6 +312,9 @@ export interface TransactionQuery {
   direction: 'asc' | 'desc';
   page: number;
   pageSize: number;
+  /** First and last day to include. */
+  from?: Day;
+  to?: Day;
 }
 
 export interface Page<T> {

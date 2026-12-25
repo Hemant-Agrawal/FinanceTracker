@@ -414,3 +414,6 @@ export interface ImportInput extends StatementFile {
 
 export const useRunImport = () => useChange((body: ImportInput) => request<ImportResult>('POST', '/imports', body));
 export const useUndoImport = () => useChange((id: string) => request('DELETE', `/imports/${id}`));
+
+export const useUpdateEntry = () =>
+  useChange(({ id, entry }: { id: string; entry: NewEntry }) => request('PUT', `/transactions/${id}`, entry));

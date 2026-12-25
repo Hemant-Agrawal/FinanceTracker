@@ -72,6 +72,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - A transaction with the same amount within 3 days is offered as the same one. This also covers moved money that appears in both accounts' statements.
 - Each account remembers the day its balance was entered. Older imported rows are already part of that balance, so the opening balance is moved back instead.
 - If the file has a balance column, the result is compared with the bank's own balance.
+- The date, amount and account of an imported transaction cannot be edited. Its name and category can.
 - An import can be undone as a whole, unless one of its transactions paid a bill.
 - The file is not stored. The bank's text of each imported row is, so its origin can be checked later.
 

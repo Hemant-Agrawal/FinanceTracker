@@ -20,6 +20,7 @@ import type { BackupService } from '@/backup/service';
 import type { Config } from '@/config';
 import * as access from '@/core/access';
 import type { Actor } from '@/core/actor';
+import { updateEntry } from '@/core/edit';
 import { readFeatures } from '@/core/features';
 import * as ledger from '@/core/ledger';
 import * as spaces from '@/core/spaces';
@@ -218,6 +219,16 @@ export class LedgerController {
     @Body(new input.Check(input.entryInput)) body: z.infer<typeof input.entryInput>
   ): Promise<{ id: string }> {
     return { id: await ledger.addEntry(this.db, actor, body) };
+  }
+
+  @Put('transactions/:id')
+  @HttpCode(204)
+  async updateTransaction(
+    @CurrentActor() actor: Actor,
+    @Id('id') id: string,
+    @Body(new input.Check(input.entryInput)) body: z.infer<typeof input.entryInput>
+  ): Promise<void> {
+    await updateEntry(this.db, actor, id, body);
   }
 
   @Delete('transactions/:id')

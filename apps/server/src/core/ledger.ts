@@ -11,7 +11,7 @@ import type {
   Transaction as TransactionRow,
   TransactionQuery,
 } from '@financetracker/contract';
-import { and, asc, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { audit, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
@@ -167,49 +167,52 @@ export async function writableAccount(tx: Transaction, actor: Actor, accountId: 
   return found;
 }
 
-export async function addEntry(db: Database, actor: Actor, input: NewEntry): Promise<string> {
+export async function addEntry(db: Queryable, actor: Actor, input: NewEntry): Promise<string> {
   return db.transaction(tx => writeEntry(tx, actor, input));
 }
 
-/** Like addEntry, for callers that already have a database transaction open. */
-export async function writeEntry(tx: Transaction, actor: Actor, input: NewEntry): Promise<string> {
+/** Checks an entry and finds the two accounts it is posted to. */
+export async function resolveEntry(tx: Transaction, actor: Actor, input: NewEntry) {
   if (!Number.isSafeInteger(input.amount) || input.amount <= 0) {
     throw new CoreError('invalid', 'Enter an amount above zero.');
   }
   const from = await writableAccount(tx, actor, input.accountId);
   const { spaceId } = from;
-  let otherId: string;
+  // Money out is negative on the account the entry is listed under.
+  const amount = input.type === 'income' ? input.amount : -input.amount;
 
   if (input.type === 'transfer') {
     if (!input.toAccountId) throw new CoreError('invalid', 'Choose the account the money went to.');
     const to = await writableAccount(tx, actor, input.toAccountId);
     if (to.id === from.id) throw new CoreError('invalid', 'Choose two different accounts.');
     if (to.spaceId !== spaceId) throw new CoreError('invalid', 'Moving money between spaces is not supported yet.');
-    otherId = to.id;
-  } else {
-    const [category] = await tx
-      .select({ id: ledgerAccount.id })
-      .from(ledgerAccount)
-      .where(
-        and(
-          eq(ledgerAccount.spaceId, spaceId),
-          eq(ledgerAccount.kind, input.type),
-          eq(ledgerAccount.name, input.category ?? '')
-        )
-      );
-    if (!category) throw new CoreError('invalid', 'Choose a category from the list.');
-    otherId = category.id;
+    return { spaceId, accountId: from.id, targetId: to.id, amount };
   }
+  const [category] = await tx
+    .select({ id: ledgerAccount.id })
+    .from(ledgerAccount)
+    .where(
+      and(
+        eq(ledgerAccount.spaceId, spaceId),
+        eq(ledgerAccount.kind, input.type),
+        eq(ledgerAccount.name, input.category ?? '')
+      )
+    );
+  if (!category) throw new CoreError('invalid', 'Choose a category from the list.');
+  return { spaceId, accountId: from.id, targetId: category.id, amount };
+}
 
+/** Like addEntry, for callers that already have a database transaction open. */
+export async function writeEntry(tx: Transaction, actor: Actor, input: NewEntry): Promise<string> {
+  const { spaceId, accountId, targetId, amount } = await resolveEntry(tx, actor, input);
   const { date, description, type } = input;
-  const amount = type === 'income' ? input.amount : -input.amount;
-  const id = await post(tx, actor, { spaceId, date, description, type }, from.id, otherId, amount);
+  const id = await post(tx, actor, { spaceId, date, description, type }, accountId, targetId, amount);
   await audit(tx, actor, { action: 'transaction.add', spaceId, subjectId: id });
   return id;
 }
 
 /** Deletes a transaction, or brings it back. The rows are kept either way. */
-export async function setDeleted(db: Database, actor: Actor, id: string, deleted: boolean): Promise<void> {
+export async function setDeleted(db: Queryable, actor: Actor, id: string, deleted: boolean): Promise<void> {
   await db.transaction(async tx => {
     const [found] = await tx
       .select({ spaceId: ledgerTransaction.spaceId })
@@ -264,6 +267,8 @@ export async function listTransactions(
     inArray(ledgerTransaction.spaceId, spaceIds),
     isNull(ledgerTransaction.voidedAt),
     query.type === 'all' ? undefined : eq(ledgerTransaction.type, query.type),
+    query.from ? gte(ledgerTransaction.date, query.from) : undefined,
+    query.to ? lte(ledgerTransaction.date, query.to) : undefined,
     query.search.trim()
       ? or(
           ilike(ledgerTransaction.description, pattern),
@@ -294,6 +299,8 @@ export async function listTransactions(
       type: ledgerTransaction.type,
       category: otherAccount.name,
       account: mainAccount.name,
+      accountId: main.accountId,
+      targetId: other.accountId,
       amount: main.amount,
       addedBy: ledgerTransaction.addedBy,
       addedByName: authUser.name,
