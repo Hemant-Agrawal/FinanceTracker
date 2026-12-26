@@ -1,0 +1,158 @@
+# Install FinanceTracker with an AI agent
+
+**For people:** give this to an AI agent that can run commands on your server, such as Claude Code:
+
+```text
+Download https://github.com/Hemant-Agrawal/FinanceTracker/releases/latest/download/install-with-ai.md with curl -L, and follow it to install FinanceTracker for me.
+```
+
+It asks a few questions, then sets everything up. Everything below is written for the agent.
+
+---
+
+## Your task
+
+Install FinanceTracker, a self-hosted money manager, with Docker Compose on the computer the user chose. It is a ready-made image, so nothing is built and no source code is needed. You are done when the user can open the app and the checks in step 6 pass.
+
+## Rules
+
+- **Never replace an existing `.env`, and never change an existing `APP_SECRET`.** It encrypts saved cards and bank details. Without it they are lost for good.
+- **Never run `docker compose down -v`, or delete volumes.** They hold the person's money data. Do not touch other containers either.
+- **Do not show secrets.** Create them with a command that writes straight into `.env`. Do not print that file, or paste secrets into the chat. To check the settings, print only the names: `cut -d= -f1 .env`.
+- **Do not ask for passwords in the chat.** The user types email or database passwords into `.env` themselves, and chooses their login in the browser.
+- Ask before installing software, using `sudo`, opening a firewall, or changing a reverse proxy.
+- If something fails, show the real error. Do not work around it by weakening a setting.
+
+## 1. Look first
+
+```bash
+docker version --format '{{.Server.Version}} {{.Server.Os}}/{{.Server.Arch}}'
+docker compose version --short
+docker compose ls --all
+docker volume ls --quiet --filter name=financetracker
+```
+
+- Compose must be 2.20 or newer, and the processor amd64 or arm64. If Docker is missing, offer to help install it from the official instructions at <https://docs.docker.com/engine/install/>.
+- If a project or volume named `financetracker` is already there, **stop and tell the user**. It is an existing install. Go to "Update" if that is what they want. A new `.env` would not match its database.
+
+## 2. Ask the user
+
+Ask first: **"Do you already have a `.env` file for this?"** If so, ask where it is, copy it into the folder from step 3, check that it has the names from step 4, and ask only for what is missing.
+
+Otherwise ask these together, and offer the defaults:
+
+| Question                                                       | Default                              | Sets                      |
+| -------------------------------------------------------------- | ------------------------------------ | ------------------------- |
+| Which folder should it live in?                                | `~/financetracker`                   |                           |
+| Who opens it: only this computer, your home network, or HTTPS? | Only this computer                   | `APP_URL`, `BIND_ADDRESS` |
+| Which port?                                                    | `7227`                               | `APP_PORT`, `APP_URL`     |
+| The database that comes with it, or your own Postgres?         | The one that comes with it           | `COMPOSE_PROFILES`        |
+| A folder for backups, best on another disk?                    | A Docker volume on the same computer | `BACKUP_FOLDER`           |
+| Reminders by email, through your own mail server?              | No, only in the app                  | `SMTP_URL`, `SMTP_FROM`   |
+
+Check that the port is free, for example with `ss -ltn` on Linux or `lsof -nP -iTCP -sTCP:LISTEN` on a Mac. If it is taken, suggest another.
+
+What the second answer means:
+
+| Who opens it       | `APP_URL`                                           | `BIND_ADDRESS`                                                      | `TRUST_PROXY` |
+| ------------------ | --------------------------------------------------- | ------------------------------------------------------------------- | ------------- |
+| Only this computer | `http://localhost:PORT`                             | `127.0.0.1`                                                         | leave out     |
+| Home network       | `http://` + the server's fixed IP address + `:PORT` | `0.0.0.0`                                                           | leave out     |
+| HTTPS              | `https://` + their domain, without the port         | `127.0.0.1` if the proxy runs on this computer, otherwise `0.0.0.0` | `1`           |
+
+- **`APP_URL` must be exactly what is typed in the browser.** Otherwise nobody can sign in.
+- For the home network, say this: without HTTPS, passwords and card details travel unencrypted on that network. HTTPS is better for real data.
+- For HTTPS, a reverse proxy such as Caddy, Traefik or Nginx must send the domain to the port. If it runs in Docker, `127.0.0.1` does not reach the app from inside its container. Tell the user what you would change there, and ask first.
+
+## 3. Get the files
+
+```bash
+mkdir -p ~/financetracker && cd ~/financetracker
+curl -fsSLO https://github.com/Hemant-Agrawal/FinanceTracker/releases/latest/download/compose.yaml
+curl -fsSL -o example.env https://github.com/Hemant-Agrawal/FinanceTracker/releases/latest/download/example.env
+```
+
+## 4. Write the settings
+
+This stops if there is a `.env` already, and creates both secrets without showing them:
+
+```bash
+set -eu
+[ ! -e .env ] || { echo "There is already a .env here"; exit 1; }
+umask 077
+sed -e "s/^APP_SECRET=.*/APP_SECRET=$(openssl rand -hex 32)/" \
+    -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" \
+    example.env > .env
+```
+
+Then set the answers in `.env`: `APP_URL`, `APP_PORT`, `BIND_ADDRESS`, and the optional ones. The file explains each setting. These are needed: `APP_URL`, `APP_SECRET`, and either both `COMPOSE_PROFILES=bundled-db` and `POSTGRES_PASSWORD`, or `DATABASE_URL` instead of those two.
+
+- **Own Postgres:** remove `COMPOSE_PROFILES` and `POSTGRES_PASSWORD`. Ask the user to add `DATABASE_URL` themselves.
+- **Email:** ask the user to fill in `SMTP_URL` and `SMTP_FROM` themselves.
+- **Backup folder:** it must exist, and user 1000 must be able to write there.
+
+```bash
+docker compose config --quiet && echo "Settings are fine"
+```
+
+Do not run `docker compose config` without `--quiet`. It prints the secrets.
+
+## 5. Start it
+
+```bash
+docker compose pull
+docker compose up -d --wait
+```
+
+It creates its database tables on its own. The first start can take a minute.
+
+## 6. Check it
+
+Use the port they chose:
+
+```bash
+docker compose ps
+curl -fsS http://127.0.0.1:7227/api/status
+```
+
+The app must be `healthy`, and the answer must be `{"needsSetup":true}`. If not, read `docker compose logs app --tail 50`. A wrong setting is named there.
+
+## 7. Hand over
+
+Tell the user:
+
+1. Open their `APP_URL`. The app asks for a setup code, which is in the log. They run this themselves in the install folder:
+
+   ```bash
+   docker compose logs app
+   ```
+
+2. They choose the admin name, email and password in the browser. Do not do this for them.
+3. **Save a copy of `.env` somewhere safe**, such as a password manager. Saved cards and bank details cannot be read without its `APP_SECRET`, not even from a backup.
+4. Turn on backups in the app under **Server admin**, **Server**, and save the backup key too.
+5. Others join only when an admin creates their login under **Server admin**, **People**.
+
+End with a short list: the folder, the address, the port, who can reach it, and what is still open. Do not include secrets.
+
+## Update
+
+In the install folder. Ask the user to check first that the last backup is recent:
+
+```bash
+docker compose pull
+docker compose up -d --wait
+```
+
+The database is updated on start. If that fails, the app does not start and the log says why.
+
+## If something goes wrong
+
+| What you see                              | Why                                                                                                                  |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Signing in fails, but the page opens      | `APP_URL` is not exactly the address in the browser                                                                  |
+| Works on the server, not on other devices | `BIND_ADDRESS` is still `127.0.0.1`, or a firewall blocks the port                                                   |
+| `port is already allocated`               | Choose another `APP_PORT`, and change `APP_URL` too                                                                  |
+| `password authentication failed`          | The database is from an earlier install with another `POSTGRES_PASSWORD`. Find that `.env`, do not delete the volume |
+| `Settings need fixing`                    | The lines below it name each setting                                                                                 |
+
+After changing `.env`, run `docker compose up -d --wait` again.

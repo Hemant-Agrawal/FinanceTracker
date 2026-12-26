@@ -10,6 +10,7 @@ import {
   useShareVault,
   useVaultAccess,
 } from '@/data/api';
+import { copyText } from '@/lib/copy';
 import { formatTime } from '@/lib/date';
 import { Avatar } from '@/ui/avatar';
 import { Button } from '@/ui/button';
@@ -234,7 +235,7 @@ function Row({ label, copy, children }: { label: string; copy?: string; children
           look="quiet"
           aria-label={copied ? `${label} copied` : `Copy ${label}`}
           onClick={() =>
-            void navigator.clipboard.writeText(copy).then(() => {
+            void copyText(copy).then(() => {
               setCopied(true);
               setTimeout(() => setCopied(false), 1500);
             })

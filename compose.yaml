@@ -1,11 +1,16 @@
 # Settings come from a .env file next to this one. Start by copying .env.example.
+name: financetracker
+
 services:
   app:
+    # Downloaded ready to run. Set APP_VERSION to stay on one version.
+    image: ghcr.io/hemant-agrawal/financetracker:${APP_VERSION:-latest}
+    # Only used with --build, from a copy of the source code.
     build: .
     restart: unless-stopped
     ports:
-      # Only this computer can reach the app. Put a reverse proxy with HTTPS in front to share it.
-      - '${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-3000}:3000'
+      # Only this computer can reach the app, unless BIND_ADDRESS says otherwise.
+      - '${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-7227}:3000'
     environment:
       APP_URL: ${APP_URL:?Copy .env.example to .env and fill it in}
       APP_SECRET: ${APP_SECRET:?Copy .env.example to .env and fill it in}

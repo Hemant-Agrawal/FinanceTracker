@@ -6,29 +6,55 @@ A self-hosted money manager for India. Keep spending, savings and investments in
 
 ## Run it on your server
 
-You need Docker with Compose 2.20 or newer.
+You need Docker with Compose 2.20 or newer, on a normal PC or an ARM computer such as a Raspberry Pi with a 64-bit system. Nothing has to be built.
 
-1. Copy the settings file and fill it in. It explains each setting.
+**With an AI agent:** give this to one that can run commands on your server, such as Claude Code. It asks a few questions, then sets everything up.
+
+```text
+Download https://github.com/Hemant-Agrawal/FinanceTracker/releases/latest/download/install-with-ai.md with curl -L, and follow it to install FinanceTracker for me.
+```
+
+**By hand:**
+
+1. Get the two files.
 
    ```bash
-   cp .env.example .env
+   mkdir financetracker && cd financetracker
    ```
-
-2. Start the app. The first start builds it and creates the database tables.
 
    ```bash
-   docker compose up -d --build
+   curl -fsSLO https://github.com/Hemant-Agrawal/FinanceTracker/releases/latest/download/compose.yaml
    ```
 
-3. Find the setup code in the log.
+   ```bash
+   curl -fsSL -o .env https://github.com/Hemant-Agrawal/FinanceTracker/releases/latest/download/example.env
+   ```
+
+2. Fill in `.env`. It explains each setting. To open the app from other devices, set `APP_URL` to your server's address and `BIND_ADDRESS=0.0.0.0`. The port is 7227, and `APP_PORT` changes it.
+
+3. Start the app. It creates the database tables on its own.
+
+   ```bash
+   docker compose up -d
+   ```
+
+4. Find the setup code in the log.
 
    ```bash
    docker compose logs app
    ```
 
-4. Open your `APP_URL`, enter the code, and create your admin login.
+5. Open your `APP_URL`, enter the code, and create your admin login.
 
 To use your own Postgres instead of the bundled one, set `DATABASE_URL` in `.env` as described there.
+
+### Update
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+To stay on one version, set `APP_VERSION` in `.env`.
 
 ### Before you share it
 
@@ -209,6 +235,10 @@ The app opens at http://localhost:5180. To fill it with made-up people and money
 ```bash
 npm run dev:seed
 ```
+
+To run your own copy of the code in Docker instead of the published image, use `docker compose up -d --build`.
+
+To publish a version, change `version` in `package.json`, then push a tag such as `v0.2.0`. GitHub tests it, publishes the image, and makes a release with the install files.
 
 | Folder              | What is in it                                   |
 | ------------------- | ----------------------------------------------- |

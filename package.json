@@ -13,7 +13,7 @@
     "dev:server": "npm run dev -w @financetracker/server",
     "dev:web": "npm run dev -w @financetracker/web",
     "dev:seed": "npm run dev:seed -w @financetracker/server",
-    "build": "npm run build -w @financetracker/web && npm run build -w @financetracker/server",
+    "build": "npm run build -w @financetracker/web && npm run build -w @financetracker/server && node notices.mjs",
     "lint": "npm run lint --workspaces --if-present",
     "format": "prettier --write .",
     "test": "npm run test --workspaces --if-present"

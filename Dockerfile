@@ -1,6 +1,7 @@
-FROM node:24-alpine AS build
+# The result is plain JavaScript, so it is built once and used for every kind of processor.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /app
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json notices.mjs ./
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
 COPY packages/contract/package.json packages/contract/
@@ -17,6 +18,7 @@ COPY --from=build /app/apps/server/package.json apps/server/
 COPY --from=build /app/apps/server/dist apps/server/dist
 COPY --from=build /app/apps/server/drizzle apps/server/drizzle
 COPY --from=build /app/apps/web/dist apps/web/dist
+COPY LICENSE ./
 # Owned by the app's user, so a new Docker volume mounted here can be written to.
 RUN mkdir /backups && chown node:node /backups
 ENV BACKUP_DIR=/backups

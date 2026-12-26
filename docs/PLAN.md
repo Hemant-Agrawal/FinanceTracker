@@ -39,6 +39,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 ## Running it
 
+- A ready image for amd64 and arm64 is published on GitHub's registry with each version tag. Installing takes `compose.yaml` and `.env`, without the source code. `docs/INSTALL-WITH-AI.md` lets an AI agent do it.
 - `docker compose up` starts the app with a bundled Postgres. Setting `DATABASE_URL` uses another server.
 - On startup the app takes a lock, applies pending migrations, then starts. If a migration fails, it refuses to start and shows why.
 - Nothing is carried over from MongoDB.
@@ -197,7 +198,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 ## License
 
 - AGPL-3.0, everything free, no contributor agreement.
-- Only permissively licensed libraries. CI checks licenses, and a third-party notices file ships with the app.
+- Only permissively licensed libraries. Their licence texts ship with the app, at `/third-party-notices.txt`.
 
 ## Build order
 
