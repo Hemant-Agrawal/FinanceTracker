@@ -1,7 +1,9 @@
 import type { OpenLink, Person, ServerRole } from '@financetracker/contract';
+import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   useCancelLink,
+  useCreateLogin,
   useCurrentUser,
   useFeatures,
   useInvite,
@@ -19,7 +21,8 @@ import { BackupsSection } from '@/pages/backups-section';
 import { NotFoundPage } from '@/pages/not-found';
 import { SharedLink } from '@/pages/shared-link';
 import { Button } from '@/ui/button';
-import { Problem } from '@/ui/field';
+import { CopyField } from '@/ui/copy-field';
+import { Field, Problem } from '@/ui/field';
 import { PillTabs } from '@/ui/pill-tabs';
 import { Section } from '@/ui/section';
 import { SwitchRow } from '@/ui/switch-row';
@@ -69,17 +72,49 @@ function ErrorRow({ error }: { error: Error | null }) {
 }
 
 function InviteSection() {
+  const create = useCreateLogin();
   const invite = useInvite();
+  const [made, setMade] = useState<{ name: string; email: string }>();
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const person = { name: String(data.get('name')), email: String(data.get('email')) };
+    create.mutate(person, {
+      onSuccess: () => {
+        setMade(person);
+        form.reset();
+      },
+    });
+  };
   return (
-    <Section title="Invite someone">
-      <div className="flex flex-col items-start gap-3 px-4 py-3">
-        <p className="text-muted">They get their own login and a private space that you cannot open in the app.</p>
-        <Button disabled={invite.isPending} onClick={() => invite.mutate(undefined)}>
-          Create invite link
-        </Button>
-        <Problem error={invite.error} />
+    <Section title="Add someone">
+      <form onSubmit={submit} className="flex flex-col gap-3 px-4 py-4">
+        <p className="text-muted">
+          They get their own login and a private space that you cannot open. Nobody can sign up on their own.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Name" name="name" required maxLength={80} autoComplete="off" />
+          <Field label="Email" name="email" type="email" required maxLength={200} autoComplete="off" />
+        </div>
+        <Problem error={create.error ?? invite.error} />
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" look="main" disabled={create.isPending}>
+            Create login
+          </Button>
+          <Button disabled={invite.isPending} onClick={() => invite.mutate(undefined)}>
+            Send a link instead
+          </Button>
+        </div>
+        {create.data && made && (
+          <CopyField
+            label={`First password for ${made.name}`}
+            value={create.data.password}
+            hint={`Shown only once. Give it to them with the email ${made.email}. They have to choose their own when they sign in.`}
+          />
+        )}
         <SharedLink link={invite.data} />
-      </div>
+      </form>
     </Section>
   );
 }

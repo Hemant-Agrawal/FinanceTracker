@@ -3,6 +3,7 @@ import type {
   Account,
   BackupKey,
   BackupStatus,
+  ConnectionRequest,
   Contact,
   CreatedLink,
   Invitation,
@@ -21,6 +22,7 @@ import type { z } from 'zod';
 import type { BackupService } from '@/backup/service';
 import type { Config } from '@/config';
 import * as access from '@/core/access';
+import * as connections from '@/core/connections';
 import type { Actor } from '@/core/actor';
 import { updateEntry } from '@/core/edit';
 import { readFeatures } from '@/core/features';
@@ -31,7 +33,7 @@ import * as spaces from '@/core/spaces';
 import { getToday } from '@/core/today';
 import type { Database } from '@/db/client';
 import { authUser } from '@/db/schema';
-import { CurrentActor, Public } from '@/http/guards';
+import { BeforeOwnPassword, CurrentActor, Public } from '@/http/guards';
 import * as input from '@/http/input';
 import { setReminderSettings } from '@/reminders';
 import { BACKUPS, CONFIG, DATABASE, SETUP_CODE } from '@/http/tokens';
@@ -141,6 +143,57 @@ export class AccessController {
     return access.createResetLink(this.db, actor, this.config.APP_URL, body.email);
   }
 
+  @BeforeOwnPassword()
+  @Post('me/password')
+  @HttpCode(204)
+  async ownPassword(
+    @CurrentActor() actor: Actor,
+    @Body(new input.Check(input.ownPasswordInput)) body: z.infer<typeof input.ownPasswordInput>
+  ): Promise<void> {
+    await access.chooseOwnPassword(this.db, actor, body.password, hashPassword);
+  }
+
+  @Get('connections')
+  requests(@CurrentActor() actor: Actor): Promise<ConnectionRequest[]> {
+    return connections.listConnectionRequests(this.db, actor);
+  }
+
+  /** Answers the same for every email, so nobody can find out who uses this server. */
+  @Post('connections')
+  @HttpCode(204)
+  async connect(
+    @CurrentActor() actor: Actor,
+    @Body(new input.Check(input.connectInput)) body: z.infer<typeof input.connectInput>
+  ): Promise<void> {
+    await connections.askToConnect(this.db, actor, body.email);
+  }
+
+  @Post('connections/:id')
+  @HttpCode(204)
+  async answerConnection(
+    @CurrentActor() actor: Actor,
+    @Id('id') id: string,
+    @Body(new input.Check(input.answerInput)) body: z.infer<typeof input.answerInput>
+  ): Promise<void> {
+    await connections.answerConnection(this.db, actor, id, body.accept);
+  }
+
+  @Delete('connections/:id')
+  @HttpCode(204)
+  async takeBackRequest(@CurrentActor() actor: Actor, @Id('id') id: string): Promise<void> {
+    await connections.takeBackRequest(this.db, actor, id);
+  }
+
+  @Delete('contacts/:userId')
+  @HttpCode(204)
+  async disconnect(
+    @CurrentActor() actor: Actor,
+    @Param('userId', new input.Check(input.userId)) userId: string
+  ): Promise<void> {
+    await connections.disconnect(this.db, actor, userId);
+  }
+
+  @BeforeOwnPassword()
   @Get('me')
   async me(@CurrentActor() actor: Actor): Promise<Me> {
     const [user] = await this.db.select().from(authUser).where(eq(authUser.id, actor.userId));
@@ -150,6 +203,7 @@ export class AccessController {
       name,
       email,
       role,
+      mustChangePassword: user!.mustChangePassword,
       muted: mutedNotifications as Me['muted'],
       reminders: { timezone, hour: reminderHour, email: reminderEmail, showAmounts: reminderAmounts },
       spaces: await spaces.listSpaces(this.db, actor),

@@ -13,6 +13,10 @@ import { BillsPage } from '@/pages/bills';
 import { ImportPage } from '@/pages/import';
 import { SplitGroupPage } from '@/pages/split-group';
 import { SplittingPage } from '@/pages/splitting';
+import { AccountPage } from '@/pages/account';
+import { BudgetsPage } from '@/pages/budgets';
+import { CardsPage } from '@/pages/cards';
+import { NetWorthPage } from '@/pages/net-worth';
 import { GoalsPage } from '@/pages/goals';
 import { TradesPage } from '@/pages/stock-trades';
 import { InvestmentsPage } from '@/pages/investments';
@@ -24,7 +28,7 @@ import { PlannedPage } from '@/pages/planned';
 import { SettingsPage } from '@/pages/settings';
 import { TodayPage } from '@/pages/today';
 import { TransactionsPage } from '@/pages/transactions';
-import { JoinPage, LoginPage, ResetPage, ServerProblemPage, SetupPage } from '@/pages/welcome';
+import { JoinPage, LoginPage, OwnPasswordPage, ResetPage, ServerProblemPage, SetupPage } from '@/pages/welcome';
 import '@/styles.css';
 
 /** Shows the app to people who are logged in, and login or first setup to everyone else. */
@@ -39,6 +43,7 @@ function Gate() {
     };
     return <ServerProblemPage error={error} busy={me.isFetching || status.isFetching} onRetry={retry} />;
   }
+  if (me.data?.mustChangePassword) return <OwnPasswordPage name={me.data.name} email={me.data.email} />;
   if (me.data) return <Shell />;
   if (me.isPending || !status.data) return null;
   return status.data.needsSetup ? <SetupPage /> : <LoginPage />;
@@ -64,6 +69,10 @@ createRoot(document.getElementById('root')!).render(
               <Route path="investments/trades" element={<TradesPage />} />
               <Route path="splitting" element={<SplittingPage />} />
               <Route path="splitting/:id" element={<SplitGroupPage />} />
+              <Route path="accounts/:id" element={<AccountPage />} />
+              <Route path="budgets" element={<BudgetsPage />} />
+              <Route path="cards" element={<CardsPage />} />
+              <Route path="net-worth" element={<NetWorthPage />} />
               <Route path="goals" element={<GoalsPage />} />
               <Route path="people" element={<PeoplePage />} />
               <Route path="settings" element={<SettingsPage />} />

@@ -1,5 +1,17 @@
 import type { Goal } from '@financetracker/contract';
-import { Goal as GoalIcon, Plus, Trash2 } from 'lucide-react';
+import {
+  Car,
+  Check,
+  CloudRain,
+  Goal as GoalIcon,
+  GraduationCap,
+  HeartHandshake,
+  House,
+  Plane,
+  Plus,
+  Trash2,
+  UserRound,
+} from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import {
   useAccounts,
@@ -14,13 +26,25 @@ import {
   useSaveGoal,
 } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
-import { formatFullDay, today } from '@/lib/date';
+import { formatFullDay, toDay, today } from '@/lib/date';
 import { parseMoney } from '@/lib/money';
 import { NotFoundPage } from '@/pages/not-found';
-import { Amount } from '@/ui/amount';
+import { Amount, RollingAmount } from '@/ui/amount';
+import { Avatar, AvatarStack } from '@/ui/avatar';
 import { Button } from '@/ui/button';
+import { Chip } from '@/ui/chip';
 import { Dialog } from '@/ui/dialog';
-import { Field, Problem, SelectField } from '@/ui/field';
+import {
+  BigAmount,
+  DayChips,
+  FormButtons,
+  IconTile,
+  LineInput,
+  MoreOptions,
+  TileChoice,
+  typed,
+} from '@/ui/entry-parts';
+import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { PillTabs } from '@/ui/pill-tabs';
 import { Section } from '@/ui/section';
@@ -42,51 +66,68 @@ export function GoalsPage() {
   const open = data?.filter(item => !item.finished) ?? [];
   const finished = data?.filter(item => item.finished) ?? [];
 
+  const saved = open.reduce((sum, item) => sum + item.saved, 0);
+  const monthly = open.reduce((sum, item) => sum + (item.monthly ?? 0), 0);
+
   return (
-    <div className="max-w-6xl pb-4">
-      <div className="flex min-h-(--control-h) items-center justify-between gap-3">
-        <h1 className="text-title font-bold">Goals</h1>
-        {canAdd && (
-          <Button look="main" onClick={() => setAdding(true)}>
-            <Plus size={16} />
-            Add goal
-          </Button>
-        )}
-      </div>
-      <div className="mt-3 flex flex-col gap-3">
-        <Problem error={error} />
-        {!data && !error && <div aria-busy="true" aria-label="Loading" className="skeleton h-40 rounded-card" />}
-        {data?.length === 0 && (
-          <div className="rounded-card border border-line bg-surface">
-            <Message icon={GoalIcon} title="No goals yet">
-              {canAdd
-                ? 'Save for a trip, a home or a rainy day. In a family space you save together, and see who put in what.'
-                : 'An owner or editor can add goals to this space.'}
-            </Message>
+    <div className="flex max-w-4xl flex-col gap-4 pb-4">
+      <h1 className="sr-only">Goals</h1>
+      <Problem error={error} />
+      {!data && !error && <div aria-busy="true" aria-label="Loading" className="skeleton h-40 rounded-card" />}
+      {data && (
+        <section aria-label="Overall" className="rounded-card border border-line bg-surface p-5">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-muted">Saved for your goals</p>
+              <RollingAmount value={saved} className="mt-2 block text-[40px] font-semibold" />
+              {monthly > 0 && (
+                <p className="mt-2 text-muted">
+                  <Amount value={monthly} className="font-semibold text-ink" /> a month gets you there in time
+                </p>
+              )}
+            </div>
+            {canAdd && (
+              <Button look="main" onClick={() => setAdding(true)}>
+                <Plus size={16} />
+                Add goal
+              </Button>
+            )}
           </div>
-        )}
-        {open.length > 0 && (
-          <Section title="Saving for">
-            {open.map(item => (
-              <GoalRow key={item.id} item={item} onOpen={() => setOpenedId(item.id)} />
-            ))}
-          </Section>
-        )}
-        {finished.length > 0 && (
-          <Section title="Finished">
-            {finished.map(item => (
-              <button
-                key={item.id}
-                onClick={() => setOpenedId(item.id)}
-                className="flex w-full items-center justify-between gap-4 px-4 py-2 text-left hover:bg-hover"
-              >
-                <span className="min-w-0 truncate font-semibold">{item.name}</span>
-                <Amount value={item.target} className="shrink-0 text-muted" />
-              </button>
-            ))}
-          </Section>
-        )}
-      </div>
+        </section>
+      )}
+      {data?.length === 0 && (
+        <div className="rounded-card border border-line bg-surface">
+          <Message icon={GoalIcon} title="What are you saving for?">
+            {canAdd
+              ? 'A trip, a home or a rainy day. In a family space you save together, and see who put in what.'
+              : 'An owner or editor can add goals to this space.'}
+          </Message>
+        </div>
+      )}
+      {open.length > 0 && (
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {open.map(item => (
+            <li key={item.id}>
+              <GoalCard item={item} onOpen={() => setOpenedId(item.id)} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {finished.length > 0 && (
+        <Section title="Finished">
+          {finished.map(item => (
+            <button
+              key={item.id}
+              onClick={() => setOpenedId(item.id)}
+              className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-hover"
+            >
+              <IconTile icon={Check} tint={1} small />
+              <span className="min-w-0 flex-1 truncate font-semibold">{item.name}</span>
+              <Amount value={item.target} className="shrink-0 text-muted" />
+            </button>
+          ))}
+        </Section>
+      )}
       <Dialog title="Add goal" open={adding} onOpenChange={setAdding}>
         <GoalForm onDone={() => setAdding(false)} />
       </Dialog>
@@ -101,36 +142,63 @@ export function GoalsPage() {
   );
 }
 
-function GoalRow({ item, onOpen }: { item: Goal; onOpen: () => void }) {
+function GoalCard({ item, onOpen }: { item: Goal; onOpen: () => void }) {
   const people = item.shares.filter(share => share.amount > 0);
   return (
-    <button onClick={onOpen} className="block w-full px-4 py-3 text-left hover:bg-hover">
-      <span className="flex items-baseline justify-between gap-4">
-        <span className="min-w-0 truncate font-semibold">{item.name}</span>
-        <span className="shrink-0">
+    <button
+      onClick={onOpen}
+      className="flex h-full w-full items-center gap-4 rounded-card border border-line bg-surface p-4 text-left transition-colors hover:bg-hover"
+    >
+      <Ring item={item} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-section font-semibold">{item.name}</span>
+        <span className="block">
           <Amount value={item.saved} format="total" className="font-semibold" />
           <span className="text-muted">
             {' '}
             of <Amount value={item.target} />
           </span>
         </span>
-      </span>
-      <Bar item={item} />
-      <span className="flex flex-wrap justify-between gap-x-4 text-small text-muted">
-        <span>
+        <span className="block text-small text-muted">
           <Pace item={item} />
         </span>
-        <span>
-          {people.length > 1
-            ? people.map(share => `${share.person} ${shareOf(share.amount, item)}`).join(', ')
-            : item.spaceName}
-        </span>
+        {people.length > 1 && (
+          <span className="mt-2 flex items-center gap-2 text-small text-muted">
+            <AvatarStack names={people.map(share => share.person)} />
+            {item.spaceName}
+          </span>
+        )}
       </span>
     </button>
   );
 }
 
-const shareOf = (amount: number, goal: Goal) => `${Math.round((amount / goal.saved) * 100)}%`;
+const RADIUS = 26;
+const AROUND = 2 * Math.PI * RADIUS;
+
+/** Fills up like a clock. The number inside says the same. */
+function Ring({ item }: { item: Goal }) {
+  const done = Math.min(100, percent(item));
+  return (
+    <span className="relative size-16 shrink-0">
+      <svg viewBox="0 0 64 64" aria-hidden="true" className="size-full -rotate-90">
+        <circle cx="32" cy="32" r={RADIUS} fill="none" strokeWidth="6" className="stroke-hover" />
+        <circle
+          cx="32"
+          cy="32"
+          r={RADIUS}
+          fill="none"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={AROUND}
+          strokeDashoffset={AROUND * (1 - done / 100)}
+          className={`transition-[stroke-dashoffset] duration-500 ${done === 0 ? 'stroke-transparent' : done === 100 ? 'stroke-gain' : 'stroke-accent'}`}
+        />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center text-small font-semibold">{done}%</span>
+    </span>
+  );
+}
 
 function Bar({ item }: { item: Goal }) {
   const done = Math.min(100, percent(item));
@@ -153,12 +221,17 @@ function Bar({ item }: { item: Goal }) {
 
 function Pace({ item }: { item: Goal }) {
   if (item.saved >= item.target) return <span className="font-semibold text-gain">Reached</span>;
-  const done = `${percent(item)}% saved`;
-  if (!item.targetDate) return done;
-  if (item.monthly === null) return `${done}, date was ${formatFullDay(item.targetDate)}`;
+  if (!item.targetDate) {
+    return (
+      <>
+        <Amount value={item.target - item.saved} /> to go
+      </>
+    );
+  }
+  if (item.monthly === null) return `Was planned for ${formatFullDay(item.targetDate)}`;
   return (
     <>
-      {done}, <Amount value={item.monthly} /> a month until {formatFullDay(item.targetDate)}
+      <Amount value={item.monthly} /> a month until {formatFullDay(item.targetDate)}
     </>
   );
 }
@@ -208,8 +281,9 @@ function GoalDetail({ item }: { item: Goal }) {
       {item.shares.length > 0 && !item.finished && (
         <List title="Who put in">
           {item.shares.map(share => (
-            <li key={share.person} className="flex justify-between gap-4 py-2">
-              <span>{share.person}</span>
+            <li key={share.person} className="flex items-center gap-3 py-2">
+              <Avatar name={share.person} size="small" />
+              <span className="min-w-0 flex-1 truncate">{share.person}</span>
               <Amount value={share.amount} format="total" className="font-semibold" />
             </li>
           ))}
@@ -273,65 +347,87 @@ function EntryForm({ item, onDone }: { item: Goal; onDone: () => void }) {
   const members = useMembers(item.spaceId);
   const add = useAddGoalEntry(item.id);
   const [direction, setDirection] = useState<'in' | 'out'>('in');
+  const [amountText, setAmountText] = useState('');
+  const [person, setPerson] = useState(me.name);
+  const [day, setDay] = useState(today());
   const [problem, setProblem] = useState<string>();
+  // Everyone in the space, and whoever put something in before.
+  const names = [
+    ...new Set([
+      me.name,
+      ...(members.data?.map(member => member.name) ?? []),
+      ...item.shares.map(share => share.person),
+    ]),
+  ].filter(name => name !== 'Shared money');
+  const isOther = !names.includes(person);
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const amount = parseMoney(String(form.get('amount')));
+    const amount = parseMoney(amountText);
     if (!amount || amount < 0) return setProblem('Enter an amount above zero, such as 5,000.');
+    if (!person.trim()) return setProblem('Enter whose money it is.');
     setProblem(undefined);
-    add.mutate(
-      {
-        date: String(form.get('date')),
-        person: String(form.get('person')),
-        amount: direction === 'in' ? amount : -amount,
-      },
-      { onSuccess: onDone }
-    );
+    add.mutate({ date: day, person, amount: direction === 'in' ? amount : -amount }, { onSuccess: onDone });
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <PillTabs
-        label="Direction"
-        value={direction}
-        options={[
-          { value: 'in', label: 'Put aside' },
-          { value: 'out', label: 'Took out' },
-        ]}
-        onChange={setDirection}
-      />
-      <p className="text-muted">
-        This is only a note. It moves no money, so use it for savings kept in an account that is not linked to this
-        goal.
-      </p>
-      <Field label="Amount in rupees" name="amount" inputMode="decimal" autoComplete="off" required autoFocus />
-      <Field
-        label="Who"
-        name="person"
-        required
-        maxLength={80}
-        autoComplete="off"
-        defaultValue={me.name}
-        list={`${item.id}-people`}
-        hint="Anyone in the family. They do not need a login."
-      />
-      <datalist id={`${item.id}-people`}>
-        {members.data?.map(member => (
-          <option key={member.userId} value={member.name} />
-        ))}
-      </datalist>
-      <Field label="Date" name="date" type="date" required defaultValue={today()} />
-      <Problem error={problem ?? add.error} />
-      <div className="flex gap-2">
-        <Button type="submit" look="main" disabled={add.isPending}>
-          Save
-        </Button>
-        <Button onClick={onDone}>Cancel</Button>
+    <form onSubmit={submit} className="flex flex-col gap-5">
+      <div className="flex flex-col items-center gap-1">
+        <PillTabs
+          label="Direction"
+          value={direction}
+          options={[
+            { value: 'in', label: 'Put aside' },
+            { value: 'out', label: 'Took out' },
+          ]}
+          onChange={setDirection}
+        />
+        <BigAmount value={amountText} onChange={setAmountText} />
       </div>
+      <fieldset>
+        <legend className="mb-1.5 font-semibold">Whose money?</legend>
+        <div className="flex flex-wrap gap-2">
+          {names.map(name => (
+            <Chip key={name} type="radio" name="person" checked={person === name} onChange={() => setPerson(name)}>
+              <Avatar name={name} size="small" />
+              {name === me.name ? 'Me' : name}
+            </Chip>
+          ))}
+          <input
+            aria-label="Someone else"
+            placeholder="Someone else"
+            autoComplete="off"
+            maxLength={80}
+            value={isOther ? person : ''}
+            onChange={event => setPerson(event.target.value)}
+            className={`h-(--control-h) w-36 rounded-full border border-dashed bg-surface px-3.5 placeholder:text-muted max-md:text-base ${isOther ? 'border-accent' : 'border-field-line'}`}
+          />
+        </div>
+      </fieldset>
+      <DayChips value={day} onChange={setDay} />
+      <Problem error={problem ?? add.error} />
+      <FormButtons label="Save" busy={add.isPending} onCancel={onDone} />
+      <p className="text-small text-muted">
+        This is only a note and moves no money. Use it for savings in an account that is not linked to this goal.
+      </p>
     </form>
   );
+}
+
+const IDEAS = [
+  { value: 'Trip', label: 'Trip', icon: Plane, tint: 5 },
+  { value: 'Home', label: 'Home', icon: House, tint: 2 },
+  { value: 'Car', label: 'Car', icon: Car, tint: 0 },
+  { value: 'Wedding', label: 'Wedding', icon: HeartHandshake, tint: 4 },
+  { value: 'Studies', label: 'Studies', icon: GraduationCap, tint: 3 },
+  { value: 'Rainy day', label: 'Rainy day', icon: CloudRain, tint: 1 },
+];
+
+function monthsFromNow(months: number): string {
+  const now = new Date();
+  // The last day of a shorter month, so 31 August plus six months is never in March.
+  const last = new Date(now.getFullYear(), now.getMonth() + months + 1, 0).getDate();
+  return toDay(new Date(now.getFullYear(), now.getMonth() + months, Math.min(now.getDate(), last)));
 }
 
 /** Adds a goal, or changes one. */
@@ -346,6 +442,9 @@ function GoalForm({ item, onDone }: { item?: Goal; onDone: () => void }) {
   const [spaceId, setSpaceId] = useState(
     item?.spaceId ?? (editable.some(space => space.id === chosen) ? chosen : (editable[0]?.id ?? ''))
   );
+  const [name, setName] = useState(item?.name ?? '');
+  const [amountText, setAmountText] = useState(typed(item?.target));
+  const [day, setDay] = useState(item?.targetDate ?? '');
   const [linked, setLinked] = useState(() => new Set(item?.accounts.map(account => account.id)));
   const [problem, setProblem] = useState<string>();
 
@@ -355,21 +454,25 @@ function GoalForm({ item, onDone }: { item?: Goal; onDone: () => void }) {
       .flatMap(goal => goal.accounts.map(({ id }) => id))
   );
   const free = accounts.data?.filter(
-    account => account.spaceId === spaceId && account.kind !== 'card' && !taken.has(account.id)
+    account =>
+      account.spaceId === spaceId &&
+      account.kind !== 'card' &&
+      account.kind !== 'loan' &&
+      account.holds !== 'split' &&
+      !taken.has(account.id)
   );
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const target = parseMoney(String(form.get('target')));
+    const target = parseMoney(amountText);
     if (!target || target < 0) return setProblem('Enter the target as a number above zero, such as 1,50,000.');
     setProblem(undefined);
     save.mutate(
       {
         spaceId,
-        name: String(form.get('name')),
+        name,
         target,
-        targetDate: String(form.get('targetDate')) || null,
+        targetDate: day || null,
         accountIds: free?.filter(account => linked.has(account.id)).map(account => account.id) ?? [],
       },
       { onSuccess: onDone }
@@ -377,94 +480,104 @@ function GoalForm({ item, onDone }: { item?: Goal; onDone: () => void }) {
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <Field
-        label="Name"
-        name="name"
-        required
-        maxLength={80}
-        autoComplete="off"
-        placeholder="Trip to Goa"
-        defaultValue={item?.name}
-      />
-      <div className="grid grid-cols-2 gap-3">
-        <Field
-          label="Target, in rupees"
-          name="target"
-          inputMode="decimal"
-          autoComplete="off"
-          required
-          defaultValue={item ? String(item.target / 100) : ''}
-        />
-        <Field label="By (optional)" name="targetDate" type="date" defaultValue={item?.targetDate ?? ''} />
-      </div>
+    <form onSubmit={submit} className="flex flex-col gap-5">
       {!item && (
-        <SelectField
-          label="Space"
-          value={spaceId}
-          onChange={event => setSpaceId(event.target.value)}
-          hint="Everyone in a shared space sees the goal."
-        >
-          {editable.map(space => (
-            <option key={space.id} value={space.id}>
-              {space.name}
-            </option>
-          ))}
-        </SelectField>
+        <TileChoice
+          legend="What are you saving for?"
+          tiles={IDEAS}
+          value={IDEAS.find(idea => idea.value === name)?.value}
+          onChange={setName}
+        />
       )}
-      {free && free.length > 0 && (
+      <div className="flex flex-col gap-3">
+        <LineInput name="name" hint="Give it a name" maxLength={80} value={name} onChange={setName} />
+        <BigAmount
+          value={amountText}
+          onChange={setAmountText}
+          label="Target, in rupees"
+          caption="How much do you need?"
+        />
+      </div>
+      <DayChips
+        legend="By when?"
+        value={day}
+        onChange={setDay}
+        quick={[
+          { label: 'No rush', day: '' },
+          { label: 'In 6 months', day: monthsFromNow(6) },
+          { label: 'In a year', day: monthsFromNow(12) },
+          { label: 'In 3 years', day: monthsFromNow(36) },
+        ]}
+      />
+      {!item && editable.length > 1 && (
         <fieldset>
-          <legend className="font-semibold">Accounts only for this goal (optional)</legend>
-          <p className="text-small text-muted">
-            Their whole balance counts. Leave out accounts you also use otherwise.
-          </p>
-          <div className="mt-1 max-h-44 overflow-y-auto">
-            {free.map(account => (
-              <label key={account.id} className="flex cursor-pointer items-center gap-3 py-1.5">
-                <input
-                  type="checkbox"
-                  checked={linked.has(account.id)}
-                  onChange={() =>
-                    setLinked(before => {
-                      const next = new Set(before);
-                      if (!next.delete(account.id)) next.add(account.id);
-                      return next;
-                    })
-                  }
-                  className="size-4 shrink-0 accent-accent"
-                />
-                <span className="min-w-0 flex-1 truncate">{account.name}</span>
-                <Amount value={account.balance} format="total" className="text-muted" />
-              </label>
+          <legend className="mb-1.5 font-semibold">Who is saving?</legend>
+          <div className="flex flex-wrap gap-2">
+            {editable.map(space => (
+              <Chip
+                key={space.id}
+                type="radio"
+                name="space"
+                checked={spaceId === space.id}
+                onChange={() => setSpaceId(space.id)}
+              >
+                <IconTile icon={space.kind === 'private' ? UserRound : House} tint={0} small />
+                {space.kind === 'private' ? 'Just me' : space.name}
+              </Chip>
             ))}
           </div>
         </fieldset>
       )}
+      {free && free.length > 0 && (
+        <MoreOptions summary={linked.size > 0 ? 'Linked to an account' : 'Link an account'}>
+          <fieldset>
+            <legend className="font-semibold">Accounts only for this goal</legend>
+            <p className="text-small text-muted">
+              Their whole balance counts. Leave out accounts you also use otherwise.
+            </p>
+            <div className="mt-1 max-h-44 overflow-y-auto">
+              {free.map(account => (
+                <label key={account.id} className="flex cursor-pointer items-center gap-3 py-1.5">
+                  <input
+                    type="checkbox"
+                    checked={linked.has(account.id)}
+                    onChange={() =>
+                      setLinked(before => {
+                        const next = new Set(before);
+                        if (!next.delete(account.id)) next.add(account.id);
+                        return next;
+                      })
+                    }
+                    className="size-4 shrink-0 accent-accent"
+                  />
+                  <span className="min-w-0 flex-1 truncate">{account.name}</span>
+                  <Amount value={account.balance} format="total" className="text-muted" />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </MoreOptions>
+      )}
       <Problem error={problem ?? accounts.error ?? goals.error ?? save.error ?? remove.error} />
-      <div className="flex flex-wrap gap-2">
-        {/* Without the lists, saving would quietly unlink the accounts. */}
-        <Button type="submit" look="main" disabled={save.isPending || !accounts.data || !goals.data}>
-          {item ? 'Save changes' : 'Add goal'}
+      {/* Without the lists, saving would quietly unlink the accounts. */}
+      <FormButtons
+        label={item ? 'Save changes' : 'Start saving'}
+        busy={save.isPending || !accounts.data || !goals.data}
+        onCancel={item && onDone}
+      />
+      {item && (
+        <Button
+          className="self-start text-loss"
+          disabled={remove.isPending}
+          onClick={() => {
+            if (window.confirm(`Delete the goal ${item.name} and what was put aside by hand? Your accounts stay.`)) {
+              remove.mutate(item.id);
+            }
+          }}
+        >
+          Delete goal
         </Button>
-        {item && (
-          <>
-            <Button onClick={onDone}>Cancel</Button>
-            <Button
-              className="text-loss"
-              disabled={remove.isPending}
-              onClick={() => {
-                if (
-                  window.confirm(`Delete the goal ${item.name} and what was put aside by hand? Your accounts stay.`)
-                ) {
-                  remove.mutate(item.id);
-                }
-              }}
-            >
-              Delete goal
-            </Button>
-          </>
-        )}
-      </div>
+      )}
     </form>
   );
 }

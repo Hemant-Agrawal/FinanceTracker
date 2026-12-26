@@ -276,3 +276,16 @@
   background: light-dark(#e0eff5, #1c3743);
   color: light-dark(#1b5f7a, #8bcbe4);
 }
+
+/* A saved card. Dark in both themes, like the sign-in scene, so white text is always readable on it. */
+.card-face {
+  background: #1c2747;
+  color: #fff;
+  transition: transform 150ms ease-out;
+}
+.card-face-credit {
+  background: #3b2a46;
+}
+.card-face:hover {
+  transform: translateY(-2px);
+}

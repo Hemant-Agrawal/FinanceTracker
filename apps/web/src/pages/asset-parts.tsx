@@ -1,5 +1,25 @@
-import type { Asset, AssetInput, AssetKind, AssetValue, Day, Paise } from '@financetracker/contract';
-import { Trash2 } from 'lucide-react';
+import type { Asset, AssetInput, AssetKind, AssetValue, Day, LoanKind, Paise } from '@financetracker/contract';
+import {
+  Banknote,
+  Bitcoin,
+  BriefcaseBusiness,
+  Building2,
+  CalendarSync,
+  Car,
+  Gem,
+  Globe,
+  GraduationCap,
+  HandCoins,
+  House,
+  Landmark,
+  PiggyBank,
+  ScrollText,
+  Shapes,
+  ShieldCheck,
+  Trash2,
+  Umbrella,
+  type LucideIcon,
+} from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import {
   useAccounts,
@@ -18,18 +38,120 @@ import { daysBetween, formatFullDay, today } from '@/lib/date';
 import { parseMoney } from '@/lib/money';
 import { Amount, Gain } from '@/ui/amount';
 import { Button } from '@/ui/button';
+import {
+  BigAmount,
+  DayChips,
+  FormButtons,
+  IconTile,
+  LineInput,
+  MoreOptions,
+  TileChoice,
+  typed,
+  type Tile,
+} from '@/ui/entry-parts';
 import { Field, Problem, SelectField } from '@/ui/field';
 
-export const ASSET_KINDS: Record<AssetKind, { label: string; example: string; canMature: boolean }> = {
-  fd: { label: 'Fixed deposit', example: 'SBI deposit, March 2027', canMature: true },
-  ppf: { label: 'PPF', example: 'PPF', canMature: true },
-  epf: { label: 'EPF', example: 'EPF', canMature: false },
-  nps: { label: 'NPS', example: 'NPS Tier 1', canMature: false },
-  gold: { label: 'Gold', example: 'Gold, 20 g', canMature: false },
-  other: { label: 'Something else', example: 'Post office deposit', canMature: true },
+interface KindLook {
+  label: string;
+  icon: LucideIcon;
+  tint: number;
+  /** Fits most people, so it is filled in. Empty where there are usually several. */
+  name: string;
+  example: string;
+  canMature?: boolean;
+  /** Has a rate that is worth writing down. */
+  hasRate?: boolean;
+  /** What goes in, or out, every month. */
+  monthly?: string;
+  /** Who it is with. */
+  provider?: string;
+}
+
+const CALL = 'What do you call it?';
+
+export const ASSET_KINDS: Record<AssetKind, KindLook> = {
+  fd: {
+    label: 'Fixed deposit',
+    icon: PiggyBank,
+    tint: 2,
+    name: '',
+    example: 'Which one? Such as SBI deposit',
+    canMature: true,
+    hasRate: true,
+    provider: 'Bank',
+  },
+  rd: {
+    label: 'Recurring deposit',
+    icon: CalendarSync,
+    tint: 2,
+    name: '',
+    example: 'Which one? Such as SBI RD',
+    canMature: true,
+    hasRate: true,
+    monthly: 'You pay in each month',
+    provider: 'Bank',
+  },
+  bonds: {
+    label: 'Bonds',
+    icon: ScrollText,
+    tint: 0,
+    name: '',
+    example: 'Which one? Such as SGB 2028',
+    canMature: true,
+    hasRate: true,
+  },
+  insurance: {
+    label: 'Insurance',
+    icon: ShieldCheck,
+    tint: 5,
+    name: '',
+    example: 'Which policy? Such as LIC',
+    canMature: true,
+    provider: 'Insurer',
+  },
+  ppf: { label: 'PPF', icon: Landmark, tint: 0, name: 'PPF', example: CALL, canMature: true, hasRate: true },
+  epf: { label: 'EPF', icon: BriefcaseBusiness, tint: 5, name: 'EPF', example: CALL, provider: 'Employer' },
+  nps: { label: 'NPS', icon: Umbrella, tint: 3, name: 'NPS', example: CALL },
+  property: { label: 'Real estate', icon: Building2, tint: 2, name: '', example: 'Which one? Such as flat in Pune' },
+  gold: { label: 'Gold', icon: Gem, tint: 4, name: 'Gold', example: CALL },
+  vehicle: { label: 'Vehicle', icon: Car, tint: 5, name: '', example: 'Which one? Such as Swift' },
+  foreign: { label: 'US stocks', icon: Globe, tint: 3, name: 'US stocks', example: CALL, provider: 'App or broker' },
+  crypto: { label: 'Crypto', icon: Bitcoin, tint: 2, name: 'Crypto', example: CALL, provider: 'App or wallet' },
+  lent: { label: 'Money lent', icon: HandCoins, tint: 1, name: '', example: 'To whom?', canMature: true },
+  other: { label: 'Other', icon: Shapes, tint: 1, name: '', example: 'What is it?', canMature: true },
+  home_loan: loan('Home loan', House, 'Which one? Such as SBI home loan'),
+  car_loan: loan('Vehicle loan', Car, 'Which one? Such as car loan'),
+  personal_loan: loan('Personal loan', Banknote, 'Which one? Such as HDFC loan'),
+  education_loan: loan('Education loan', GraduationCap, 'Which one?'),
+  gold_loan: loan('Gold loan', Gem, 'Which one? Such as Muthoot'),
+  other_loan: loan('Borrowed money', HandCoins, 'From whom?'),
 };
 
-const toText = (amount: Paise | null) => (amount === null ? '' : String(amount / 100));
+function loan(label: string, icon: LucideIcon, example: string): KindLook {
+  return { label, icon, tint: 4, name: '', example, hasRate: true, monthly: 'EMI each month', provider: 'Lender' };
+}
+
+/** For the middle of a sentence. PPF and US stocks keep their capitals. */
+export const kindInText = (kind: AssetKind): string =>
+  ASSET_KINDS[kind].label.replace(/^[A-Z](?=[a-z])/, letter => letter.toLowerCase());
+
+export const isLoan = (kind: AssetKind): kind is LoanKind => kind.endsWith('_loan');
+
+/** How the choices are laid out when adding something. */
+export const KIND_GROUPS: { title: string; kinds: AssetKind[] }[] = [
+  { title: 'Deposits and safe savings', kinds: ['fd', 'rd', 'bonds', 'ppf', 'epf', 'nps', 'insurance'] },
+  { title: 'Things you own', kinds: ['property', 'gold', 'vehicle'] },
+  { title: 'Everything else', kinds: ['foreign', 'crypto', 'lent', 'other'] },
+];
+export const LOAN_KINDS: LoanKind[] = [
+  'home_loan',
+  'car_loan',
+  'personal_loan',
+  'education_loan',
+  'gold_loan',
+  'other_loan',
+];
+
 const read = (form: FormData, name: string) => String(form.get(name) ?? '').trim();
 
 /** Reads an optional amount. `wrong` is set when something was typed that is not an amount. */
@@ -39,30 +161,67 @@ function readAmount(form: FormData, name: string): { amount: Paise | null; wrong
   return { amount, wrong: text !== '' && (amount === null || amount < 0) };
 }
 
+const OWNED_KINDS = KIND_GROUPS.flatMap(group => group.kinds);
+
+const tilesOf = (kinds: AssetKind[]): Tile<AssetKind>[] =>
+  kinds.map(value => ({
+    value,
+    label: ASSET_KINDS[value].label,
+    icon: ASSET_KINDS[value].icon,
+    tint: ASSET_KINDS[value].tint,
+  }));
+
 export function AssetRow({ item, onOpen }: { item: Asset; onOpen: () => void }) {
   return (
-    <button onClick={onOpen} className="flex w-full items-center gap-4 px-4 py-2 text-left hover:bg-hover">
+    <button onClick={onOpen} className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-hover">
+      <IconTile icon={ASSET_KINDS[item.kind].icon} tint={ASSET_KINDS[item.kind].tint} />
       <span className="min-w-0 flex-1">
         <span className="block font-semibold md:truncate">{item.name}</span>
         <span className="block text-small text-muted">
           {ASSET_KINDS[item.kind].label}
+          {item.provider && `, ${item.provider}`}
           {item.holder && `, ${item.holder}`}
           {item.closedOn
             ? `, closed on ${formatFullDay(item.closedOn)}`
             : `, valued on ${formatFullDay(item.valueDate)}`}
         </span>
-        {!item.closedOn && item.maturesOn && <Maturity day={item.maturesOn} value={item.maturityValue} />}
+        {!item.closedOn && isLoan(item.kind) && <LoanPace item={item} />}
+        {!item.closedOn && !isLoan(item.kind) && item.maturesOn && (
+          <Maturity day={item.maturesOn} value={item.maturityValue} />
+        )}
       </span>
       {!item.closedOn && (
         <span className="shrink-0 text-right">
           <Amount value={item.value} format="total" className="block font-semibold" />
-          <span className="block text-small">
-            <Gain gain={item.gain} invested={item.invested} />
-          </span>
+          {!isLoan(item.kind) && (
+            <span className="block text-small">
+              <Gain gain={item.gain} invested={item.invested} />
+            </span>
+          )}
         </span>
       )}
     </button>
   );
+}
+
+/** What a loan still takes. Worked out from its rate and EMI. */
+export function LoanPace({ item }: { item: Asset }) {
+  if (!item.monthly) return null;
+  return (
+    <span className="block text-small text-muted">
+      <Amount value={item.monthly} /> a month
+      {item.monthsLeft !== null && `, about ${describeMonths(item.monthsLeft)} left`}
+    </span>
+  );
+}
+
+function describeMonths(months: number): string {
+  const [years, rest] = [Math.floor(months / 12), months % 12];
+  const parts = [
+    years > 0 && `${years} ${years === 1 ? 'year' : 'years'}`,
+    rest > 0 && `${rest} ${rest === 1 ? 'month' : 'months'}`,
+  ];
+  return parts.filter(Boolean).join(' and ');
 }
 
 function Maturity({ day, value }: { day: Day; value: Paise | null }) {
@@ -79,86 +238,120 @@ function Maturity({ day, value }: { day: Day; value: Paise | null }) {
   );
 }
 
-/** Kind and maturity, shared by adding and changing. */
-function DetailFields({ kind, onKind, item }: { kind: AssetKind; onKind: (kind: AssetKind) => void; item?: Asset }) {
+/** What is worth knowing about this kind, and nothing that does not fit it. */
+function KindFields({ kind, item }: { kind: AssetKind; item?: Asset }) {
+  const look = ASSET_KINDS[kind];
+  const rate = item?.rate == null ? '' : String(item.rate / 100);
   return (
-    <>
-      <SelectField label="Kind" value={kind} onChange={event => onKind(event.target.value as AssetKind)}>
-        {Object.entries(ASSET_KINDS).map(([value, { label }]) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </SelectField>
-      {ASSET_KINDS[kind].canMature && (
-        <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-2 gap-3 empty:hidden">
+      {look.monthly && (
+        <Field
+          label={look.monthly}
+          name="monthly"
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="₹"
+          defaultValue={typed(item?.monthly)}
+        />
+      )}
+      {look.hasRate && (
+        <Field
+          label="Interest, % a year"
+          name="rate"
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="8.5"
+          defaultValue={rate}
+        />
+      )}
+      {look.canMature && (
+        <>
           <Field
-            label="Matures on"
+            label={kind === 'lent' ? 'Due back on' : 'Matures on'}
             name="maturesOn"
             type="date"
             defaultValue={item?.maturesOn ?? ''}
-            hint="Optional. You get a reminder a week before."
           />
           <Field
             label="Pays out"
             name="maturityValue"
             inputMode="decimal"
             autoComplete="off"
-            defaultValue={toText(item?.maturityValue ?? null)}
-            hint="Optional, in rupees."
+            placeholder="₹"
+            defaultValue={typed(item?.maturityValue)}
           />
-        </div>
+        </>
       )}
-    </>
-  );
-}
-
-function ValueFields({ invested }: { invested?: Paise | null }) {
-  return (
-    <>
-      <Field label="Value as of" name="date" type="date" required max={today()} defaultValue={today()} />
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Worth, in rupees" name="value" inputMode="decimal" autoComplete="off" required />
+      {look.provider && (
         <Field
-          label="Put in so far"
-          name="invested"
-          inputMode="decimal"
+          label={look.provider}
+          name="provider"
+          maxLength={80}
           autoComplete="off"
-          defaultValue={toText(invested ?? null)}
-          hint="Leave empty if you do not know."
+          defaultValue={item?.provider ?? ''}
         />
-      </div>
-    </>
+      )}
+    </div>
   );
 }
 
-function readValue(form: FormData): AssetValue | string {
-  const [value, invested] = [readAmount(form, 'value'), readAmount(form, 'invested')];
-  if (value.wrong || value.amount === null || invested.wrong) return 'Enter amounts as numbers, such as 1,25,000.';
-  return { date: read(form, 'date'), value: value.amount, invested: invested.amount };
+function InvestedField({ invested }: { invested?: Paise | null }) {
+  return (
+    <Field
+      label="You put in so far"
+      name="invested"
+      inputMode="decimal"
+      autoComplete="off"
+      defaultValue={typed(invested)}
+      placeholder="₹"
+      hint="To see what you gained. Leave it empty if you do not know."
+    />
+  );
+}
+
+function readValue(worth: string, day: Day, form: FormData): AssetValue | string {
+  const value = parseMoney(worth);
+  const invested = readAmount(form, 'invested');
+  if (value === null || value < 0 || invested.wrong) return 'Enter amounts as numbers, such as 1,25,000.';
+  return { date: day, value, invested: invested.amount };
 }
 
 function readDetails(form: FormData, kind: AssetKind) {
-  const maturityValue = readAmount(form, 'maturityValue');
-  if (maturityValue.wrong) return 'Enter the amount it pays out as a number, such as 1,25,000.';
-  return { kind, maturesOn: read(form, 'maturesOn') || null, maturityValue: maturityValue.amount };
+  const [maturityValue, monthly] = [readAmount(form, 'maturityValue'), readAmount(form, 'monthly')];
+  if (maturityValue.wrong || monthly.wrong) return 'Enter amounts as numbers, such as 1,25,000.';
+  const rateText = read(form, 'rate').replace('%', '');
+  const rate = rateText ? Math.round(Number(rateText) * 100) : null;
+  if (rate !== null && !(rate >= 0 && rate <= 10_000)) return 'Enter the interest as a number, such as 8.5.';
+  return {
+    kind,
+    maturesOn: read(form, 'maturesOn') || null,
+    maturityValue: maturityValue.amount,
+    monthly: monthly.amount,
+    rate,
+    provider: read(form, 'provider') || null,
+  };
 }
 
-export function AddAssetForm({ onDone }: { onDone: () => void }) {
+export function AddAssetForm({ kind, onDone, onBack }: { kind: AssetKind; onDone: () => void; onBack: () => void }) {
   const { spaces } = useCurrentUser();
   const chosenSpace = useChosenSpace();
   const accounts = useAccounts('all');
   const add = useAddAsset();
-  const [kind, setKind] = useState<AssetKind>('fd');
+  const [worth, setWorth] = useState('');
+  const [day, setDay] = useState(today());
   const [accountId, setAccountId] = useState('');
   const [problem, setProblem] = useState<string>();
+  const look = ASSET_KINDS[kind];
+  const owed = isLoan(kind);
   const editable = spaces.filter(item => item.role !== 'viewer');
-  const free = accounts.data?.filter(item => item.canEdit && item.kind === 'investment' && !item.holds) ?? [];
+  const free = owed
+    ? []
+    : (accounts.data?.filter(item => item.canEdit && item.kind === 'investment' && !item.holds) ?? []);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const [value, details] = [readValue(form), readDetails(form, kind)];
+    const [value, details] = [readValue(worth, day, form), readDetails(form, kind)];
     if (typeof value === 'string') return setProblem(value);
     if (typeof details === 'string') return setProblem(details);
     setProblem(undefined);
@@ -169,15 +362,26 @@ export function AddAssetForm({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form onSubmit={submit} className="flex flex-col gap-5">
+      <div className="flex flex-col gap-1">
+        <BigAmount
+          value={worth}
+          onChange={setWorth}
+          label={owed ? 'Still owed, in rupees' : 'Worth, in rupees'}
+          caption={owed ? 'How much do you still owe?' : 'What is it worth today?'}
+        />
+        {!accountId && <LineInput name="name" hint={look.example} maxLength={80} defaultValue={look.name} />}
+      </div>
+      {!owed && <InvestedField />}
+      <KindFields kind={kind} />
       {free.length > 0 && (
         <SelectField
-          label="Account"
+          label="Did you already make an account for it?"
           value={accountId}
           onChange={event => setAccountId(event.target.value)}
-          hint="Choose one you already made for this, so it is not counted twice."
+          hint="Choose it, so it is not counted twice."
         >
-          <option value="">Make a new one</option>
+          <option value="">No, make a new one</option>
           {free.map(item => (
             <option key={item.id} value={item.id}>
               {item.name} ({item.spaceName})
@@ -185,21 +389,14 @@ export function AddAssetForm({ onDone }: { onDone: () => void }) {
           ))}
         </SelectField>
       )}
-      {!accountId && (
-        <>
-          <Field
-            label="Name"
-            name="name"
-            required
-            maxLength={80}
-            autoComplete="off"
-            placeholder={ASSET_KINDS[kind].example}
-          />
-          <div className="grid grid-cols-2 gap-3">
+      <MoreOptions summary={editable.length > 1 ? 'Family, holder, another day' : 'Holder, another day'}>
+        {!accountId && (
+          <>
             <SelectField
               label="Space"
               name="space"
               defaultValue={editable.some(item => item.id === chosenSpace) ? chosenSpace : editable[0]?.id}
+              hint="Everyone in a shared space sees it."
             >
               {editable.map(item => (
                 <option key={item.id} value={item.id}>
@@ -207,16 +404,19 @@ export function AddAssetForm({ onDone }: { onDone: () => void }) {
                 </option>
               ))}
             </SelectField>
-            <Field label="Holder (optional)" name="holder" maxLength={80} autoComplete="off" />
-          </div>
-        </>
-      )}
-      <DetailFields kind={kind} onKind={setKind} />
-      <ValueFields />
-      <Problem error={problem ?? add.error} />
-      <Button type="submit" look="main" disabled={add.isPending}>
-        Add
-      </Button>
+            <Field
+              label="Holder"
+              name="holder"
+              maxLength={80}
+              autoComplete="off"
+              hint="Whose it is, such as Papa. They do not need a login."
+            />
+          </>
+        )}
+        <DayChips legend={owed ? 'Owed on' : 'Worth this on'} value={day} onChange={setDay} max={today()} />
+      </MoreOptions>
+      <Problem error={problem ?? accounts.error ?? add.error} />
+      <FormButtons label={`Add ${kindInText(kind)}`} busy={add.isPending || !accounts.data} onCancel={onBack} />
     </form>
   );
 }
@@ -252,10 +452,12 @@ function AssetHistory({ item, onView }: { item: Asset; onView: (view: View) => v
           ) : (
             <>
               <Button look="main" onClick={() => onView('value')}>
-                Update value
+                {isLoan(item.kind) ? 'Update what you owe' : 'Update value'}
               </Button>
               <Button onClick={() => onView('details')}>Change</Button>
-              <Button onClick={() => onView('close')}>Mark as closed</Button>
+              <Button onClick={() => onView('close')}>
+                {isLoan(item.kind) ? 'Mark as paid off' : 'Mark as closed'}
+              </Button>
             </>
           )}
         </div>
@@ -297,17 +499,27 @@ function AssetHistory({ item, onView }: { item: Asset; onView: (view: View) => v
 
 function ValueForm({ item, onDone }: { item: Asset; onDone: () => void }) {
   const save = useSetAssetValue(item.accountId);
+  const owed = isLoan(item.kind);
+  const [worth, setWorth] = useState('');
+  const [day, setDay] = useState(today());
   const [problem, setProblem] = useState<string>();
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const value = readValue(new FormData(event.currentTarget));
+    const value = readValue(worth, day, new FormData(event.currentTarget));
     if (typeof value === 'string') return setProblem(value);
     setProblem(undefined);
     save.mutate(value, { onSuccess: onDone });
   };
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <ValueFields invested={item.invested} />
+    <form onSubmit={submit} className="flex flex-col gap-5">
+      <BigAmount
+        value={worth}
+        onChange={setWorth}
+        label={owed ? 'Still owed, in rupees' : 'Worth, in rupees'}
+        caption={owed ? 'How much do you still owe?' : 'What is it worth now?'}
+      />
+      <DayChips legend="On which day" value={day} onChange={setDay} max={today()} />
+      {!owed && <InvestedField invested={item.invested} />}
       <Problem error={problem ?? save.error} />
       <FormButtons label="Save value" busy={save.isPending} onCancel={onDone} />
     </form>
@@ -327,8 +539,14 @@ function DetailsForm({ item, onDone, onGone }: { item: Asset; onDone: () => void
     save.mutate(details, { onSuccess: onDone });
   };
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <DetailFields kind={kind} onKind={setKind} item={item} />
+    <form onSubmit={submit} className="flex flex-col gap-5">
+      <TileChoice
+        legend="What is it?"
+        tiles={tilesOf(isLoan(item.kind) ? LOAN_KINDS : OWNED_KINDS)}
+        value={kind}
+        onChange={setKind}
+      />
+      <KindFields key={kind} kind={kind} item={item} />
       <Problem error={problem ?? save.error ?? remove.error} />
       <FormButtons label="Save changes" busy={save.isPending} onCancel={onDone} />
       <div className="border-t border-line pt-4">
@@ -354,30 +572,45 @@ function DetailsForm({ item, onDone, onGone }: { item: Asset; onDone: () => void
 function CloseForm({ item, onDone }: { item: Asset; onDone: () => void }) {
   const accounts = useAccounts(item.spaceId);
   const close = useCloseAsset(item.accountId);
+  const owed = isLoan(item.kind);
+  const [amountText, setAmountText] = useState(typed(owed ? Math.abs(item.value) : (item.maturityValue ?? item.value)));
+  const [day, setDay] = useState(today());
   const [toAccountId, setToAccountId] = useState<string>();
   const [problem, setProblem] = useState<string>();
-  const targets = accounts.data?.filter(account => account.canEdit && account.id !== item.accountId) ?? [];
+  const targets =
+    accounts.data?.filter(
+      account =>
+        account.canEdit && account.id !== item.accountId && account.holds !== 'split' && account.kind !== 'loan'
+    ) ?? [];
   const chosen = toAccountId ?? targets.find(account => account.kind === 'bank')?.id ?? '';
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const { amount, wrong } = readAmount(form, 'amount');
-    if (chosen && (wrong || !amount)) return setProblem('Enter what you got back as a number, such as 1,25,000.');
+    const amount = parseMoney(amountText);
+    if (chosen && (!amount || amount < 0)) {
+      return setProblem('Enter what you got back as a number, such as 1,25,000.');
+    }
     setProblem(undefined);
     const payout = chosen ? { toAccountId: chosen, amount: amount! } : null;
-    close.mutate({ date: read(form, 'date'), payout }, { onSuccess: onDone });
+    close.mutate({ date: day, payout }, { onSuccess: onDone });
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <p className="text-muted">For a deposit that paid out, or gold you sold. You can undo this.</p>
-      <Field label="Closed on" name="date" type="date" required max={today()} defaultValue={today()} />
+    <form onSubmit={submit} className="flex flex-col gap-5">
+      {chosen && (
+        <BigAmount
+          value={amountText}
+          onChange={setAmountText}
+          label={owed ? 'Paid, in rupees' : 'Received, in rupees'}
+          caption={owed ? 'Your last payment' : 'You got back'}
+        />
+      )}
       <SelectField
-        label="Money went to"
+        label={owed ? 'Paid from' : 'Money went to'}
         value={chosen}
         disabled={!accounts.data}
         onChange={event => setToAccountId(event.target.value)}
+        hint="If your bank statement already has this, choose not to record it."
       >
         <option value="">Do not record a transfer</option>
         {targets.map(account => (
@@ -386,30 +619,14 @@ function CloseForm({ item, onDone }: { item: Asset; onDone: () => void }) {
           </option>
         ))}
       </SelectField>
-      {chosen && (
-        <Field
-          label="Received, in rupees"
-          name="amount"
-          inputMode="decimal"
-          autoComplete="off"
-          required
-          defaultValue={toText(item.maturityValue ?? item.value)}
-          hint="If your bank statement already has this, choose not to record a transfer."
-        />
-      )}
+      <DayChips value={day} onChange={setDay} max={today()} />
       <Problem error={problem ?? accounts.error ?? close.error} />
-      <FormButtons label={`Close ${item.name}`} busy={close.isPending || !accounts.data} onCancel={onDone} />
+      <FormButtons
+        label={owed ? 'Paid off' : `Close ${item.name}`}
+        busy={close.isPending || !accounts.data}
+        onCancel={onDone}
+      />
+      <p className="text-small text-muted">You can undo this.</p>
     </form>
-  );
-}
-
-function FormButtons({ label, busy, onCancel }: { label: string; busy: boolean; onCancel: () => void }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      <Button type="submit" look="main" disabled={busy} className="max-w-full">
-        <span className="truncate">{label}</span>
-      </Button>
-      <Button onClick={onCancel}>Cancel</Button>
-    </div>
   );
 }

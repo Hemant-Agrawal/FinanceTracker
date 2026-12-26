@@ -2,7 +2,7 @@
 
 Self-hosted money manager for India: spending, investments, SIPs and bills in one place, run through your own AI assistant. Built for the owner, their friends and family first. "FinanceTracker" is a working name, kept in one config value.
 
-Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, reminders and CSV statement import. Transactions can be edited, and AI assistants connect over MCP. That completes the planned parts of Release 1. Release 2 (investments), Release 3 (goals, moving money between spaces) and Release 4 (splitting) are built, but not yet tried with real files and people. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files, encrypted backups with alerts and restore, admin panel, feature flags, notifications tab. Not yet: field encryption, invite and reset emails, single sign-on, two-factor codes. The old Next.js and MongoDB prototype has been removed. It stays in the Git history.
+Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, reminders and CSV statement import. Transactions can be edited, and AI assistants connect over MCP. That completes the planned parts of Release 1. Release 2 (investments), Release 3 (goals, moving money between spaces) and Release 4 (splitting) are built, but not yet tried with real files and people. Budgets, net worth with loans, and encrypted cards and bank details came after them. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files, encrypted backups with alerts and restore, admin panel, feature flags, notifications tab. Not yet: invite and reset emails, single sign-on, two-factor codes. The old Next.js and MongoDB prototype has been removed. It stays in the Git history.
 
 ## Spaces and sharing
 
@@ -48,7 +48,8 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Email and password by default, through a maintained login library.
 - SMTP, single sign-on and two-factor codes are optional. Admins are prompted to turn on two-factor.
 - The first admin needs a one-time setup code printed in the server logs.
-- Everyone else joins by invite. Without SMTP, the admin copies the invite or reset link.
+- Nobody can sign up alone. An admin makes the login and hands over a first password, or sends an invite link. Without SMTP, the admin copies the invite or reset link.
+- A login made by an admin can do nothing before its person chooses their own password. The first one then stops working, on every device.
 - A server command recovers a locked-out admin.
 - Login is rate limited, and people can see and end their active sessions.
 
@@ -92,7 +93,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Shares bought and sold on one day are matched with each other first. After that the oldest shares are sold first.
 - A stock's price is the newest of the last trade, a price typed by hand and, for ETFs, AMFI's list. There is no automatic share price until the exchanges' terms are checked.
 - An investment account holds funds, stocks or one investment entered by hand, never a mix.
-- FD, PPF, EPF, gold and NPS: value and maturity date entered by hand. Each has an investment account of its own.
+- Deposits, bonds, PPF, EPF, NPS, insurance, real estate, gold, vehicles, US stocks, crypto and money lent: value entered by hand, with what fits, such as rate or maturity date. Each has an account of its own.
 - Such an account is worth the last typed value plus money moved in after that day. No interest or gold price is worked out.
 - Owners are reminded a week before something matures, on the day, and weekly until it is closed. Closing can move the money to an account, and can be undone.
 - The totals include them. The yearly return covers funds and stocks only, because the others have no list of payments.
@@ -106,6 +107,28 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Daily AMFI prices start off, because AMFI allows its site for personal, non-commercial use. An admin decides. Only prices of funds held on the server are kept.
 - The newest import of an account can be undone.
 - Facts only. The app gives no investment advice.
+
+## Loans and net worth
+
+- A loan is an account below zero with its lender, rate and EMI. It is no investment, and never counts in returns.
+- What is still owed is typed from the lender's statement. Money moved into the loan lowers it until then. The time left is worked out from rate and EMI, as an estimate.
+- An EMI bill stays an expense. The app does not split it into interest and repayment.
+- Net worth is the sum of all accounts, shown by class: what is owned, and what is owed. No history yet.
+
+## Budgets
+
+- A budget is the most to spend in a month, for one category or for everything, in a private or family space. It starts again each month, and nothing is carried over.
+- In a family space it counts what everyone spends for the family. Owners and editors set it.
+- People are told once at 80% and once when it is over, without amounts.
+
+## Cards and bank details
+
+- Details such as account number, IFSC, branch, customer ID and card number belong to the person who saved them, also when the account is in a family space.
+- They are encrypted with a key made from `APP_SECRET` (AES-256-GCM), each tied to its own row. Lists show only the last four digits.
+- There are no fields for CVV or PIN, on purpose. With them, one look would be enough to spend.
+- They can be shared with people one is connected to, for a day, a week or until stopped. Sharing ends when the two are no longer connected.
+- Opening the details takes a tap, hides again after 30 seconds, and is limited to 60 an hour. Each look is written to the log that cannot be changed, and the owner is told when someone else looks.
+- AI assistants and admins cannot reach them.
 
 ## Splitting
 
@@ -124,7 +147,8 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 ## Inviting people
 
-- People only see others they already share a family or group with. Nobody can look through the logins of a server.
+- People only see others they are connected to, or share a family or group with. Nobody can look through the logins of a server.
+- Anyone can ask to connect by email, and the other person has to agree. The app never says whether an email has a login. Being connected shows nothing of each other's money.
 - Someone known gets the invitation in the app and accepts or declines it there. Anyone else gets a link.
 - An own expense can be made for a family. It then counts as the family's spending, without going through a family account, and can be taken back.
 
@@ -161,6 +185,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 ## Security and privacy
 
 - Integration tokens and two-factor secrets are encrypted by the app. PAN and full folio numbers are never stored.
+- Card and bank details are encrypted too. Whoever runs the server has both the database and `APP_SECRET`, so they could still open them.
 - Someone with direct database access can read other data. The app says so plainly.
 - Daily encrypted backups, keeping 7 daily and 4 weekly copies, with optional S3-compatible storage.
 - Admins are alerted when a backup fails or is older than two days. Restore is tested in CI.
@@ -195,4 +220,5 @@ Native mobile app, built-in chat, broker connections, tax reports, moving money,
 
 - CAS import is tested with made-up PDFs in the CAMS and KFintech layout. It still has to be tried with real statements.
 - Usage terms for exchange price files need checking.
+- Looked at in Firefly III, not decided: tags, rules that sort transactions, spending reports, and net worth over time.
 - The final name must be chosen before the public release.

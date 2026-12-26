@@ -4,6 +4,8 @@ import type { CallToolResult, ToolAnnotations } from '@modelcontextprotocol/sdk/
 import { z } from 'zod';
 import { actorOf, listRequests, MAX_ENTRIES, requestAction, type AiAction, type Connection } from '@/core/ai';
 import { listBills } from '@/core/bills';
+import { listBudgets } from '@/core/budgets';
+import { getNetWorth } from '@/core/net-worth';
 import { CoreError } from '@/core/errors';
 import { listAssets } from '@/core/assets';
 import { listGoals } from '@/core/goals';
@@ -313,7 +315,7 @@ export function createMcpServer(db: Database, connection: Connection): McpServer
             space: item.spaceName,
           })),
           other_investments: assets
-            .filter(item => !item.closedOn)
+            .filter(item => !item.closedOn && item.value >= 0)
             .map(item => ({
               name: item.name,
               kind: item.kind,
@@ -324,6 +326,47 @@ export function createMcpServer(db: Database, connection: Connection): McpServer
               space: item.spaceName,
             })),
         };
+      })
+  );
+
+  server.registerTool(
+    'list_budgets',
+    {
+      title: 'List budgets',
+      description:
+        'Monthly budgets with what was spent this month. One without a category covers everything in its space.',
+      inputSchema: { space: spaceName },
+      annotations: READ,
+    },
+    ({ space }) =>
+      answer(async () =>
+        (await listBudgets(db, actor, await spaceFilter(space), today())).map(item => ({
+          category: item.category ?? 'everything',
+          space: item.spaceName,
+          budget: toRupees(item.amount),
+          spent: toRupees(item.spent),
+        }))
+      )
+  );
+
+  server.registerTool(
+    'get_net_worth',
+    {
+      title: 'Get net worth',
+      description: 'Everything owned and owed, by class, such as cash, funds, property, gold, loans and cards.',
+      inputSchema: { space: spaceName },
+      annotations: READ,
+    },
+    ({ space }) =>
+      answer(async () => {
+        const worth = await getNetWorth(db, actor, await spaceFilter(space));
+        const groups = (list: typeof worth.owned) =>
+          list.map(group => ({
+            class: group.key,
+            total: toRupees(group.total),
+            items: group.items.map(item => ({ name: item.name, value: toRupees(item.value) })),
+          }));
+        return { net_worth: toRupees(worth.net), owned: groups(worth.owned), owed: groups(worth.owed) };
       })
   );
 

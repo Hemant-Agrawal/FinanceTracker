@@ -4,16 +4,21 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
   useAddSpace,
+  useAnswerConnection,
   useAnswerInvitation,
   useChangeMember,
+  useConnect,
+  useConnectionRequests,
   useContacts,
   useCurrentUser,
+  useDisconnect,
   useFriends,
   useGroups,
   useInvitations,
   useInvite,
   useInviteContact,
   useMembers,
+  useTakeBackRequest,
 } from '@/data/api';
 import { usePreferences } from '@/lib/preferences';
 import { SharedLink } from '@/pages/shared-link';
@@ -37,7 +42,7 @@ const roleLabel = (role: SpaceRole) => ROLES.find(item => item.value === role)!.
 
 export function PeoplePage() {
   const { spaces, features } = useCurrentUser();
-  const [open, setOpen] = useState<'join' | 'family'>();
+  const [open, setOpen] = useState<'join' | 'family' | 'connect'>();
   const families = spaces.filter(item => item.kind === 'family');
   return (
     <div className="flex max-w-4xl flex-col gap-4 pb-4">
@@ -47,6 +52,10 @@ export function PeoplePage() {
           <p className="text-muted">Share a home budget, or just split a dinner.</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button onClick={() => setOpen('connect')}>
+            <UserPlus size={16} />
+            Connect
+          </Button>
           <Button onClick={() => setOpen('join')}>
             <Link2 size={16} />
             Join with a link
@@ -60,6 +69,7 @@ export function PeoplePage() {
         </div>
       </div>
       <Invitations />
+      <Requests />
       {families.map(space => (
         <FamilyCard key={space.id} space={space} />
       ))}
@@ -72,6 +82,10 @@ export function PeoplePage() {
         </div>
       )}
       {features.splitting && <Friends />}
+      <Connections />
+      <Dialog title="Connect with someone" open={open === 'connect'} onOpenChange={next => !next && setOpen(undefined)}>
+        <ConnectForm onDone={() => setOpen(undefined)} />
+      </Dialog>
       <Dialog title="Join with a link" open={open === 'join'} onOpenChange={next => !next && setOpen(undefined)}>
         <JoinForm />
       </Dialog>
@@ -87,6 +101,117 @@ export function Invitations() {
   const { data, error } = useInvitations();
   if (error) return <Problem error={error} />;
   return data?.map(item => <InvitationCard key={item.id} item={item} />);
+}
+
+/** People who want to connect, and what you asked yourself. */
+function Requests() {
+  const { data, error } = useConnectionRequests();
+  const answer = useAnswerConnection();
+  const takeBack = useTakeBackRequest();
+  if (error) return <Problem error={error} />;
+  if (!data?.length) return null;
+  return (
+    <Section title="Requests">
+      {(answer.error ?? takeBack.error) && (
+        <div className="px-4 py-3">
+          <Problem error={answer.error ?? takeBack.error} />
+        </div>
+      )}
+      {data.map(item => (
+        <div key={item.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
+          <Avatar name={item.name ?? item.email} />
+          <div className="min-w-40 flex-1">
+            <p className="truncate font-semibold">{item.name ?? item.email}</p>
+            <p className="truncate text-small text-muted">
+              {item.isMine ? 'You asked, no answer yet' : `Wants to connect, ${item.email}`}
+            </p>
+          </div>
+          {item.isMine ? (
+            <Button small disabled={takeBack.isPending} onClick={() => takeBack.mutate(item.id)}>
+              Take back
+            </Button>
+          ) : (
+            <span className="flex gap-2">
+              <Button small disabled={answer.isPending} onClick={() => answer.mutate({ id: item.id, accept: false })}>
+                No
+              </Button>
+              <Button
+                small
+                look="main"
+                disabled={answer.isPending}
+                onClick={() => answer.mutate({ id: item.id, accept: true })}
+              >
+                Connect
+              </Button>
+            </span>
+          )}
+        </div>
+      ))}
+    </Section>
+  );
+}
+
+function Connections() {
+  const { data } = useContacts();
+  const end = useDisconnect();
+  const connected = data?.filter(item => item.connected) ?? [];
+  if (connected.length === 0) return null;
+  return (
+    <Section title="Connected">
+      {end.error && (
+        <div className="px-4 py-3">
+          <Problem error={end.error} />
+        </div>
+      )}
+      {connected.map(item => (
+        <div key={item.id} className="flex items-center gap-3 px-4 py-2.5">
+          <Avatar name={item.name} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-semibold">{item.name}</span>
+            <span className="block truncate text-small text-muted">{item.email}</span>
+          </span>
+          <Button
+            small
+            look="quiet"
+            disabled={end.isPending}
+            aria-label={`Disconnect from ${item.name}`}
+            onClick={() => {
+              if (window.confirm(`Disconnect from ${item.name}? Cards you share with each other stop being visible.`)) {
+                end.mutate(item.id);
+              }
+            }}
+          >
+            Disconnect
+          </Button>
+        </div>
+      ))}
+    </Section>
+  );
+}
+
+function ConnectForm({ onDone }: { onDone: () => void }) {
+  const connect = useConnect();
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    connect.mutate(String(new FormData(event.currentTarget).get('email')), { onSuccess: onDone });
+  };
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <p className="text-muted">
+        Once connected, you can split, save for a goal, and share a card with each other. They see nothing of your money
+        by that alone.
+      </p>
+      <Field label="Their email" name="email" type="email" required autoFocus autoComplete="off" />
+      <p className="text-small text-muted">
+        They find your request when they sign in. For their privacy, the app does not say whether this email has a login
+        here.
+      </p>
+      <Problem error={connect.error} />
+      <Button type="submit" look="main" disabled={connect.isPending}>
+        Ask to connect
+      </Button>
+    </form>
+  );
 }
 
 function InvitationCard({ item }: { item: Invitation }) {

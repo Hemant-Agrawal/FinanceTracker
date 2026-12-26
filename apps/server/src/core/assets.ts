@@ -1,6 +1,7 @@
 import type { Asset, AssetInput, AssetKind, AssetValue, Day, Paise, SpaceFilter } from '@financetracker/contract';
 import { and, desc, eq } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
+import { isLoan, monthsLeft } from '@/core/asset-kinds';
 import { valuedAssets } from '@/core/asset-values';
 import { CoreError } from '@/core/errors';
 import { requireFeature } from '@/core/features';
@@ -14,6 +15,9 @@ export interface AssetDetails {
   kind: AssetKind;
   maturesOn: Day | null;
   maturityValue: Paise | null;
+  provider: string | null;
+  rate: number | null;
+  monthly: Paise | null;
 }
 
 export interface NewValue {
@@ -28,7 +32,7 @@ export async function listAssets(db: Queryable, actor: Actor, filter: SpaceFilte
   const accounts = await listAccounts(db, actor, filter);
   const rows = await valuedAssets(
     db,
-    accounts.filter(item => item.kind === 'investment').map(item => item.id)
+    accounts.filter(item => item.kind === 'investment' || item.kind === 'loan').map(item => item.id)
   );
   return rows
     .map((row): Asset => {
@@ -49,6 +53,10 @@ export async function listAssets(db: Queryable, actor: Actor, filter: SpaceFilte
         maturesOn: row.maturesOn,
         maturityValue: row.maturityValue,
         closedOn: row.closedOn,
+        provider: row.provider,
+        rate: row.rate,
+        monthly: row.monthly,
+        monthsLeft: isLoan(row.kind) ? monthsLeft(-row.value, row.rate, row.monthly) : null,
       };
     })
     .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
@@ -82,9 +90,14 @@ export async function createAsset(db: Database, actor: Actor, input: AssetInput)
   refuseFuture(input.date);
   return db.transaction(async tx => {
     await requireFeature(tx, 'investments');
-    const { target, kind, maturesOn, maturityValue, date, value, invested } = input;
+    const { target, kind, date, value, ...rest } = input;
+    const { maturesOn, maturityValue, provider, rate, monthly } = rest;
+    const owed = isLoan(kind);
+    // What was put in says nothing about a loan.
+    const invested = owed ? null : rest.invested;
     let accountId: string;
     if ('accountId' in target) {
+      if (owed) throw new CoreError('invalid', 'A loan gets an account of its own.');
       accountId = target.accountId;
       const { account, found } = await lockInvestment(tx, actor, accountId);
       if (account.kind !== 'investment') throw new CoreError('invalid', 'Choose an investment account.');
@@ -93,9 +106,14 @@ export async function createAsset(db: Database, actor: Actor, input: AssetInput)
         throw new CoreError('conflict', 'This account already holds an investment. Use a new one.');
       }
     } else {
-      accountId = await createAccount(tx, actor, { ...target, kind: 'investment', openingBalance: value, date });
+      accountId = await createAccount(tx, actor, {
+        ...target,
+        kind: owed ? 'loan' : 'investment',
+        openingBalance: owed ? 0 - value : value,
+        date,
+      });
     }
-    await tx.insert(asset).values({ accountId, kind, maturesOn, maturityValue });
+    await tx.insert(asset).values({ accountId, kind, maturesOn, maturityValue, provider, rate, monthly });
     await tx.insert(assetValue).values({ accountId, date, value, invested });
     const { spaceId } = await writableAccount(tx, actor, accountId);
     await audit(tx, actor, { action: 'asset.add', spaceId, subjectId: accountId, detail: { kind } });
@@ -105,9 +123,15 @@ export async function createAsset(db: Database, actor: Actor, input: AssetInput)
 
 export async function updateAsset(db: Database, actor: Actor, accountId: string, input: AssetDetails): Promise<void> {
   await db.transaction(async tx => {
-    const { spaceId } = await lockAsset(tx, actor, accountId);
-    const { kind, maturesOn, maturityValue } = input;
-    await tx.update(asset).set({ kind, maturesOn, maturityValue }).where(eq(asset.accountId, accountId));
+    const { spaceId, kind: before } = await lockAsset(tx, actor, accountId);
+    const { kind, maturesOn, maturityValue, provider, rate, monthly } = input;
+    if (isLoan(kind) !== isLoan(before)) {
+      throw new CoreError('invalid', 'Something you own cannot become a loan. Add it separately.');
+    }
+    await tx
+      .update(asset)
+      .set({ kind, maturesOn, maturityValue, provider, rate, monthly })
+      .where(eq(asset.accountId, accountId));
     await audit(tx, actor, { action: 'asset.change', spaceId, subjectId: accountId });
   });
 }
@@ -125,8 +149,9 @@ export async function removeAsset(db: Database, actor: Actor, accountId: string)
 export async function setAssetValue(db: Database, actor: Actor, accountId: string, input: NewValue): Promise<void> {
   refuseFuture(input.date);
   await db.transaction(async tx => {
-    const { spaceId } = await lockOpenAsset(tx, actor, accountId);
-    const { date, value, invested } = input;
+    const { spaceId, kind } = await lockOpenAsset(tx, actor, accountId);
+    const { date, value } = input;
+    const invested = isLoan(kind) ? null : input.invested;
     await tx
       .insert(assetValue)
       .values({ accountId, date, value, invested })
@@ -168,7 +193,10 @@ export async function listAssetValues(db: Queryable, actor: Actor, accountId: st
     .orderBy(desc(assetValue.date));
 }
 
-/** Marks it as paid out or sold, and moves the money that came back to an account when one is chosen. */
+/**
+ * Marks it as paid out or sold, and moves the money that came back to an account when one is chosen. For a loan it is the
+ * other way round: the last payment goes from that account into the loan.
+ */
 export async function closeAsset(
   db: Database,
   actor: Actor,
@@ -177,7 +205,8 @@ export async function closeAsset(
 ): Promise<void> {
   refuseFuture(input.date);
   await db.transaction(async tx => {
-    const { spaceId } = await lockOpenAsset(tx, actor, accountId);
+    const { spaceId, kind } = await lockOpenAsset(tx, actor, accountId);
+    const owed = isLoan(kind);
     const [last] = await tx
       .select({ date: assetValue.date })
       .from(assetValue)
@@ -196,11 +225,11 @@ export async function closeAsset(
         .where(eq(ledgerAccount.id, accountId));
       closingId = await writeEntry(tx, actor, {
         type: 'transfer',
-        accountId,
-        toAccountId,
+        accountId: owed ? toAccountId : accountId,
+        toAccountId: owed ? accountId : toAccountId,
         amount,
         date: input.date,
-        description: `${account!.name} closed`,
+        description: `${account!.name} ${owed ? 'paid off' : 'closed'}`,
       });
     }
     await tx.update(asset).set({ closedOn: input.date, closingId }).where(eq(asset.accountId, accountId));

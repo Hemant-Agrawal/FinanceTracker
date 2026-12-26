@@ -3,8 +3,11 @@ import {
   ArrowLeftRight,
   CalendarClock,
   ChartPie,
+  CreditCard,
+  Gauge,
   Goal,
   Landmark,
+  Scale,
   Server,
   Sparkles,
   Split,
@@ -50,6 +53,7 @@ export const NAVIGATION: NavGroup[] = [
         icon: Landmark,
         move: 'dip',
       },
+      { to: '/cards', label: 'Cards and details', icon: CreditCard, move: 'tip', feature: 'vault' },
       {
         to: '/bills',
         label: 'Bills and SIPs',
@@ -57,12 +61,14 @@ export const NAVIGATION: NavGroup[] = [
         move: 'tip',
         feature: 'bills',
       },
+      { to: '/budgets', label: 'Budgets', icon: Gauge, move: 'turn', feature: 'budgets' },
       { to: '/splitting', label: 'Splitting', icon: Split, move: 'turn', feature: 'splitting' },
     ],
   },
   {
     label: 'Growth',
     items: [
+      { to: '/net-worth', label: 'Net worth', icon: Scale, move: 'tip' },
       {
         to: '/investments',
         label: 'Investments',

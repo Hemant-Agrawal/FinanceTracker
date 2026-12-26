@@ -1,8 +1,10 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import type { Feature, Notification, OpenLink, Page, Person, ServerInfo } from '@financetracker/contract';
+import { hashPassword } from 'better-auth/crypto';
 import { eq, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Actor } from '@/core/actor';
+import { createLogin } from '@/core/access';
 import { requireAdmin } from '@/core/admin';
 import { CoreError } from '@/core/errors';
 import * as features from '@/core/features';
@@ -79,6 +81,14 @@ export class AdminController {
   @Get('people')
   people(@CurrentActor() actor: Actor): Promise<Person[]> {
     return people.listPeople(this.db, actor);
+  }
+
+  @Post('people')
+  createLogin(
+    @CurrentActor() actor: Actor,
+    @Body(new input.Check(input.loginInput)) body: z.infer<typeof input.loginInput>
+  ): Promise<{ password: string }> {
+    return createLogin(this.db, actor, body, hashPassword);
   }
 
   @Put('people/:userId/role')

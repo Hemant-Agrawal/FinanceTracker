@@ -1,5 +1,6 @@
 import type { Day, Paise } from '@financetracker/contract';
 import { and, desc, eq, gt, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { isLoan } from '@/core/asset-kinds';
 import type { Queryable } from '@/db/client';
 import { asset, assetValue, ledgerTransaction, posting } from '@/db/schema';
 
@@ -41,11 +42,13 @@ export async function valuedAssets(db: Queryable, accountIds: string[]) {
   const valued = [];
   for (const row of rows) {
     const last = latest.find(item => item.accountId === row.accountId)!;
+    const sign = isLoan(row.kind) ? -1 : 1;
     const known = row.closedOn ? { date: row.closedOn, value: 0, invested: 0 } : last;
     const moved = await movedAfter(db, row.accountId, known.date);
     valued.push({
       ...row,
-      value: known.value + moved,
+      // Money paid into a loan makes it smaller.
+      value: sign * known.value + moved,
       valueDate: known.date,
       moved,
       invested: known.invested === null ? null : known.invested + moved,

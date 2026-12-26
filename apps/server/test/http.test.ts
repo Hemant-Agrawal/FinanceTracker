@@ -168,6 +168,33 @@ describe('over HTTP', () => {
     expect((await login(person)).status).toBe(200);
   });
 
+  it('lets someone with a password from an admin do nothing but choose their own', async () => {
+    const person = { name: 'Papa', email: 'papa@example.test' };
+    const made = await call('/api/admin/people', { cookie, body: person });
+    expect(made.status).toBe(201);
+    const first = await login({ ...person, password: made.body.password });
+    expect((await call('/api/me', { cookie: first.cookie })).body.mustChangePassword).toBe(true);
+    for (const path of ['/api/accounts', '/api/vault', '/api/today?today=2026-12-26', '/api/contacts']) {
+      expect((await call(path, { cookie: first.cookie })).status).toBe(403);
+    }
+    const password = 'my very own words';
+    expect((await call('/api/me/password', { cookie: first.cookie, body: { password: 'short' } })).status).toBe(400);
+    expect((await call('/api/me/password', { cookie: first.cookie, body: { password } })).status).toBe(204);
+    // The old password and every device that used it are out.
+    expect((await call('/api/me', { cookie: first.cookie })).status).toBe(401);
+    expect((await login({ ...person, password: made.body.password })).status).toBe(401);
+    const own = await login({ ...person, password });
+    expect((await call('/api/accounts', { cookie: own.cookie })).status).toBe(200);
+    // Nobody else can make logins, and a CVV is dropped even when it is sent.
+    expect((await call('/api/admin/people', { cookie: own.cookie, body: newUser('x') })).status).toBe(403);
+    const fields = { number: '4111 1111 1111 1111', cvv: '123', pin: '4321' };
+    const card = { kind: 'card', label: 'Card', accountId: null, cardType: 'debit', fields };
+    const saved = await call('/api/vault', { cookie: own.cookie, body: card });
+    const shown = await call(`/api/vault/${saved.body.id}/reveal`, { cookie: own.cookie, method: 'POST' });
+    expect(shown.body).toEqual({ number: '4111111111111111' });
+    expect(shown.headers.get('cache-control')).toBe('no-store');
+  });
+
   it('tells people when their password changes', async () => {
     const invite = await call('/api/invites', { cookie, body: {} });
     const person = newUser('changer');

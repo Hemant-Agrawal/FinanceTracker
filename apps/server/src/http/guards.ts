@@ -22,6 +22,10 @@ const PUBLIC = 'public';
 /** Opens a route to people who are not logged in. Every other route needs a session. */
 export const Public = () => SetMetadata(PUBLIC, true);
 
+const EARLY = 'early';
+/** Also open to someone who still has the password an admin gave them. */
+export const BeforeOwnPassword = () => SetMetadata(EARLY, true);
+
 export const CurrentActor = createParamDecorator((_: unknown, context: ExecutionContext): Actor => {
   const { actor } = context.switchToHttp().getRequest<SignedInRequest>();
   if (!actor) throw new UnauthorizedException('Log in first.');
@@ -59,6 +63,10 @@ export class SessionGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<SignedInRequest>();
     const session = await this.auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
     if (!session || session.user.blockedAt) throw new UnauthorizedException('Log in first.');
+    const targets = [context.getHandler(), context.getClass()];
+    if (session.user.mustChangePassword && !this.reflector.getAllAndOverride<boolean>(EARLY, targets)) {
+      throw new ForbiddenException('Choose your own password first.');
+    }
     request.actor = { userId: session.user.id, via: 'app' };
     return true;
   }

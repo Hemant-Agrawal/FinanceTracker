@@ -18,6 +18,7 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { ASSET_KIND_NAMES } from '@/core/asset-kinds';
 import type { AiAction } from '@/core/ai';
 import type { HoldingBefore } from '@/core/cas-import';
 
@@ -38,6 +39,8 @@ export const authUser = pgTable('auth_user', {
   /** Set while an admin has blocked this login. */
   blockedAt: timestamp('blocked_at', { withTimezone: true }),
   mutedNotifications: text('muted_notifications').array().notNull().default([]),
+  /** Set when an admin made the login. Nothing else works until the person chose a password of their own. */
+  mustChangePassword: boolean('must_change_password').notNull().default(false),
   timezone: text('timezone').notNull().default('Asia/Kolkata'),
   reminderHour: smallint('reminder_hour').notNull().default(8),
   reminderEmail: boolean('reminder_email').notNull().default(true),
@@ -151,7 +154,7 @@ export const accessLink = pgTable('access_link', {
 
 // Ledger. Every transaction is a set of postings that add up to zero.
 
-export const MONEY_KINDS = ['bank', 'cash', 'card', 'investment', 'other'] as const;
+export const MONEY_KINDS = ['bank', 'cash', 'card', 'investment', 'loan', 'other'] as const;
 
 export const ledgerAccount = pgTable(
   'ledger_account',
@@ -488,7 +491,13 @@ export const asset = pgTable('asset', {
   accountId: uuid('account_id')
     .primaryKey()
     .references(() => ledgerAccount.id, { onDelete: 'cascade' }),
-  kind: text('kind', { enum: ['fd', 'ppf', 'epf', 'nps', 'gold', 'other'] }).notNull(),
+  kind: text('kind', { enum: ASSET_KIND_NAMES }).notNull(),
+  /** Bank, insurer or lender. */
+  provider: text('provider'),
+  /** Yearly interest in hundredths of a percent. */
+  rate: integer('rate'),
+  /** The EMI of a loan, or what goes into a recurring deposit each month. */
+  monthly: bigint('monthly', { mode: 'number' }),
   maturesOn: date('matures_on', { mode: 'string' }),
   maturityValue: bigint('maturity_value', { mode: 'number' }),
   closedOn: date('closed_on', { mode: 'string' }),
@@ -757,7 +766,100 @@ export const auditLog = pgTable(
     subjectId: text('subject_id'),
     detail: jsonb('detail').$type<Record<string, string>>(),
   },
-  table => [index().on(table.spaceId, table.at)]
+  table => [index().on(table.spaceId, table.at), index().on(table.subjectId), index().on(table.userId, table.at)]
+);
+
+// People who know each other, without sharing a space
+
+/** Always two rows, one for each side. */
+export const connection = pgTable(
+  'connection',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    friendId: text('friend_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  table => [primaryKey({ columns: [table.userId, table.friendId] })]
+);
+
+/** Kept by email, so it gives no hint whether that person has a login. */
+export const connectionRequest = pgTable(
+  'connection_request',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    fromId: text('from_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    email: text('email').notNull(),
+    createdAt: createdAt(),
+  },
+  table => [unique().on(table.fromId, table.email), index().on(table.email)]
+);
+
+// Bank details and cards
+
+/** Belongs to one person, also when it is about a family account. `data` is only ever stored encrypted. */
+export const vaultItem = pgTable(
+  'vault_item',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: ['account', 'card'] }).notNull(),
+    label: text('label').notNull(),
+    cardType: text('card_type', { enum: ['debit', 'credit', 'prepaid'] }),
+    accountId: uuid('account_id').references(() => ledgerAccount.id, { onDelete: 'set null' }),
+    data: text('data').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  table => [index().on(table.ownerId)]
+);
+
+/** Who else may reveal an item. Who did is in the audit log, where nobody can remove it. */
+export const vaultShare = pgTable(
+  'vault_share',
+  {
+    itemId: uuid('item_id')
+      .notNull()
+      .references(() => vaultItem.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    /** Empty when it does not end on its own. */
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  table => [primaryKey({ columns: [table.itemId, table.userId] }), index().on(table.userId)]
+);
+
+/** What a space wants to spend at most each month. Without a category it covers everything. */
+export const budget = pgTable(
+  'budget',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => space.id, { onDelete: 'cascade' }),
+    categoryId: uuid('category_id'),
+    amount: bigint('amount', { mode: 'number' }).notNull(),
+    createdAt: createdAt(),
+  },
+  table => [
+    // Carries the space, so a budget can never watch a category of another space.
+    foreignKey({
+      name: 'budget_category',
+      columns: [table.spaceId, table.categoryId],
+      foreignColumns: [ledgerAccount.spaceId, ledgerAccount.id],
+    }).onDelete('cascade'),
+    unique().on(table.spaceId, table.categoryId),
+    check('budget_amount', sql`${table.amount} > 0`),
+  ]
 );
 
 // Server upkeep

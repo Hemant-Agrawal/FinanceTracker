@@ -1,6 +1,8 @@
 import type { Day, DueItem, ReminderSettings } from '@financetracker/contract';
-import { and, eq, isNull, lte, sql } from 'drizzle-orm';
+import { and, eq, isNull, lte, notInArray, sql } from 'drizzle-orm';
 import { type Actor, refuseAi } from '@/core/actor';
+import { LOAN_KINDS } from '@/core/asset-kinds';
+import { listBudgets } from '@/core/budgets';
 import { openPayments } from '@/core/bills';
 import { CoreError } from '@/core/errors';
 import { readFeatures } from '@/core/features';
@@ -57,7 +59,7 @@ interface Options {
 /** Sends each person one summary a day, at their own hour. Nothing due means no message. */
 export async function sendReminders(db: Database, options: Options): Promise<void> {
   const features = await readFeatures(db);
-  if (!features.bills && !features.investments) return;
+  if (!features.bills && !features.investments && !features.budgets) return;
   const people = await db.select({ id: authUser.id }).from(authUser).where(isNull(authUser.blockedAt));
   let failed = 0;
   for (const { id } of people) {
@@ -76,7 +78,7 @@ async function remind(
   db: Database,
   userId: string,
   options: Options,
-  features: Record<'bills' | 'investments', boolean>
+  features: Record<'bills' | 'investments' | 'budgets', boolean>
 ): Promise<void> {
   const { appUrl, emailReady, now = new Date() } = options;
   await db.transaction(async tx => {
@@ -88,6 +90,7 @@ async function remind(
     if (features.investments && !user.mutedNotifications.includes('bills')) {
       await remindOfMaturity(tx, user, today, options);
     }
+    if (features.budgets && !user.mutedNotifications.includes('bills')) await warnOfBudgets(tx, userId, today);
     // The day stays open, so that bills are still summed up when they are turned on again today.
     if (!features.bills) return;
     await tx.update(authUser).set({ lastSummaryOn: today }).where(eq(authUser.id, userId));
@@ -153,6 +156,22 @@ async function remind(
   });
 }
 
+/** Once when a budget is nearly used, and once when it is passed. Every month starts again. */
+async function warnOfBudgets(tx: Transaction, userId: string, today: Day): Promise<void> {
+  const month = today.slice(0, 7);
+  for (const item of await listBudgets(tx, { userId, via: 'app' }, 'all', today)) {
+    const used = item.spent / item.amount;
+    if (used < 0.8) continue;
+    const what = `${item.category ?? 'Spending'}${item.isShared ? ` in ${item.spaceName}` : ''}`;
+    await notify(tx, [userId], {
+      category: 'bills',
+      title: used > 1 ? `${what} is over budget this month` : `${what} is close to its budget`,
+      link: '/budgets',
+      onceKey: `budget:${item.id}:${month}:${used > 1 ? 'over' : 'close'}`,
+    });
+  }
+}
+
 const MATURITY_DAYS = 7;
 
 /** Tells owners a week before a deposit matures, on the day, and then once a week until it is closed. */
@@ -174,7 +193,14 @@ async function remindOfMaturity(
         eq(spaceMember.role, 'owner')
       )
     )
-    .where(and(isNull(asset.closedOn), lte(asset.maturesOn, addDays(today, MATURITY_DAYS))));
+    .where(
+      and(
+        isNull(asset.closedOn),
+        // A loan that ends pays nothing out.
+        notInArray(asset.kind, LOAN_KINDS),
+        lte(asset.maturesOn, addDays(today, MATURITY_DAYS))
+      )
+    );
   const lines: string[] = [];
   for (const { id, name, maturesOn } of maturing) {
     const days = daysBetween(today, maturesOn!);

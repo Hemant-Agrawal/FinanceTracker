@@ -18,6 +18,8 @@ export type FeatureKey =
   | 'fund_prices'
   | 'goals'
   | 'splitting'
+  | 'budgets'
+  | 'vault'
   | 'reports';
 
 export interface Feature {
@@ -95,6 +97,8 @@ export interface Me {
   name: string;
   email: string;
   role: ServerRole;
+  /** Still has the password an admin made. Nothing else works until they choose their own. */
+  mustChangePassword: boolean;
   spaces: Space[];
   features: Record<FeatureKey, boolean>;
   /** Kinds of notifications this person turned off. */
@@ -122,7 +126,7 @@ export interface CreatedLink {
   expiresAt: string;
 }
 
-export type AccountKind = 'bank' | 'cash' | 'card' | 'investment' | 'other';
+export type AccountKind = 'bank' | 'cash' | 'card' | 'investment' | 'loan' | 'other';
 
 export interface Account {
   id: string;
@@ -391,8 +395,25 @@ export interface Portfolio {
   dailyPrices: boolean;
 }
 
-export type AssetKind = 'fd' | 'ppf' | 'epf' | 'nps' | 'gold' | 'other';
-export type AccountHolds = HoldingKind | AssetKind;
+export type OwnedKind =
+  | 'fd'
+  | 'rd'
+  | 'bonds'
+  | 'ppf'
+  | 'epf'
+  | 'nps'
+  | 'property'
+  | 'gold'
+  | 'vehicle'
+  | 'insurance'
+  | 'crypto'
+  | 'foreign'
+  | 'lent'
+  | 'other';
+export type LoanKind = 'home_loan' | 'car_loan' | 'personal_loan' | 'education_loan' | 'gold_loan' | 'other_loan';
+export type AssetKind = OwnedKind | LoanKind;
+/** split: what is open with a group. */
+export type AccountHolds = HoldingKind | AssetKind | 'split';
 
 /** Something whose value is typed in by hand. It has an investment account of its own. */
 export interface Asset {
@@ -403,7 +424,7 @@ export interface Asset {
   holder: string | null;
   canEdit: boolean;
   kind: AssetKind;
-  /** The last typed value, plus money moved in since. */
+  /** The last typed value, plus money moved in since. Below zero for a loan. */
   value: Paise;
   valueDate: Day;
   /** Money moved in after the last typed value, less what was taken out. */
@@ -413,6 +434,14 @@ export interface Asset {
   maturesOn: Day | null;
   maturityValue: Paise | null;
   closedOn: Day | null;
+  /** Bank, insurer or lender. */
+  provider: string | null;
+  /** Yearly interest in hundredths of a percent. */
+  rate: number | null;
+  /** The EMI of a loan, or what goes into a recurring deposit each month. */
+  monthly: Paise | null;
+  /** For a loan with a rate and EMI: how many payments are left. */
+  monthsLeft: number | null;
 }
 
 export interface AssetValue {
@@ -427,6 +456,9 @@ export interface AssetInput {
   kind: AssetKind;
   maturesOn: Day | null;
   maturityValue: Paise | null;
+  provider: string | null;
+  rate: number | null;
+  monthly: Paise | null;
   date: Day;
   value: Paise;
   invested: Paise | null;
@@ -471,11 +503,141 @@ export interface GoalEntry {
   amount: Paise;
 }
 
-/** Someone with a login whom you already share a family or group with. */
+/** Someone with a login whom you are connected to, or share a family or group with. */
 export interface Contact {
   id: string;
   name: string;
   email: string;
+  /** False when you only know them through a space or group. */
+  connected: boolean;
+}
+
+export interface ConnectionRequest {
+  id: string;
+  /** You asked. Otherwise it waits for your answer. */
+  isMine: boolean;
+  /** Who asks. Empty for your own requests, because the app does not say whether that email has a login. */
+  name: string | null;
+  email: string;
+}
+
+/** Everything that can be written down. Never sent without a reveal. There is no place for a CVV or PIN on purpose. */
+export interface VaultFields {
+  accountNumber?: string;
+  ifsc?: string;
+  branch?: string;
+  customerId?: string;
+  upiId?: string;
+  phone?: string;
+  nominee?: string;
+  number?: string;
+  expiry?: string;
+  holderName?: string;
+  note?: string;
+}
+
+export type CardType = 'debit' | 'credit' | 'prepaid';
+
+export type VaultInput = { label: string; accountId: string | null; fields: VaultFields } & (
+  | { kind: 'account' }
+  | { kind: 'card'; cardType: CardType }
+);
+
+export interface VaultShare {
+  userId: string;
+  name: string;
+  /** Empty when it does not end on its own. */
+  expiresAt: string | null;
+}
+
+/** An entry as it is listed, with nothing secret in it. */
+export interface VaultItem {
+  id: string;
+  kind: 'account' | 'card';
+  label: string;
+  cardType: CardType | null;
+  accountId: string | null;
+  isMine: boolean;
+  ownerName: string;
+  /** Last four digits. */
+  ending: string | null;
+  network: string | null;
+  ifsc: string | null;
+  branch: string | null;
+  /** Only for your own. */
+  shares: VaultShare[];
+  /** Set when it cannot be read, such as after APP_SECRET changed. */
+  problem: string | null;
+}
+
+export interface VaultAccess {
+  at: string;
+  who: string;
+  isMe: boolean;
+  what: 'add' | 'change' | 'reveal' | 'share' | 'unshare';
+  /** Whom it was shared with. */
+  person: string | null;
+}
+
+export interface Budget {
+  id: string;
+  spaceId: string;
+  spaceName: string;
+  isShared: boolean;
+  canEdit: boolean;
+  /** Empty for everything in the space. */
+  category: string | null;
+  amount: Paise;
+  spent: Paise;
+}
+
+export interface BudgetInput {
+  spaceId: string;
+  category: string | null;
+  amount: Paise;
+}
+
+export interface UsualSpending {
+  category: string;
+  /** Monthly average of the last three full months. */
+  amount: Paise;
+}
+
+export interface NetWorthGroup {
+  key:
+    | 'cash'
+    | 'funds'
+    | 'stocks'
+    | 'fixed'
+    | 'retirement'
+    | 'property'
+    | 'gold'
+    | 'vehicles'
+    | 'lent'
+    | 'other'
+    | 'loans'
+    | 'cards'
+    | 'friends'
+    | 'overdrawn';
+  total: Paise;
+  items: {
+    accountId: string;
+    name: string;
+    holder: string | null;
+    spaceName: string;
+    kind: AccountKind;
+    holds: AccountHolds | null;
+    /** Always above zero, also for what is owed. */
+    value: Paise;
+  }[];
+}
+
+export interface NetWorth {
+  owned: NetWorthGroup[];
+  owed: NetWorthGroup[];
+  totalOwned: Paise;
+  totalOwed: Paise;
+  net: Paise;
 }
 
 /** A family or group someone asked you to join. */

@@ -28,6 +28,7 @@ import {
   posting,
   space,
   spaceMember,
+  splitAccount,
   splitEntry,
   splitLink,
 } from '@/db/schema';
@@ -138,19 +139,24 @@ export async function listAccounts(db: Queryable, actor: Actor, filter: SpaceFil
       sql`${space.kind} = 'private' desc`,
       asc(space.name),
       // Everyday accounts first. The first one is preselected when adding a transaction.
-      sql`${ledgerAccount.kind} = 'investment'`,
+      sql`${ledgerAccount.kind} in ('investment', 'loan')`,
       asc(ledgerAccount.name)
     );
   // With holdings, an account is worth what they are worth, not what was once paid for them.
   const values = await investmentValues(
     db,
-    rows.filter(row => row.kind === 'investment').map(row => row.id)
+    rows.filter(row => row.kind === 'investment' || row.kind === 'loan').map(row => row.id)
   );
+  const splitting = await db
+    .select({ id: splitAccount.accountId })
+    .from(splitAccount)
+    .where(eq(splitAccount.userId, actor.userId));
+  const isSplitting = new Set(splitting.map(row => row.id));
   return rows.map(({ role, kind, balance, ...row }) => ({
     ...row,
     kind: kind as AccountKind,
     balance: values.get(row.id)?.value ?? Number(balance),
-    holds: values.get(row.id)?.holds ?? null,
+    holds: values.get(row.id)?.holds ?? (isSplitting.has(row.id) ? 'split' : null),
     canEdit: canEdit(role),
   }));
 }

@@ -3,10 +3,9 @@ import { useState, type FormEvent } from 'react';
 import { useAccounts, useCategories, useCurrentUser, useSaveShared } from '@/data/api';
 import { today } from '@/lib/date';
 import { parseMoney } from '@/lib/money';
-import { BigAmount, CategoryChips, DayChips, DescriptionInput } from '@/pages/add-sheet';
 import { readShares, ShareEditor, type Sharer, type Shares } from '@/pages/share-editor';
-import { Button } from '@/ui/button';
-import { Field, Problem, SelectField } from '@/ui/field';
+import { BigAmount, CategoryChips, DayChips, FormButtons, LineInput, typed } from '@/ui/entry-parts';
+import { Problem, SelectField } from '@/ui/field';
 
 const toText = (amount: Paise) => String(amount / 100);
 
@@ -82,7 +81,7 @@ export function ExpenseForm({ group, entry, onDone }: FormProps & { entry: Share
     <form onSubmit={submit} className="flex flex-col gap-5">
       <div>
         <BigAmount value={amountText} onChange={setAmountText} />
-        <DescriptionInput hint="What was it for?" defaultValue={entry.description} />
+        <LineInput name="description" hint="What was it for?" defaultValue={entry.description} />
       </div>
       <CategoryChips names={categories.data?.expense} value={category} onChange={setCategory} />
       <SelectField label="Paid by" value={paidById} onChange={event => setPaidById(event.target.value)}>
@@ -95,7 +94,7 @@ export function ExpenseForm({ group, entry, onDone }: FormProps & { entry: Share
       <ShareEditor people={people} amount={amount} value={shares} onChange={setShares} />
       <DayChips value={day} onChange={setDay} />
       <Problem error={problem ?? categories.error ?? save.error} />
-      <Buttons label="Save changes" busy={save.isPending} onCancel={onDone} />
+      <FormButtons label="Save changes" busy={save.isPending} onCancel={onDone} />
     </form>
   );
 }
@@ -110,17 +109,18 @@ export function PaymentForm({ group, entry, start, onDone }: PaymentFormProps) {
   const others = group.people.filter(person => person.id !== group.me);
   const [fromId, setFromId] = useState(entry?.paidById ?? start?.from ?? group.me ?? group.people[0]!.id);
   const [toId, setToId] = useState(entry?.shares[0]?.personId ?? start?.to ?? others[0]?.id ?? '');
+  const [amountText, setAmountText] = useState(typed(entry?.amount ?? start?.amount));
+  const [day, setDay] = useState(entry?.date ?? today());
   const [problem, setProblem] = useState<string>();
-  const known = entry?.amount ?? start?.amount;
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const amount = parseMoney(String(form.get('amount')));
+    const amount = parseMoney(amountText);
     if (!amount || amount < 0) return setProblem('Enter an amount above zero, such as 450.');
     setProblem(undefined);
     const accountId = String(form.get('account') ?? '') || null;
-    save.mutate({ date: String(form.get('date')), amount, fromId, toId, accountId }, { onSuccess: onDone });
+    save.mutate({ date: day, amount, fromId, toId, accountId }, { onSuccess: onDone });
   };
   const pick = (label: string, value: string, onPick: (id: string) => void) => (
     <SelectField label={label} value={value} onChange={event => onPick(event.target.value)}>
@@ -134,22 +134,12 @@ export function PaymentForm({ group, entry, start, onDone }: PaymentFormProps) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <p className="text-muted">
-        Pay with UPI, cash or a transfer as usual, then note it here. The app moves no money.
-      </p>
+      <BigAmount value={amountText} onChange={setAmountText} />
       <div className="grid grid-cols-2 gap-3">
         {pick('Who paid', fromId, setFromId)}
         {pick('Who received', toId, setToId)}
-        <Field
-          label="Amount in rupees"
-          name="amount"
-          inputMode="decimal"
-          autoComplete="off"
-          required
-          defaultValue={known ? toText(known) : ''}
-        />
-        <Field label="Date" name="date" type="date" required defaultValue={entry?.date ?? today()} />
       </div>
+      <DayChips value={day} onChange={setDay} />
       {!entry && (fromId === group.me || toId === group.me) && (
         <OwnAccountField
           label={fromId === group.me ? 'From your account' : 'Into your account'}
@@ -157,18 +147,8 @@ export function PaymentForm({ group, entry, start, onDone }: PaymentFormProps) {
         />
       )}
       <Problem error={problem ?? save.error} />
-      <Buttons label={entry ? 'Save changes' : 'Note payment'} busy={save.isPending} onCancel={onDone} />
+      <p className="text-small text-muted">Pay with UPI, cash or a transfer as usual. The app only notes it.</p>
+      <FormButtons label={entry ? 'Save changes' : 'Note payment'} busy={save.isPending} onCancel={onDone} />
     </form>
-  );
-}
-
-function Buttons({ label, busy, onCancel }: { label: string; busy: boolean; onCancel: () => void }) {
-  return (
-    <div className="flex gap-2">
-      <Button type="submit" look="main" disabled={busy}>
-        {label}
-      </Button>
-      <Button onClick={onCancel}>Cancel</Button>
-    </div>
   );
 }

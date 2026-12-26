@@ -4,7 +4,8 @@ import { useAddHandEntry, useSetPrices } from '@/data/api';
 import { today } from '@/lib/date';
 import { parseFine, parseMoney } from '@/lib/money';
 import { Button } from '@/ui/button';
-import { Field, Problem, SelectField } from '@/ui/field';
+import { DayChips, FormButtons, TextChips } from '@/ui/entry-parts';
+import { Field, Problem } from '@/ui/field';
 
 const TYPES: Record<HandEntry['type'], string> = {
   buy: 'Bought',
@@ -31,6 +32,7 @@ export function EntryForm({
   onCancel,
 }: EntryFieldsProps) {
   const [type, setType] = useState(types[0]!);
+  const [day, setDay] = useState(today());
   const [problem, setProblem] = useState<string>();
   const isRatio = type === 'split' || type === 'bonus';
 
@@ -38,7 +40,7 @@ export function EntryForm({
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const read = (name: string) => String(form.get(name) ?? '');
-    const date = read('date');
+    const date = day;
     setProblem(undefined);
     if (type === 'split' || type === 'bonus') {
       const [from, to] = [Number(read('from')), Number(read('to'))];
@@ -55,26 +57,19 @@ export function EntryForm({
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <SelectField
-        label="What happened"
-        value={type}
-        onChange={event => setType(event.target.value as HandEntry['type'])}
-      >
-        {types.map(value => (
-          <option key={value} value={value}>
-            {TYPES[value]}
-          </option>
-        ))}
-      </SelectField>
-      <Field
-        label={isRatio ? 'Ex-date' : 'Date'}
-        name="date"
-        type="date"
-        required
-        max={today()}
-        hint={isRatio && 'The first day the share traded at its new price.'}
-      />
+    <form onSubmit={submit} className="flex flex-col gap-5">
+      {types.length > 1 && (
+        <TextChips
+          legend="What happened?"
+          options={types.map(value => ({ value, label: TYPES[value] }))}
+          value={type}
+          onChange={setType}
+        />
+      )}
+      <div>
+        <DayChips legend={isRatio ? 'Ex-date' : 'When'} value={day} onChange={setDay} max={today()} />
+        {isRatio && <p className="mt-1 text-small text-muted">The first day the share traded at its new price.</p>}
+      </div>
       {isRatio && (
         // A new key clears the numbers, because they mean something else now.
         <div key={type} className="grid grid-cols-2 gap-3">
@@ -109,12 +104,7 @@ export function EntryForm({
         <Field label="Received in total, in rupees" name="amount" inputMode="decimal" autoComplete="off" required />
       )}
       <Problem error={problem ?? error} />
-      <div className="flex gap-2">
-        <Button type="submit" look="main" disabled={busy}>
-          Add
-        </Button>
-        <Button onClick={onCancel}>Cancel</Button>
-      </div>
+      <FormButtons label="Add" busy={busy ?? false} onCancel={onCancel} />
     </form>
   );
 }
@@ -136,7 +126,7 @@ export function NewStockForm({ accountId, onDone }: { accountId: string; onDone:
   const add = useAddHandEntry();
   const [symbol, setSymbol] = useState('');
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <Field
         label="Symbol"
         value={symbol}
@@ -177,7 +167,7 @@ export function PricesForm({ stocks, onDone }: { stocks: Holding[]; onDone: () =
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form onSubmit={submit} className="flex flex-col gap-5">
       <Field label="Prices of" name="date" type="date" required max={today()} defaultValue={today()} />
       {stocks.map(item => (
         <Field

@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { APP_NAME } from '@/config';
 import {
+  chooseOwnPassword,
   didSessionEnd,
   join,
   logIn,
@@ -82,6 +83,27 @@ export function LoginPage() {
     <NightScene headline={HEADLINE}>
       <Heading title={`Sign in to ${APP_NAME}`}>Use the email and password you joined with.</Heading>
       <ExistingLoginForm />
+    </NightScene>
+  );
+}
+
+/** For a login an admin made. Nothing else opens before this is done. */
+export function OwnPasswordPage({ name, email }: { name: string; email: string }) {
+  return (
+    <NightScene>
+      <Heading title={`Welcome, ${name}`}>
+        Choose a password that only you know. The one you were given stops working.
+      </Heading>
+      <SignInForm
+        action="Save and continue"
+        icon={KeyRound}
+        fields={['repeat']}
+        newPassword
+        onSubmit={async ({ password }) => {
+          await chooseOwnPassword(password);
+          await logIn(email, password);
+        }}
+      />
     </NightScene>
   );
 }

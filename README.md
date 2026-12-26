@@ -2,7 +2,7 @@
 
 A self-hosted money manager for India. Keep spending, savings and investments in one place on your own server, share a space with family, and keep your private money private.
 
-> **Early version.** Accounts, transactions, CSV statement import, bills, SIP reminders, logins, family spaces and backups work. AI assistants such as Claude can be connected. Mutual funds can be imported from a CAS, which has not been tried with many real statements yet. Stocks and ETFs can be imported from a broker's CSV file. Deposits, PPF, EPF, NPS and gold are entered by hand. See [docs/PLAN.md](docs/PLAN.md).
+> **Early version.** Accounts, transactions, CSV statement import, bills, budgets, SIP reminders, logins, family spaces and backups work. AI assistants such as Claude can be connected. Mutual funds can be imported from a CAS, which has not been tried with many real statements yet. Stocks and ETFs can be imported from a broker's CSV file. Deposits, PPF, EPF, real estate, gold, loans and more are entered by hand, and add up to your net worth. See [docs/PLAN.md](docs/PLAN.md).
 
 ## Run it on your server
 
@@ -34,7 +34,7 @@ To use your own Postgres instead of the bundled one, set `DATABASE_URL` in `.env
 
 - **Use HTTPS.** Put a reverse proxy such as Caddy in front, set `APP_URL` to the `https://` address, and set `TRUST_PROXY=1`.
 - **Turn on backups**, as described below.
-- **Tell the people you invite:** the app never shows an admin their private money, but anyone who can read the database directly can see it.
+- **Tell the people you invite:** the app never shows an admin their private money, but anyone who can read the database directly can see it. Cards and bank details are encrypted there, but whoever runs the server also has the key.
 
 ### Backups
 
@@ -44,7 +44,7 @@ After that, the app saves everything once a day in an encrypted file, and keeps 
 
 By default backups stay on the same server. Set the S3 settings or `BACKUP_FOLDER` in `.env` to keep a copy elsewhere.
 
-**Save your `.env` file too.** It is not part of the backup.
+**Save your `.env` file too.** It is not part of the backup. Saved cards and bank details are encrypted with its `APP_SECRET`. **Without the same `APP_SECRET`, they cannot be read again**, not even from a backup.
 
 To see your backups, and to check that one opens with your key:
 
@@ -113,17 +113,32 @@ Download your equity tradebook or order history from your broker as CSV, from yo
 
 To try it out, use the made-up [sample trades](apps/server/dev/sample-trades.csv). One of its stocks needs a split: 1 share became 5 on 15 January 2026.
 
-### Deposits, provident funds and gold
+### Everything else you own, and what you owe
 
-Open **Investments** and choose **Add by hand** for an FD, PPF, EPF, NPS, gold or anything else. Enter what it is worth and, if you know it, what you put in.
+Open **Net worth** and choose **Add asset or loan** for an FD, RD, PPF, EPF, NPS, insurance, real estate, gold, a vehicle, crypto, a home loan and more. Enter what it is worth and, if you know it, what you put in.
 
 - Update the value whenever you get a new statement. Transfers and SIPs into it count on their own until then.
 - You get a reminder a week before a deposit matures, and on the day.
+- For a loan, enter what you still owe, and the EMI and interest to see about how long it takes. Record an extra payment as **Moved** from your bank to the loan.
 - Choose **Mark as closed** when the money is back. It can record the transfer to your bank, and you can undo it.
+
+### Budgets
+
+Open **Budgets** to set the most you want to spend in a month, for one category or for everything, alone or as a family. You are told at 80% and when it is over.
+
+### Cards and bank details
+
+Open an account to save its number, IFSC, branch and more, or **Cards and details** to save a card and the account it uses.
+
+- They are stored encrypted, and shown only after **Show all details**, for 30 seconds.
+- You can share one with someone you are connected to, for a day, a week or until you stop it. You are told each time they look, and **Who looked** keeps the full record.
+- There is no place for a CVV or PIN, on purpose. Please do not write them in a note.
 
 ### Family and friends
 
 Open **Family and friends** to make a family space, invite people, or join with a link someone sent you. People you already share something with get the invitation in the app.
+
+Choose **Connect** to add someone on the same server by email. Once they agree, you can split, save together or share a card. They see nothing of your money by that alone.
 
 Any expense can be shared when you add it, or later from its details: **Split it** with friends, or make it one for your family.
 
@@ -165,7 +180,7 @@ Each person gets one summary a day of payments that need them, at the hour they 
 
 Admins have a **Server admin** page:
 
-- **People:** invite, block, make someone an admin, create a password reset link, or cancel a link that was not used yet. It never shows anyone's money.
+- **People:** create a login with a first password, or send an invite link. Nobody can sign up alone. Also block, make someone an admin, create a password reset link, or cancel a link that was not used yet. It never shows anyone's money.
 - **Features:** turn parts of the app on or off for everyone. Unfinished parts start off.
 - **Server:** backups, a test email, background work and version.
 

@@ -37,6 +37,9 @@ async function person(name: string, on = db, inviter = admin) {
         invested: 1_00_000_00,
         maturesOn: null,
         maturityValue: null,
+        provider: null,
+        rate: null,
+        monthly: null,
         ...change,
       })
     ).accountId;
@@ -145,7 +148,14 @@ describe('investments entered by hand', () => {
     const id = await add();
     const value = { date: '2026-05-01', value: 1, invested: null };
     const stranger = await createMember(db, admin, 'stranger');
-    const details = { kind: 'gold', maturesOn: null, maturityValue: null } as const;
+    const details = {
+      kind: 'gold',
+      maturesOn: null,
+      maturityValue: null,
+      provider: null,
+      rate: null,
+      monthly: null,
+    } as const;
     const changes = (who: Actor, accountId: string) => [
       () => assets.updateAsset(db, who, accountId, details),
       () => assets.removeAsset(db, who, accountId),

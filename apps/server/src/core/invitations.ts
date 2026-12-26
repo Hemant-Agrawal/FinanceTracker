@@ -1,24 +1,32 @@
 import type { Contact, Invitation, SpaceRole } from '@financetracker/contract';
-import { and, asc, desc, eq, gt, isNull, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, ne, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
 import { nameOf, notify } from '@/core/notifications';
 import type { Database, Queryable, Transaction } from '@/db/client';
-import { accessLink, authUser, space, spaceMember } from '@/db/schema';
+import { accessLink, authUser, connection, space, spaceMember } from '@/db/schema';
 
-/** People this person already shares a family or group with. Nobody else on the server is ever listed. */
+/** People this person is connected to, or shares a family or group with. Nobody else on the server is ever listed. */
 export async function listContacts(db: Queryable, actor: Actor): Promise<Contact[]> {
   refuseAi(actor);
   const mine = alias(spaceMember, 'mine');
-  return db
-    .selectDistinct({ id: authUser.id, name: authUser.name, email: authUser.email })
+  const columns = { id: authUser.id, name: authUser.name, email: authUser.email };
+  const connected = await db
+    .select(columns)
+    .from(connection)
+    .innerJoin(authUser, eq(authUser.id, connection.friendId))
+    .where(and(eq(connection.userId, actor.userId), isNull(authUser.blockedAt)));
+  const together = await db
+    .selectDistinct(columns)
     .from(mine)
     .innerJoin(space, and(eq(space.id, mine.spaceId), ne(space.kind, 'private')))
     .innerJoin(spaceMember, eq(spaceMember.spaceId, mine.spaceId))
     .innerJoin(authUser, eq(authUser.id, spaceMember.userId))
-    .where(and(eq(mine.userId, actor.userId), ne(authUser.id, actor.userId), isNull(authUser.blockedAt)))
-    .orderBy(asc(authUser.name), asc(authUser.id));
+    .where(and(eq(mine.userId, actor.userId), ne(authUser.id, actor.userId), isNull(authUser.blockedAt)));
+  return [...new Map([...connected, ...together].map(person => [person.id, person])).values()]
+    .map(person => ({ ...person, connected: connected.some(friend => friend.id === person.id) }))
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 }
 
 /** The chosen contacts. Refuses anyone the person does not know, with the same words as for someone who is not there. */

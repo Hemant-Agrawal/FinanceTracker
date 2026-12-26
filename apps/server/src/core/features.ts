@@ -55,6 +55,18 @@ const FEATURES: Record<FeatureKey, Definition> = {
     on: true,
     built: true,
   },
+  budgets: {
+    label: 'Budgets',
+    description: 'What people want to spend at most each month, alone or as a family.',
+    on: true,
+    built: true,
+  },
+  vault: {
+    label: 'Cards and bank details',
+    description: 'Encrypted card and account details that people can share, with a record of every look.',
+    on: true,
+    built: true,
+  },
   goals: { label: 'Goals', description: 'Saving towards something, alone or together.', on: true, built: true },
   reports: { label: 'Reports', description: 'Charts for spending, income and net worth.', on: false, built: false },
 };

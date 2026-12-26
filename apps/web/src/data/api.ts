@@ -1,4 +1,13 @@
 import type {
+  ConnectionRequest,
+  VaultFields,
+  VaultAccess,
+  VaultInput,
+  VaultItem,
+  UsualSpending,
+  BudgetInput,
+  Budget,
+  NetWorth,
   Account,
   AccountKind,
   AiAccess,
@@ -707,3 +716,82 @@ export const useSplitNow = () =>
     await request('POST', `/splitting/groups/${groupId}/entries`, body);
     return { groupId, name: group.name };
   });
+
+// Net worth and budgets
+
+export const useNetWorth = (space: SpaceFilter) =>
+  useQuery({
+    queryKey: ['net-worth', space],
+    queryFn: () => request<NetWorth>('GET', `/net-worth?${new URLSearchParams({ space })}`),
+  });
+
+export function useBudgets(space: SpaceFilter) {
+  const day = today();
+  return useQuery({
+    queryKey: ['budgets', space, day],
+    queryFn: () => request<Budget[]>('GET', `/budgets?${new URLSearchParams({ space, today: day })}`),
+  });
+}
+export const useUsualSpending = (spaceId: string) =>
+  useQuery({
+    queryKey: ['usual', spaceId],
+    queryFn: () =>
+      request<UsualSpending[]>('GET', `/budgets/usual?${new URLSearchParams({ space: spaceId, today: today() })}`),
+    enabled: spaceId !== '',
+  });
+export const useSetBudget = () => useChange((body: BudgetInput) => request<{ id: string }>('PUT', '/budgets', body));
+export const useRemoveBudget = () => useChange((id: string) => request('DELETE', `/budgets/${id}`));
+
+// Cards and bank details
+
+export function useVault() {
+  const { features } = useCurrentUser();
+  return useQuery({
+    queryKey: ['vault'],
+    queryFn: () => request<VaultItem[]>('GET', '/vault'),
+    enabled: features.vault,
+  });
+}
+export const useSaveVault = (id: string | undefined) =>
+  useChange((body: VaultInput) =>
+    id ? request('PUT', `/vault/${id}`, body) : request<unknown>('POST', '/vault', body)
+  );
+export const useDeleteVault = () => useChange((id: string) => request('DELETE', `/vault/${id}`));
+export const useShareVault = (id: string) =>
+  useChange((shares: { userId: string; expiresAt: string | null }[]) =>
+    request('PUT', `/vault/${id}/shares`, { shares })
+  );
+export const useVaultAccess = (id: string) =>
+  useQuery({ queryKey: ['vault-access', id], queryFn: () => request<VaultAccess[]>('GET', `/vault/${id}/access`) });
+/** Never cached. What comes back lives only in the component that asked, and is gone when that closes. */
+export const useReveal = (id: string) => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => request<VaultFields>('POST', `/vault/${id}/reveal`),
+    gcTime: 0,
+    onSuccess: () => client.invalidateQueries({ queryKey: ['vault-access', id] }),
+  });
+};
+
+// Connections and logins
+
+export const useConnectionRequests = () =>
+  useQuery({
+    queryKey: ['connections'],
+    queryFn: () => request<ConnectionRequest[]>('GET', '/connections'),
+    refetchInterval: 60_000,
+  });
+export const useConnect = () => useChange((email: string) => request('POST', '/connections', { email }));
+export const useAnswerConnection = () =>
+  useChange(({ id, accept }: { id: string; accept: boolean }) => request('POST', `/connections/${id}`, { accept }));
+export const useTakeBackRequest = () => useChange((id: string) => request('DELETE', `/connections/${id}`));
+export const useDisconnect = () => useChange((userId: string) => request('DELETE', `/contacts/${userId}`));
+
+/** Not cached, so the password is gone once the page that shows it is left. */
+export const useCreateLogin = () =>
+  useMutation({
+    mutationFn: (body: { name: string; email: string }) => request<{ password: string }>('POST', '/admin/people', body),
+    gcTime: 0,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['people'] }),
+  });
+export const chooseOwnPassword = (password: string) => request('POST', '/me/password', { password });

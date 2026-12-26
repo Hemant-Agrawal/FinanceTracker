@@ -1,17 +1,17 @@
 import type { Account, EntryType } from '@financetracker/contract';
-import { CalendarDays, House, Split, UserRound } from 'lucide-react';
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { House, Split, UserRound } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useAccounts, useAddEntry, useCategories, useCurrentUser, useSplitNow } from '@/data/api';
 import type { AddStart } from '@/layout/add';
-import { formatDay, toDay, today } from '@/lib/date';
+import { today } from '@/lib/date';
 import { parseMoney } from '@/lib/money';
 import { EQUAL, readShares, ShareEditor } from '@/pages/share-editor';
 import { companyOf, NOBODY, SplitWith, useSharers } from '@/pages/split-with';
 import { Button } from '@/ui/button';
-import { CategoryIcon } from '@/ui/category-icon';
 import { Chip } from '@/ui/chip';
 import { Dialog } from '@/ui/dialog';
+import { AccountSelect, BigAmount, CategoryChips, DayChips, IconTile, LineInput } from '@/ui/entry-parts';
 import { Problem, SelectField } from '@/ui/field';
 import { PillTabs } from '@/ui/pill-tabs';
 
@@ -33,126 +33,6 @@ export function AddSheet({ start, onClose }: { start: AddStart | undefined; onCl
       {start && <AddForm start={start} onDone={onClose} />}
     </Dialog>
   );
-}
-
-/** The one big number of the sheet. Grows with what is typed. */
-export function BigAmount({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  return (
-    <label className="flex items-baseline justify-center gap-1 py-2">
-      <span className="sr-only">Amount in rupees</span>
-      <span aria-hidden="true" className="text-[28px] font-semibold text-muted">
-        ₹
-      </span>
-      <input
-        inputMode="decimal"
-        autoComplete="off"
-        required
-        autoFocus
-        placeholder="0"
-        value={value}
-        onChange={event => onChange(event.target.value)}
-        // For browsers that cannot size a field to its text yet.
-        size={Math.max(1, value.length)}
-        className="field-sizing-content max-w-full min-w-6 bg-transparent text-[40px] leading-[52px] font-semibold outline-none placeholder:text-field-line"
-      />
-    </label>
-  );
-}
-
-const DESCRIPTION =
-  'h-11 w-full rounded-control border border-field-line bg-surface px-3 text-center text-section placeholder:text-muted';
-
-export function DescriptionInput({ hint, defaultValue }: { hint: string; defaultValue?: string }) {
-  return (
-    <input
-      name="description"
-      aria-label={hint}
-      placeholder={hint}
-      required
-      maxLength={200}
-      autoComplete="off"
-      defaultValue={defaultValue}
-      className={DESCRIPTION}
-    />
-  );
-}
-
-interface CategoryChipsProps {
-  names: string[] | undefined;
-  value: string;
-  onChange: (name: string) => void;
-}
-
-export function CategoryChips({ names, value, onChange }: CategoryChipsProps) {
-  return (
-    <fieldset>
-      <legend className="mb-1.5 font-semibold">Category</legend>
-      {!names && <div aria-busy="true" aria-label="Loading" className="skeleton h-20" />}
-      <div className="flex flex-wrap gap-2">
-        {names?.map(name => (
-          <Chip key={name} type="radio" name="category" checked={value === name} onChange={() => onChange(name)}>
-            <CategoryIcon name={name} small />
-            {name}
-          </Chip>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-export function DayChips({ value, onChange }: { value: string; onChange: (day: string) => void }) {
-  const id = useId();
-  const now = new Date();
-  const yesterday = toDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
-  const isOther = value !== today() && value !== yesterday;
-  return (
-    <fieldset className="flex flex-wrap items-center gap-2">
-      <legend className="mb-1.5 font-semibold">When</legend>
-      {[[today(), 'Today'] as const, [yesterday, 'Yesterday'] as const].map(([day, label]) => (
-        <Chip key={day} type="radio" name="day" checked={value === day} onChange={() => onChange(day)}>
-          <span className="pl-2">{label}</span>
-        </Chip>
-      ))}
-      <label
-        htmlFor={id}
-        className={`relative inline-flex min-h-(--control-h) items-center gap-2 rounded-full border px-3.5 ${isOther ? 'border-accent bg-accent-soft font-semibold text-accent' : 'border-line bg-surface'}`}
-      >
-        <CalendarDays size={16} aria-hidden="true" />
-        <span aria-hidden="true">{isOther && value ? formatDay(value) : 'Pick a day'}</span>
-        <span className="sr-only">Another day</span>
-        <input
-          id={id}
-          type="date"
-          required
-          value={value}
-          onChange={event => event.target.value && onChange(event.target.value)}
-          onClick={event => event.currentTarget.showPicker?.()}
-          className="absolute inset-0 cursor-pointer opacity-0"
-        />
-      </label>
-    </fieldset>
-  );
-}
-
-function AccountSelect({ label, accounts, value, onChange, hint }: AccountSelectProps) {
-  const several = new Set(accounts.map(item => item.spaceId)).size > 1;
-  return (
-    <SelectField label={label} value={value} onChange={event => onChange(event.target.value)} hint={hint}>
-      {accounts.map(item => (
-        <option key={item.id} value={item.id}>
-          {several ? `${item.name} (${item.spaceName})` : item.name}
-        </option>
-      ))}
-    </SelectField>
-  );
-}
-
-interface AccountSelectProps {
-  label: string;
-  accounts: Account[];
-  value: string;
-  onChange: (id: string) => void;
-  hint?: ReactNode;
 }
 
 type For = 'me' | 'split' | (string & {});
@@ -182,7 +62,7 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
   const canUse = (item: Account) =>
     item.canEdit &&
     // Money put into funds or a group is moved there, not spent from there.
-    (type === 'transfer' || (item.kind !== 'investment' && !item.name.startsWith('Splitting: '))) &&
+    (type === 'transfer' || (item.kind !== 'investment' && item.kind !== 'loan' && item.holds !== 'split')) &&
     (!isSplit || item.spaceId === own);
   const editable = accounts.data?.filter(canUse) ?? [];
   const from = editable.find(item => item.id === fromId) ?? editable[0];
@@ -253,7 +133,7 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
       <div className="flex flex-col items-center gap-1">
         <PillTabs label="Type" value={type} options={TYPES} onChange={changeType} />
         <BigAmount value={amountText} onChange={setAmountText} />
-        <DescriptionInput hint={HINTS[type]} />
+        <LineInput name="description" hint={HINTS[type]} />
       </div>
       {type !== 'transfer' && <CategoryChips names={categories.data?.[type]} value={category} onChange={setCategory} />}
       {type === 'expense' && (features.splitting || families.length > 0) && (
@@ -261,12 +141,12 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
           <legend className="mb-1.5 font-semibold">Who is it for?</legend>
           <div className="flex flex-wrap gap-2">
             <Chip type="radio" name="for" checked={!isSplit && !familyId} onChange={() => setWhom('me')}>
-              <Tile icon={<UserRound size={15} />} />
+              <IconTile icon={UserRound} tint={0} small />
               {isOwnMoney || !from ? 'Just me' : from.spaceName}
             </Chip>
             {features.splitting && (
               <Chip type="radio" name="for" checked={isSplit} onChange={() => setWhom('split')}>
-                <Tile icon={<Split size={15} />} />
+                <IconTile icon={Split} tint={0} small />
                 Split it
               </Chip>
             )}
@@ -279,7 +159,7 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
                   checked={familyId === item.id}
                   onChange={() => setWhom(item.id)}
                 >
-                  <Tile icon={<House size={15} />} />
+                  <IconTile icon={House} tint={0} small />
                   {item.name}
                 </Chip>
               ))}
@@ -350,13 +230,5 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
         {busy ? 'Saving…' : isSplit ? 'Save and split' : 'Save'}
       </Button>
     </form>
-  );
-}
-
-function Tile({ icon }: { icon: ReactNode }) {
-  return (
-    <span aria-hidden="true" className="tint-0 inline-flex size-7 items-center justify-center rounded-control">
-      {icon}
-    </span>
   );
 }

@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypt
 import type { CreatedLink, LinkInfo, SpaceRole } from '@financetracker/contract';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
-import { isServerAdmin } from '@/core/admin';
+import { isServerAdmin, requireAdmin } from '@/core/admin';
 import { inviteInApp, requireContacts, takeInvitation } from '@/core/invitations';
 import { nameOf, notify } from '@/core/notifications';
 import { CoreError } from '@/core/errors';
@@ -63,12 +63,13 @@ async function insertUser(
   tx: Transaction,
   user: NewUser,
   passwordHash: string,
-  role: 'admin' | 'member'
+  role: 'admin' | 'member',
+  mustChangePassword = false
 ): Promise<string> {
   const id = randomUUID();
   const added = await tx
     .insert(authUser)
-    .values({ id, name: user.name, email: user.email.toLowerCase(), role })
+    .values({ id, name: user.name, email: user.email.toLowerCase(), role, mustChangePassword })
     .onConflictDoNothing({ target: authUser.email })
     .returning({ id: authUser.id });
   if (added.length === 0) {
@@ -79,6 +80,57 @@ async function insertUser(
     .values({ id: randomUUID(), userId: id, accountId: id, providerId: 'credential', password: passwordHash });
   await openSpace(tx, id, 'private', 'Private');
   return id;
+}
+
+/**
+ * An admin makes a login for someone, with a password that only works once. It is shown to the admin a single time, and
+ * the person has to choose their own before they can do anything else.
+ */
+export async function createLogin(
+  db: Database,
+  actor: Actor,
+  person: { name: string; email: string },
+  hash: HashPassword
+): Promise<{ password: string }> {
+  await requireAdmin(db, actor);
+  const password = randomBytes(12).toString('base64url');
+  const passwordHash = await hash(password);
+  await db.transaction(async tx => {
+    await requireAdmin(tx, actor);
+    const [same] = await tx
+      .select({ id: authUser.id })
+      .from(authUser)
+      .where(eq(authUser.email, person.email.toLowerCase()));
+    if (same) throw new CoreError('conflict', 'This email already has a login.');
+    const userId = await insertUser(tx, { ...person, password }, passwordHash, 'member', true);
+    await audit(tx, actor, { action: 'user.create', subjectId: userId });
+  });
+  return { password };
+}
+
+/** Replaces the password an admin handed over. Works only once, and logs out every device that used the old one. */
+export async function chooseOwnPassword(
+  db: Database,
+  actor: Actor,
+  password: string,
+  hash: HashPassword
+): Promise<void> {
+  refuseAi(actor);
+  const passwordHash = await hash(password);
+  await db.transaction(async tx => {
+    const [changed] = await tx
+      .update(authUser)
+      .set({ mustChangePassword: false })
+      .where(and(eq(authUser.id, actor.userId), eq(authUser.mustChangePassword, true)))
+      .returning({ id: authUser.id });
+    if (!changed) throw new CoreError('conflict', 'You already have your own password. Change it under Settings.');
+    await tx
+      .update(authAccount)
+      .set({ password: passwordHash, updatedAt: new Date() })
+      .where(and(eq(authAccount.userId, actor.userId), eq(authAccount.providerId, 'credential')));
+    await tx.delete(authSession).where(eq(authSession.userId, actor.userId));
+    await audit(tx, actor, { action: 'user.password', subjectId: actor.userId });
+  });
 }
 
 /**
@@ -290,6 +342,7 @@ export async function resetPassword(
       .update(authAccount)
       .set({ password, updatedAt: new Date() })
       .where(and(eq(authAccount.userId, userId), eq(authAccount.providerId, 'credential')));
+    await tx.update(authUser).set({ mustChangePassword: false }).where(eq(authUser.id, userId));
     await tx.delete(authSession).where(eq(authSession.userId, userId));
     await audit(tx, { userId, via: 'app' }, { action: 'user.reset', subjectId: userId });
     await notify(tx, [userId], {

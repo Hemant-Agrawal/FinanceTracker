@@ -3,11 +3,12 @@ import { TriangleAlert } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useAccounts, useBillMatches, useBills, usePayBill, type Payment } from '@/data/api';
 import { daysBetween, describeDue, formatFullDay, today } from '@/lib/date';
-import { formatMoney, parseMoney } from '@/lib/money';
+import { parseMoney } from '@/lib/money';
 import { Amount } from '@/ui/amount';
 import { Button } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
-import { Field, Problem, SelectField } from '@/ui/field';
+import { AccountSelect, BigAmount, DayChips, FormButtons, typed } from '@/ui/entry-parts';
+import { Problem } from '@/ui/field';
 
 export function DueText({ dueDate }: { dueDate: Day }) {
   const late = daysBetween(today(), dueDate) < 0;
@@ -58,17 +59,19 @@ function PayForm({ bill, dueDate: opened, onDone }: { bill: Bill; dueDate: Day; 
   const accounts = useAccounts('all');
   const matches = useBillMatches(bill.id);
   const pay = usePayBill(bill.id);
+  const [amountText, setAmountText] = useState(typed(bill.amount));
+  const [day, setDay] = useState(today());
+  const [accountId, setAccountId] = useState(bill.accountId);
   const [problem, setProblem] = useState<string>();
   const choices = accounts.data?.filter(item => item.spaceId === bill.spaceId && item.id !== bill.targetId) ?? [];
 
   const send = (payment: Payment) => pay.mutate(payment, { onSuccess: () => onDone(dueDate) });
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const amount = parseMoney(String(data.get('amount')));
+    const amount = parseMoney(amountText);
     if (!amount || amount < 0) return setProblem('Enter an amount above zero, such as 450 or 1,250.50.');
     setProblem(undefined);
-    send({ dueDate, amount, date: String(data.get('date')), accountId: String(data.get('account')) });
+    send({ dueDate, amount, date: day, accountId });
   };
 
   return (
@@ -100,27 +103,12 @@ function PayForm({ bill, dueDate: opened, onDone }: { bill: Bill; dueDate: Day; 
         </section>
       )}
       {accounts.data && (
-        <form onSubmit={submit} className="flex flex-col gap-4">
-          <Field
-            label="Amount in rupees"
-            name="amount"
-            inputMode="decimal"
-            required
-            autoComplete="off"
-            defaultValue={formatMoney(bill.amount).slice(1)}
-          />
-          <SelectField label="Paid from" name="account" defaultValue={bill.accountId}>
-            {choices.map(item => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </SelectField>
-          <Field label="Paid on" name="date" type="date" required defaultValue={today()} />
+        <form onSubmit={submit} className="flex flex-col gap-5">
+          <BigAmount value={amountText} onChange={setAmountText} />
+          <DayChips legend="Paid on" value={day} onChange={setDay} />
+          <AccountSelect label="Paid from" accounts={choices} value={accountId} onChange={setAccountId} />
           <Problem error={problem ?? pay.error} />
-          <Button type="submit" look="main" disabled={pay.isPending}>
-            Mark as paid
-          </Button>
+          <FormButtons label="Mark as paid" busy={pay.isPending} />
         </form>
       )}
     </div>

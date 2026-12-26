@@ -85,6 +85,18 @@ Sign in, first setup, invites, password reset and "no connection" share one look
 - "Who is it for?" offers just me, split it, or a family. More only appears when it is needed: an equal split needs no further choice.
 - An expense that is already there can be split or given to a family from its own details, and turned back.
 
+## Pages and forms
+
+- Every money page starts with its one most important number and its main button. Lists follow, with a picture or face on each row.
+- Forms use the same few pieces from `ui/entry-parts.tsx`: one big number, tiles for kinds, chips for days and short choices.
+- What most people never change sits closed under "More options", with a few words on what is inside.
+
+## Cards and secrets
+
+- A saved card looks like a card, dark in both themes, with only its last four digits.
+- Secret details are never on screen before a tap. They hide again after 30 seconds, or when the tab is left.
+- Who can see it, and who looked, are one tap away from the card itself.
+
 ## Tables
 
 - One shared table component for every list.

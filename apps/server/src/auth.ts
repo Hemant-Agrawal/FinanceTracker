@@ -31,6 +31,7 @@ export function createAuth(db: Database, config: Config) {
       additionalFields: {
         role: { type: 'string', input: false, defaultValue: 'member' },
         blockedAt: { type: 'date', input: false, required: false },
+        mustChangePassword: { type: 'boolean', input: false, defaultValue: false },
       },
     },
     emailAndPassword: {

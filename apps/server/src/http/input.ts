@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { PASSWORD_MAX, PASSWORD_MIN } from '@/auth';
 import { isFeature } from '@/core/features';
 import { EXPENSE_CATEGORIES } from '@/core/spaces';
+import { ASSET_KIND_NAMES } from '@/core/asset-kinds';
 import { MONEY_KINDS } from '@/db/schema';
 
 /** Checks a body or query against a schema. Anything not listed in the schema is dropped. */
@@ -175,10 +176,21 @@ export const pricesInput = z.object({
 
 const amountOrZero = z.number().int().min(0, 'Enter an amount of zero or more.').max(1e12);
 const assetValue = { date: day, value: amountOrZero, invested: amountOrZero.nullable() };
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform(value => value || null)
+    .nullable()
+    .default(null);
 const assetDetails = {
-  kind: z.enum(['fd', 'ppf', 'epf', 'nps', 'gold', 'other']),
+  kind: z.enum(ASSET_KIND_NAMES),
   maturesOn: day.nullable(),
   maturityValue: amountOrZero.nullable(),
+  provider: optionalText(80),
+  rate: z.number().int().min(0).max(10_000, 'Enter a yearly rate below 100%.').nullable().default(null),
+  monthly: amountOrZero.nullable().default(null),
 };
 const holder = z
   .string()
@@ -246,6 +258,49 @@ export const sharedInput = z.union([
 ]);
 export const ownMoneyInput = z.object({ accountId: accountId.nullable() });
 
+export const ownPasswordInput = z.object({ password });
+export const loginInput = z.object({ name, email: z.email('Enter a valid email.').max(200) });
+export const connectInput = z.object({ email: z.email('Enter a valid email.').max(200) });
+
+const detail = z.string().max(120).optional();
+const vaultLabel = z.string().trim().min(1, 'Enter a name.').max(80);
+export const vaultInput = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('account'),
+    label: vaultLabel,
+    accountId: accountId.nullable(),
+    fields: z.object({
+      accountNumber: detail,
+      ifsc: detail,
+      branch: detail,
+      customerId: detail,
+      upiId: detail,
+      holderName: detail,
+      phone: detail,
+      nominee: detail,
+      note: z.string().max(500).optional(),
+    }),
+  }),
+  z.object({
+    kind: z.literal('card'),
+    label: vaultLabel,
+    accountId: accountId.nullable(),
+    cardType: z.enum(['debit', 'credit', 'prepaid']),
+    // On purpose without a CVV and PIN: with those, a look would be enough to spend.
+    fields: z.object({ number: detail, holderName: detail, expiry: detail, note: z.string().max(500).optional() }),
+  }),
+]);
+export const vaultSharesInput = z.object({
+  shares: z.array(z.object({ userId, expiresAt: z.iso.datetime().nullable() })).max(50),
+});
+
+export const budgetInput = z.object({
+  spaceId: z.uuid('Choose a space.'),
+  category: z.string().max(80).nullable(),
+  amount: paise.positive('Enter an amount above zero.'),
+});
+export const usualQuery = z.object({ space: z.uuid(), today: day });
+
 export const connectionInput = z.object({
   name,
   access: z.enum(['read', 'propose', 'mixed']),
@@ -286,7 +341,8 @@ export const transactionQuery = z.object({
 export const accountInput = z.object({
   spaceId: z.uuid(),
   name,
-  kind: z.enum(MONEY_KINDS),
+  // A loan is added with its details, see assetInput.
+  kind: z.enum(MONEY_KINDS).exclude(['loan']),
   holder,
   openingBalance: paise.default(0),
   date: day,

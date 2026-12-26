@@ -1,17 +1,19 @@
-import type { Holding, HoldingEntryType, Units } from '@financetracker/contract';
-import { FileUp, Plus, Trash2, TrendingUp } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import type { AssetKind, Holding, HoldingEntryType, Units } from '@financetracker/contract';
+import { Plus, Trash2, TrendingUp } from 'lucide-react';
+import { useState } from 'react';
 import { useAssets, useCurrentUser, useHoldingEntries, usePortfolio, useRemoveHandEntry } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
 import { formatFullDay } from '@/lib/date';
 import { usePreferences } from '@/lib/preferences';
-import { AddAssetForm, AssetDetail, AssetRow } from '@/pages/asset-parts';
+import { AddWorth } from '@/pages/add-worth';
+import { ASSET_KINDS, AssetDetail, AssetRow, isLoan } from '@/pages/asset-parts';
 import { NotFoundPage } from '@/pages/not-found';
+import { GroupTile } from '@/pages/split-with';
 import { HandEntryForm, PricesForm } from '@/pages/stock-forms';
 import { Amount, formatRate, Gain, RollingAmount } from '@/ui/amount';
-import { Button, LINK_BUTTON } from '@/ui/button';
+import { Button } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
+import { IconTile } from '@/ui/entry-parts';
 import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Section } from '@/ui/section';
@@ -57,105 +59,116 @@ export function InvestmentsPage() {
   const funds = held.filter(item => item.kind === 'fund');
   const stocks = held.filter(item => item.kind === 'stock');
   const sold = data?.holdings.filter(item => item.units <= 0) ?? [];
-  const open = assets.data?.filter(item => !item.closedOn) ?? [];
-  const closed = assets.data?.filter(item => item.closedOn) ?? [];
-  const isEmpty = data?.holdings.length === 0 && assets.data?.length === 0;
+  // Loans are under net worth. They are nothing you invested in.
+  const owned = assets.data?.filter(item => !isLoan(item.kind)) ?? [];
+  const open = owned.filter(item => !item.closedOn);
+  const closed = owned.filter(item => item.closedOn);
+  const isEmpty = data?.holdings.length === 0 && owned.length === 0;
   const assetRows = (items: typeof open) =>
     items.map(item => <AssetRow key={item.accountId} item={item} onOpen={() => setOpenedAssetId(item.accountId)} />);
   const rows = (holdings: Holding[]) =>
     holdings.map(item => <HoldingRow key={item.id} item={item} onOpen={() => setOpenedId(item.id)} />);
+  const sum = (items: { value: number }[]) => items.reduce((total, item) => total + item.value, 0);
+  const parts = [
+    { label: 'Mutual funds', value: sum(funds), tint: 1 },
+    { label: 'Stocks and ETFs', value: sum(stocks), tint: 3 },
+    ...(Object.keys(ASSET_KINDS) as AssetKind[]).map(kind => ({
+      label: ASSET_KINDS[kind].label,
+      value: sum(open.filter(item => item.kind === kind)),
+      tint: ASSET_KINDS[kind].tint,
+    })),
+  ].filter(part => part.value > 0);
 
   return (
-    <div className="max-w-6xl pb-4">
-      <div className="flex min-h-(--control-h) flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h1 className="text-title font-bold">Investments</h1>
-        {canAdd && (
-          <div className="flex flex-wrap gap-2">
-            <Link to="/investments/statement" className={LINK_BUTTON}>
-              <FileUp size={16} aria-hidden="true" />
-              Import CAS
-            </Link>
-            <Link to="/investments/trades" className={LINK_BUTTON}>
-              <FileUp size={16} aria-hidden="true" />
-              Import trades
-            </Link>
-            <Button onClick={() => setAdding(true)}>
-              <Plus size={16} />
-              Add by hand
-            </Button>
+    <div className="flex max-w-4xl flex-col gap-4 pb-4">
+      <h1 className="sr-only">Investments</h1>
+      <Problem error={error} />
+      {!data && !error && <div aria-busy="true" aria-label="Loading" className="skeleton h-40 rounded-card" />}
+      {data && (
+        <section aria-label="Overall" className="rounded-card border border-line bg-surface p-5">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-muted">Everything you invested is worth</p>
+              <RollingAmount value={data.value} className="mt-2 block text-[40px] font-semibold" />
+              {!isEmpty && (
+                <p className="mt-2">
+                  <Gain gain={data.gain} invested={data.invested} />
+                  {data.invested !== null && (
+                    <span className="text-muted">
+                      {' '}
+                      on <Amount value={data.invested} /> put in
+                    </span>
+                  )}
+                </p>
+              )}
+            </div>
+            {canAdd && (
+              <Button look="main" onClick={() => setAdding(true)}>
+                <Plus size={16} />
+                Add investment
+              </Button>
+            )}
           </div>
-        )}
-      </div>
-      <div className="mt-3 flex flex-col gap-3">
-        <Problem error={error} />
-        {!data && !error && <div aria-busy="true" aria-label="Loading" className="skeleton h-40 rounded-card" />}
-        {isEmpty && (
-          <div className="rounded-card border border-line bg-surface">
-            <Message icon={TrendingUp} title="Nothing here yet">
-              {canAdd
-                ? 'Import a CAS from CAMS or KFintech for mutual funds, or the trades file of your broker for stocks and ETFs. Add deposits, PPF, EPF, NPS and gold by hand.'
-                : 'An owner or editor can add investments to this space.'}
-            </Message>
-          </div>
-        )}
-        {data && !isEmpty && (
-          <>
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-card border border-line bg-surface p-4 md:grid-cols-4">
-              <Figure label="Value now">
-                <RollingAmount value={data.value} className="text-title font-bold" />
-              </Figure>
-              <Figure label="Cost of what you hold">
-                {data.invested === null ? 'Not known' : <Amount value={data.invested} />}
-              </Figure>
-              <Figure label="Gain">
-                <Gain gain={data.gain} invested={data.invested} />
-              </Figure>
-              <Figure label="Yearly return, funds and stocks">
-                <Rate value={data.yearlyReturn} />
-              </Figure>
-            </dl>
-            {data.yearlyReturn === null && data.holdings.length > 0 && (
-              <p className="max-w-prose text-small text-muted">
-                A yearly return (XIRR) needs 90 days and the full history of your funds and stocks.
-              </p>
-            )}
-            {funds.length > 0 && <Section title="Mutual funds">{rows(funds)}</Section>}
-            {stocks.length > 0 && (
-              <Section
-                title="Stocks and ETFs"
-                action={
-                  stocks.some(item => item.canEdit) && (
-                    <Button small onClick={() => setPricing(true)}>
-                      Update prices
-                    </Button>
-                  )
-                }
-              >
-                {rows(stocks)}
-              </Section>
-            )}
-            {open.length > 0 && <Section title="Deposits, provident funds and gold">{assetRows(open)}</Section>}
-            {sold.length + closed.length > 0 && (
-              <Section title="Sold or closed">
-                {rows(sold)}
-                {assetRows(closed)}
-              </Section>
-            )}
-            <p className="max-w-prose text-small text-muted">
-              {funds.length > 0 &&
-                (data.dailyPrices
-                  ? 'Fund prices are updated once a day from AMFI. '
-                  : 'Fund prices come from your last statement. A server admin can turn on daily updates. ')}
-              {stocks.length > 0 && 'Stock prices are the ones you enter, or your last trade. '}
-              {open.length > 0 &&
-                'Deposits, provident funds and gold are worth what you last entered, plus money moved in since. '}
-              {open.some(item => item.invested === null) &&
-                'The total gain is not known until you enter what was put into each of them. '}
-              The gain leaves out payouts and tax. The yearly return counts payouts.
+          {parts.length > 1 && <Mix parts={parts} total={data.value} />}
+          {data.holdings.length > 0 && (
+            <p className="mt-4 border-t border-line pt-3 text-small text-muted">
+              {data.yearlyReturn === null ? (
+                'Your yearly return shows up once your funds and stocks have 90 days and their full history.'
+              ) : (
+                <>
+                  Your funds and stocks grew by <Rate value={data.yearlyReturn} /> a year (XIRR).
+                </>
+              )}
             </p>
-          </>
-        )}
-      </div>
+          )}
+        </section>
+      )}
+      {isEmpty && (
+        <div className="rounded-card border border-line bg-surface">
+          <Message icon={TrendingUp} title="See everything you own in one place">
+            {canAdd
+              ? 'Mutual funds and stocks come from one file each. Deposits, PPF, property, gold and more take a few seconds by hand.'
+              : 'An owner or editor can add investments to this space.'}
+          </Message>
+        </div>
+      )}
+      {data && !isEmpty && (
+        <>
+          {funds.length > 0 && <Section title="Mutual funds">{rows(funds)}</Section>}
+          {stocks.length > 0 && (
+            <Section
+              title="Stocks and ETFs"
+              action={
+                stocks.some(item => item.canEdit) && (
+                  <Button small onClick={() => setPricing(true)}>
+                    Update prices
+                  </Button>
+                )
+              }
+            >
+              {rows(stocks)}
+            </Section>
+          )}
+          {open.length > 0 && <Section title="Everything else you own">{assetRows(open)}</Section>}
+          {sold.length + closed.length > 0 && (
+            <Section title="Sold or closed">
+              {rows(sold)}
+              {assetRows(closed)}
+            </Section>
+          )}
+          <p className="max-w-prose px-1 text-small text-muted">
+            {funds.length > 0 &&
+              (data.dailyPrices
+                ? 'Fund prices are updated once a day from AMFI. '
+                : 'Fund prices come from your last statement. A server admin can turn on daily updates. ')}
+            {stocks.length > 0 && 'Stock prices are the ones you enter, or your last trade. '}
+            {open.length > 0 && 'Everything else is worth what you last entered, plus money moved in since. '}
+            {open.some(item => item.invested === null) &&
+              'The total gain is not known until you enter what was put into each of them. '}
+            The gain leaves out payouts and tax. The yearly return counts payouts.
+          </p>
+        </>
+      )}
       <Dialog
         title={opened?.name ?? ''}
         open={opened !== undefined}
@@ -170,9 +183,7 @@ export function InvestmentsPage() {
       >
         {openedAsset && <AssetDetail item={openedAsset} onGone={() => setOpenedAssetId(undefined)} />}
       </Dialog>
-      <Dialog title="Add a deposit, provident fund or gold" open={adding} onOpenChange={setAdding}>
-        <AddAssetForm onDone={() => setAdding(false)} />
-      </Dialog>
+      <AddWorth open={adding} onClose={() => setAdding(false)} />
       <Dialog title="Update prices" open={pricing} onOpenChange={setPricing}>
         <PricesForm stocks={stocks.filter(item => item.canEdit)} onDone={() => setPricing(false)} />
       </Dialog>
@@ -180,18 +191,35 @@ export function InvestmentsPage() {
   );
 }
 
-function Figure({ label, children }: { label: string; children: ReactNode }) {
+/** What the whole is made of. The names below say the same, so the bar itself is only a picture. */
+function Mix({ parts, total }: { parts: { label: string; value: number; tint: number }[]; total: number }) {
   return (
-    <div className="flex flex-col">
-      <dt className="text-small text-muted">{label}</dt>
-      <dd className="flex flex-1 items-center text-section font-semibold">{children}</dd>
+    <div className="mt-5">
+      <div aria-hidden="true" className="flex h-2.5 gap-0.5 overflow-hidden rounded-full">
+        {parts.map(part => (
+          <span key={part.label} className={`tint-${part.tint}`} style={{ width: `${(part.value / total) * 100}%` }}>
+            <span className="block h-full bg-current" />
+          </span>
+        ))}
+      </div>
+      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5">
+        {parts.map(part => (
+          <li key={part.label} className="flex items-center gap-1.5">
+            <span aria-hidden="true" className={`tint-${part.tint} size-2 overflow-hidden rounded-full`}>
+              <span className="block h-full bg-current" />
+            </span>
+            {part.label} <span className="text-muted">{Math.round((part.value / total) * 100)}%</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
 
 function HoldingRow({ item, onOpen }: { item: Holding; onOpen: () => void }) {
   return (
-    <button onClick={onOpen} className="flex w-full items-center gap-4 px-4 py-2 text-left hover:bg-hover">
+    <button onClick={onOpen} className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-hover">
+      {item.kind === 'stock' ? <GroupTile name={item.name} /> : <IconTile icon={TrendingUp} tint={1} />}
       <span className="min-w-0 flex-1">
         <span className="block font-semibold md:truncate">{item.name}</span>
         <span className="block text-small text-muted">
