@@ -12,12 +12,14 @@ import type {
   Bill,
   BillKind,
   CasPreview,
+  Contact,
   CreatedLink,
   Day,
   EntryType,
   Feature,
   FeatureKey,
   Frequency,
+  Friend,
   Goal,
   GoalEntry,
   GoalInput,
@@ -27,6 +29,7 @@ import type {
   ImportChoice,
   ImportPreview,
   ImportResult,
+  Invitation,
   LinkInfo,
   Me,
   Member,
@@ -50,6 +53,7 @@ import type {
   SharedInput,
   SplitGroup,
   SplitGroupDetail,
+  SplitInput,
   StatementMapping,
   StockExtra,
   TodaySummary,
@@ -342,10 +346,14 @@ export interface NewEntry {
 }
 
 export const useAddAccount = () => useChange((body: NewAccount) => request<{ id: string }>('POST', '/accounts', body));
-export const useAddEntry = () => useChange((body: NewEntry) => request<{ id: string }>('POST', '/transactions', body));
+export const useAddEntry = () =>
+  useChange((body: NewEntry & { familyId?: string }) => request<{ id: string }>('POST', '/transactions', body));
 export const useDeleteTransaction = () => useChange((id: string) => request('DELETE', `/transactions/${id}`));
 export const useRestoreTransaction = () => useChange((id: string) => request('POST', `/transactions/${id}/restore`));
-export const useAddSpace = () => useChange((name: string) => request<Space>('POST', '/spaces', { name }));
+export const useAddSpace = () =>
+  useChange((body: { name: string; members: { userId: string; role: SpaceRole }[] }) =>
+    request<Space>('POST', '/spaces', body)
+  );
 export const useAcceptInvite = () => useChange((token: string) => request('POST', '/links/accept', { token }));
 
 export const useChangeMember = (spaceId: string) =>
@@ -585,8 +593,12 @@ export const useRemoveGoalEntry = (id: string) =>
 
 export const useGroups = () =>
   useQuery({ queryKey: ['groups'], queryFn: () => request<SplitGroup[]>('GET', '/splitting/groups') });
-export const useGroup = (id: string) =>
-  useQuery({ queryKey: ['group', id], queryFn: () => request<SplitGroupDetail>('GET', `/splitting/groups/${id}`) });
+export const useGroup = (id: string, enabled = true) =>
+  useQuery({
+    enabled,
+    queryKey: ['group', id],
+    queryFn: () => request<SplitGroupDetail>('GET', `/splitting/groups/${id}`),
+  });
 /** Grows by one page at a time, so the list stays in place while more is loaded. */
 export const useShared = (id: string, pageSize: number) =>
   useQuery({
@@ -595,7 +607,7 @@ export const useShared = (id: string, pageSize: number) =>
     placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[1] === id ? previous : undefined),
   });
 export const useAddGroup = () =>
-  useChange((body: { name: string; people: string[] }) => request<{ id: string }>('POST', '/splitting/groups', body));
+  useChange((body: Company & { name: string }) => request<{ id: string }>('POST', '/splitting/groups', body));
 export const useDeleteGroup = () => useChange((id: string) => request('DELETE', `/splitting/groups/${id}`));
 export const useAddPerson = (groupId: string) =>
   useChange((name: string) => request<{ id: string }>('POST', `/splitting/groups/${groupId}/people`, { name }));
@@ -614,3 +626,84 @@ export const useSetSharedDeleted = () =>
 export const useRecordMoney = (id: string) =>
   useChange((accountId: string | null) => request('PUT', `/splitting/entries/${id}/money`, { accountId }));
 export const useForgetMoney = (id: string) => useChange(() => request('DELETE', `/splitting/entries/${id}/money`));
+
+// Family and friends
+
+/** People by name, and people with a login. */
+export interface Company {
+  people: string[];
+  contactIds: string[];
+}
+
+export const useContacts = () =>
+  useQuery({ queryKey: ['contacts'], queryFn: () => request<Contact[]>('GET', '/contacts') });
+export const useFriends = () => {
+  const { features } = useCurrentUser();
+  return useQuery({
+    queryKey: ['friends'],
+    queryFn: () => request<Friend[]>('GET', '/splitting/friends'),
+    enabled: features.splitting,
+  });
+};
+export const useInvitations = () =>
+  useQuery({
+    queryKey: ['invitations'],
+    queryFn: () => request<Invitation[]>('GET', '/invitations'),
+    refetchInterval: 60_000,
+  });
+export const useAnswerInvitation = () =>
+  useChange(({ id, accept }: { id: string; accept: boolean }) => request('POST', `/invitations/${id}`, { accept }));
+export const useInviteContact = () =>
+  useChange((body: { spaceId: string; role: SpaceRole; userId: string; personId?: string }) =>
+    request('POST', '/contacts/invite', body)
+  );
+
+export const useShareWithFamily = () =>
+  useChange(({ id, familyId }: { id: string; familyId: string }) =>
+    request('PUT', `/transactions/${id}/family`, { familyId })
+  );
+export const useTakeBack = () => useChange((id: string) => request('DELETE', `/transactions/${id}/family`));
+
+export interface SplitNow {
+  /** A group that is there, or the people to split with. */
+  company: { groupId: string } | { friends: { key: string; name: string; userId: string | null }[] };
+  date: Day;
+  description: string;
+  amount: Paise;
+  category: string;
+  /** Keys of people: `me`, a friend's key, or a person of the group. */
+  paidBy: string;
+  split: SplitInput;
+  accountId: string | null;
+  transactionId?: string | null;
+}
+
+/** Splits an expense. Without a group, the one with exactly these people is used, or made. */
+export const useSplitNow = () =>
+  useChange(async ({ company, paidBy, split, ...details }: SplitNow) => {
+    let groupId: string;
+    if ('groupId' in company) groupId = company.groupId;
+    else {
+      const contactIds = company.friends.flatMap(friend => friend.userId ?? []);
+      const people = company.friends.filter(friend => !friend.userId).map(friend => friend.name);
+      ({ id: groupId } = await request<{ id: string }>('POST', '/splitting/with', { people, contactIds }));
+    }
+    const group = await request<SplitGroupDetail>('GET', `/splitting/groups/${groupId}`);
+    const idOf = (key: string): string => {
+      if (key === 'me') return group.me!;
+      if ('groupId' in company) return key;
+      const friend = company.friends.find(item => item.key === key)!;
+      const found =
+        group.people.find(person => friend.userId && person.userId === friend.userId) ??
+        group.people.find(person => person.name.trim().toLowerCase() === friend.name.trim().toLowerCase());
+      if (!found) throw new Error(`${friend.name} is not in this group.`);
+      return found.id;
+    };
+    const parts: SplitInput =
+      split.type === 'equal'
+        ? { type: 'equal', personIds: split.personIds.map(idOf) }
+        : { type: split.type, parts: split.parts.map(part => ({ ...part, personId: idOf(part.personId) })) };
+    const body: SharedInput = { ...details, paidById: idOf(paidBy), split: parts };
+    await request('POST', `/splitting/groups/${groupId}/entries`, body);
+    return { groupId, name: group.name };
+  });

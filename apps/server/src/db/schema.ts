@@ -142,6 +142,8 @@ export const accessLink = pgTable('access_link', {
   personId: uuid('person_id').references((): AnyPgColumn => splitPerson.id, { onDelete: 'set null' }),
   /** The person whose password a reset link changes. */
   userId: text('user_id').references(() => authUser.id, { onDelete: 'cascade' }),
+  /** Someone with a login who was asked in the app, and answers there. */
+  invitedUserId: text('invited_user_id').references(() => authUser.id, { onDelete: 'cascade' }),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   usedAt: timestamp('used_at', { withTimezone: true }),
   createdAt: createdAt(),
@@ -676,6 +678,8 @@ export const splitLink = pgTable(
     part: text('part', { enum: ['share', 'money'] }).notNull(),
     /** Empty when the person said it is already in their books. */
     transactionId: uuid('transaction_id').references(() => ledgerTransaction.id, { onDelete: 'cascade' }),
+    /** The transaction was the person's own expense before it was split. It turns back into one afterwards. */
+    adopted: boolean('adopted').notNull().default(false),
   },
   table => [unique().on(table.entryId, table.userId, table.part), index().on(table.transactionId)]
 );

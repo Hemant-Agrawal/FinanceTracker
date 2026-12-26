@@ -15,6 +15,10 @@ export function toDay(date: Date): Day {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+const month = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' });
+/** `value` is a year and month, such as 2026-12. */
+export const formatMonth = (value: string) => month.format(toDate(`${value}-01`));
+
 export const today = (): Day => toDay(new Date());
 export const formatDay = (day: Day) => short.format(toDate(day));
 export const formatFullDay = (day: Day) => full.format(toDate(day));

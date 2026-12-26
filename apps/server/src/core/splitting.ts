@@ -1,5 +1,6 @@
 import type {
   Day,
+  Friend,
   Page,
   Paise,
   SharedEntry,
@@ -12,9 +13,20 @@ import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
 import { requireFeature } from '@/core/features';
+import { invitedPeople, inviteInApp, requireContacts } from '@/core/invitations';
+import { ownExpense } from '@/core/moves';
 import { nameOf, notify } from '@/core/notifications';
 import { canEdit, openSpace, requireRole } from '@/core/spaces';
-import { activePeople, forgetMoney, landAll, landEntry, landMoney, moneyOf } from '@/core/split-books';
+import {
+  activePeople,
+  adoptMoney,
+  forgetMoney,
+  landAll,
+  landEntry,
+  landMoney,
+  moneyOf,
+  privateSpaceOf,
+} from '@/core/split-books';
 import { settle, splitAmount } from '@/core/split-math';
 import type { Database, Queryable, Transaction } from '@/db/client';
 import { authUser, space, spaceMember, splitEntry, splitLink, splitPerson, splitShare } from '@/db/schema';
@@ -50,7 +62,7 @@ async function balancesOf(db: Queryable, spaceIds: string[]) {
       and(eq(spaceMember.spaceId, splitPerson.spaceId), eq(spaceMember.userId, splitPerson.userId))
     )
     .where(inArray(splitPerson.spaceId, spaceIds))
-    .orderBy(asc(splitPerson.createdAt), asc(splitPerson.id));
+    .orderBy(asc(splitPerson.createdAt), asc(sql`lower(${splitPerson.name})`), asc(splitPerson.id));
   const open = and(inArray(splitEntry.spaceId, spaceIds), isNull(splitEntry.voidedAt));
   const paid = await db
     .select({ id: splitEntry.paidById, total: sql<number>`sum(${splitEntry.amount})`.mapWith(Number) })
@@ -98,6 +110,7 @@ export async function listGroups(db: Queryable, actor: Actor): Promise<SplitGrou
 export async function getGroup(db: Queryable, actor: Actor, spaceId: string): Promise<SplitGroupDetail> {
   const { kind, name, role } = await requireGroup(db, actor, spaceId, 'viewer');
   const people = await balancesOf(db, [spaceId]);
+  const invited = await invitedPeople(db, spaceId);
   return {
     id: spaceId,
     name,
@@ -111,6 +124,7 @@ export async function getGroup(db: Queryable, actor: Actor, spaceId: string): Pr
         name: personName,
         userId,
         isMember,
+        invited: !userId && invited.has(id),
         balance,
       })
     ),
@@ -118,15 +132,87 @@ export async function getGroup(db: Queryable, actor: Actor, spaceId: string): Pr
   };
 }
 
-export async function createGroup(db: Database, actor: Actor, name: string, people: string[]): Promise<{ id: string }> {
+/** Contacts are asked to join in the app. Until they do, they take part by name like anyone else. */
+export async function createGroup(
+  db: Database,
+  actor: Actor,
+  name: string,
+  people: string[],
+  contactIds: string[] = []
+): Promise<{ id: string }> {
   refuseAi(actor);
+  return db.transaction(tx => openGroup(tx, actor, name, people, contactIds));
+}
+
+async function openGroup(tx: Transaction, actor: Actor, name: string, people: string[], contactIds: string[]) {
+  await requireFeature(tx, 'splitting');
+  const contacts = await requireContacts(tx, actor, contactIds);
+  const spaceId = await openSpace(tx, actor.userId, 'group', name);
+  await audit(tx, actor, { action: 'space.create', spaceId });
+  for (const person of people) await insertPerson(tx, spaceId, person);
+  for (const contact of contacts) {
+    const personId = await insertPerson(tx, spaceId, contact.name);
+    await inviteInApp(tx, actor, contact.id, { spaceId, role: 'editor', personId });
+  }
+  return { id: spaceId };
+}
+
+/** The group with exactly these people, or a new one named after them. Lets someone split without making a group first. */
+export async function groupWith(
+  db: Database,
+  actor: Actor,
+  names: string[],
+  contactIds: string[]
+): Promise<{ id: string }> {
+  refuseAi(actor);
+  if (names.length + contactIds.length === 0) throw new CoreError('invalid', 'Choose who to split with.');
   return db.transaction(async tx => {
-    await requireFeature(tx, 'splitting');
-    const id = await openSpace(tx, actor.userId, 'group', name);
-    await audit(tx, actor, { action: 'space.create', spaceId: id });
-    for (const person of people) await insertPerson(tx, id, person);
-    return { id };
+    // One at a time for each person, so a double press cannot make two groups.
+    await tx.select({ id: authUser.id }).from(authUser).where(eq(authUser.id, actor.userId)).for('update');
+    const contacts = await requireContacts(tx, actor, contactIds);
+    const groups = (await listGroups(tx, actor)).filter(item => item.kind === 'group' && canEdit(item.role));
+    const people = await balancesOf(
+      tx,
+      groups.map(item => item.id)
+    );
+    const wanted = [...names, ...contacts.map(contact => contact.name)].map(name => name.trim().toLowerCase()).sort();
+    const same = groups.find(group => {
+      const others = people.filter(person => person.spaceId === group.id && person.userId !== actor.userId);
+      const found = others.map(person => person.name.trim().toLowerCase()).sort();
+      // Two people can have the same name, so whoever has a login must be the very same person.
+      const fits = others.every(person => !person.userId || contacts.some(contact => contact.id === person.userId));
+      return fits && found.join('\n') === wanted.join('\n');
+    });
+    if (same) return { id: same.id };
+    const title = [...contacts.map(contact => contact.name), ...names].join(', ').slice(0, 80);
+    return openGroup(tx, actor, title, names, contactIds);
   });
+}
+
+/** Everyone this person splits with, and where the two of them stand over all groups together. */
+export async function listFriends(db: Queryable, actor: Actor): Promise<Friend[]> {
+  const groups = await listGroups(db, actor);
+  const people = await balancesOf(
+    db,
+    groups.map(item => item.id)
+  );
+  const friends = new Map<string, Friend>();
+  for (const group of groups) {
+    const own = people.filter(person => person.spaceId === group.id);
+    const me = own.find(person => person.userId === actor.userId);
+    const debts = settle(own.map(person => ({ personId: person.id, balance: person.balance })));
+    for (const person of own.filter(item => item !== me)) {
+      const key = person.userId ?? person.name.trim().toLowerCase();
+      const friend = friends.get(key) ?? { key, name: person.name, userId: person.userId, balance: 0, groups: [] };
+      const between = debts
+        .filter(debt => [debt.from, debt.to].includes(person.id) && [debt.from, debt.to].includes(me?.id ?? ''))
+        .reduce((sum, debt) => sum + (debt.from === person.id ? debt.amount : -debt.amount), 0);
+      friend.balance += between;
+      friend.groups.push({ id: group.id, name: group.name, balance: between });
+      friends.set(key, friend);
+    }
+  }
+  return [...friends.values()].sort((a, b) => b.balance - a.balance || a.name.localeCompare(b.name));
 }
 
 /** Only once nobody owes anything. What landed in people's own books stays there. */
@@ -220,6 +306,8 @@ export interface EntryInput {
   split: SplitInput;
   /** Own account the money left, when the person adding this paid. */
   accountId: string | null;
+  /** Own expense that is split now, instead of an account. */
+  transactionId?: string | null;
 }
 
 export interface PaymentInput {
@@ -275,7 +363,8 @@ export async function addShared(
       .returning();
     await tx.insert(splitShare).values(shares.map(share => ({ ...share, entryId: entry!.id })));
     await landEntry(tx, actor, entry!);
-    if (input.accountId) await recordOwnMoney(tx, actor, entry!, input.accountId);
+    if ('split' in input && input.transactionId) await adopt(tx, actor, entry!, input.transactionId);
+    else if (input.accountId) await recordOwnMoney(tx, actor, entry!, input.accountId);
     await audit(tx, actor, { action: 'split.add', spaceId, subjectId: entry!.id });
 
     const others = (await activePeople(tx, spaceId)).map(person => person.userId).filter(id => id !== actor.userId);
@@ -338,6 +427,23 @@ export async function setSharedDeleted(db: Database, actor: Actor, id: string, d
       subjectId: id,
     });
   });
+}
+
+async function adopt(
+  tx: Transaction,
+  actor: Actor,
+  entry: typeof splitEntry.$inferSelect,
+  transactionId: string
+): Promise<void> {
+  const own = await ownExpense(tx, actor, transactionId);
+  if (own.spaceId !== (await privateSpaceOf(tx, actor.userId))) {
+    throw new CoreError('invalid', 'Only an expense of your private space can be split.');
+  }
+  const me = (await activePeople(tx, entry.spaceId)).find(person => person.userId === actor.userId);
+  if (entry.paidById !== me?.id || own.amount !== entry.amount || own.date !== entry.date) {
+    throw new CoreError('invalid', 'The amount, date and payer must stay as they are in your transaction.');
+  }
+  await adoptMoney(tx, entry, actor.userId, transactionId);
 }
 
 /** Only ever touches the books of the person asking. */

@@ -1,5 +1,5 @@
 import type { Debt, SharedEntry, SplitGroupDetail, SplitPerson } from '@financetracker/contract';
-import { ArrowLeft, Plus, Receipt } from 'lucide-react';
+import { ArrowLeft, CircleHelp, HandCoins, Plus, Receipt } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
@@ -10,31 +10,35 @@ import {
   useForgetMoney,
   useGroup,
   useInvite,
+  useInviteContact,
   useRecordMoney,
   useRemovePerson,
   useSetSharedDeleted,
   useShared,
 } from '@/data/api';
-import { formatDay, formatFullDay } from '@/lib/date';
+import { useAdd } from '@/layout/add';
+import { formatDay, formatFullDay, formatMonth } from '@/lib/date';
 import { NotFoundPage } from '@/pages/not-found';
 import { SharedLink } from '@/pages/shared-link';
 import { ExpenseForm, OwnAccountField, PaymentForm } from '@/pages/split-forms';
-import { Standing } from '@/pages/splitting';
-import { Amount } from '@/ui/amount';
+import { GroupTile, useKnownPeople } from '@/pages/split-with';
+import { Amount, RollingAmount } from '@/ui/amount';
+import { Avatar, AvatarStack } from '@/ui/avatar';
 import { Button } from '@/ui/button';
+import { CategoryIcon } from '@/ui/category-icon';
 import { Dialog } from '@/ui/dialog';
 import { Field, Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
-import { Section } from '@/ui/section';
 
 const PER_PAGE = 25;
 
-type Open = { form: 'expense' } | { form: 'payment'; start?: Debt } | { entryId: string } | { form: 'people' };
+type Open = { form: 'payment'; start?: Debt } | { entryId: string } | { form: 'people' };
 
 export function SplitGroupPage() {
   const { id = '' } = useParams();
   const { features } = useCurrentUser();
   const group = useGroup(id);
+  const add = useAdd();
   const [pages, setPages] = useState(1);
   const shared = useShared(id, pages * PER_PAGE);
   const [open, setOpen] = useState<Open>();
@@ -43,14 +47,14 @@ export function SplitGroupPage() {
   if (!features.splitting) return <NotFoundPage />;
 
   const back = (
-    <Link to="/splitting" className="inline-flex min-h-7 items-center gap-1 text-muted hover:text-ink">
+    <Link to="/splitting" className="inline-flex min-h-7 items-center gap-1 self-start text-muted hover:text-ink">
       <ArrowLeft size={14} aria-hidden="true" />
       Splitting
     </Link>
   );
   if (!group.data) {
     return (
-      <div className="flex max-w-6xl flex-col gap-3">
+      <div className="flex max-w-4xl flex-col gap-3">
         {back}
         <Problem error={group.error} />
         {!group.error && <div aria-busy="true" aria-label="Loading" className="skeleton h-40 rounded-card" />}
@@ -61,33 +65,85 @@ export function SplitGroupPage() {
   const data = group.data;
   const nameOf = (personId: string) =>
     personId === data.me ? 'You' : (data.people.find(person => person.id === personId)?.name ?? 'Someone');
-  const mine = data.people.find(person => person.id === data.me);
+  const mine = data.people.find(person => person.id === data.me)?.balance ?? 0;
   const entry = open && 'entryId' in open ? shared.data?.rows.find(item => item.id === open.entryId) : undefined;
   const todo = shared.data?.rows.filter(item => item.money === 'todo') ?? [];
+  const months = Map.groupBy(shared.data?.rows ?? [], item => item.date.slice(0, 7));
   const close = () => setOpen(undefined);
+  const isAlone = data.people.length < 2;
 
   return (
-    <div className="max-w-6xl pb-4">
+    <div className="flex max-w-4xl flex-col gap-3 pb-4">
       {back}
-      <div className="flex min-h-(--control-h) flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h1 className="min-w-0 truncate text-title font-bold">{data.name}</h1>
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={() => setOpen({ form: 'people' })}>People</Button>
+      <section aria-label={data.name} className="rounded-card border border-line bg-surface p-5">
+        <div className="flex items-center gap-3">
+          <GroupTile name={data.name} />
+          <h1 className="min-w-0 flex-1 truncate text-title font-bold">{data.name}</h1>
+          <button
+            aria-label={`People in ${data.name}`}
+            onClick={() => setOpen({ form: 'people' })}
+            className="flex items-center gap-2 rounded-full p-1.5 pr-3 font-semibold hover:bg-hover"
+          >
+            <AvatarStack names={data.people.map(person => person.name)} />
+            {isAlone ? 'Add people' : data.people.length}
+          </button>
+        </div>
+        <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-muted">
+              {mine === 0 ? 'Between you and the others' : mine > 0 ? 'You are owed' : 'You owe'}
+            </p>
+            {mine === 0 ? (
+              <p className="mt-1 text-[28px] leading-9 font-semibold">All settled</p>
+            ) : (
+              <RollingAmount
+                value={Math.abs(mine)}
+                className={`mt-2 block text-[36px] font-semibold ${mine > 0 ? 'text-gain' : 'text-loss'}`}
+              />
+            )}
+          </div>
           {data.canEdit && (
-            <>
-              <Button disabled={data.people.length < 2} onClick={() => setOpen({ form: 'payment' })}>
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={isAlone} onClick={() => setOpen({ form: 'payment' })}>
+                <HandCoins size={16} />
                 Settle up
               </Button>
-              <Button look="main" onClick={() => setOpen({ form: 'expense' })}>
+              <Button look="main" disabled={isAlone} onClick={() => add({ split: { groupId: id } })}>
                 <Plus size={16} />
                 Add expense
               </Button>
-            </>
+            </div>
           )}
         </div>
-      </div>
+        {data.debts.length > 0 && (
+          <ul className="mt-4 flex flex-col gap-1 border-t border-line pt-3">
+            {data.debts.map(debt => (
+              <li key={`${debt.from}${debt.to}`} className="flex items-center gap-2.5 py-1">
+                <Avatar name={data.people.find(person => person.id === debt.from)?.name ?? ''} size="small" />
+                <p className="min-w-0 flex-1">
+                  <strong>{nameOf(debt.from)}</strong> {debt.from === data.me ? 'owe' : 'owes'}{' '}
+                  <strong>{debt.to === data.me ? 'you' : nameOf(debt.to)}</strong>{' '}
+                  <Amount
+                    value={debt.amount}
+                    className={`font-semibold ${debt.to === data.me ? 'text-gain' : debt.from === data.me ? 'text-loss' : ''}`}
+                  />
+                </p>
+                {data.canEdit && (
+                  <Button
+                    small
+                    aria-label={`Note payment from ${nameOf(debt.from)} to ${nameOf(debt.to)}`}
+                    onClick={() => setOpen({ form: 'payment', start: debt })}
+                  >
+                    Paid
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       {deleted && (
-        <p role="status" className="mt-2 text-muted">
+        <p role="status" className="text-muted">
           Deleted {deleted.description}.{' '}
           <button
             className="font-semibold text-accent underline underline-offset-4"
@@ -100,88 +156,49 @@ export function SplitGroupPage() {
           </button>
         </p>
       )}
-      <div className="mt-3 flex flex-col gap-3">
-        <Problem error={group.error ?? shared.error ?? change.error} />
-        <Section title="Who owes whom" action={mine && <Standing balance={mine.balance} />}>
-          {data.debts.length === 0 ? (
-            <p className="px-4 py-3 text-muted">Everyone is settled.</p>
-          ) : (
-            data.debts.map(debt => (
-              <div key={`${debt.from}${debt.to}`} className="flex items-center gap-3 px-4 py-2">
-                <p className="min-w-0 flex-1">
-                  <strong>{nameOf(debt.from)}</strong> {debt.from === data.me ? 'pay' : 'pays'}{' '}
-                  <strong>{debt.to === data.me ? 'you' : nameOf(debt.to)}</strong>
-                </p>
-                <Amount value={debt.amount} className="font-semibold" />
-                {data.canEdit && (
-                  <Button
-                    small
-                    aria-label={`Note payment from ${nameOf(debt.from)} to ${nameOf(debt.to)}`}
-                    onClick={() => setOpen({ form: 'payment', start: debt })}
-                  >
-                    Paid
-                  </Button>
-                )}
-              </div>
-            ))
-          )}
-        </Section>
-        {todo.length > 0 && (
-          <Section title="Not in your accounts yet">
-            <p className="px-4 py-2 text-small text-muted">
-              Say which account this money left or reached, so your own balances are right. Only you see it.
-            </p>
-            {todo.map(item => (
-              <div key={item.id} className="flex items-center gap-3 px-4 py-2">
-                <p className="min-w-0 flex-1 truncate">
-                  {item.kind === 'payment' ? describePayment(item, nameOf) : `You paid for ${item.description}`}
-                </p>
-                <Amount value={item.amount} className="font-semibold" />
-                <Button
-                  small
-                  aria-label={`Choose account for ${item.description}`}
-                  onClick={() => setOpen({ entryId: item.id })}
-                >
-                  Choose account
-                </Button>
-              </div>
-            ))}
-          </Section>
-        )}
-        {shared.data?.total === 0 && (
-          <div className="rounded-card border border-line bg-surface">
-            <Message icon={Receipt} title="No expenses yet">
-              {data.people.length < 2
-                ? 'Add the others under People first, then the first expense.'
-                : 'Add what someone paid for the others. Everyone’s share goes to their own spending.'}
-            </Message>
-          </div>
-        )}
-        {shared.data && shared.data.total > 0 && (
-          <Section title="Expenses and payments">
-            {shared.data.rows.map(item => (
-              <EntryRow
-                key={item.id}
-                item={item}
-                me={data.me}
-                nameOf={nameOf}
-                onOpen={() => setOpen({ entryId: item.id })}
-              />
-            ))}
-          </Section>
-        )}
-        {shared.data && shared.data.rows.length < shared.data.total && (
-          <Button className="self-start" disabled={shared.isPlaceholderData} onClick={() => setPages(pages + 1)}>
-            Load more
+      <Problem error={group.error ?? shared.error ?? change.error} />
+      {todo.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-card border border-line bg-surface px-4 py-3">
+          <CircleHelp size={18} aria-hidden="true" className="shrink-0 text-due" />
+          <p className="min-w-0 flex-1 basis-60">
+            Which account was it? <span className="text-muted">{describeTodo(todo, nameOf)}</span>
+          </p>
+          <Button small onClick={() => setOpen({ entryId: todo[0]!.id })}>
+            Choose account
           </Button>
-        )}
-      </div>
+        </div>
+      )}
+      {shared.data?.total === 0 && (
+        <div className="rounded-card border border-line bg-surface">
+          <Message icon={Receipt} title="No expenses yet">
+            {isAlone
+              ? 'Add the others first, then the first expense.'
+              : 'Add what someone paid. Everyone’s share goes to their own spending.'}
+          </Message>
+        </div>
+      )}
+      {[...months].map(([month, items]) => (
+        <section key={month} aria-label={formatMonth(month)}>
+          <h2 className="px-1 pb-1.5 text-small font-semibold text-muted">{formatMonth(month)}</h2>
+          <ul className="divide-y divide-line rounded-card border border-line bg-surface">
+            {items.map(item => (
+              <li key={item.id}>
+                <EntryRow item={item} me={data.me} nameOf={nameOf} onOpen={() => setOpen({ entryId: item.id })} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {shared.data && shared.data.rows.length < shared.data.total && (
+        <Button className="self-start" disabled={shared.isPlaceholderData} onClick={() => setPages(pages + 1)}>
+          Load more
+        </Button>
+      )}
       <Dialog
-        title={open && 'form' in open && open.form === 'expense' ? 'Add expense' : 'Settle up'}
-        open={open !== undefined && 'form' in open && open.form !== 'people'}
+        title="Settle up"
+        open={open !== undefined && 'form' in open && open.form === 'payment'}
         onOpenChange={next => !next && close()}
       >
-        {open && 'form' in open && open.form === 'expense' && <ExpenseForm group={data} onDone={close} />}
         {open && 'form' in open && open.form === 'payment' && (
           <PaymentForm group={data} start={open.start} onDone={close} />
         )}
@@ -212,6 +229,12 @@ export function SplitGroupPage() {
   );
 }
 
+function describeTodo(items: SharedEntry[], nameOf: (id: string) => string): string {
+  const [first] = items;
+  const text = first!.kind === 'payment' ? describePayment(first!, nameOf) : `You paid for ${first!.description}`;
+  return items.length === 1 ? `${text}.` : `${text}, and ${items.length - 1} more.`;
+}
+
 function describePayment(item: SharedEntry, nameOf: (id: string) => string): string {
   const to = nameOf(item.shares[0]?.personId ?? '');
   return `${nameOf(item.paidById)} paid ${to === 'You' ? 'you' : to}`;
@@ -225,33 +248,48 @@ interface EntryRowProps {
 }
 
 function EntryRow({ item, me, nameOf, onOpen }: EntryRowProps) {
+  const [month, day] = formatDay(item.date).split(' ').reverse();
+  const date = (
+    <span className="w-8 shrink-0 text-center leading-tight text-muted">
+      <span className="block text-[11px]">{month}</span>
+      <span className="block text-section font-semibold">{day}</span>
+    </span>
+  );
+  if (item.kind === 'payment') {
+    return (
+      <button onClick={onOpen} className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-hover">
+        {date}
+        <span className="tint-1 inline-flex size-9 shrink-0 items-center justify-center rounded-control">
+          <HandCoins size={18} aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1 text-muted">
+          {describePayment(item, nameOf)} <Amount value={item.amount} className="font-semibold text-ink" />
+        </span>
+      </button>
+    );
+  }
   const own = item.shares.find(share => share.personId === me)?.amount ?? 0;
-  const isPayment = item.kind === 'payment';
+  const paidByMe = item.paidById === me;
+  // What this one expense changed between you and the others.
+  const effect = (paidByMe ? item.amount : 0) - own;
   return (
-    <button onClick={onOpen} className="flex w-full items-center gap-4 px-4 py-2 text-left hover:bg-hover">
+    <button onClick={onOpen} className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-hover">
+      {date}
+      <CategoryIcon name={item.category} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold">
-          {isPayment ? describePayment(item, nameOf) : item.description}
-        </span>
+        <span className="block truncate font-semibold">{item.description}</span>
         <span className="block text-small text-muted">
-          {formatDay(item.date)}
-          {!isPayment && `, paid by ${item.paidById === me ? 'you' : nameOf(item.paidById)}`}
+          {nameOf(item.paidById)} paid <Amount value={item.amount} />
         </span>
       </span>
-      <span className="shrink-0 text-right">
-        <Amount value={item.amount} className="block font-semibold" />
-        {!isPayment && (
-          <span className="block text-small text-muted">
-            {own > 0 ? (
-              <>
-                your share <Amount value={own} />
-              </>
-            ) : (
-              'not for you'
-            )}
-          </span>
-        )}
-      </span>
+      {effect === 0 ? (
+        <span className="shrink-0 text-small text-muted">{own > 0 ? 'only yours' : 'not for you'}</span>
+      ) : (
+        <span className={`shrink-0 text-right ${effect > 0 ? 'text-gain' : 'text-loss'}`}>
+          <span className="block text-small">{effect > 0 ? 'you lent' : 'you borrowed'}</span>
+          <Amount value={effect} className="block font-semibold" />
+        </span>
+      )}
     </button>
   );
 }
@@ -366,6 +404,8 @@ function People({ group }: { group: SplitGroupDetail }) {
   const remove = useRemovePerson(group.id);
   const member = useChangeMember(group.id);
   const invite = useInvite();
+  const ask = useInviteContact();
+  const known = useKnownPeople();
   const removeGroup = useDeleteGroup();
   const isOwner = group.role === 'owner';
   const isGroup = group.kind === 'group';
@@ -375,6 +415,14 @@ function People({ group }: { group: SplitGroupDetail }) {
     const form = event.currentTarget;
     add.mutate(String(new FormData(form).get('name')), { onSuccess: () => form.reset() });
   };
+  /** Someone known gets it in the app. For anyone else there is a link to send. */
+  const inviteAs = (person: SplitPerson) => {
+    const target = { spaceId: group.id, role: isGroup ? 'editor' : 'viewer', personId: person.id } as const;
+    const contact = known.find(item => item.userId && item.name.toLowerCase() === person.name.toLowerCase());
+    const isHere = group.people.some(item => item.userId === contact?.userId && item.isMember);
+    if (contact?.userId && !isHere) ask.mutate({ ...target, userId: contact.userId });
+    else invite.mutate(target);
+  };
   const drop = (person: SplitPerson) => {
     if (!person.userId) return remove.mutate(person.id);
     const question = person.id === group.me ? `Leave ${group.name}?` : `Remove ${person.name} from ${group.name}?`;
@@ -383,15 +431,17 @@ function People({ group }: { group: SplitGroupDetail }) {
     member.mutate({ userId: person.userId, role: null }, { onSuccess: () => leaving && void navigate('/splitting') });
   };
   const label = (person: SplitPerson) => {
-    if (person.isMember) return 'Has a login';
-    return person.userId ? 'Left' : 'No login';
+    if (person.isMember) return 'Joined';
+    if (person.userId) return 'Left';
+    return person.invited ? 'Invited, no answer yet' : 'No login needed';
   };
 
   return (
     <div className="flex flex-col gap-4">
       <ul className="divide-y divide-line">
         {group.people.map(person => (
-          <li key={person.id} className="flex items-center gap-2 py-2">
+          <li key={person.id} className="flex items-center gap-3 py-2">
+            <Avatar name={person.name} />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold">
                 {person.name}
@@ -402,11 +452,9 @@ function People({ group }: { group: SplitGroupDetail }) {
             {isOwner && !person.userId && (
               <Button
                 small
-                disabled={invite.isPending}
+                disabled={invite.isPending || ask.isPending}
                 aria-label={`Invite ${person.name}`}
-                onClick={() =>
-                  invite.mutate({ spaceId: group.id, role: isGroup ? 'editor' : 'viewer', personId: person.id })
-                }
+                onClick={() => inviteAs(person)}
               >
                 Invite
               </Button>
@@ -426,7 +474,7 @@ function People({ group }: { group: SplitGroupDetail }) {
           </li>
         ))}
       </ul>
-      <Problem error={remove.error ?? member.error ?? invite.error} />
+      <Problem error={remove.error ?? member.error ?? invite.error ?? ask.error} />
       {invite.data && (
         <div>
           <SharedLink link={invite.data} />

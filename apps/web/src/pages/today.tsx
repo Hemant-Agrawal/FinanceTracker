@@ -1,14 +1,18 @@
 import type { DueItem, Paise, TodaySummary, Transaction } from '@financetracker/contract';
-import { CalendarClock, Landmark, TriangleAlert, WalletCards } from 'lucide-react';
+import { CalendarClock, Coins, Landmark, ShoppingBag, Split, TriangleAlert, Upload, WalletCards } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useAiRequests, useBackups, useCurrentUser, useToday } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
 import { endOfMonth, formatDay, formatToday, today } from '@/lib/date';
+import { useAdd } from '@/layout/add';
+import { Invitations } from '@/pages/people';
+import { accountOf, categoryOf } from '@/lib/wording';
 import { DueText, PayDialog, ShortWarning } from '@/pages/bill-parts';
 import { RequestCard } from '@/pages/request-card';
 import { Amount, RollingAmount } from '@/ui/amount';
 import { Button } from '@/ui/button';
+import { CategoryIcon } from '@/ui/category-icon';
 import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Section } from '@/ui/section';
@@ -18,13 +22,17 @@ const LINK = 'font-semibold text-accent underline-offset-4 hover:underline';
 export function TodayPage() {
   const space = useChosenSpace();
   const { data, error } = useToday(space);
-  const { features } = useCurrentUser();
+  const { features, name } = useCurrentUser();
   const waiting = useAiRequests().data?.filter(item => item.canDecide) ?? [];
 
   return (
     <div className="max-w-6xl pb-4">
-      <h1 className="text-title font-bold">{formatToday()}</h1>
-      <p className="flex min-h-7 items-center text-muted">What needs you, and where the month stands.</p>
+      <h1 className="text-title font-bold">
+        {greeting()}, {name.split(' ')[0]}
+      </h1>
+      <p className="flex min-h-7 items-center text-muted">{formatToday()}</p>
+      <QuickActions />
+      <Invitations />
       <Problem error={error} />
       <BackupWarning />
       {data ? (
@@ -93,6 +101,41 @@ export function TodayPage() {
       ) : (
         !error && <TodaySkeleton />
       )}
+    </div>
+  );
+}
+
+function greeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  return hour < 17 ? 'Good afternoon' : 'Good evening';
+}
+
+/** What people do most, one tap away. */
+function QuickActions() {
+  const add = useAdd();
+  const { features, spaces } = useCurrentUser();
+  if (spaces.every(item => item.role === 'viewer')) return null;
+  const look =
+    'flex flex-1 basis-32 items-center justify-center gap-2 rounded-card border border-line bg-surface px-3 py-3 font-semibold whitespace-nowrap transition-colors hover:bg-hover';
+  return (
+    <div className="my-3 flex flex-wrap gap-2">
+      <button className={look} onClick={() => add({ type: 'expense' })}>
+        <ShoppingBag size={18} aria-hidden="true" className="text-accent" />I spent
+      </button>
+      <button className={look} onClick={() => add({ type: 'income' })}>
+        <Coins size={18} aria-hidden="true" className="text-accent" />I received
+      </button>
+      {features.splitting && (
+        <button className={look} onClick={() => add({ split: {} })}>
+          <Split size={18} aria-hidden="true" className="text-accent" />
+          Split
+        </button>
+      )}
+      <Link to="/import" className={look}>
+        <Upload size={18} aria-hidden="true" className="text-accent" />
+        Import
+      </Link>
     </div>
   );
 }
@@ -208,8 +251,9 @@ function SumPart({ label, value, mark }: { label: string; value: Paise; mark?: s
 function RecentRow({ item }: { item: Transaction }) {
   return (
     <div className="flex items-center gap-3 px-4 py-2">
+      <CategoryIcon name={item.type === 'transfer' ? '' : item.category} />
       <Details title={item.description}>
-        {item.type === 'transfer' ? `${item.account} to ${item.category}` : `${item.category}, ${item.account}`}
+        {item.type === 'transfer' ? `${item.account}, ${categoryOf(item)}` : `${item.category}, ${accountOf(item)}`}
       </Details>
       <span className="text-right">
         <Amount

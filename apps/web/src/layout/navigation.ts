@@ -1,17 +1,16 @@
 import type { FeatureKey } from '@financetracker/contract';
 import {
   ArrowLeftRight,
-  Bell,
   CalendarClock,
   ChartPie,
   Goal,
   Landmark,
   Server,
-  Settings,
   Sparkles,
   Split,
   Sun,
   TrendingUp,
+  Users,
   type LucideIcon,
 } from 'lucide-react';
 import { useCurrentUser } from '@/data/api';
@@ -38,12 +37,7 @@ export const NAVIGATION: NavGroup[] = [
   {
     items: [
       { to: '/', label: 'Today', icon: Sun, move: 'turn' },
-      {
-        to: '/notifications',
-        label: 'Notifications',
-        icon: Bell,
-        move: 'tip',
-      },
+      { to: '/people', label: 'Family and friends', icon: Users, move: 'lift' },
     ],
   },
   {
@@ -97,12 +91,6 @@ export const NAVIGATION: NavGroup[] = [
     label: 'Manage',
     items: [
       { to: '/assistants', label: 'AI assistants', icon: Sparkles, move: 'lift', feature: 'ai' },
-      {
-        to: '/settings',
-        label: 'Settings',
-        icon: Settings,
-        move: 'turn',
-      },
       { to: '/admin', label: 'Server admin', icon: Server, move: 'dip', adminOnly: true },
     ],
   },
@@ -124,7 +112,7 @@ export function useNavigation(): NavGroup[] {
 /** The three items kept within thumb reach on phones. The rest sit under Menu. */
 export function usePhoneItems(): NavItem[] {
   const items = useNavigation().flatMap(group => group.items);
-  return ['/', '/transactions', '/bills', '/accounts']
+  return ['/', '/transactions', '/splitting', '/accounts']
     .flatMap(to => items.find(item => item.to === to) ?? [])
     .slice(0, 3);
 }

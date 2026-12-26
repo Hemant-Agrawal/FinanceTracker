@@ -8,7 +8,7 @@ export const DEV_ENV = {
   DATABASE_URL: `postgres://${user}:${password}@127.0.0.1:${port}/financetracker`,
   APP_SECRET: 'only-for-development-never-use-on-a-server',
   APP_URL: 'http://localhost:5180',
-  PORT: '3000',
+  PORT: '3210',
   BACKUP_DIR: fileURLToPath(new URL('../.backups', import.meta.url)),
 };
 

@@ -1,5 +1,5 @@
 import type { SortKey, Transaction, TransactionQuery } from '@financetracker/contract';
-import { Plus, Search, SearchX, Sparkles, Upload, WalletCards } from 'lucide-react';
+import { House, Search, SearchX, Sparkles, Split, Upload, WalletCards } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
@@ -12,9 +12,12 @@ import {
 import { useChosenSpace } from '@/data/space';
 import { formatDay, formatFullDay } from '@/lib/date';
 import { PHONE, useMedia } from '@/lib/media';
+import { accountOf, categoryOf } from '@/lib/wording';
 import { EntryDialog, toEntry } from '@/pages/entry-dialog';
+import { ShareActions } from '@/pages/share-actions';
 import { Amount } from '@/ui/amount';
 import { Button, LINK_BUTTON } from '@/ui/button';
+import { CategoryIcon } from '@/ui/category-icon';
 import { DataTable, DEFAULT_PAGE_SIZE, type Column } from '@/ui/data-table';
 import { Dialog } from '@/ui/dialog';
 import { Problem } from '@/ui/field';
@@ -34,6 +37,18 @@ function TransactionAmount({ row }: { row: Transaction }) {
   return <Amount value={row.amount} format={row.type === 'transfer' ? 'plain' : 'signed'} className="font-semibold" />;
 }
 
+function SharedMark({ row }: { row: Transaction }) {
+  const label = row.split ? `Split in ${row.split.name}` : row.family ? `For ${row.family}` : null;
+  if (!label) return null;
+  const Icon = row.split ? Split : House;
+  return (
+    <span title={label} className="inline-flex shrink-0 items-center text-muted">
+      <Icon size={14} aria-hidden="true" />
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
 function AddedBy({ row }: { row: Transaction }) {
   return (
     <span className="inline-flex items-center gap-1 align-top text-muted">
@@ -48,17 +63,18 @@ const columns = (open: (row: Transaction) => void): Column<Transaction, SortKey>
     label: 'Description',
     sort: 'description',
     cell: row => (
-      <button
-        className="max-w-96 truncate text-left align-middle font-semibold hover:underline"
-        onClick={() => open(row)}
-      >
-        {row.description}
-      </button>
+      <span className="flex items-center gap-2.5">
+        <CategoryIcon name={row.type === 'transfer' ? '' : row.category} small />
+        <button className="max-w-96 truncate text-left font-semibold hover:underline" onClick={() => open(row)}>
+          {row.description}
+        </button>
+        <SharedMark row={row} />
+      </span>
     ),
   },
   { label: 'Date', sort: 'date', cell: row => formatFullDay(row.date), className: 'whitespace-nowrap' },
-  { label: 'Category', sort: 'category', cell: row => row.category },
-  { label: 'Account', sort: 'account', cell: row => row.account },
+  { label: 'Category', sort: 'category', cell: row => categoryOf(row) },
+  { label: 'Account', sort: 'account', cell: row => accountOf(row) },
   { label: 'Added by', cell: row => <AddedBy row={row} />, className: 'max-lg:hidden' },
   {
     label: 'Amount',
@@ -113,7 +129,6 @@ export function TransactionsPage() {
   const { data, isPlaceholderData, error } = useTransactions(
     isPhone ? { ...query, page: 1, pageSize: query.page * query.pageSize } : query
   );
-  const [adding, setAdding] = useState(false);
   const [opened, setOpened] = useState<Transaction>();
   const [deleted, setDeleted] = useState<Transaction>();
   const [editing, setEditing] = useState<Transaction>();
@@ -140,10 +155,6 @@ export function TransactionsPage() {
               <Upload size={16} aria-hidden="true" />
               Import
             </Link>
-            <Button look="main" onClick={() => setAdding(true)}>
-              <Plus size={16} />
-              Add<span className="max-sm:sr-only"> transaction</span>
-            </Button>
           </div>
         )}
       </div>
@@ -219,10 +230,14 @@ export function TransactionsPage() {
         }
         phoneRow={row => (
           <button className="flex w-full items-center gap-3 px-4 py-2 text-left" onClick={() => setOpened(row)}>
+            <CategoryIcon name={row.type === 'transfer' ? '' : row.category} />
             <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold">{row.description}</p>
+              <p className="flex items-center gap-1.5 truncate font-semibold">
+                {row.description}
+                <SharedMark row={row} />
+              </p>
               <p className="truncate text-small text-muted">
-                {row.type === 'transfer' ? `${row.account} to ${row.category}` : `${row.category}, ${row.account}`}
+                {row.type === 'transfer' ? `${row.account}, ${categoryOf(row)}` : `${row.category}, ${accountOf(row)}`}
               </p>
             </div>
             <div className="text-right">
@@ -232,7 +247,6 @@ export function TransactionsPage() {
           </button>
         )}
       />
-      <EntryDialog open={adding} onOpenChange={setAdding} />
       <EntryDialog
         key={editing?.id}
         row={editing}
@@ -273,8 +287,8 @@ function DetailsDialog({ row, onClose, onEdit, onDeleted }: DetailsDialogProps) 
   if (!row) return null;
   const details = [
     ['Date', formatFullDay(row.date)],
-    [row.type === 'transfer' ? 'From' : 'Account', row.account],
-    [row.type === 'transfer' ? 'To' : 'Category', row.category],
+    [row.type === 'transfer' ? 'From' : 'Account', accountOf(row)],
+    [row.type === 'transfer' ? 'To' : 'Category', categoryOf(row)],
     ['Space', spaces.find(item => item.id === row.spaceId)?.name],
     ...(row.bankText ? [['Bank wrote', row.bankText]] : []),
   ];
@@ -297,13 +311,14 @@ function DetailsDialog({ row, onClose, onEdit, onDeleted }: DetailsDialogProps) 
           </dd>
         </div>
       </dl>
-      {row.acrossSpaces && (
+      <ShareActions key={row.id} row={row} onDone={onClose} />
+      {row.acrossSpaces && !row.family && (
         <p className="text-small text-muted">
           Money moved between spaces. Deleting it removes both sides. To change it, delete it and add it again.
         </p>
       )}
       <Problem error={remove.error} />
-      {row.canEdit && (
+      {row.canEdit && !row.split && (
         <div className="mt-3 flex gap-2">
           {row.type !== 'opening' && !row.acrossSpaces && (
             <Button disabled={remove.isPending} onClick={() => onEdit(row)}>

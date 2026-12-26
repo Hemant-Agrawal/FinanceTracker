@@ -3,7 +3,9 @@ import type {
   Account,
   BackupKey,
   BackupStatus,
+  Contact,
   CreatedLink,
+  Invitation,
   LinkInfo,
   Me,
   Member,
@@ -22,7 +24,8 @@ import * as access from '@/core/access';
 import type { Actor } from '@/core/actor';
 import { updateEntry } from '@/core/edit';
 import { readFeatures } from '@/core/features';
-import { addTransaction } from '@/core/moves';
+import * as invitations from '@/core/invitations';
+import { addForFamily, addTransaction, shareWithFamily, takeBackFromFamily } from '@/core/moves';
 import * as ledger from '@/core/ledger';
 import * as spaces from '@/core/spaces';
 import { getToday } from '@/core/today';
@@ -100,6 +103,36 @@ export class AccessController {
     return access.createInvite(this.db, actor, this.config.APP_URL, body.target);
   }
 
+  @Get('contacts')
+  contacts(@CurrentActor() actor: Actor): Promise<Contact[]> {
+    return invitations.listContacts(this.db, actor);
+  }
+
+  @Post('contacts/invite')
+  @HttpCode(204)
+  async inviteContact(
+    @CurrentActor() actor: Actor,
+    @Body(new input.Check(input.contactInviteInput)) body: z.infer<typeof input.contactInviteInput>
+  ): Promise<void> {
+    await access.inviteContact(this.db, actor, body);
+  }
+
+  @Get('invitations')
+  invitations(@CurrentActor() actor: Actor): Promise<Invitation[]> {
+    return invitations.listInvitations(this.db, actor);
+  }
+
+  @Post('invitations/:id')
+  @HttpCode(204)
+  async answer(
+    @CurrentActor() actor: Actor,
+    @Id('id') id: string,
+    @Body(new input.Check(input.answerInput)) body: z.infer<typeof input.answerInput>
+  ): Promise<void> {
+    if (body.accept) await access.acceptInvitation(this.db, actor, id);
+    else await invitations.declineInvitation(this.db, actor, id);
+  }
+
   @Post('reset-links')
   resetLink(
     @CurrentActor() actor: Actor,
@@ -141,9 +174,9 @@ export class SpacesController {
   @Post()
   create(
     @CurrentActor() actor: Actor,
-    @Body(new input.Check(input.spaceInput)) body: z.infer<typeof input.spaceInput>
+    @Body(new input.Check(input.newSpaceInput)) body: z.infer<typeof input.newSpaceInput>
   ): Promise<Space> {
-    return spaces.createFamilySpace(this.db, actor, body.name);
+    return spaces.createFamilySpace(this.db, actor, body.name, body.members);
   }
 
   @Get(':id/members')
@@ -217,9 +250,28 @@ export class LedgerController {
   @Post('transactions')
   async addTransaction(
     @CurrentActor() actor: Actor,
-    @Body(new input.Check(input.entryInput)) body: z.infer<typeof input.entryInput>
+    @Body(new input.Check(input.newEntryInput)) { familyId, ...body }: z.infer<typeof input.newEntryInput>
   ): Promise<{ id: string }> {
-    return { id: await addTransaction(this.db, actor, body) };
+    const id = familyId
+      ? await addForFamily(this.db, actor, familyId, body)
+      : await addTransaction(this.db, actor, body);
+    return { id };
+  }
+
+  @Put('transactions/:id/family')
+  @HttpCode(204)
+  async share(
+    @CurrentActor() actor: Actor,
+    @Id('id') id: string,
+    @Body(new input.Check(input.familyInput)) body: z.infer<typeof input.familyInput>
+  ): Promise<void> {
+    await shareWithFamily(this.db, actor, id, body.familyId);
+  }
+
+  @Delete('transactions/:id/family')
+  @HttpCode(204)
+  async takeBack(@CurrentActor() actor: Actor, @Id('id') id: string): Promise<void> {
+    await takeBackFromFamily(this.db, actor, id);
   }
 
   @Put('transactions/:id')

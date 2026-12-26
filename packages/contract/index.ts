@@ -164,6 +164,10 @@ export interface Transaction {
   canEdit: boolean;
   /** One half of money moved between two spaces. The other half cannot be seen here. */
   acrossSpaces: boolean;
+  /** The group it is split in, for your own transactions. */
+  split: { groupId: string; name: string } | null;
+  /** The family it was paid for with your own money. Can be taken back. */
+  family: string | null;
 }
 
 export interface TodaySummary {
@@ -467,6 +471,32 @@ export interface GoalEntry {
   amount: Paise;
 }
 
+/** Someone with a login whom you already share a family or group with. */
+export interface Contact {
+  id: string;
+  name: string;
+  email: string;
+}
+
+/** A family or group someone asked you to join. */
+export interface Invitation {
+  id: string;
+  spaceName: string;
+  kind: 'group' | 'family';
+  role: SpaceRole;
+  invitedBy: string;
+}
+
+/** Someone you split with, over all groups together. */
+export interface Friend {
+  key: string;
+  name: string;
+  userId: string | null;
+  /** What they owe you. Below zero, what you owe them. */
+  balance: Paise;
+  groups: { id: string; name: string; balance: Paise }[];
+}
+
 export interface SplitGroup {
   id: string;
   name: string;
@@ -484,6 +514,8 @@ export interface SplitPerson {
   userId: string | null;
   /** False for a friend without a login, and for someone who left. */
   isMember: boolean;
+  /** Was asked to join in the app or by link, and has not answered yet. */
+  invited: boolean;
   balance: Paise;
 }
 
@@ -520,6 +552,8 @@ export type SharedInput =
       paidById: string;
       split: SplitInput;
       accountId: string | null;
+      /** Own expense that is split now, instead of an account. */
+      transactionId?: string | null;
     }
   | { date: Day; amount: Paise; fromId: string; toId: string; accountId: string | null };
 

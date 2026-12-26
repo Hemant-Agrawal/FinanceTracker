@@ -1,11 +1,12 @@
-import type { Paise, SharedEntry, SplitGroupDetail, SplitInput } from '@financetracker/contract';
+import type { Paise, SharedEntry, SplitGroupDetail } from '@financetracker/contract';
 import { useState, type FormEvent } from 'react';
 import { useAccounts, useCategories, useCurrentUser, useSaveShared } from '@/data/api';
 import { today } from '@/lib/date';
-import { formatMoney, parseMoney } from '@/lib/money';
+import { parseMoney } from '@/lib/money';
+import { BigAmount, CategoryChips, DayChips, DescriptionInput } from '@/pages/add-sheet';
+import { readShares, ShareEditor, type Sharer, type Shares } from '@/pages/share-editor';
 import { Button } from '@/ui/button';
 import { Field, Problem, SelectField } from '@/ui/field';
-import { PillTabs } from '@/ui/pill-tabs';
 
 const toText = (amount: Paise) => String(amount / 100);
 
@@ -35,200 +36,69 @@ export function OwnAccountField({ label, hint }: { label: string; hint: string }
   );
 }
 
-type Way = SplitInput['type'];
-
-const WAYS: { value: Way; label: string }[] = [
-  { value: 'equal', label: 'Equally' },
-  { value: 'parts', label: 'By parts' },
-  { value: 'exact', label: 'Amounts' },
-];
-
-/** Shares that differ by a paisa at most were split equally. */
-function wayOf(entry: SharedEntry): Way {
-  const amounts = entry.shares.map(share => share.amount);
-  return Math.max(...amounts) - Math.min(...amounts) <= 1 ? 'equal' : 'exact';
-}
-
 interface FormProps {
   group: SplitGroupDetail;
-  /** The one to change. Left out when adding. */
   entry?: SharedEntry;
   onDone: () => void;
 }
 
-export function ExpenseForm({ group, entry, onDone }: FormProps) {
+/** Shares that differ by a paisa at most were split equally. */
+function sharesOf(entry: SharedEntry, people: Sharer[]): Shares {
+  const amounts = entry.shares.map(share => share.amount);
+  const isEqual = Math.max(...amounts) - Math.min(...amounts) <= 1;
+  return {
+    way: isEqual ? 'equal' : 'exact',
+    out: people.map(person => person.key).filter(key => !entry.shares.some(share => share.personId === key)),
+    parts: {},
+    amounts: Object.fromEntries(entry.shares.map(share => [share.personId, toText(share.amount)])),
+  };
+}
+
+/** Changes a shared expense. New ones are added with the sheet that every page has. */
+export function ExpenseForm({ group, entry, onDone }: FormProps & { entry: SharedEntry }) {
   const { spaces } = useCurrentUser();
   const categories = useCategories(spaces.find(item => item.kind === 'private')?.id);
-  const save = useSaveShared(group.id, entry?.id);
-  const [way, setWay] = useState<Way>(entry ? wayOf(entry) : 'equal');
-  const [paidById, setPaidById] = useState(entry?.paidById ?? group.me ?? group.people[0]!.id);
-  const [amountText, setAmountText] = useState(entry ? toText(entry.amount) : '');
-  // Someone who left is not part of a new expense, but stays in an old one.
-  const [included, setIncluded] = useState(
-    () => new Set(entry ? entry.shares.map(share => share.personId) : group.people.map(person => person.id))
-  );
-  const [parts, setParts] = useState<Record<string, string>>({});
-  const [amounts, setAmounts] = useState<Record<string, string>>(() =>
-    Object.fromEntries(entry?.shares.map(share => [share.personId, toText(share.amount)]) ?? [])
-  );
+  const save = useSaveShared(group.id, entry.id);
+  const people = group.people.map(person => ({ key: person.id, name: person.id === group.me ? 'You' : person.name }));
+  const [paidById, setPaidById] = useState(entry.paidById);
+  const [amountText, setAmountText] = useState(toText(entry.amount));
+  const [category, setCategory] = useState(entry.category);
+  const [day, setDay] = useState(entry.date);
+  const [shares, setShares] = useState(() => sharesOf(entry, people));
   const [problem, setProblem] = useState<string>();
-
-  const amount = parseMoney(amountText);
-  const typed = group.people.reduce((sum, person) => sum + (parseMoney(amounts[person.id] || '0') ?? 0), 0);
-  const left = (amount ?? 0) - typed;
-
-  const readSplit = (): SplitInput | string => {
-    if (way === 'equal')
-      return { type: way, personIds: group.people.map(item => item.id).filter(id => included.has(id)) };
-    if (way === 'parts') {
-      const values = group.people.map(person => ({ personId: person.id, value: Number(parts[person.id] ?? '1') }));
-      if (values.some(({ value }) => !Number.isInteger(value) || value < 0)) return 'Use whole numbers for the parts.';
-      return { type: way, parts: values };
-    }
-    const values = group.people.map(person => ({
-      personId: person.id,
-      value: parseMoney(amounts[person.id] || '0'),
-    }));
-    if (values.some(({ value }) => value === null || value < 0)) return 'Enter each amount as a number.';
-    if (left !== 0) return `The shares must add up to the amount. ${describeLeft(left)}`;
-    return { type: way, parts: values.map(({ personId, value }) => ({ personId, value: value! })) };
-  };
+  const amount = parseMoney(amountText) ?? 0;
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    if (!amount || amount < 0) return setProblem('Enter an amount above zero, such as 450 or 1,250.50.');
-    const split = readSplit();
+    const description = String(new FormData(event.currentTarget).get('description'));
+    if (amount <= 0) return setProblem('Enter an amount above zero, such as 450 or 1,250.50.');
+    const split = readShares(shares, people, amount);
     if (typeof split === 'string') return setProblem(split);
     setProblem(undefined);
-    save.mutate(
-      {
-        date: String(form.get('date')),
-        description: String(form.get('description')),
-        amount,
-        category: String(form.get('category')),
-        paidById,
-        split,
-        accountId: String(form.get('account') ?? '') || null,
-      },
-      { onSuccess: onDone }
-    );
+    save.mutate({ date: day, description, amount, category, paidById, split, accountId: null }, { onSuccess: onDone });
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <Field
-        label="Description"
-        name="description"
-        required
-        maxLength={200}
-        autoFocus={!entry}
-        autoComplete="off"
-        placeholder="Dinner"
-        defaultValue={entry?.description}
-      />
-      <div className="grid grid-cols-2 gap-3">
-        <Field
-          label="Amount in rupees"
-          inputMode="decimal"
-          autoComplete="off"
-          required
-          value={amountText}
-          onChange={event => setAmountText(event.target.value)}
-        />
-        <Field label="Date" name="date" type="date" required defaultValue={entry?.date ?? today()} />
+    <form onSubmit={submit} className="flex flex-col gap-5">
+      <div>
+        <BigAmount value={amountText} onChange={setAmountText} />
+        <DescriptionInput hint="What was it for?" defaultValue={entry.description} />
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <SelectField label="Paid by" value={paidById} onChange={event => setPaidById(event.target.value)}>
-          {group.people.map(person => (
-            <option key={person.id} value={person.id}>
-              {person.id === group.me ? 'You' : person.name}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
-          // The list loads after the form, so the saved category is chosen once it is there.
-          key={String(categories.data !== undefined)}
-          label="Category"
-          name="category"
-          required
-          defaultValue={entry?.category ?? ''}
-        >
-          <option value="" disabled>
-            Choose one
+      <CategoryChips names={categories.data?.expense} value={category} onChange={setCategory} />
+      <SelectField label="Paid by" value={paidById} onChange={event => setPaidById(event.target.value)}>
+        {people.map(person => (
+          <option key={person.key} value={person.key}>
+            {person.name}
           </option>
-          {categories.data?.expense.map(name => (
-            <option key={name}>{name}</option>
-          ))}
-        </SelectField>
-      </div>
-      {!entry && paidById === group.me && (
-        <OwnAccountField
-          label="From your account"
-          hint="Only you see this. Choose “Say later” if it will come with a bank statement."
-        />
-      )}
-      <fieldset>
-        <legend className="mb-1 font-semibold">Split</legend>
-        <PillTabs label="How to split" value={way} options={WAYS} onChange={setWay} />
-        <div className="mt-2 flex flex-col">
-          {group.people.map(person => {
-            const name = person.id === group.me ? 'You' : person.name;
-            if (way === 'equal') {
-              return (
-                <label key={person.id} className="flex min-h-(--control-h) cursor-pointer items-center gap-3">
-                  <input
-                    type="checkbox"
-                    checked={included.has(person.id)}
-                    onChange={() =>
-                      setIncluded(before => {
-                        const next = new Set(before);
-                        if (!next.delete(person.id)) next.add(person.id);
-                        return next;
-                      })
-                    }
-                    className="size-4 accent-accent"
-                  />
-                  {name}
-                </label>
-              );
-            }
-            const isParts = way === 'parts';
-            return (
-              <label key={person.id} className="flex items-center justify-between gap-3 py-1">
-                <span className="min-w-0 truncate">{name}</span>
-                <input
-                  inputMode={isParts ? 'numeric' : 'decimal'}
-                  autoComplete="off"
-                  aria-label={isParts ? `Parts of ${name}` : `Amount of ${name}`}
-                  placeholder="0"
-                  value={isParts ? (parts[person.id] ?? '1') : (amounts[person.id] ?? '')}
-                  onChange={event => {
-                    const { value } = event.target;
-                    (isParts ? setParts : setAmounts)(before => ({ ...before, [person.id]: value }));
-                  }}
-                  className="h-(--control-h) w-28 rounded-control border border-field-line bg-surface px-3 text-right max-md:text-base"
-                />
-              </label>
-            );
-          })}
-        </div>
-        {way === 'parts' && (
-          <p className="text-small text-muted">For example 2 for a couple, and 0 to leave someone out.</p>
-        )}
-        {way === 'exact' && amount !== null && left !== 0 && (
-          <p role="status" className="text-small text-due">
-            {describeLeft(left)}
-          </p>
-        )}
-      </fieldset>
+        ))}
+      </SelectField>
+      <ShareEditor people={people} amount={amount} value={shares} onChange={setShares} />
+      <DayChips value={day} onChange={setDay} />
       <Problem error={problem ?? categories.error ?? save.error} />
-      <Buttons label={entry ? 'Save changes' : 'Add expense'} busy={save.isPending} onCancel={onDone} />
+      <Buttons label="Save changes" busy={save.isPending} onCancel={onDone} />
     </form>
   );
 }
-
-const describeLeft = (left: Paise) => `${formatMoney(left)} ${left > 0 ? 'is still left.' : 'too much.'}`;
 
 interface PaymentFormProps extends FormProps {
   /** Filled in from a suggestion. */

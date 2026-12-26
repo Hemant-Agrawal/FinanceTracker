@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Query } from '@nestjs/common';
-import type { Page, SharedEntry, SplitGroup, SplitGroupDetail } from '@financetracker/contract';
+import type { Friend, Page, SharedEntry, SplitGroup, SplitGroupDetail } from '@financetracker/contract';
 import type { z } from 'zod';
 import type { Actor } from '@/core/actor';
 import * as splitting from '@/core/splitting';
@@ -25,7 +25,20 @@ export class SplittingController {
     @CurrentActor() actor: Actor,
     @Body(new input.Check(input.groupInput)) body: z.infer<typeof input.groupInput>
   ): Promise<{ id: string }> {
-    return splitting.createGroup(this.db, actor, body.name, body.people);
+    return splitting.createGroup(this.db, actor, body.name, body.people, body.contactIds);
+  }
+
+  @Get('friends')
+  friends(@CurrentActor() actor: Actor): Promise<Friend[]> {
+    return splitting.listFriends(this.db, actor);
+  }
+
+  @Post('with')
+  with(
+    @CurrentActor() actor: Actor,
+    @Body(new input.Check(input.companyInput)) body: z.infer<typeof input.companyInput>
+  ): Promise<{ id: string }> {
+    return splitting.groupWith(this.db, actor, body.people, body.contactIds);
   }
 
   @Get('groups/:id')

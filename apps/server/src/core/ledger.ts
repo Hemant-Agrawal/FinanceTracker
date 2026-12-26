@@ -28,6 +28,8 @@ import {
   posting,
   space,
   spaceMember,
+  splitEntry,
+  splitLink,
 } from '@/db/schema';
 
 const isMoney = (kind: string): kind is AccountKind => (MONEY_KINDS as readonly string[]).includes(kind);
@@ -164,6 +166,40 @@ export async function listCategories(db: Queryable, actor: Actor, spaceId: strin
   return { expense: named('expense'), income: named('income') };
 }
 
+const FALLBACK = 'Other spending';
+
+/** A spending category by name. Spaces can have different ones, so anything unknown becomes other spending. */
+export async function spendingCategory(tx: Transaction, spaceId: string, name: string): Promise<string> {
+  const rows = await tx
+    .select({ id: ledgerAccount.id, name: ledgerAccount.name })
+    .from(ledgerAccount)
+    .where(
+      and(
+        eq(ledgerAccount.spaceId, spaceId),
+        eq(ledgerAccount.kind, 'expense'),
+        inArray(ledgerAccount.name, [name, FALLBACK])
+      )
+    );
+  return (rows.find(row => row.name === name) ?? rows[0])!.id;
+}
+
+/**
+ * Turns a transaction into another kind by changing only where its money went. The account, date, amount and what the
+ * bank wrote stay the same, so an imported one still matches its statement.
+ */
+export async function redirect(
+  tx: Transaction,
+  id: string,
+  change: { type: EntryType; targetId: string; moveId?: string | null }
+): Promise<void> {
+  const { type, targetId, moveId } = change;
+  await tx.update(ledgerTransaction).set({ type, moveId }).where(eq(ledgerTransaction.id, id));
+  await tx
+    .update(posting)
+    .set({ accountId: targetId })
+    .where(and(eq(posting.transactionId, id), eq(posting.position, 1)));
+}
+
 /** Finds a money account the person may write to. Hidden accounts look the same as missing ones. */
 export async function writableAccount(tx: Transaction, actor: Actor, accountId: string) {
   const [found] = await tx
@@ -239,7 +275,7 @@ export async function setDeleted(db: Queryable, actor: Actor, id: string, delete
       throw new CoreError('conflict', 'This paid a bill. Undo the payment under Bills and SIPs instead.');
     }
     await refuseSplit(tx, id);
-    const halves = [{ id, spaceId: found.spaceId }];
+    const halves: { id: string; spaceId: string }[] = [{ id, spaceId: found.spaceId }];
     if (found.moveId) {
       const other = await findOtherHalf(tx, found.moveId, id);
       // Deleting one half alone would make money appear or disappear.
@@ -265,9 +301,9 @@ export async function setDeleted(db: Queryable, actor: Actor, id: string, delete
 }
 
 /** The same move as the other space has it. */
-async function findOtherHalf(tx: Transaction, moveId: string, id: string) {
+export async function findOtherHalf(tx: Transaction, moveId: string, id: string) {
   const [found] = await tx
-    .select({ id: ledgerTransaction.id, spaceId: ledgerTransaction.spaceId })
+    .select({ id: ledgerTransaction.id, spaceId: ledgerTransaction.spaceId, type: ledgerTransaction.type })
     .from(ledgerTransaction)
     .where(and(eq(ledgerTransaction.moveId, moveId), ne(ledgerTransaction.id, id)));
   return found!;
@@ -361,10 +397,17 @@ export async function listTransactions(
     .limit(query.pageSize)
     .offset((page - 1) * query.pageSize);
 
+  const shared = await sharedIn(
+    db,
+    actor,
+    rows.map(row => row.id)
+  );
   return {
     rows: rows.map(({ role, moveId, ...row }) => ({
       ...row,
       acrossSpaces: moveId !== null,
+      split: shared.splits.get(row.id) ?? null,
+      family: shared.families.get(row.id) ?? null,
       amount: row.type === 'transfer' ? Math.abs(row.amount) : row.amount,
       canEdit: canEdit(role),
     })),
@@ -372,4 +415,33 @@ export async function listTransactions(
     page,
     pageCount,
   };
+}
+
+/** Where these transactions are shared: split in a group, or paid for a family the person belongs to. */
+async function sharedIn(db: Queryable, actor: Actor, ids: string[]) {
+  const splits = new Map<string, { groupId: string; name: string }>();
+  const families = new Map<string, string>();
+  if (ids.length === 0) return { splits, families };
+  const links = await db
+    .select({ id: splitLink.transactionId, groupId: space.id, name: space.name })
+    .from(splitLink)
+    .innerJoin(splitEntry, and(eq(splitEntry.id, splitLink.entryId), isNull(splitEntry.voidedAt)))
+    .innerJoin(space, eq(space.id, splitEntry.spaceId))
+    .where(and(inArray(splitLink.transactionId, ids), eq(splitLink.userId, actor.userId)));
+  for (const { id, ...group } of links) splits.set(id!, group);
+
+  const half = alias(ledgerTransaction, 'half');
+  const spent = await db
+    .select({ id: ledgerTransaction.id, name: space.name })
+    .from(ledgerTransaction)
+    .innerJoin(
+      half,
+      and(eq(half.moveId, ledgerTransaction.moveId), ne(half.id, ledgerTransaction.id), eq(half.type, 'expense'))
+    )
+    .innerJoin(space, eq(space.id, half.spaceId))
+    // The name of a space is only for its members.
+    .innerJoin(spaceMember, and(eq(spaceMember.spaceId, space.id), eq(spaceMember.userId, actor.userId)))
+    .where(inArray(ledgerTransaction.id, ids));
+  for (const { id, name } of spent) families.set(id, name);
+  return { splits, families };
 }

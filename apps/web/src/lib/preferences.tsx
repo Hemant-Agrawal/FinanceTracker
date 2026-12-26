@@ -22,8 +22,17 @@ function useSaved<T extends string>(key: string, fallback: T, allowed?: readonly
   return [value, setValue] as const;
 }
 
+/** Dark like the sign-in page. Only someone who chose light before it had its own setting keeps that. */
+function firstTheme(): Theme {
+  try {
+    return localStorage.getItem('theme') === 'light' ? 'light' : 'dark';
+  } catch {
+    return 'dark';
+  }
+}
+
 function usePreferenceValues() {
-  const [theme, setTheme] = useSaved<Theme>('theme', 'device', ['light', 'dark', 'device']);
+  const [theme, setTheme] = useSaved<Theme>('look', firstTheme(), ['light', 'dark', 'device']);
   const [amounts, setAmounts] = useSaved('amounts', 'shown', ['shown', 'hidden']);
   const [menu, setMenu] = useSaved('menu', 'open', ['open', 'folded']);
   const [space, setSpace] = useSaved<string>('space', 'all');

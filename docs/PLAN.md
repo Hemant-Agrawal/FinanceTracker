@@ -119,6 +119,15 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Someone who leaves keeps their books as they are, and gets their place back when they return.
 - A group can be deleted once everyone is settled.
 
+- Anyone can be split with directly. The group with exactly these people is used, or made.
+- An own expense can be split later. It then becomes the money that was paid, so an imported one still matches the bank. Its amount, date and payer are fixed, and it turns back when the shared expense is deleted.
+
+## Inviting people
+
+- People only see others they already share a family or group with. Nobody can look through the logins of a server.
+- Someone known gets the invitation in the app and accepts or declines it there. Anyone else gets a link.
+- An own expense can be made for a family. It then counts as the family's spending, without going through a family account, and can be taken back.
+
 ## Goals
 
 - A goal belongs to one space, with a target and an optional date. The app shows what is needed each month to get there.

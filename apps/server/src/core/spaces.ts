@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
 import { requireFeature } from '@/core/features';
+import { inviteInApp, requireContacts } from '@/core/invitations';
 import { nameOf, notify } from '@/core/notifications';
 import type { Database, Queryable, Transaction } from '@/db/client';
 import { authUser, bill, ledgerAccount, space, spaceMember, splitPerson } from '@/db/schema';
@@ -89,12 +90,23 @@ export async function openSpace(tx: Transaction, ownerId: string, kind: Space['k
   return spaceId;
 }
 
-export async function createFamilySpace(db: Database, actor: Actor, name: string): Promise<Space> {
+export async function createFamilySpace(
+  db: Database,
+  actor: Actor,
+  name: string,
+  members: { userId: string; role: SpaceRole }[] = []
+): Promise<Space> {
   refuseAi(actor);
   await requireFeature(db, 'family_spaces');
   return db.transaction(async tx => {
     const id = await openSpace(tx, actor.userId, 'family', name);
     await audit(tx, actor, { action: 'space.create', spaceId: id });
+    await requireContacts(
+      tx,
+      actor,
+      members.map(member => member.userId)
+    );
+    for (const { userId, role } of members) await inviteInApp(tx, actor, userId, { spaceId: id, role });
     return { id, name, kind: 'family', role: 'owner' };
   });
 }

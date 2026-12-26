@@ -1,29 +1,31 @@
 # FinanceTracker design
 
-Minimalist, compact and calm. Numbers are the most important thing on every screen. No glass, blur, glows or gradients.
+Friendly, minimalist and calm. Numbers are the most important thing on every screen. No glass, blur, glows or gradients.
 
 ## Colours
 
-Based on fountain pen ink on account paper. One accent colour. Green and red only mean gain and loss, always with a sign or arrow.
+Dark is the default, in the same blacks, text and lit-window yellow as the sign-in page, so signing in does not change the look. Light is a choice in the profile menu. One accent colour. Green and red only mean gain and loss, or owed and owing, always with a sign or words.
 
 | Role    | Light     | Dark      |
 | ------- | --------- | --------- |
-| Page    | `#F6F7F9` | `#12151C` |
-| Surface | `#FFFFFF` | `#191D26` |
-| Line    | `#E3E6EB` | `#2A303D` |
-| Ink     | `#1B2130` | `#E8EBF2` |
-| Muted   | `#5D667A` | `#98A2B6` |
+| Page    | `#F6F7F9` | `#05070D` |
+| Surface | `#FFFFFF` | `#0D121C` |
+| Line    | `#E3E6EB` | `#1F2737` |
+| Ink     | `#1B2130` | `#E8EAE9` |
+| Muted   | `#5D667A` | `#9AA4B8` |
 | Accent  | `#2B46B8` | `#93A7FF` |
 | Gain    | `#1B7A4B` | `#5CC48D` |
 | Loss    | `#B8322A` | `#F08A80` |
-| Due     | `#8A5A00` | `#E0B35A` |
+| Due     | `#8A5A00` | `#F0B866` |
+
+Six soft tints tell people and categories apart. They carry no meaning, so a name or icon is always there too. A person keeps the same tint everywhere.
 
 Themes: light, dark, or follow the device. Separate areas with space and thin lines. Shadows appear only on things that float, such as menus and dialogs.
 
 ## Type
 
 - Anek Latin and Anek Devanagari, by an Indian type foundry, so English and Hindi match. Digits are checked to be equal width.
-- Page title 20px, section title 15px, body and table 13px, small text 12px.
+- Page title 22px, section title 16px, body and table 14px, small text 12.5px.
 - Numbers use aligned digits. Number columns align right.
 - Indian grouping (₹1,25,000), with lakh and crore in summaries.
 - Sentence case everywhere. Hindi marks must never be cut off.
@@ -47,11 +49,12 @@ All sizes are shared CSS variables. No one-off sizes on single screens.
 - Sidebar and top bar stay still. Only the content area changes or moves.
 - The sidebar folds to icons, remembers the choice, and shows names on hover or keyboard focus.
 - On phones, a bottom bar plus menu replaces the sidebar.
-- The space picker sits in the top bar and nowhere else.
+- The space picker sits in the top bar and nowhere else. On the right are Add, hide amounts, notifications, settings and the profile, which shows who is signed in.
+- On phones, a round Add button sits in the middle of the bottom bar.
 - Title, tabs, search and first column start on the same left line. Main actions sit on the right.
 - One tab style: small pills, one row, scrolling sideways when they do not fit.
-- Settings holds a person's own login, spaces and notification choices. Server admin is its own page, shown to admins only, with the tabs People, Features and Server.
-- The menu hides features that are turned off. Unread notifications show as a small count.
+- Settings holds a person's own login and notification choices. Family spaces, invitations and friends are under Family and friends. Server admin is its own page, shown to admins only, with the tabs People, Features and Server.
+- The menu hides features that are turned off. Unread notifications show as a small count on the bell.
 
 ## Today screen
 
@@ -74,6 +77,13 @@ Sign in, first setup, invites, password reset and "no connection" share one look
 - That movement stops with the pause button, in a hidden tab, and when the device asks for reduced motion.
 - Fields and buttons are 52px high. A message sits under the field it is about, or above the form when it is about the whole form.
 - Text keeps a contrast of at least 4.5 to 1, also over lit windows.
+
+## Adding money
+
+- One sheet for everything, opened from any page. It starts with one big number, then what it was for.
+- Choices are chips to tap, with a picture or a face. Lists to open are only for long ones, such as accounts.
+- "Who is it for?" offers just me, split it, or a family. More only appears when it is needed: an equal split needs no further choice.
+- An expense that is already there can be split or given to a family from its own details, and turned back.
 
 ## Tables
 

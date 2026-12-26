@@ -3,7 +3,7 @@ import { Tooltip } from 'radix-ui';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { APP_NAME } from '@/config';
-import { useUnreadCount, useWaitingCount } from '@/data/api';
+import { useInvitations, useWaitingCount } from '@/data/api';
 import { useNavigation, type NavItem } from '@/layout/navigation';
 import { useMedia, TABLET } from '@/lib/media';
 import { usePreferences } from '@/lib/preferences';
@@ -44,7 +44,7 @@ export function Sidebar() {
 export function NavList({ folded = false, onNavigate }: { folded?: boolean; onNavigate?: () => void }) {
   const { pathname } = useLocation();
   const groups = useNavigation();
-  const unread = useUnreadCount();
+  const invitations = useInvitations().data?.length ?? 0;
   const waiting = useWaitingCount();
   const list = useRef<HTMLElement>(null);
   const [top, setTop] = useState<number>();
@@ -76,7 +76,7 @@ export function NavList({ folded = false, onNavigate }: { folded?: boolean; onNa
                 key={item.to}
                 item={item}
                 folded={folded}
-                badge={item.to === '/notifications' ? unread : item.to === '/assistants' ? waiting : 0}
+                badge={item.to === '/people' ? invitations : item.to === '/assistants' ? waiting : 0}
                 onNavigate={onNavigate}
               />
             ))}

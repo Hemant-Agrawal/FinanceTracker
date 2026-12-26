@@ -3,6 +3,7 @@ import type { CreatedLink, LinkInfo, SpaceRole } from '@financetracker/contract'
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { isServerAdmin } from '@/core/admin';
+import { inviteInApp, requireContacts, takeInvitation } from '@/core/invitations';
 import { nameOf, notify } from '@/core/notifications';
 import { CoreError } from '@/core/errors';
 import { addMember, openSpace, ownersOf, requireRole } from '@/core/spaces';
@@ -94,16 +95,7 @@ export async function createInvite(
   return db.transaction(async tx => {
     const isAdmin = await isServerAdmin(tx, actor);
     if (target) {
-      const { kind } = await requireRole(tx, actor, target.spaceId, 'owner');
-      if (kind === 'private') throw new CoreError('invalid', 'A private space cannot be shared.');
-      if (target.personId) {
-        const [person] = await tx
-          .select({ userId: splitPerson.userId })
-          .from(splitPerson)
-          .where(and(eq(splitPerson.id, target.personId), eq(splitPerson.spaceId, target.spaceId)));
-        if (!person) throw new CoreError('missing', 'Person not found.');
-        if (person.userId) throw new CoreError('conflict', 'This person already has a login here.');
-      }
+      await checkTarget(tx, actor, target);
     } else if (!isAdmin) {
       throw new CoreError('forbidden', 'Only server admins can invite new people.');
     }
@@ -233,17 +225,53 @@ export async function joinWithInvite(db: Database, token: string, user: NewUser,
 /** Adds someone who is already logged in to the invite's space. */
 export async function acceptInvite(db: Database, actor: Actor, token: string): Promise<void> {
   refuseAi(actor);
+  await db.transaction(async tx => enter(tx, actor, await useLink(tx, token, 'invite')));
+}
+
+/** Says yes to an invitation that was sent in the app. */
+export async function acceptInvitation(db: Database, actor: Actor, id: string): Promise<void> {
+  await db.transaction(async tx => enter(tx, actor, await takeInvitation(tx, actor, id)));
+}
+
+/** Asks someone already known to join a space. Owners only. */
+export async function inviteContact(
+  db: Database,
+  actor: Actor,
+  target: { spaceId: string; role: SpaceRole; personId?: string; userId: string }
+): Promise<void> {
+  refuseAi(actor);
   await db.transaction(async tx => {
-    const link = await useLink(tx, token, 'invite');
-    if (!link.spaceId || !link.spaceRole) {
-      throw new CoreError('invalid', 'You already have a login here. This invite is for someone new.');
-    }
-    if (await addMember(tx, link.spaceId, actor.userId, link.spaceRole)) {
-      await joinSplitting(tx, link.spaceId, actor.userId, link.personId);
-      await reportJoin(tx, link.spaceId, actor.userId);
-    }
-    await audit(tx, actor, { action: 'member.join', spaceId: link.spaceId, subjectId: actor.userId });
+    await checkTarget(tx, actor, target);
+    await requireContacts(tx, actor, [target.userId]);
+    await inviteInApp(tx, actor, target.userId, target);
   });
+}
+
+async function checkTarget(
+  tx: Transaction,
+  actor: Actor,
+  target: { spaceId: string; personId?: string }
+): Promise<void> {
+  const { kind } = await requireRole(tx, actor, target.spaceId, 'owner');
+  if (kind === 'private') throw new CoreError('invalid', 'A private space cannot be shared.');
+  if (!target.personId) return;
+  const [person] = await tx
+    .select({ userId: splitPerson.userId })
+    .from(splitPerson)
+    .where(and(eq(splitPerson.id, target.personId), eq(splitPerson.spaceId, target.spaceId)));
+  if (!person) throw new CoreError('missing', 'Person not found.');
+  if (person.userId) throw new CoreError('conflict', 'This person already has a login here.');
+}
+
+async function enter(tx: Transaction, actor: Actor, link: typeof accessLink.$inferSelect): Promise<void> {
+  if (!link.spaceId || !link.spaceRole) {
+    throw new CoreError('invalid', 'You already have a login here. This invite is for someone new.');
+  }
+  if (await addMember(tx, link.spaceId, actor.userId, link.spaceRole)) {
+    await joinSplitting(tx, link.spaceId, actor.userId, link.personId);
+    await reportJoin(tx, link.spaceId, actor.userId);
+  }
+  await audit(tx, actor, { action: 'member.join', spaceId: link.spaceId, subjectId: actor.userId });
 }
 
 /** Sets a new password and logs the person out everywhere. */

@@ -18,6 +18,7 @@ import { TradesPage } from '@/pages/stock-trades';
 import { InvestmentsPage } from '@/pages/investments';
 import { StatementPage } from '@/pages/investment-statement';
 import { NotFoundPage } from '@/pages/not-found';
+import { PeoplePage } from '@/pages/people';
 import { NotificationsPage } from '@/pages/notifications';
 import { PlannedPage } from '@/pages/planned';
 import { SettingsPage } from '@/pages/settings';
@@ -64,6 +65,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="splitting" element={<SplittingPage />} />
               <Route path="splitting/:id" element={<SplitGroupPage />} />
               <Route path="goals" element={<GoalsPage />} />
+              <Route path="people" element={<PeoplePage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="notifications" element={<NotificationsPage />} />
               <Route path="admin" element={<AdminPage />} />

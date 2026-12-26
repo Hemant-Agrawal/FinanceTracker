@@ -31,23 +31,24 @@
   --menu-w-folded: 60px;
 }
 
+/* The night of the sign-in page goes on inside: the same blacks, text and lit-window yellow. */
 [data-theme='dark'] {
   color-scheme: dark;
-  --page: #12151c;
-  --surface: #191d26;
-  --line: #2a303d;
+  --page: #05070d;
+  --surface: #0d121c;
+  --line: #1f2737;
   --field-line: #6b7588;
-  --ink: #e8ebf2;
-  --muted: #98a2b6;
+  --ink: #e8eae9;
+  --muted: #9aa4b8;
   --accent: #93a7ff;
-  --on-accent: #12151c;
-  --accent-soft: #232b47;
-  --hover: #222733;
+  --on-accent: #0a0e18;
+  --accent-soft: #1a2342;
+  --hover: #161d2b;
   --gain: #5cc48d;
   --loss: #f08a80;
-  --due: #e0b35a;
-  --due-mark: #e0b35a;
-  --float-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+  --due: #f0b866;
+  --due-mark: #f0b866;
+  --float-shadow: 0 12px 32px rgb(0 0 0 / 0.6);
 }
 
 /* Touch screens get larger targets everywhere at once. */
@@ -77,14 +78,14 @@
   --shadow-float: var(--float-shadow);
   --radius-card: 14px;
   --radius-control: 8px;
-  --text-title: 20px;
-  --text-title--line-height: 28px;
-  --text-section: 15px;
-  --text-section--line-height: 22px;
-  --text-body: 13px;
+  --text-title: 22px;
+  --text-title--line-height: 30px;
+  --text-section: 16px;
+  --text-section--line-height: 24px;
+  --text-body: 14px;
   --text-body--line-height: 20px;
-  --text-small: 12px;
-  --text-small--line-height: 16px;
+  --text-small: 12.5px;
+  --text-small--line-height: 17px;
 }
 
 @layer base {
@@ -97,11 +98,12 @@
     background: var(--page);
     color: var(--ink);
     font-family: var(--font-sans);
-    font-size: 13px;
+    font-size: 14px;
     line-height: 20px;
     font-variant-numeric: tabular-nums;
   }
   button:not(:disabled),
+  [role='menuitem'],
   [role='menuitemradio'] {
     cursor: pointer;
   }
@@ -247,4 +249,30 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Soft colours that tell people and categories apart. They never carry a meaning, so a name or icon is always there. */
+.tint-0 {
+  background: light-dark(#e6ebfb, #26304f);
+  color: light-dark(#2b46b8, #a9b8ff);
+}
+.tint-1 {
+  background: light-dark(#dff1ea, #1d3a31);
+  color: light-dark(#17654a, #7ed3b0);
+}
+.tint-2 {
+  background: light-dark(#f8e8dc, #44301f);
+  color: light-dark(#8a4513, #f0b288);
+}
+.tint-3 {
+  background: light-dark(#f1e5f6, #3b2a46);
+  color: light-dark(#74368f, #dcaef0);
+}
+.tint-4 {
+  background: light-dark(#fae5ea, #46272f);
+  color: light-dark(#9c2f4b, #f3a7b9);
+}
+.tint-5 {
+  background: light-dark(#e0eff5, #1c3743);
+  color: light-dark(#1b5f7a, #8bcbe4);
 }

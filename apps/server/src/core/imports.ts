@@ -10,7 +10,7 @@ import type {
   Paise,
   StatementMapping,
 } from '@financetracker/contract';
-import { and, desc, eq, gte, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
 import { audit, type Actor, refuseAi } from '@/core/actor';
 import { CoreError } from '@/core/errors';
 import { OPENING_ACCOUNT, requireRole } from '@/core/spaces';
@@ -29,6 +29,8 @@ import {
   MONEY_KINDS,
   posting,
   spaceMember,
+  splitEntry,
+  splitLink,
 } from '@/db/schema';
 
 /** Banks book a payment up to a few days after it was made. */
@@ -463,6 +465,22 @@ export async function undoImport(db: Database, actor: Actor, batchId: string): P
         'conflict',
         'Some of these transactions paid a bill. Undo those payments under Bills and SIPs first.'
       );
+    }
+    const live = tx.select({ id: splitEntry.id }).from(splitEntry).where(isNull(splitEntry.voidedAt));
+    const split = await tx.$count(
+      splitLink,
+      and(inArray(splitLink.transactionId, created), inArray(splitLink.entryId, live))
+    );
+    const moved = await tx.$count(
+      ledgerTransaction,
+      and(
+        inArray(ledgerTransaction.id, created),
+        isNotNull(ledgerTransaction.moveId),
+        isNull(ledgerTransaction.voidedAt)
+      )
+    );
+    if (split + moved > 0) {
+      throw new CoreError('conflict', 'Some of these transactions were split or shared. Undo that first.');
     }
     await tx
       .update(ledgerTransaction)

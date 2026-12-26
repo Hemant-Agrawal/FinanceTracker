@@ -218,7 +218,9 @@ export const pageQuery = z.object({
   page: z.coerce.number().int().min(1).max(1_000_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(500).default(25),
 });
-export const groupInput = z.object({ name, people: z.array(name).max(50) });
+const contactIds = z.array(userId).max(50).default([]);
+export const groupInput = z.object({ name, people: z.array(name).max(50), contactIds });
+export const companyInput = z.object({ people: z.array(name).max(50), contactIds });
 const personId = z.uuid('Choose a person.');
 const parts = z.array(z.object({ personId, value: z.number().int().min(0).max(1e12) })).max(100);
 const sharedAmount = paise.positive('Enter an amount above zero.').max(1e11, 'This amount is too large to split.');
@@ -238,6 +240,7 @@ export const sharedInput = z.union([
       }),
     ]),
     accountId: accountId.nullable(),
+    transactionId: z.uuid().nullable().default(null),
   }),
   z.object({ date: day, amount: sharedAmount, fromId: personId, toId: personId, accountId: accountId.nullable() }),
 ]);
@@ -251,6 +254,21 @@ export const connectionInput = z.object({
 export const decisionInput = z.object({ approve: z.boolean() });
 
 export const spaceInput = z.object({ name });
+export const newSpaceInput = z.object({
+  name,
+  members: z
+    .array(z.object({ userId, role: spaceRole }))
+    .max(50)
+    .default([]),
+});
+export const contactInviteInput = z.object({
+  spaceId: z.uuid(),
+  role: spaceRole,
+  personId: z.uuid().optional(),
+  userId,
+});
+export const answerInput = z.object({ accept: z.boolean() });
+export const familyInput = z.object({ familyId: z.uuid('Choose a family space.') });
 export const roleInput = z.object({ role: spaceRole });
 
 export const spaceQuery = z.object({ space: spaceFilter.default('all') });
@@ -283,3 +301,5 @@ export const entryInput = z.object({
   date: day,
   description: z.string().trim().min(1, 'Enter a description.').max(200),
 });
+/** With a family, it is paid from an own account but counts as that family's spending. */
+export const newEntryInput = entryInput.extend({ familyId: z.uuid('Choose a family space.').optional() });

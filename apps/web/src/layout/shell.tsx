@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from 'react-router';
+import { AddProvider } from '@/layout/add';
 import { BottomBar } from '@/layout/bottom-bar';
 import { Sidebar } from '@/layout/sidebar';
 import { Topbar } from '@/layout/topbar';
@@ -9,23 +10,25 @@ export function Shell() {
   const isPhone = useMedia(PHONE);
   const { pathname } = useLocation();
   return (
-    <div className="flex h-dvh">
-      <a
-        href="#content"
-        className="sr-only z-50 rounded-control bg-accent px-3 py-2 font-semibold text-on-accent focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
-      >
-        Skip to content
-      </a>
-      {!isPhone && <Sidebar />}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar />
-        <main id="content" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto outline-none">
-          <div key={pathname} className="page-enter p-4 md:h-full">
-            <Outlet />
-          </div>
-        </main>
-        {isPhone && <BottomBar />}
+    <AddProvider>
+      <div className="flex h-dvh">
+        <a
+          href="#content"
+          className="sr-only z-50 rounded-control bg-accent px-3 py-2 font-semibold text-on-accent focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        >
+          Skip to content
+        </a>
+        {!isPhone && <Sidebar />}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Topbar />
+          <main id="content" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto outline-none">
+            <div key={pathname} className="page-enter p-4 md:h-full">
+              <Outlet />
+            </div>
+          </main>
+          {isPhone && <BottomBar />}
+        </div>
       </div>
-    </div>
+    </AddProvider>
   );
 }

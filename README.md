@@ -121,6 +121,12 @@ Open **Investments** and choose **Add by hand** for an FD, PPF, EPF, NPS, gold o
 - You get a reminder a week before a deposit matures, and on the day.
 - Choose **Mark as closed** when the money is back. It can record the transfer to your bank, and you can undo it.
 
+### Family and friends
+
+Open **Family and friends** to make a family space, invite people, or join with a link someone sent you. People you already share something with get the invitation in the app.
+
+Any expense can be shared when you add it, or later from its details: **Split it** with friends, or make it one for your family.
+
 ### Goals and family money
 
 Open **Goals** to save for something, alone or in a family space. Link accounts that you use only for that goal, or note by hand what you put aside. You see what is needed each month, and who put in how much.
