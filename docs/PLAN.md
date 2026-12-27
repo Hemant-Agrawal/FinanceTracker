@@ -24,6 +24,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 - Double-entry ledger underneath, simple income and expense screens on top.
 - Ids are UUID version 7, made by the app. They sort by time, which keeps indexes small. They say when something was added, which only people who can see it learn.
+- Search finds a part of a description, account or category. The index for it is optional: without the Postgres extensions it needs, search is only slower.
 - Exact amounts, never floating point. Rupees by default, see Other currencies.
 - Transfers between spaces are two linked entries. Each space sees only its own side: the amount, date, description and who added it, but never the other account or space.
 - Such a transfer is deleted and restored as one, by someone who may change both spaces. It cannot be edited, or made by an AI assistant.

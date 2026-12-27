@@ -127,6 +127,13 @@
       "when": 1798394028320,
       "tag": "0017_two_factor_ordered_ids",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798396269490,
+      "tag": "0018_search_index",
+      "breakpoints": true
     }
   ]
 }

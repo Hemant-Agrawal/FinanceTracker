@@ -30,7 +30,7 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
-import { alias, type PgSelect } from 'drizzle-orm/pg-core';
+import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { audit, type Actor } from '@/core/actor';
 import { convert, currencyName, foreignAmount, RUPEE, rateOn, ratesFor, worthOf } from '@/core/currency';
 import { CoreError } from '@/core/errors';
@@ -460,37 +460,23 @@ export async function listTransactions(
   query: TransactionQuery
 ): Promise<Page<TransactionRow>> {
   const spaceIds = await visibleSpaces(db, actor, query.space);
-  // Typed % and _ are searched for as themselves.
-  const pattern = `%${query.search.trim().replace(/[\\%_]/g, '\\$&')}%`;
   const matches = and(
     inArray(ledgerTransaction.spaceId, spaceIds),
     isNull(ledgerTransaction.voidedAt),
     query.type === 'all' ? undefined : eq(ledgerTransaction.type, query.type),
     query.from ? gte(ledgerTransaction.date, query.from) : undefined,
     query.to ? lte(ledgerTransaction.date, query.to) : undefined,
-    query.category
-      ? and(inArray(ledgerTransaction.type, ['expense', 'income']), eq(otherAccount.name, query.category))
-      : undefined,
-    query.search.trim()
-      ? or(
-          ilike(ledgerTransaction.description, pattern),
-          ilike(mainAccount.name, pattern),
-          ilike(otherAccount.name, pattern)
-        )
-      : undefined
+    query.category ? await inCategory(db, spaceIds, query.category) : undefined,
+    query.search.trim() ? await containsText(db, spaceIds, query.search.trim()) : undefined
   );
-  // The names of accounts and categories are only needed to search in them.
-  const needsNames = Boolean(query.search.trim() || query.category);
-  const count = db.select({ total: sql<string>`count(*)` }).from(ledgerTransaction);
-  const [counted] = needsNames ? await withAccounts(count.$dynamic()).where(matches) : await count.where(matches);
-  const total = Number(counted!.total);
+  const total = await db.$count(ledgerTransaction, matches);
   const pageCount = Math.max(1, Math.ceil(total / query.pageSize));
   const page = Math.min(query.page, pageCount);
   const direction = query.direction === 'asc' ? asc : desc;
   const offset = (page - 1) * query.pageSize;
 
-  if (query.sort === 'date' && !needsNames) {
-    // The usual list. The page is picked from an index first, and only its few rows are looked up.
+  if (query.sort === 'date') {
+    // The usual order. The page is picked from an index first, and only its few rows are looked up.
     const order = [ledgerTransaction.date, ledgerTransaction.createdAt, ledgerTransaction.id].map(direction);
     const picked = await db
       .select({ id: ledgerTransaction.id })
@@ -514,6 +500,38 @@ export async function listTransactions(
   return { rows: await readRows(db, actor, matches, order, query.pageSize, offset), total, page, pageCount };
 }
 
+/** Holds a text, in capitals or not. Typed % and _ are searched for as themselves. */
+export const ilikeText = (column: AnyPgColumn, text: string): SQL =>
+  ilike(column, `%${text.replace(/[\\%_]/g, '\\$&')}%`);
+
+/** Accounts and categories are few, so they are found first. Their transactions then come from an index. */
+async function bookedOn(db: Queryable, spaceIds: string[], name: SQL): Promise<string[]> {
+  const found = await db
+    .select({ id: ledgerAccount.id })
+    .from(ledgerAccount)
+    .where(and(inArray(ledgerAccount.spaceId, spaceIds), name));
+  return found.map(row => row.id);
+}
+
+async function inCategory(db: Queryable, spaceIds: string[], category: string): Promise<SQL | undefined> {
+  const ids = await bookedOn(db, spaceIds, eq(ledgerAccount.name, category));
+  const booked = db
+    .select({ id: posting.transactionId })
+    .from(posting)
+    .where(and(inArray(posting.accountId, ids), gt(posting.position, 0)));
+  return and(inArray(ledgerTransaction.type, ['expense', 'income']), inArray(ledgerTransaction.id, booked));
+}
+
+/** In the description, or in the name of an account or category on either side. */
+async function containsText(db: Queryable, spaceIds: string[], text: string): Promise<SQL | undefined> {
+  const described = ilikeText(ledgerTransaction.description, text);
+  const ids = await bookedOn(db, spaceIds, ilikeText(ledgerAccount.name, text));
+  // Left out when no name fits, because only a search in descriptions alone can use its index.
+  if (ids.length === 0) return described;
+  const booked = db.select({ id: posting.transactionId }).from(posting).where(inArray(posting.accountId, ids));
+  return or(described, inArray(ledgerTransaction.id, booked));
+}
+
 /** Every transaction in parts, oldest first. Each part starts after the last row, so the end is as fast as the start. */
 export async function* eachTransaction(db: Queryable, actor: Actor, spaceIds: string[], chunk = CHUNK) {
   let after: TransactionRow | undefined;
@@ -533,15 +551,6 @@ export async function* eachTransaction(db: Queryable, actor: Actor, spaceIds: st
     yield rows;
     after = rows.length === chunk ? rows.at(-1) : undefined;
   } while (after);
-}
-
-/** Adds the account a transaction is listed under, and the category or account on its other side. */
-function withAccounts<T extends PgSelect>(select: T) {
-  return select
-    .innerJoin(main, and(eq(main.transactionId, ledgerTransaction.id), eq(main.position, 0)))
-    .innerJoin(mainAccount, eq(mainAccount.id, main.accountId))
-    .innerJoin(other, and(eq(other.transactionId, ledgerTransaction.id), eq(other.position, 1)))
-    .innerJoin(otherAccount, eq(otherAccount.id, other.accountId));
 }
 
 async function readRows(

@@ -68,26 +68,29 @@ What a system that holds people's money needs before others rely on it, in this 
 
 Measured with `npm run measure -w @financetracker/server`: 100,000 transactions in one space, which is about 27 a day for ten years, next to 500,000 in 1,000 other spaces. On an Apple laptop, usual time in milliseconds. A small home server takes several times longer.
 
-| Screen                       | Before | Now   |
-| ---------------------------- | ------ | ----- |
-| Today                        | 225    | 17    |
-| Accounts                     | 79     | 9     |
-| Net worth                    | 79     | 7     |
-| Transactions, first page     | 65     | 6     |
-| Transactions, last page      | 161    | 9     |
-| Transactions, search         | 140    | 141   |
-| Report of a year             | 37     | 38    |
-| Add an expense               | 1      | 1     |
-| Export of all 100,000 as CSV | 31,263 | 1,169 |
+| Screen                        | Before | Now   |
+| ----------------------------- | ------ | ----- |
+| Today                         | 225    | 17    |
+| Accounts                      | 79     | 9     |
+| Net worth                     | 79     | 7     |
+| Transactions, first page      | 65     | 6     |
+| Transactions, last page       | 161    | 9     |
+| Search for one shop           | 154    | 12    |
+| Search for a word nobody used | 139    | 0.5   |
+| Search for a category         | 66     | 27    |
+| Search for two letters        | 74     | 15    |
+| Report of a year              | 37     | 38    |
+| Add an expense                | 1      | 1     |
+| Export of all 100,000 as CSV  | 31,263 | 1,169 |
 
 - [x] Balances come from one index that holds the amounts. The transactions list reads one page from an index in its own order.
 - [x] The app's files are sent compressed: 217 KB instead of 737 KB for the largest one. Personal data is not, on purpose.
-- [ ] **Should: a faster search.** It reads every description of a space. A trigram index (`pg_trgm`) fixes that, and is part of Postgres.
+- [x] Search looks up accounts and categories first, and finds texts with an index (`pg_trgm` and `btree_gin`, both part of Postgres) that starts with the space. It took 17 MB for 600,000 transactions, and saving is as fast as before. On a database server that does not allow these extensions, the app starts and searches without the index.
 - [ ] **Later: stream the export.** It is built in memory, which is fine up to a few hundred thousand rows.
 
 ### Cache and Redis
 
-- [ ] **Later, not now.** The slow screens were slow because of how they asked, and a cache would have hidden that. The everyday ones now take under 20 milliseconds, and search has a better fix of its own.
+- [ ] **Later, not now.** The slow screens were slow because of how they asked, and a cache would have hidden that. The everyday ones now take under 20 milliseconds, and search stays under 30.
 
 A cache in front of money has a price: after every change, each balance, budget, report and net worth of everyone in that space has to be forgotten at the right moment. Miss one, and someone sees a wrong balance. It is also one more service that can fail, holds personal data and needs a password and a backup plan.
 
