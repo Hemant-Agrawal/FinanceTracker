@@ -1,5 +1,6 @@
 import type { NotificationCategory } from '@financetracker/contract';
 import { Download } from 'lucide-react';
+import { useMutation } from '@tanstack/react-query';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router';
 import {
@@ -12,6 +13,7 @@ import {
   useSetReminders,
 } from '@/data/api';
 import { today } from '@/lib/date';
+import { canWorkOffline, turnOfflineOff, turnOfflineOn, useOfflineOn, useWaitingEntries } from '@/lib/offline';
 import { TwoFactorSection } from '@/pages/two-factor';
 import { Avatar } from '@/ui/avatar';
 import { Button, LINK_BUTTON } from '@/ui/button';
@@ -29,6 +31,7 @@ export function SettingsPage() {
       <NotificationsSection />
       {(me.features.bills || me.features.investments) && <RemindersSection />}
       <CategoriesSection />
+      <OfflineSection />
       <DataSection />
     </div>
   );
@@ -105,14 +108,64 @@ function LoginSection() {
 }
 
 function CategoriesSection() {
+  const { features } = useCurrentUser();
   return (
-    <Section title="Categories">
+    <Section title="Categories, rules and bank messages">
       <div className="flex items-center justify-between gap-3 px-4 py-3">
-        <p>Add your own, rename them, or hide the ones you never use.</p>
+        <p>Add your own categories, rename them, or hide the ones you never use.</p>
         <Link to="/categories" className={`${LINK_BUTTON} shrink-0`}>
-          Open
+          Categories
         </Link>
       </div>
+      <div className="flex items-center justify-between gap-3 px-4 py-3">
+        <p>Sort the same shop into the same category by itself.</p>
+        <Link to="/rules" className={`${LINK_BUTTON} shrink-0`}>
+          Rules
+        </Link>
+      </div>
+      {features.messages && (
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <p>Let your phone pass on the text messages of your bank.</p>
+          <Link to="/messages" className={`${LINK_BUTTON} shrink-0`}>
+            Set up
+          </Link>
+        </div>
+      )}
+    </Section>
+  );
+}
+
+/** For phones on the way. Off at first, because it keeps some data on the device. */
+function OfflineSection() {
+  const isOn = useOfflineOn();
+  const { id } = useCurrentUser();
+  const waiting = useWaitingEntries(id).length;
+  const change = useMutation({
+    mutationFn: (on: boolean) => (on ? turnOfflineOn() : turnOfflineOff()),
+  });
+  return (
+    <Section title="On this device">
+      <SwitchRow
+        label="Add money without a connection"
+        description={
+          canWorkOffline
+            ? 'Keeps your account names, balances and categories on this device. New entries wait here and are sent later. Turn it on only on your own phone.'
+            : 'This needs an address that starts with https.'
+        }
+        checked={isOn}
+        disabled={!canWorkOffline || change.isPending || (isOn && waiting > 0)}
+        onChange={on => change.mutate(on)}
+      />
+      {isOn && waiting > 0 && <p className="px-4 py-3 text-muted">Entries still wait to be sent, so this stays on.</p>}
+      <p className="px-4 py-3 text-muted">
+        To get an app icon: on an iPhone, open the share menu in Safari and choose “Add to Home Screen”. On Android,
+        open the menu of Chrome and choose “Install app”.
+      </p>
+      {change.error && (
+        <div className="px-4 py-3">
+          <Problem error={change.error} />
+        </div>
+      )}
     </Section>
   );
 }

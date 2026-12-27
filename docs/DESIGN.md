@@ -65,6 +65,8 @@ The home page shows what needs attention, not a wall of charts:
 3. Bills and SIPs due this week, once that feature is on, with a warning if the paying account looks short
 4. Recent transactions
 
+New payments that wait to be checked show as one line above everything, only when there are any.
+
 Charts are one tap away, under Reports. A "hide amounts" button covers every number.
 
 ## Sign-in pages
@@ -84,6 +86,23 @@ Sign in, first setup, invites, password reset and "no connection" share one look
 - Choices are chips to tap, with a picture or a face. Lists to open are only for long ones, such as accounts.
 - "Who is it for?" offers just me, split it, or a family. More only appears when it is needed: an equal split needs no further choice.
 - An expense that is already there can be split or given to a family from its own details, and turned back.
+
+- Dividing over several categories is a small link under the categories. One part may stay empty: it takes what is left.
+
+## Calendar
+
+- The answer comes first: the lowest balance ahead, and which account runs short. The line and the month follow.
+- A month grid on wide screens. On phones a list of days on which something happens, starting today.
+- Money that comes in is green, late payments are red. The name is always there too.
+
+## Line charts
+
+- One thin line in the accent colour, drawn as SVG without a library, with no more than its first and last day as text. Pointing or touching reads out the nearest value above it.
+- A dashed red line marks zero, only when something is below it.
+
+## Without a connection
+
+- One quiet bar under the top bar says so, and what still waits. It never covers the page.
 
 ## Pages and forms
 

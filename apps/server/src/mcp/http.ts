@@ -4,10 +4,10 @@ import { openConnection } from '@/core/ai';
 import type { Database } from '@/db/client';
 import { createMcpServer } from '@/mcp/server';
 
-const PER_MINUTE = 120;
-
 /** Counts requests per connection. Enough for any conversation, and a stop for one that runs in circles. */
-class Limiter {
+export class Limiter {
+  constructor(private readonly perMinute: number) {}
+
   private counts = new Map<string, number>();
   private minute = 0;
 
@@ -19,13 +19,13 @@ class Limiter {
     }
     const count = (this.counts.get(id) ?? 0) + 1;
     this.counts.set(id, count);
-    return count <= PER_MINUTE;
+    return count <= this.perMinute;
   }
 }
 
 /** The address AI assistants connect to. Each request stands alone, so there are no sessions to keep or to steal. */
 export function createMcpHandler(db: Database) {
-  const limiter = new Limiter();
+  const limiter = new Limiter(120);
   const refuse = (response: Response, status: number, message: string) =>
     response.status(status).json({ jsonrpc: '2.0', error: { code: -32000, message }, id: null });
 

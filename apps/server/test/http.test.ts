@@ -352,6 +352,24 @@ describe('over HTTP', () => {
     );
   });
 
+  it('takes bank messages with a key that opens nothing else', async () => {
+    const path = '/bank-messages';
+    const { token } = (await call('/api/message-keys', { cookie, body: { name: 'My phone' } })).body;
+    const headers = { authorization: `Bearer ${token}` };
+    const text = 'Rs.45.00 debited from A/c XX1234 on 26-12-26 to VPA chai@okaxis (UPI Ref No 1)';
+    // Phones are no browser, so there is no origin.
+    expect((await call(path, { origin: null, headers, body: { text } })).body).toEqual({ status: 'waiting' });
+    const plain = { ...headers, 'content-type': 'text/plain' };
+    const again = await fetch(base + path, { method: 'POST', headers: plain, body: text });
+    expect(await again.json()).toEqual({ status: 'known' });
+    expect((await call(path, { origin: null, headers, body: {} })).status).toBe(400);
+    expect((await call(path, { origin: null, headers })).status).toBe(405);
+    // Being logged in is not enough here, and the key is not enough anywhere else.
+    expect((await call(path, { cookie, body: { text } })).status).toBe(401);
+    expect((await call('/api/me', { origin: null, headers })).status).toBe(401);
+    expect((await call('/mcp', { origin: null, headers, body: {} })).status).toBe(401);
+  });
+
   it('logs the person out everywhere after a password reset', async () => {
     const link = await call('/api/reset-links', { cookie, body: { email: admin.email } });
     const password = 'a completely new password';

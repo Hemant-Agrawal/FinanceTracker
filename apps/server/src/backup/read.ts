@@ -128,7 +128,7 @@ export async function readBackup(
 }
 
 /** Created by the migrations, and removed together with the tables before a restore. */
-const OUR_FUNCTIONS = ['check_transaction_balances', 'refuse_audit_change'];
+const OUR_FUNCTIONS = ['check_transaction_balances', 'refuse_audit_change', 'keep_account_locks', 'check_account_lock'];
 
 export async function describeDatabase(client: Client): Promise<{ people: number; transactions: number } | null> {
   const { rows } = await client.query<{ exists: boolean }>(
@@ -163,7 +163,7 @@ export async function restoreInto(
         const known = header.migrations.every((hash, index) => migrations[index]?.hash === hash);
         if (!known) throw new RestoreError('This backup was made by a newer version. Update the app, then try again.');
         await client.query(`DROP TABLE IF EXISTS ${ALL_TABLES.map(quote).join(', ')} CASCADE`);
-        for (const name of OUR_FUNCTIONS) await client.query(`DROP FUNCTION IF EXISTS ${quote(name)}()`);
+        for (const name of OUR_FUNCTIONS) await client.query(`DROP FUNCTION IF EXISTS ${quote(name)}`);
         await client.query('CREATE SCHEMA IF NOT EXISTS drizzle');
         await client.query('DROP TABLE IF EXISTS drizzle.__drizzle_migrations');
         await client.query(

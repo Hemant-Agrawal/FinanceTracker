@@ -14,6 +14,7 @@ import { formatDay, formatFullDay } from '@/lib/date';
 import { PHONE, useMedia } from '@/lib/media';
 import { accountOf, categoryOf } from '@/lib/wording';
 import { EntryDialog, toEntry } from '@/pages/entry-dialog';
+import { RefundActions } from '@/pages/refund-actions';
 import { ShareActions } from '@/pages/share-actions';
 import { Amount } from '@/ui/amount';
 import { Button, LINK_BUTTON } from '@/ui/button';
@@ -56,11 +57,13 @@ function SharedMark({ row }: { row: Transaction }) {
   );
 }
 
+const MACHINES = { ai: 'AI', import: 'Import', message: 'Bank message' };
+
 function AddedBy({ row }: { row: Transaction }) {
   return (
     <span className="inline-flex items-center gap-1 align-top text-muted">
       {row.addedBy === 'ai' && <Sparkles size={14} aria-hidden="true" className="text-accent" />}
-      {row.addedBy === 'user' ? row.addedByName : `${row.addedBy === 'ai' ? 'AI' : 'Import'} for ${row.addedByName}`}
+      {row.addedBy === 'user' ? row.addedByName : `${MACHINES[row.addedBy]} for ${row.addedByName}`}
     </span>
   );
 }
@@ -269,7 +272,9 @@ export function TransactionsPage() {
                 <SharedMark row={row} />
               </p>
               <p className="truncate text-small text-muted">
-                {row.type === 'transfer' ? `${row.account}, ${categoryOf(row)}` : `${row.category}, ${accountOf(row)}`}
+                {row.type === 'transfer'
+                  ? `${row.account}, ${categoryOf(row)}`
+                  : `${categoryOf(row)}, ${accountOf(row)}`}
               </p>
             </div>
             <div className="text-right">
@@ -320,7 +325,7 @@ function DetailsDialog({ row, onClose, onEdit, onDeleted }: DetailsDialogProps) 
   const details = [
     ['Date', formatFullDay(row.date)],
     [row.type === 'transfer' ? 'From' : 'Account', accountOf(row)],
-    [row.type === 'transfer' ? 'To' : 'Category', categoryOf(row)],
+    ...(row.parts ? [] : [[row.type === 'transfer' ? 'To' : 'Category', categoryOf(row)]]),
     ['Space', spaces.find(item => item.id === row.spaceId)?.name],
     ...(row.bankText ? [['Bank wrote', row.bankText]] : []),
   ];
@@ -346,6 +351,17 @@ function DetailsDialog({ row, onClose, onEdit, onDeleted }: DetailsDialogProps) 
             <dd className="min-w-0 text-right font-medium break-words">{value}</dd>
           </div>
         ))}
+        {row.parts?.map(part => (
+          <div key={part.category} className="flex justify-between gap-4 py-2">
+            <dt className="flex items-center gap-2">
+              <CategoryIcon name={part.category} small />
+              {part.category}
+            </dt>
+            <dd className="font-medium">
+              <Amount value={part.amount} />
+            </dd>
+          </div>
+        ))}
         <div className="flex justify-between gap-4 py-2">
           <dt className="text-muted">Added by</dt>
           <dd>
@@ -353,7 +369,8 @@ function DetailsDialog({ row, onClose, onEdit, onDeleted }: DetailsDialogProps) 
           </dd>
         </div>
       </dl>
-      <ShareActions key={row.id} row={row} onDone={onClose} />
+      <RefundActions key={`${row.id}back`} row={row} onDone={onClose} />
+      {!row.refundOf && !row.parts && row.refunded === 0 && <ShareActions key={row.id} row={row} onDone={onClose} />}
       {row.acrossSpaces && !row.family && (
         <p className="text-small text-muted">
           Money moved between spaces. Deleting it removes both sides. To change it, delete it and add it again.
@@ -362,7 +379,7 @@ function DetailsDialog({ row, onClose, onEdit, onDeleted }: DetailsDialogProps) 
       <Problem error={remove.error} />
       {row.canEdit && !row.split && (
         <div className="mt-3 flex gap-2">
-          {row.type !== 'opening' && !row.acrossSpaces && (
+          {row.type !== 'opening' && !row.acrossSpaces && !row.refundOf && (
             <Button disabled={remove.isPending} onClick={() => onEdit(row)}>
               Change
             </Button>

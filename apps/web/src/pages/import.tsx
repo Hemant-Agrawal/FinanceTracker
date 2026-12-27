@@ -441,13 +441,14 @@ function Review({ file, busy, account, accounts, preview, onDone }: ReviewProps)
         fileName: file.name,
         keepBalance,
         choices: included.map((row): ImportChoice => {
-          const { target } = choices.get(row.line)!;
+          const { target, touched } = choices.get(row.line)!;
           if (target === 'same') return { line: row.line, action: 'same', transactionId: row.similar!.transactionId };
           const value = target.slice(2);
           return {
             line: row.line,
             action: 'add',
             target: target.startsWith('a:') ? { accountId: value } : { category: value },
+            unsure: !row.isSure && !touched,
           };
         }),
       },
@@ -664,7 +665,7 @@ function Row({ row, foreign, choice, categories, accounts, onInclude, onTarget }
               </optgroup>
             )}
           </select>
-          {needsLook && <p className="mt-0.5 text-small text-due">Not sure, please check</p>}
+          {needsLook && <p className="mt-0.5 text-small text-due">Not sure. Goes to your review list</p>}
         </div>
       )}
     </div>

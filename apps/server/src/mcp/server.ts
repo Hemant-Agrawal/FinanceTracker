@@ -6,7 +6,7 @@ import { actorOf, listRequests, MAX_ENTRIES, requestAction, type AiAction, type 
 import { listBills } from '@/core/bills';
 import { listBudgets } from '@/core/budgets';
 import { getNetWorth } from '@/core/net-worth';
-import { CoreError } from '@/core/errors';
+import { CoreError, explained } from '@/core/errors';
 import { decimal } from '@/core/export';
 import { listAssets } from '@/core/assets';
 import { listGoals } from '@/core/goals';
@@ -100,7 +100,8 @@ export function createMcpServer(db: Database, connection: Connection): McpServer
   const answer = async (run: () => Promise<unknown>): Promise<CallToolResult> => {
     try {
       return { content: [{ type: 'text', text: JSON.stringify(await run(), null, 1) }] };
-    } catch (error) {
+    } catch (raised) {
+      const error = explained(raised);
       if (!(error instanceof CoreError)) {
         console.error(
           'AI tool failed:',
@@ -528,7 +529,7 @@ export function createMcpServer(db: Database, connection: Connection): McpServer
       description: 'Asks to add a repeating payment, so the person gets reminders. Always waits for approval.',
       inputSchema: {
         name: z.string().trim().min(1).max(100),
-        kind: z.enum(['bill', 'subscription', 'emi', 'insurance', 'sip', 'card']),
+        kind: z.enum(['income', 'bill', 'subscription', 'emi', 'insurance', 'sip', 'card']),
         amount,
         account: accountName.describe('Account it is paid from'),
         category: z.string().max(80).optional().describe('A spending category. Not for sip and card'),

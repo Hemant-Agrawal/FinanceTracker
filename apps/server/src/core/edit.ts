@@ -4,7 +4,7 @@ import { audit, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
 import { refuseSplit } from '@/core/split-guard';
 import { shiftOpening } from '@/core/imports';
-import { resolveEntry, type NewEntry } from '@/core/ledger';
+import { refuseRefunded, resolveEntry, sidesOf, type NewEntry } from '@/core/ledger';
 import { requireRole } from '@/core/spaces';
 import type { Queryable, Transaction } from '@/db/client';
 import {
@@ -45,7 +45,7 @@ export async function getEntry(db: Queryable, actor: Actor, id: string): Promise
   if (type === 'opening') {
     throw new CoreError('invalid', 'This is the balance the account started with. It cannot be changed here.');
   }
-  const [main, other] = await db
+  const [main, ...others] = await db
     .select({
       accountId: posting.accountId,
       amount: posting.amount,
@@ -56,6 +56,10 @@ export async function getEntry(db: Queryable, actor: Actor, id: string): Promise
     .innerJoin(ledgerAccount, eq(ledgerAccount.id, posting.accountId))
     .where(eq(posting.transactionId, id))
     .orderBy(asc(posting.position));
+  const other = others[0]!;
+  if (type === 'expense' && main!.amount > 0) {
+    throw new CoreError('conflict', 'This is money that came back for an expense. Delete it and add it again.');
+  }
   return {
     id,
     spaceId,
@@ -65,11 +69,15 @@ export async function getEntry(db: Queryable, actor: Actor, id: string): Promise
     amount: Math.abs(main!.foreignAmount ?? main!.amount),
     ...(main!.foreignAmount !== null && { worth: Math.abs(main!.amount) }),
     ...(type === 'transfer' &&
-      (main!.foreignAmount !== null || other!.foreignAmount !== null) && {
-        toAmount: Math.abs(other!.foreignAmount ?? other!.amount),
+      (main!.foreignAmount !== null || other.foreignAmount !== null) && {
+        toAmount: Math.abs(other.foreignAmount ?? other.amount),
       }),
     accountId: main!.accountId,
-    ...(type === 'transfer' ? { toAccountId: other!.accountId } : { category: other!.name }),
+    ...(type === 'transfer' && { toAccountId: other.accountId }),
+    ...(type !== 'transfer' &&
+      (others.length > 1
+        ? { parts: others.map(side => ({ category: side.name, amount: Math.abs(side.amount) })) }
+        : { category: other.name })),
   };
 }
 
@@ -83,6 +91,7 @@ export async function updateEntry(db: Queryable, actor: Actor, id: string, input
       .for('update');
     const before = await getEntry(tx, actor, id);
     const next = await resolveEntry(tx, actor, input);
+    if (input.type !== 'expense') await refuseRefunded(tx, id);
     if (next.spaceId !== before.spaceId) {
       throw new CoreError('invalid', 'A transaction cannot move to another space. Delete it and add it there.');
     }
@@ -97,22 +106,18 @@ export async function updateEntry(db: Queryable, actor: Actor, id: string, input
       }
     }
 
-    const amounts = new Map<string, Minor>([
-      [next.accountId, next.foreign.from ?? next.amount],
-      [next.targetId, next.foreign.to ?? -next.amount],
-    ]);
+    const { spaceId, accountId, targets, amount, foreign } = next;
+    const sides = sidesOf(spaceId, id, accountId, targets, amount, foreign);
+    const amounts = new Map(sides.map(side => [side.accountId, side.foreignAmount ?? side.amount]));
     await keepBankFacts(tx, actor, before, input, amounts);
 
     await tx
       .update(ledgerTransaction)
-      .set({ date: input.date, description: input.description, type: input.type })
+      // Whoever changes it has looked at it.
+      .set({ date: input.date, description: input.description, type: input.type, needsReview: false })
       .where(eq(ledgerTransaction.id, id));
     await tx.delete(posting).where(eq(posting.transactionId, id));
-    const { spaceId, accountId, targetId, amount, foreign } = next;
-    await tx.insert(posting).values([
-      { transactionId: id, position: 0, spaceId, accountId, amount, foreignAmount: foreign.from },
-      { transactionId: id, position: 1, spaceId, accountId: targetId, amount: -amount, foreignAmount: foreign.to },
-    ]);
+    await tx.insert(posting).values(sides);
     const fields = [
       'type',
       'date',
@@ -122,9 +127,10 @@ export async function updateEntry(db: Queryable, actor: Actor, id: string, input
       'worth',
       'accountId',
       'category',
+      'parts',
       'toAccountId',
     ] as const;
-    const changed = fields.filter(field => input[field] !== before[field]);
+    const changed = fields.filter(field => JSON.stringify(input[field]) !== JSON.stringify(before[field]));
     // Names of the changed fields only. Amounts do not belong in the audit log.
     await audit(tx, actor, {
       action: 'transaction.update',

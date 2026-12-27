@@ -1,8 +1,19 @@
 import type { DueItem, Paise, TodaySummary, Transaction } from '@financetracker/contract';
-import { CalendarClock, Coins, Landmark, ShoppingBag, Split, TriangleAlert, Upload, WalletCards } from 'lucide-react';
+import {
+  CalendarClock,
+  ChevronRight,
+  Coins,
+  Landmark,
+  ListChecks,
+  ShoppingBag,
+  Split,
+  TriangleAlert,
+  Upload,
+  WalletCards,
+} from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { useAiRequests, useBackups, useCurrentUser, useToday } from '@/data/api';
+import { useAiRequests, useBackups, useCurrentUser, useReviewCount, useToday } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
 import { endOfMonth, formatDay, formatToday, today } from '@/lib/date';
 import { useAdd } from '@/layout/add';
@@ -35,6 +46,7 @@ export function TodayPage() {
       <Invitations />
       <Problem error={error} />
       <BackupWarning />
+      <ToCheck />
       {data ? (
         <div className="mt-2 grid grid-cols-1 gap-3 lg:grid-cols-2">
           <MonthLine summary={data} />
@@ -137,6 +149,23 @@ function QuickActions() {
         Import
       </Link>
     </div>
+  );
+}
+
+function ToCheck() {
+  const count = useReviewCount();
+  if (count === 0) return null;
+  return (
+    <Link
+      to="/review"
+      className="mt-2 flex items-center gap-3 rounded-card border border-line bg-surface px-4 py-3 transition-colors hover:bg-hover"
+    >
+      <ListChecks size={18} aria-hidden="true" className="shrink-0 text-accent" />
+      <span className="min-w-0 flex-1">
+        <strong>{count === 1 ? '1 new payment' : `${count} new payments`}</strong> to check
+      </span>
+      <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-muted" />
+    </Link>
   );
 }
 
@@ -250,7 +279,7 @@ function RecentRow({ item }: { item: Transaction }) {
     <div className="flex items-center gap-3 px-4 py-2">
       <CategoryIcon name={item.type === 'transfer' ? '' : item.category} />
       <Details title={item.description}>
-        {item.type === 'transfer' ? `${item.account}, ${categoryOf(item)}` : `${item.category}, ${accountOf(item)}`}
+        {item.type === 'transfer' ? `${item.account}, ${categoryOf(item)}` : `${categoryOf(item)}, ${accountOf(item)}`}
       </Details>
       <span className="text-right">
         <Amount

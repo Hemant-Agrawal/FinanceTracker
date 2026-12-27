@@ -204,6 +204,10 @@ export const ledgerAccount = pgTable(
       .default(sql`CURRENT_DATE`),
     /** How the columns of this account's statements were matched last time. */
     importMapping: jsonb('import_mapping').$type<{ columns: string[]; mapping: StatementMapping }>(),
+    /** Checked against the bank up to here. The database refuses to change what it held then, see 0020. */
+    lockedUntil: date('locked_until', { mode: 'string' }),
+    lockedBalance: bigint('locked_balance', { mode: 'number' }),
+    endings: text('endings').array().notNull().default([]),
     createdAt: createdAt(),
   },
   table => [
@@ -237,7 +241,7 @@ export const ledgerTransaction = pgTable(
     date: date('date', { mode: 'string' }).notNull(),
     description: text('description').notNull(),
     type: text('type', { enum: ['expense', 'income', 'transfer', 'opening'] }).notNull(),
-    addedBy: text('added_by', { enum: ['user', 'ai', 'import'] }).notNull(),
+    addedBy: text('added_by', { enum: ['user', 'ai', 'import', 'message'] }).notNull(),
     createdBy: text('created_by')
       .notNull()
       .references(() => authUser.id),
@@ -245,11 +249,20 @@ export const ledgerTransaction = pgTable(
     bankText: text('bank_text'),
     /** Shared by the two halves of money moved between spaces. Empty for everything else. */
     moveId: uuid('move_id'),
+    /** The expense that this money came back for. */
+    refundOf: uuid('refund_of').references((): AnyPgColumn => ledgerTransaction.id, { onDelete: 'set null' }),
+    needsReview: boolean('needs_review').notNull().default(false),
     /** Set when deleted. The rows stay, so the change can be undone and audited. */
     voidedAt: timestamp('voided_at', { withTimezone: true }),
     createdAt: createdAt(),
   },
   table => [
+    index('ledger_transaction_refund')
+      .on(table.refundOf)
+      .where(sql`${table.refundOf} is not null`),
+    index('ledger_transaction_review')
+      .on(table.spaceId)
+      .where(sql`${table.needsReview}`),
     unique('ledger_transaction_space_id').on(table.spaceId, table.id),
     // In the order of the transactions list, so a page is read from the index and not sorted from scratch.
     index('ledger_transaction_list')
@@ -293,6 +306,66 @@ export const posting = pgTable(
     check('posting_not_zero', sql`${table.amount} <> 0`),
     check('posting_same_sign', sql`sign(${table.foreignAmount}) = sign(${table.amount})`),
   ]
+);
+
+/** Sorts what comes in by itself: statements and bank messages. */
+export const rule = pgTable(
+  'rule',
+  {
+    id: id(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => space.id, { onDelete: 'cascade' }),
+    text: text('text').notNull(),
+    categoryId: uuid('category_id').notNull(),
+    rename: text('rename'),
+    createdAt: createdAt(),
+  },
+  table => [
+    foreignKey({
+      name: 'rule_category',
+      columns: [table.spaceId, table.categoryId],
+      foreignColumns: [ledgerAccount.spaceId, ledgerAccount.id],
+    }).onDelete('cascade'),
+    index().on(table.spaceId),
+  ]
+);
+
+/** Phones that may pass on bank messages. They can add transactions and nothing else. */
+export const messageKey = pgTable(
+  'message_key',
+  {
+    id: id(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  table => [index().on(table.userId)]
+);
+
+/** What was read from a bank message. The message itself is never stored, only a fingerprint to notice it again. */
+export const bankMessage = pgTable(
+  'bank_message',
+  {
+    id: id(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    fingerprint: text('fingerprint').notNull(),
+    date: date('date', { mode: 'string' }).notNull(),
+    amount: bigint('amount', { mode: 'number' }).notNull(),
+    payee: text('payee').notNull(),
+    ending: text('ending'),
+    /** waiting: the account is not known yet. */
+    status: text('status', { enum: ['waiting', 'added', 'ignored'] }).notNull(),
+    transactionId: uuid('transaction_id').references(() => ledgerTransaction.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  table => [unique().on(table.userId, table.fingerprint), index().on(table.transactionId)]
 );
 
 export const importBatch = pgTable(
@@ -353,7 +426,7 @@ export const bill = pgTable(
       .notNull()
       .references(() => space.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
-    kind: text('kind', { enum: ['bill', 'subscription', 'emi', 'insurance', 'sip', 'card'] }).notNull(),
+    kind: text('kind', { enum: ['income', 'bill', 'subscription', 'emi', 'insurance', 'sip', 'card'] }).notNull(),
     amount: bigint('amount', { mode: 'number' }).notNull(),
     accountId: uuid('account_id').notNull(),
     /** A spending category, or the account that a SIP or card payment goes to. */

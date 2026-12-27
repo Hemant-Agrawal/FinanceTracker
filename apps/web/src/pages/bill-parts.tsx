@@ -56,6 +56,7 @@ export function PayDialog({ billId, onClose, onPaid }: PayDialogProps) {
 
 function PayForm({ bill, dueDate: opened, onDone }: { bill: Bill; dueDate: Day; onDone: (dueDate: Day) => void }) {
   const [dueDate] = useState(opened);
+  const isIncome = bill.kind === 'income';
   const accounts = useAccounts('all');
   const matches = useBillMatches(bill.id);
   const pay = usePayBill(bill.id);
@@ -106,10 +107,15 @@ function PayForm({ bill, dueDate: opened, onDone }: { bill: Bill; dueDate: Day; 
       {accounts.data && (
         <form onSubmit={submit} className="flex flex-col gap-5">
           <BigAmount value={amountText} onChange={setAmountText} />
-          <DayChips legend="Paid on" value={day} onChange={setDay} />
-          <AccountSelect label="Paid from" accounts={choices} value={accountId} onChange={setAccountId} />
+          <DayChips legend={isIncome ? 'Received on' : 'Paid on'} value={day} onChange={setDay} />
+          <AccountSelect
+            label={isIncome ? 'Into' : 'Paid from'}
+            accounts={choices}
+            value={accountId}
+            onChange={setAccountId}
+          />
           <Problem error={problem ?? pay.error} />
-          <FormButtons label="Mark as paid" busy={pay.isPending} />
+          <FormButtons label={isIncome ? 'Mark as received' : 'Mark as paid'} busy={pay.isPending} />
         </form>
       )}
     </div>

@@ -8,7 +8,7 @@ import { visibleSpaces } from '@/core/spaces';
 import type { Queryable } from '@/db/client';
 import { ledgerAccount, ledgerTransaction, posting } from '@/db/schema';
 
-export type ReportGroup = 'category' | 'month' | 'account' | 'description';
+export type ReportGroup = 'category' | 'day' | 'month' | 'account' | 'description';
 
 export interface ReportRow {
   group: string;
@@ -17,10 +17,13 @@ export interface ReportRow {
   count: number;
 }
 
-const target = alias(ledgerAccount, 'target');
-const targetPosting = alias(posting, 'target_posting');
+const category = alias(ledgerAccount, 'category');
+const main = alias(posting, 'main');
 
-/** Adds up spending and income. Moved money is neither, so it is left out. */
+/**
+ * Adds up spending and income by the categories they were put into. Money that came back lowers what was spent. Moved
+ * money is neither, so it is left out.
+ */
 export async function report(
   db: Queryable,
   actor: Actor,
@@ -28,31 +31,38 @@ export async function report(
 ): Promise<ReportRow[]> {
   const spaceIds = await visibleSpaces(db, actor, query.space);
   const group = {
-    category: sql<string>`${target.name}`,
+    category: sql<string>`${category.name}`,
+    day: sql<string>`${ledgerTransaction.date}::text`,
     month: sql<string>`to_char(${ledgerTransaction.date}, 'YYYY-MM')`,
     account: sql<string>`${ledgerAccount.name}`,
     description: sql<string>`${ledgerTransaction.description}`,
   }[query.groupBy];
-  const total = sql<number>`sum(abs(${posting.amount}))`.mapWith(Number);
+  // Categories hold the other half of each entry, so income is negative there.
+  const total = sql<number>`sum(case when ${category.kind} = 'expense' then ${posting.amount} else -${posting.amount} end)`;
+  const isTime = query.groupBy === 'month' || query.groupBy === 'day';
   const rows = await db
-    .select({ group, type: ledgerTransaction.type, total, count: sql<number>`count(*)`.mapWith(Number) })
+    .select({
+      group,
+      type: category.kind,
+      total: total.mapWith(Number),
+      count: sql<number>`count(distinct ${ledgerTransaction.id})`.mapWith(Number),
+    })
     .from(ledgerTransaction)
-    .innerJoin(posting, and(eq(posting.transactionId, ledgerTransaction.id), eq(posting.position, 0)))
-    .innerJoin(ledgerAccount, eq(ledgerAccount.id, posting.accountId))
-    .innerJoin(targetPosting, and(eq(targetPosting.transactionId, ledgerTransaction.id), eq(targetPosting.position, 1)))
-    .innerJoin(target, eq(target.id, targetPosting.accountId))
+    .innerJoin(posting, eq(posting.transactionId, ledgerTransaction.id))
+    .innerJoin(category, and(eq(category.id, posting.accountId), inArray(category.kind, ['expense', 'income'])))
+    .innerJoin(main, and(eq(main.transactionId, ledgerTransaction.id), eq(main.position, 0)))
+    .innerJoin(ledgerAccount, eq(ledgerAccount.id, main.accountId))
     .where(
       and(
         inArray(ledgerTransaction.spaceId, spaceIds),
         isNull(ledgerTransaction.voidedAt),
-        inArray(ledgerTransaction.type, ['expense', 'income']),
         gte(ledgerTransaction.date, query.from),
         lte(ledgerTransaction.date, query.to)
       )
     )
-    .groupBy(sql`1`, ledgerTransaction.type)
-    .orderBy(query.groupBy === 'month' ? asc(sql`1`) : sql`3 desc`, asc(sql`1`))
-    .limit(200);
+    .groupBy(sql`1`, category.kind)
+    .orderBy(isTime ? asc(sql`1`) : sql`3 desc`, asc(sql`1`))
+    .limit(isTime ? 1000 : 200);
   return rows as ReportRow[];
 }
 
@@ -112,7 +122,7 @@ export async function spendingReport(
       return { month, spent: total(own, 'expense'), received: total(own, 'income') };
     }),
     payees: payees
-      .filter(row => row.type === 'expense')
+      .filter(row => row.type === 'expense' && row.total > 0)
       .slice(0, PAYEES)
       .map(row => ({ name: row.group, amount: row.total, count: row.count })),
   };

@@ -113,7 +113,7 @@ async function remind(
     const payments = await openPayments(tx, { userId, via: 'app' }, 'all', addDays(today, furthest));
 
     const items: DueItem[] = [];
-    for (const payment of payments.filter(item => item.isNext)) {
+    for (const payment of payments.filter(item => item.isNext && item.kind !== 'income')) {
       const watched = mine.find(item => item.id === payment.billId);
       const stage = watched && stageOf(payment.dueDate, today, watched.remindDaysBefore);
       if (!stage || stage === watched.stage) continue;

@@ -20,14 +20,16 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { useCurrentUser, useNetWorth } from '@/data/api';
+import { useCurrentUser, useNetWorth, useNetWorthHistory } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
 import { lookOf } from '@/lib/account-look';
+import { formatFullDay } from '@/lib/date';
 import { AddWorth } from '@/pages/add-worth';
 import { Amount, RollingAmount } from '@/ui/amount';
 import { Button } from '@/ui/button';
 import { IconTile } from '@/ui/entry-parts';
 import { Problem } from '@/ui/field';
+import { LineChart } from '@/ui/line-chart';
 import { Message } from '@/ui/message';
 
 const GROUPS: Record<NetWorthGroup['key'], { label: string; icon: LucideIcon; tint: number }> = {
@@ -92,6 +94,7 @@ export function NetWorthPage() {
           )}
         </section>
       )}
+      {!isEmpty && <History />}
       {isEmpty && (
         <div className="rounded-card border border-line bg-surface">
           <Message icon={Scale} title="Everything you own, less what you owe">
@@ -103,6 +106,23 @@ export function NetWorthPage() {
       {data && data.owed.length > 0 && <Side title="What you owe" groups={data.owed} total={data.totalOwed} />}
       <AddWorth open={adding} onClose={() => setAdding(false)} />
     </div>
+  );
+}
+
+function History() {
+  const space = useChosenSpace();
+  const { data } = useNetWorthHistory(space, 24);
+  if (!data || data.length < 2) return null;
+  const net = data.map(point => ({ label: formatFullDay(point.date), value: point.owned - point.owed }));
+  const change = net.at(-1)!.value - net[0]!.value;
+  return (
+    <section aria-label="Over time" className="rounded-card border border-line bg-surface p-5">
+      <h2 className="mb-1 text-section font-semibold">Over time</h2>
+      <LineChart title={`Net worth since ${net[0]!.label}`} points={net}>
+        <Amount value={Math.abs(change)} className="font-semibold text-ink" /> {change < 0 ? 'less' : 'more'} than on{' '}
+        {net[0]!.label}. Investments count at the prices known by then.
+      </LineChart>
+    </section>
   );
 }
 

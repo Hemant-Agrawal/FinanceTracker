@@ -13,6 +13,7 @@ import type {
   BillKind,
   Budget,
   BudgetInput,
+  CalendarMonth,
   CasPreview,
   Category,
   ConnectionRequest,
@@ -20,6 +21,7 @@ import type {
   CreatedLink,
   Currency,
   Day,
+  EntryPart,
   EntryType,
   Feature,
   FeatureKey,
@@ -38,9 +40,12 @@ import type {
   LinkInfo,
   Me,
   Member,
+  MessageKey,
   Minor,
   NetWorth,
+  NetWorthPoint,
   NewAiConnection,
+  NewMessageKey,
   Notification,
   NotificationCategory,
   OpenLink,
@@ -50,8 +55,10 @@ import type {
   Person,
   Portfolio,
   Rate,
+  Reconciliation,
   ReminderSettings,
   ReportPeriod,
+  Rule,
   ServerInfo,
   ServerRole,
   ServerStatus,
@@ -76,6 +83,7 @@ import type {
   VaultFields,
   VaultInput,
   VaultItem,
+  WaitingMessage,
 } from '@financetracker/contract';
 import {
   keepPreviousData,
@@ -88,7 +96,10 @@ import {
 import { useRef } from 'react';
 import { today } from '@/lib/date';
 import { request, RequestError } from '@/lib/http';
+import { dropWaiting, forgetSaved, isOfflineOn, keepForLater, markProblem, readQueue } from '@/lib/offline';
 
+/** No answer at all, or a proxy that says the server is gone. */
+const isUnreachable = (error: unknown) => error instanceof RequestError && (error.status === 0 || error.status > 501);
 const isLoggedOut = (error: unknown) => error instanceof RequestError && error.status === 401;
 
 export const queryClient: QueryClient = new QueryClient({
@@ -100,10 +111,13 @@ export const queryClient: QueryClient = new QueryClient({
   }),
   defaultOptions: {
     queries: {
+      // Always try. Otherwise nothing is asked while a phone has no signal, not even what is saved on it.
+      networkMode: 'always',
       staleTime: 30_000,
       retry: (count, error) =>
         count < 2 && !(error instanceof RequestError && error.status >= 400 && error.status < 500),
     },
+    mutations: { networkMode: 'always' },
   },
 });
 
@@ -193,6 +207,7 @@ async function startSession(): Promise<void> {
 
 export async function logOut(): Promise<void> {
   await request('POST', '/auth/sign-out', {});
+  await forgetSaved();
   localStorage.removeItem('space');
   // A full reload drops everything held in memory.
   location.assign('/');
@@ -224,6 +239,55 @@ export const useAllCategories = (spaceId: string) =>
   useQuery({
     queryKey: ['categories', spaceId, 'all'],
     queryFn: () => request<Category[]>('GET', `/spaces/${spaceId}/categories/all`),
+  });
+
+export const useCalendar = (space: SpaceFilter, month: string, everyday: boolean) => {
+  const params = { space, month, everyday: String(everyday), today: today() };
+  return useQuery({
+    queryKey: ['calendar', params],
+    queryFn: () => request<CalendarMonth>('GET', `/calendar?${new URLSearchParams(params)}`),
+    placeholderData: (previous, previousQuery) => {
+      const before = previousQuery?.queryKey[1] as typeof params | undefined;
+      return before?.space === space ? previous : undefined;
+    },
+  });
+};
+
+export const useNetWorthHistory = (space: SpaceFilter, months: number) => {
+  const params = { space, months: String(months), today: today() };
+  return useQuery({
+    queryKey: ['net-worth-history', params],
+    queryFn: () => request<NetWorthPoint[]>('GET', `/net-worth/history?${new URLSearchParams(params)}`),
+  });
+};
+
+export const useRules = (space: SpaceFilter) =>
+  useQuery({
+    queryKey: ['rules', space],
+    queryFn: () => request<Rule[]>('GET', `/rules?${new URLSearchParams({ space })}`),
+  });
+
+/** Zero while unknown, so a failed check never shows a wrong number. */
+export function useReviewCount(): number {
+  const { data } = useQuery({
+    queryKey: ['review-count'],
+    queryFn: () => request<{ count: number }>('GET', '/review/count'),
+    // Bank messages arrive from outside the app.
+    refetchInterval: 60_000,
+  });
+  return data?.count ?? 0;
+}
+
+export const useWaitingMessages = () =>
+  useQuery({ queryKey: ['messages'], queryFn: () => request<WaitingMessage[]>('GET', '/messages') });
+export const useMessageKeys = () =>
+  useQuery({ queryKey: ['message-keys'], queryFn: () => request<MessageKey[]>('GET', '/message-keys') });
+
+export const useBalanceAt = (accountId: string, date: Day) =>
+  useQuery({
+    queryKey: ['balance-at', accountId, date],
+    queryFn: () => request<Reconciliation>('GET', `/accounts/${accountId}/balance?${new URLSearchParams({ date })}`),
+    enabled: date !== '',
   });
 
 export const useCurrencies = () =>
@@ -368,6 +432,9 @@ export const useServerInfo = () =>
 
 // Changing. Every change refreshes what is on screen.
 
+/** The answer to a change that waits on this device. */
+const KEPT = { id: '' };
+
 function useChange<Input, Output>(run: (input: Input) => Promise<Output>) {
   const client = useQueryClient();
   const busy = useRef(false);
@@ -379,7 +446,8 @@ function useChange<Input, Output>(run: (input: Input) => Promise<Output>) {
         busy.current = false;
       }
     },
-    onSuccess: () => client.invalidateQueries(),
+    // Without a connection there is nothing newer, and waiting for it would keep the form open.
+    onSuccess: output => (output === KEPT ? undefined : client.invalidateQueries()),
   });
   // Buttons are disabled while busy, but a very fast second press can arrive before that shows.
   const mutate: typeof mutation.mutate = (...args) => {
@@ -402,9 +470,13 @@ export interface NewAccount {
 }
 
 export interface NewEntry {
+  /** Set for entries that wait on the phone, so that sending them twice adds them once. */
+  id?: string;
   type: EntryType;
   accountId: string;
   category?: string;
+  /** Instead of one category. */
+  parts?: EntryPart[];
   toAccountId?: string;
   /** In the currency of the account. */
   amount: Minor;
@@ -431,8 +503,88 @@ export const useChangeCategory = (spaceId: string) =>
 export const useRemoveCategory = (spaceId: string) =>
   useChange((id: string) => request('DELETE', `/spaces/${spaceId}/categories/${id}`));
 
-export const useAddEntry = () =>
-  useChange((body: NewEntry & { familyId?: string }) => request<{ id: string }>('POST', '/transactions', body));
+export const useAddRefund = (expenseId: string) =>
+  useChange((body: { amount: Paise; date: Day; accountId: string }) =>
+    request<{ id: string }>('POST', `/transactions/${expenseId}/refunds`, body)
+  );
+export const useLinkRefund = () =>
+  useChange(({ id, expenseId }: { id: string; expenseId: string }) =>
+    request('PUT', `/transactions/${id}/refund-of`, { expenseId })
+  );
+export const useUnlinkRefund = () => useChange((id: string) => request('DELETE', `/transactions/${id}/refund-of`));
+
+export const useLockAccount = (id: string) =>
+  useChange((body: Reconciliation) => request('PUT', `/accounts/${id}/lock`, body));
+export const useUnlockAccount = (id: string) => useChange(() => request('DELETE', `/accounts/${id}/lock`));
+export const useSetEndings = (id: string) =>
+  useChange((endings: string[]) => request('PUT', `/accounts/${id}/endings`, { endings }));
+
+export const useAddRule = () => useChange((body: Omit<Rule, 'id'>) => request<{ id: string }>('POST', '/rules', body));
+export const useRemoveRule = () => useChange((id: string) => request('DELETE', `/rules/${id}`));
+export const useApplyRule = () =>
+  useChange(({ id, trial }: { id: string; trial: boolean }) =>
+    request<{ count: number }>('POST', `/rules/${id}/apply`, { trial })
+  );
+export const useConfirmReview = () =>
+  useChange(({ id, ...body }: { id: string; category?: string; description?: string; always?: string }) =>
+    request('POST', `/review/${id}`, body)
+  );
+export const useConfirmAll = () =>
+  useChange((space: SpaceFilter) => request<{ count: number }>('POST', '/review/all', { space }));
+
+export const usePlaceMessage = () =>
+  useChange(({ id, accountId }: { id: string; accountId: string }) =>
+    request<{ count: number }>('POST', `/messages/${id}/account`, { accountId })
+  );
+export const useIgnoreMessage = () => useChange((id: string) => request('DELETE', `/messages/${id}`));
+export const useAddMessageKey = () =>
+  useChange((name: string) => request<NewMessageKey>('POST', '/message-keys', { name }));
+export const useRemoveMessageKey = () => useChange((id: string) => request('DELETE', `/message-keys/${id}`));
+
+/** A home server that cannot be reached often gives no answer at all. If it did save the entry, the id tells. */
+const PATIENCE_MS = 10_000;
+
+/** Saves an entry, or keeps it on this device when there is no connection and the person allowed that. */
+export const useAddEntry = () => {
+  const { id: userId } = useCurrentUser();
+  return useChange(async (body: NewEntry & { familyId?: string }) => {
+    if (!isOfflineOn()) return request<{ id: string }>('POST', '/transactions', body);
+    const entry = { ...body, id: crypto.randomUUID() };
+    try {
+      return await request<{ id: string }>('POST', '/transactions', entry, AbortSignal.timeout(PATIENCE_MS));
+    } catch (error) {
+      if (!isUnreachable(error)) throw error;
+      keepForLater({ userId, entry });
+      return KEPT;
+    }
+  });
+};
+
+let isSending = false;
+
+/** Sends what was kept. Stops at the first sign that there is still no connection. */
+export async function sendWaiting(userId: string): Promise<void> {
+  if (isSending) return;
+  isSending = true;
+  let sent = 0;
+  try {
+    for (const { entry } of readQueue().filter(item => item.userId === userId && !item.problem)) {
+      try {
+        await request('POST', '/transactions', entry, AbortSignal.timeout(PATIENCE_MS));
+        dropWaiting(entry.id);
+        sent++;
+      } catch (error) {
+        const refused = error instanceof RequestError && [400, 403, 404, 409].includes(error.status);
+        if (!refused) break;
+        // Trying again would not help, for example when the account is gone.
+        markProblem(entry.id, error.message);
+      }
+    }
+  } finally {
+    isSending = false;
+    if (sent > 0) await queryClient.invalidateQueries();
+  }
+}
 export const useDeleteTransaction = () => useChange((id: string) => request('DELETE', `/transactions/${id}`));
 export const useRestoreTransaction = () => useChange((id: string) => request('POST', `/transactions/${id}/restore`));
 export const useAddSpace = () =>

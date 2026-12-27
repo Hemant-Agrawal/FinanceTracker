@@ -63,7 +63,7 @@ export const mutedInput = z.object({
 const accountId = z.uuid('Choose an account.');
 export const billInput = z.object({
   name: z.string().trim().min(1, 'Enter a name.').max(100),
-  kind: z.enum(['bill', 'subscription', 'emi', 'insurance', 'sip', 'card']),
+  kind: z.enum(['income', 'bill', 'subscription', 'emi', 'insurance', 'sip', 'card']),
   amount: paise.positive('Enter an amount above zero.'),
   accountId,
   category: z.string().max(80).optional(),
@@ -119,6 +119,7 @@ export const importInput = z.object({
         action: z.enum(['add', 'same']),
         target: z.union([z.object({ category: z.string().max(80) }), z.object({ accountId: z.uuid() })]).optional(),
         transactionId: z.uuid().optional(),
+        unsure: z.boolean().optional(),
       })
     )
     .max(20_000),
@@ -321,6 +322,43 @@ export const reportQuery = z.object({
   day,
   today: day,
 });
+export const calendarQuery = z.object({
+  space: spaceFilter.default('all'),
+  month: z.string().regex(/^20\d\d-(0[1-9]|1[0-2])$/, 'Use a month like 2026-12.'),
+  today: day,
+  everyday: z.stringbool().default(true),
+});
+export const historyQuery = z.object({
+  space: spaceFilter.default('all'),
+  months: z.coerce.number().int().min(1).max(120).default(12),
+  today: day,
+});
+export const ruleInput = z.object({
+  spaceId: z.uuid('Choose a space.'),
+  kind: categoryKind,
+  text: z.string().trim().min(2, 'Use at least two letters.').max(100),
+  category: z.string().max(80),
+  rename: z.string().trim().max(200).nullable().default(null),
+});
+export const trialInput = z.object({ trial: z.boolean() });
+export const reviewInput = z.object({
+  category: z.string().max(80).optional(),
+  description: z.string().trim().min(1, 'Enter a description.').max(200).optional(),
+  always: z.string().trim().min(2).max(100).optional(),
+});
+export const refundInput = z.object({
+  amount: paise.positive('Enter an amount above zero.'),
+  date: day,
+  accountId: z.uuid('Choose an account.'),
+});
+export const refundLinkInput = z.object({ expenseId: z.uuid('Choose the expense.') });
+export const dayQuery = z.object({ date: day });
+export const lockInput = z.object({ date: day, balance: paise });
+export const endingsInput = z.object({
+  endings: z.array(z.string().regex(/^\d{3,4}$/, 'Enter the last 3 or 4 digits.')).max(10),
+});
+export const messageKeyInput = z.object({ name });
+export const placeInput = z.object({ accountId: z.uuid('Choose an account.') });
 export const exportQuery = z.object({ today: day });
 
 export const spaceInput = z.object({ name });
@@ -348,6 +386,7 @@ export const transactionQuery = z.object({
   search: z.string().max(100).default(''),
   type: z.enum(['all', 'expense', 'income', 'transfer']).default('all'),
   category: z.string().max(80).optional(),
+  review: z.stringbool().default(false),
   from: day.optional(),
   to: day.optional(),
   sort: z.enum(['date', 'description', 'category', 'account', 'amount']).default('date'),
@@ -369,9 +408,14 @@ export const accountInput = z.object({
 });
 
 export const entryInput = z.object({
+  id: z.uuid().optional(),
   type: z.enum(['expense', 'income', 'transfer']),
   accountId: z.uuid('Choose an account.'),
   category: z.string().max(80).optional(),
+  parts: z
+    .array(z.object({ category: z.string().max(80), amount: paise.positive('Enter an amount above zero.') }))
+    .max(20)
+    .optional(),
   toAccountId: z.uuid('Choose an account.').optional(),
   amount: paise.positive('Enter an amount above zero.'),
   toAmount: paise.positive('Enter how much arrived.').optional(),

@@ -31,7 +31,7 @@ import {
   spaceMember,
 } from '@/db/schema';
 
-/** What each kind pays into. The rest are spending. */
+/** What each kind pays into. The rest are spending, except expected income. */
 const PAYS_INTO: Partial<Record<BillKind, 'investment' | 'card'>> = { sip: 'investment', card: 'card' };
 const DUE_SOON_DAYS = 7;
 
@@ -80,7 +80,11 @@ async function resolve(tx: Transaction, actor: Actor, input: BillInput) {
     .where(
       into
         ? and(inSpace, eq(ledgerAccount.kind, into), eq(ledgerAccount.id, toAccountId ?? input.accountId))
-        : and(inSpace, eq(ledgerAccount.kind, 'expense'), eq(ledgerAccount.name, category ?? ''))
+        : and(
+            inSpace,
+            eq(ledgerAccount.kind, input.kind === 'income' ? 'income' : 'expense'),
+            eq(ledgerAccount.name, category ?? '')
+          )
     );
   if (!target) {
     if (into === 'investment') throw new CoreError('invalid', 'Choose the investment account this SIP goes into.');
@@ -229,7 +233,7 @@ export async function payBill(db: Queryable, actor: Actor, id: string, payment: 
         description: current.name,
         ...(PAYS_INTO[current.kind]
           ? { type: 'transfer', toAccountId: current.targetId }
-          : { type: 'expense', category: target!.name }),
+          : { type: current.kind === 'income' ? 'income' : 'expense', category: target!.name }),
       });
     }
     await finish(tx, current, payment.dueDate, {
@@ -371,7 +375,8 @@ export async function openPayments(
   return payments.map(({ bill: row, account: accountName, role, dueDate, isNext }) => {
     const before = left.get(row.accountId);
     let shortBy = 0;
-    if (before !== undefined) {
+    if (before !== undefined && row.kind === 'income') left.set(row.accountId, before + row.amount);
+    else if (before !== undefined) {
       left.set(row.accountId, before - row.amount);
       shortBy = Math.min(row.amount, Math.max(0, row.amount - before));
     }
@@ -395,10 +400,11 @@ export async function upcoming(db: Queryable, actor: Actor, filter: SpaceFilter,
   const monthEnd = endOfMonth(today);
   const payments = await openPayments(db, actor, filter, soon > monthEnd ? soon : monthEnd, accounts);
   return {
-    dues: payments.filter(item => item.dueDate <= soon),
+    // Expected income is nothing to pay. The calendar shows it.
+    dues: payments.filter(item => item.dueDate <= soon && item.kind !== 'income'),
     // Paying off a card is left out: what was bought with it already counts as spent.
     stillDue: payments
-      .filter(item => item.dueDate <= monthEnd && item.kind !== 'card')
+      .filter(item => item.dueDate <= monthEnd && item.kind !== 'card' && item.kind !== 'income')
       .reduce((sum, item) => sum + item.amount, 0),
   };
 }
@@ -434,7 +440,7 @@ export async function findMatches(
       and(
         eq(ledgerTransaction.spaceId, current.spaceId),
         isNull(ledgerTransaction.voidedAt),
-        eq(ledgerTransaction.type, isTransfer ? 'transfer' : 'expense'),
+        eq(ledgerTransaction.type, isTransfer ? 'transfer' : current.kind === 'income' ? 'income' : 'expense'),
         isTransfer ? eq(to.accountId, current.targetId) : eq(from.accountId, current.accountId),
         between(ledgerTransaction.date, addDays(current.nextDue, -10), addDays(current.nextDue, 10)),
         // Electricity differs each month, so a fifth more or less still counts.

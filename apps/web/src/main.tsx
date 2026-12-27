@@ -14,6 +14,7 @@ import { SplitGroupPage } from '@/pages/split-group';
 import { SplittingPage } from '@/pages/splitting';
 import { AccountPage } from '@/pages/account';
 import { BudgetsPage } from '@/pages/budgets';
+import { CalendarPage } from '@/pages/calendar';
 import { CardsPage } from '@/pages/cards';
 import { CategoriesPage } from '@/pages/categories';
 import { NetWorthPage } from '@/pages/net-worth';
@@ -25,6 +26,9 @@ import { NotFoundPage } from '@/pages/not-found';
 import { PeoplePage } from '@/pages/people';
 import { NotificationsPage } from '@/pages/notifications';
 import { ReportsPage } from '@/pages/reports';
+import { ReviewPage } from '@/pages/review';
+import { RulesPage } from '@/pages/rules';
+import { MessagesPage } from '@/pages/messages';
 import { SettingsPage } from '@/pages/settings';
 import { TodayPage } from '@/pages/today';
 import { TransactionsPage } from '@/pages/transactions';
@@ -80,6 +84,10 @@ createRoot(document.getElementById('root')!).render(
               <Route path="admin" element={<AdminPage />} />
               <Route path="reports" element={<ReportsPage />} />
               <Route path="categories" element={<CategoriesPage />} />
+              <Route path="calendar" element={<CalendarPage />} />
+              <Route path="review" element={<ReviewPage />} />
+              <Route path="rules" element={<RulesPage />} />
+              <Route path="messages" element={<MessagesPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>

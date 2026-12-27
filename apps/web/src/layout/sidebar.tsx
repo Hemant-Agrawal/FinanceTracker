@@ -3,7 +3,7 @@ import { Tooltip } from 'radix-ui';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { APP_NAME } from '@/config';
-import { useInvitations, useWaitingCount } from '@/data/api';
+import { useInvitations, useReviewCount, useWaitingCount } from '@/data/api';
 import { useNavigation, type NavItem } from '@/layout/navigation';
 import { useMedia, TABLET } from '@/lib/media';
 import { usePreferences } from '@/lib/preferences';
@@ -46,6 +46,11 @@ export function NavList({ folded = false, onNavigate }: { folded?: boolean; onNa
   const groups = useNavigation();
   const invitations = useInvitations().data?.length ?? 0;
   const waiting = useWaitingCount();
+  const badges: Record<string, number> = {
+    '/people': invitations,
+    '/assistants': waiting,
+    '/review': useReviewCount(),
+  };
   const list = useRef<HTMLElement>(null);
   const [top, setTop] = useState<number>();
 
@@ -72,13 +77,7 @@ export function NavList({ folded = false, onNavigate }: { folded?: boolean; onNa
               </div>
             )}
             {group.items.map(item => (
-              <NavRow
-                key={item.to}
-                item={item}
-                folded={folded}
-                badge={item.to === '/people' ? invitations : item.to === '/assistants' ? waiting : 0}
-                onNavigate={onNavigate}
-              />
+              <NavRow key={item.to} item={item} folded={folded} badge={badges[item.to] ?? 0} onNavigate={onNavigate} />
             ))}
           </div>
         ))}

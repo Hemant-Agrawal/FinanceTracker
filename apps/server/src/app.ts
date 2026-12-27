@@ -24,6 +24,8 @@ import { BudgetsController } from '@/http/budgets-controller';
 import { VaultController } from '@/http/vault-controller';
 import { InvestmentsController } from '@/http/investments-controller';
 import { ImportsController } from '@/http/imports-controller';
+import { createMessageHandler } from '@/http/bank-messages';
+import { EverydayController } from '@/http/everyday-controller';
 import { createMcpHandler } from '@/mcp/http';
 import { AccessController, BackupsController, LedgerController, SpacesController } from '@/http/controllers';
 import { ErrorFilter } from '@/http/errors';
@@ -48,6 +50,7 @@ import { AUTH, BACKUPS, CONFIG, DATABASE, JOBS, MAILER, SETUP_CODE } from '@/htt
     BudgetsController,
     VaultController,
     AssistantsController,
+    EverydayController,
   ],
 })
 class AppModule {}
@@ -119,6 +122,7 @@ export async function createApp({ config, db, setupCode, backups, jobs, sendEmai
 
   // AI assistants bring their own token instead of a login, so this stays outside the session checks below.
   app.use('/mcp', createMcpHandler(db));
+  app.use('/bank-messages', createMessageHandler(db));
 
   if (webFolder && existsSync(webFolder)) {
     // Only the app's own files. Answers with people's data stay uncompressed, so their size gives nothing away.

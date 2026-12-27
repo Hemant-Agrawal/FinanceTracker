@@ -2,6 +2,7 @@ import type { EntryType, Transaction } from '@financetracker/contract';
 import { useState, type FormEvent } from 'react';
 import { useAccounts, useAddCategory, useCategories, useUpdateEntry, type NewEntry } from '@/data/api';
 import { parseMoney, typedMoney } from '@/lib/money';
+import { DivideButton, PartsEditor, useParts } from '@/pages/parts-editor';
 import { moneyOf, useForeign } from '@/pages/foreign-parts';
 import { Dialog } from '@/ui/dialog';
 import { AccountSelect, BigAmount, CategoryChips, DayChips, FormButtons, LineInput } from '@/ui/entry-parts';
@@ -26,7 +27,11 @@ export function toEntry(row: Transaction): NewEntry {
       (row.foreign ?? row.received) && { toAmount: row.received?.amount ?? Math.abs(row.amount) }),
     date: row.date,
     description: row.description,
-    ...(type === 'transfer' ? { toAccountId: row.targetId } : { category: row.category }),
+    ...(type === 'transfer'
+      ? { toAccountId: row.targetId }
+      : row.parts
+        ? { parts: row.parts }
+        : { category: row.category }),
   };
 }
 
@@ -78,6 +83,9 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
   const categories = useCategories(row.spaceId);
   const addCategory = useAddCategory(row.spaceId);
   const { currency, decimals } = moneyOf(from);
+  const parts = useParts(row.parts);
+  const canDivide = type !== 'transfer' && !from?.foreign;
+  const isDivided = canDivide && parts.rows !== null;
   const amount = parseMoney(amountText, decimals) ?? 0;
   const old = toEntry(row);
   // Changing only the name or category must not change what it was worth on that day.
@@ -93,7 +101,9 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (amount <= 0) return setProblem('Enter an amount above zero, such as 450 or 1,250.50.');
-    if (type !== 'transfer' && !category) return setProblem('Choose a category.');
+    const divided = isDivided ? parts.read(amount) : undefined;
+    if (typeof divided === 'string') return setProblem(divided);
+    if (type !== 'transfer' && !category && !divided) return setProblem('Choose a category.');
     if (!from) return;
     const more = foreign.read();
     if (typeof more === 'string') return setProblem(more);
@@ -105,7 +115,7 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
       amount,
       date: fromBank ? row.date : day,
       description: String(new FormData(event.currentTarget).get('description')),
-      ...(type === 'transfer' ? { toAccountId: receiver?.id } : { category }),
+      ...(type === 'transfer' ? { toAccountId: receiver?.id } : divided ? { parts: divided } : { category }),
     };
     save.mutate({ id: row.id, entry }, { onSuccess: onDone });
   };
@@ -124,6 +134,7 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
           onChange={next => {
             setType(next);
             setCategory(next === row.type ? row.category : '');
+            parts.setRows(null);
           }}
         />
         <BigAmount value={amountText} onChange={setAmountText} currency={currency} disabled={fromBank} />
@@ -134,12 +145,30 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
           The date, amount and account came from your bank, so they stay as they are. To change them, delete this one.
         </p>
       )}
-      {type !== 'transfer' && (
+      {isDivided && (
+        <PartsEditor
+          parts={parts}
+          names={categories.data?.[type as 'expense' | 'income'] ?? []}
+          amount={amount}
+          onStop={() => parts.setRows(null)}
+        />
+      )}
+      {type !== 'transfer' && !isDivided && (
         <CategoryChips
           names={categories.data?.[type]}
           value={category}
           onChange={setCategory}
           onAdd={(name, done) => addCategory.mutate({ kind: type, name }, { onSuccess: done })}
+        />
+      )}
+      {canDivide && !isDivided && (
+        <DivideButton
+          onClick={() =>
+            parts.setRows([
+              { category, text: '' },
+              { category: '', text: '' },
+            ])
+          }
         />
       )}
       <DayChips value={day} onChange={setDay} disabled={fromBank} />

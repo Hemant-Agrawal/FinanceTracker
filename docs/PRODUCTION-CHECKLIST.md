@@ -37,6 +37,9 @@ What a system that holds people's money needs before others rely on it, in this 
 - [ ] **Should: a second line of defence in the database** (row-level security by space), so one forgotten check cannot show another family's data.
 - [ ] **Should: an outside security test** before it is offered to strangers. Our own tests only find what we thought of.
 
+- [x] The key a phone uses to pass on bank messages can only add payments. It reads nothing, opens no other address, is stored as a hash, and is limited to 60 messages a minute. The messages themselves are not stored or logged.
+- [x] Nothing is kept on a device unless its owner turns that on. Then it is account names, balances and categories, **not encrypted by the app**, so it is as safe as the phone's own lock. Logging out deletes them.
+
 ### The server itself
 
 - [x] The app runs without root, without any special rights, and cannot change its own files.

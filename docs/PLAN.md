@@ -29,6 +29,9 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Transfers between spaces are two linked entries. Each space sees only its own side: the amount, date, description and who added it, but never the other account or space.
 - Such a transfer is deleted and restored as one, by someone who may change both spaces. It cannot be edited, or made by an AI assistant.
 - Reports follow April to March, with calendar year as an option.
+- One rupee expense or income can be divided over several categories. Shared expenses and other currencies keep one.
+- A refund belongs to its expense and lowers what was spent there, up to the full amount. It is not income. After a divided expense it goes to the largest part. An expense that was refunded has to lose its refunds before it is changed.
+- An account can be checked against the bank. Once both agree, the balance of that day is locked, and the database itself refuses whatever would change it. Names and categories can still change. Unlocking is one button, and is logged.
 
 ## Categories
 
@@ -143,12 +146,43 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - The newest import of an account can be undone.
 - Facts only. The app gives no investment advice.
 
+## Rules and the review list
+
+- A rule says that whatever contains a text goes into a category, and can give it a better name. Each space has its own. The longest text that fits wins.
+- Rules sort statements and bank messages. Entries typed by hand are left alone. A rule can also be applied to older transactions, after showing how many it would change.
+- What came in by itself and was not sure waits under "To check". It already counts, so balances stay right. A row the person sorted during the import, or that a rule sorted, does not wait.
+
+## Bank messages
+
+- A phone passes on the text messages of the bank to `/bank-messages`. The app has no access to a phone, so the person sets up iPhone Shortcuts or an Android automation app.
+- The server reads amount, payee, date and last digits by itself, without AI and without any outside service. The text is forgotten. Only a fingerprint stays, to notice the same message twice.
+- Each phone has its own key. It can only add payments and gets no answer about anyone's money. Only a hash of it is stored.
+- Codes, offers, requests and failed payments are ignored. Anything else that is not understood is ignored too, and nothing is made up.
+- The first message about new last digits asks for the account, and then remembers it. One about a day that was already checked against the bank waits until the account is unlocked.
+- A payment that was already typed by hand, of the same amount and within a day, is not added again.
+
+## Calendar and forecast
+
+- For 60 days ahead, the balance of bank and cash accounts is worked out day by day from open bills, SIPs, EMIs, card payments and expected income. Late payments are expected today.
+- Everyday spending is the average of the last three months without bills, and can be left out. It is an estimate, and says so.
+- It names each account that would run short, on which day, and because of what.
+- Maturing deposits are shown but not counted, because it is not known where the money goes.
+- Expected income is a bill in the other direction. It is never "due", and the app does not remind of it as something to pay.
+
+## On a phone
+
+- The web app can be installed from the browser. There is no app store version.
+- Adding money without a connection is a switch for each device, off at first, because it keeps account names, balances and categories on that device. Turning it off or logging out deletes them.
+- Entries wait on the device and are sent when the server answers. Each has its id from the start, so sending twice adds it once. What the server refuses stays there with the reason. Entries that were not sent yet stay on the device after logging out, for the person who made them.
+- Only adding works without a connection, not looking things up, splitting or changing. It needs HTTPS.
+
 ## Loans and net worth
 
 - A loan is an account below zero with its lender, rate and EMI. It is no investment, and never counts in returns.
 - What is still owed is typed from the lender's statement. Money moved into the loan lowers it until then. The time left is worked out from rate and EMI, as an estimate.
 - An EMI bill stays an expense. The app does not split it into interest and repayment.
-- Net worth is the sum of all accounts, shown by class: what is owned, and what is owed. No history yet.
+- Net worth is the sum of all accounts, shown by class: what is owned, and what is owed.
+- Net worth over time is worked out from the ledger for the last day of each month. Investments count at the newest price known by then, so months before the first price are less exact.
 
 ## Budgets
 
@@ -253,11 +287,12 @@ First step: app shell, today screen and transactions table on marked sample data
 
 ## Not planned
 
-Native mobile app, built-in chat, broker connections, tax reports, moving money, WhatsApp.
+Native mobile app, envelope budgeting, plugins, built-in chat, broker connections, tax reports, moving money, WhatsApp.
 
 ## Still open
 
 - CAS import is tested with made-up PDFs in the CAMS and KFintech layout. It still has to be tried with real statements.
 - Usage terms for exchange price files need checking.
-- Looked at in Firefly III, not decided: tags, rules that sort transactions, and net worth over time.
+- Bank messages are read by the usual shapes, tested only with made-up ones. Real messages of each bank, with the details removed, still have to be tried.
+- Looked at in Firefly III, not decided: tags.
 - The final name must be chosen before the public release.

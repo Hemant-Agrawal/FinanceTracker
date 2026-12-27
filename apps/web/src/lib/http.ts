@@ -11,19 +11,23 @@ export class RequestError extends Error {
 export async function request<T = void>(
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
-  body?: unknown
+  body?: unknown,
+  signal?: AbortSignal
 ): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
       method,
+      signal,
       headers: body === undefined ? undefined : { 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
     throw new RequestError(0, 'The server cannot be reached. Check your connection and try again.');
   }
-  const text = await response.text();
+  const text = await response.text().catch(() => {
+    throw new RequestError(0, 'The connection was lost. Check it and try again.');
+  });
   let data: unknown = null;
   try {
     data = text ? JSON.parse(text) : null;

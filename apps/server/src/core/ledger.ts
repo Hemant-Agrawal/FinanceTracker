@@ -3,6 +3,7 @@ import type {
   AccountKind,
   AddedBy,
   Day,
+  EntryPart,
   EntryType,
   Minor,
   Page,
@@ -69,10 +70,14 @@ export interface NewAccount {
 }
 
 export interface NewEntry {
+  /** Made by the app that sends it, so that sending it twice adds it once. */
+  id?: string;
   type: EntryType;
   accountId: string;
   /** Category for spending and income. */
   category?: string;
+  /** Instead of one category. They add up to the amount. */
+  parts?: EntryPart[];
   /** Receiving account for transfers. */
   toAccountId?: string;
   /** In the currency of `accountId`. */
@@ -94,26 +99,56 @@ export interface ForeignSides {
 /** An account's money in its own currency. */
 export const ownAmount = sql<number>`coalesce(${posting.foreignAmount}, ${posting.amount})`;
 
+type Details = Pick<
+  typeof ledgerTransaction.$inferInsert,
+  'spaceId' | 'date' | 'description' | 'type' | 'moveId' | 'refundOf' | 'needsReview' | 'id'
+> & { addedBy?: AddedBy };
+
+/** A category and its part of the amount, above zero. */
+interface Target {
+  accountId: string;
+  amount: Paise;
+}
+
+/** The sides of a transaction. `amount` is what the account it is listed under gains or loses. */
+export function sidesOf(
+  spaceId: string,
+  transactionId: string,
+  accountId: string,
+  targets: Target[],
+  amount: Paise,
+  foreign: ForeignSides
+): (typeof posting.$inferInsert)[] {
+  const shared = { transactionId, spaceId };
+  return [
+    { ...shared, position: 0, accountId, amount, foreignAmount: foreign.from },
+    ...targets.map((target, index) => ({
+      ...shared,
+      position: index + 1,
+      accountId: target.accountId,
+      amount: amount < 0 ? target.amount : -target.amount,
+      foreignAmount: foreign.to,
+    })),
+  ];
+}
+
 /** Writes one balanced transaction. The database checks the balance again at commit. */
 export async function post(
   tx: Transaction,
   actor: Actor,
-  details: Pick<typeof ledgerTransaction.$inferInsert, 'spaceId' | 'date' | 'description' | 'type' | 'moveId'>,
+  details: Details,
   fromAccountId: string,
-  toAccountId: string,
+  to: string | Target[],
   amount: Paise,
   foreign: ForeignSides = { from: null, to: null }
 ): Promise<string> {
   const addedBy: AddedBy = actor.via === 'ai' ? 'ai' : 'user';
   const [created] = await tx
     .insert(ledgerTransaction)
-    .values({ ...details, addedBy, createdBy: actor.userId })
+    .values({ addedBy, ...details, createdBy: actor.userId })
     .returning({ id: ledgerTransaction.id });
-  const shared = { transactionId: created!.id, spaceId: details.spaceId };
-  await tx.insert(posting).values([
-    { ...shared, position: 0, accountId: fromAccountId, amount, foreignAmount: foreign.from },
-    { ...shared, position: 1, accountId: toAccountId, amount: -amount, foreignAmount: foreign.to },
-  ]);
+  const targets = typeof to === 'string' ? [{ accountId: to, amount: Math.abs(amount) }] : to;
+  await tx.insert(posting).values(sidesOf(details.spaceId, created!.id, fromAccountId, targets, amount, foreign));
   return created!.id;
 }
 
@@ -192,6 +227,8 @@ export async function listAccounts(db: Queryable, actor: Actor, filter: SpaceFil
       holder: ledgerAccount.holder,
       role: spaceMember.role,
       currency: ledgerAccount.currency,
+      lockedUntil: ledgerAccount.lockedUntil,
+      endings: ledgerAccount.endings,
       balance: sql<string>`coalesce(${booked.total}, 0) - coalesce(${deleted.total}, 0)`,
     })
     .from(ledgerAccount)
@@ -343,7 +380,23 @@ export async function amountsOf(tx: Queryable, input: NewEntry, from: Side, to: 
   return { worth, sent, received };
 }
 
-/** Checks an entry and finds the two accounts it is posted to. */
+function requireParts(parts: EntryPart[], amount: Minor, currency: string): void {
+  if (currency !== RUPEE) {
+    throw new CoreError('invalid', 'Only payments in rupees can be divided over several categories.');
+  }
+  if (parts.length < 2) throw new CoreError('invalid', 'Choose at least two categories.');
+  if (new Set(parts.map(part => part.category)).size < parts.length) {
+    throw new CoreError('invalid', 'Choose each category only once.');
+  }
+  if (parts.some(part => !Number.isSafeInteger(part.amount) || part.amount <= 0)) {
+    throw new CoreError('invalid', 'Enter an amount above zero for each category.');
+  }
+  if (parts.reduce((sum, part) => sum + part.amount, 0) !== amount) {
+    throw new CoreError('invalid', 'The amounts of the categories do not add up to the whole amount.');
+  }
+}
+
+/** Checks an entry and finds the accounts it is posted to. */
 export async function resolveEntry(tx: Transaction, actor: Actor, input: NewEntry) {
   const from = await writableAccount(tx, actor, input.accountId);
   const { spaceId } = from;
@@ -355,33 +408,64 @@ export async function resolveEntry(tx: Transaction, actor: Actor, input: NewEntr
     if (to.spaceId !== spaceId) throw new CoreError('invalid', 'Both accounts must be in the same space here.');
     const { worth, sent, received } = await amountsOf(tx, input, from, to);
     const foreign: ForeignSides = { from: sent && -sent, to: received };
-    return { spaceId, accountId: from.id, targetId: to.id, amount: -worth, foreign };
+    return { spaceId, accountId: from.id, targets: [{ accountId: to.id, amount: worth }], amount: -worth, foreign };
   }
-  const [category] = await tx
-    .select({ id: ledgerAccount.id })
+  const { worth, sent } = await amountsOf(tx, input, from, null);
+  const parts = input.parts ?? [{ category: input.category ?? '', amount: worth }];
+  if (input.parts) requireParts(input.parts, input.amount, from.currency);
+  const categories = await tx
+    .select({ id: ledgerAccount.id, name: ledgerAccount.name })
     .from(ledgerAccount)
     .where(
       and(
         eq(ledgerAccount.spaceId, spaceId),
         eq(ledgerAccount.kind, input.type),
-        eq(ledgerAccount.name, input.category ?? '')
+        inArray(
+          ledgerAccount.name,
+          parts.map(part => part.category)
+        )
       )
     );
-  if (!category) throw new CoreError('invalid', 'Choose a category from the list.');
-  const { worth, sent } = await amountsOf(tx, input, from, null);
+  // The largest first, because lists show that one.
+  const targets = [...parts]
+    .sort((a, b) => b.amount - a.amount)
+    .map(part => {
+      const found = categories.find(item => item.name === part.category);
+      if (!found) throw new CoreError('invalid', 'Choose a category from the list.');
+      return { accountId: found.id, amount: part.amount };
+    });
   // Money out is negative on the account the entry is listed under.
   const sign = input.type === 'income' ? 1 : -1;
   const foreign: ForeignSides = { from: sent && sign * sent, to: null };
-  return { spaceId, accountId: from.id, targetId: category.id, amount: sign * worth, foreign };
+  return { spaceId, accountId: from.id, targets, amount: sign * worth, foreign };
 }
 
 /** Like addEntry, for callers that already have a database transaction open. */
-export async function writeEntry(tx: Transaction, actor: Actor, input: NewEntry): Promise<string> {
-  const { spaceId, accountId, targetId, amount, foreign } = await resolveEntry(tx, actor, input);
+export async function writeEntry(
+  tx: Transaction,
+  actor: Actor,
+  input: NewEntry,
+  more: { addedBy?: AddedBy; needsReview?: boolean } = {}
+): Promise<string> {
+  const { spaceId, accountId, targets, amount, foreign } = await resolveEntry(tx, actor, input);
   const { date, description, type } = input;
-  const id = await post(tx, actor, { spaceId, date, description, type }, accountId, targetId, amount, foreign);
+  if (input.id && (await wasSentBefore(tx, actor, input.id))) return input.id;
+  const details = { id: input.id, spaceId, date, description, type, ...more };
+  const id = await post(tx, actor, details, accountId, targets, amount, foreign);
   await audit(tx, actor, { action: 'transaction.add', spaceId, subjectId: id });
   return id;
+}
+
+/** A phone that lost its connection cannot know whether its last try arrived, so it sends the same one again. */
+export async function wasSentBefore(tx: Transaction, actor: Actor, id: string): Promise<boolean> {
+  // Two tries at the same moment wait for each other here.
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${id}, 0))`);
+  const [found] = await tx
+    .select({ by: ledgerTransaction.createdBy })
+    .from(ledgerTransaction)
+    .where(eq(ledgerTransaction.id, id));
+  if (found && found.by !== actor.userId) throw new CoreError('conflict', 'This could not be saved. Add it again.');
+  return found !== undefined;
 }
 
 /** Deletes a transaction, or brings it back. The rows are kept either way. */
@@ -403,6 +487,7 @@ export async function setDeleted(db: Queryable, actor: Actor, id: string, delete
       throw new CoreError('conflict', 'This paid a bill. Undo the payment under Bills and SIPs instead.');
     }
     await refuseSplit(tx, id);
+    if (deleted) await refuseRefunded(tx, id);
     const halves: { id: string; spaceId: string }[] = [{ id, spaceId: found.spaceId }];
     if (found.moveId) {
       const other = await findOtherHalf(tx, found.moveId, id);
@@ -426,6 +511,14 @@ export async function setDeleted(db: Queryable, actor: Actor, id: string, delete
       });
     }
   });
+}
+
+/** What came back for an expense would otherwise belong to nothing. */
+export async function refuseRefunded(tx: Transaction, id: string): Promise<void> {
+  const live = and(eq(ledgerTransaction.refundOf, id), isNull(ledgerTransaction.voidedAt));
+  if ((await tx.$count(ledgerTransaction, live)) > 0) {
+    throw new CoreError('conflict', 'Money came back for this. Delete the refund first.');
+  }
 }
 
 /** The same move as the other space has it. */
@@ -466,6 +559,7 @@ export async function listTransactions(
     query.type === 'all' ? undefined : eq(ledgerTransaction.type, query.type),
     query.from ? gte(ledgerTransaction.date, query.from) : undefined,
     query.to ? lte(ledgerTransaction.date, query.to) : undefined,
+    query.review ? eq(ledgerTransaction.needsReview, true) : undefined,
     query.category ? await inCategory(db, spaceIds, query.category) : undefined,
     query.search.trim() ? await containsText(db, spaceIds, query.search.trim()) : undefined
   );
@@ -581,6 +675,7 @@ async function readRows(
       addedByName: authUser.name,
       bankText: ledgerTransaction.bankText,
       moveId: ledgerTransaction.moveId,
+      needsReview: ledgerTransaction.needsReview,
       role: spaceMember.role,
     })
     .from(ledgerTransaction)
@@ -603,6 +698,7 @@ async function readRows(
     actor,
     rows.map(row => row.id)
   );
+  const { parts, refundOf, refunded } = await partsAndRefunds(db, rows);
   return rows.map(({ role, moveId, currency, foreignAmount: ownForeign, toCurrency, toForeignAmount, ...row }) => ({
     ...row,
     foreign:
@@ -611,9 +707,52 @@ async function readRows(
     acrossSpaces: moveId !== null,
     split: shared.splits.get(row.id) ?? null,
     family: shared.families.get(row.id) ?? null,
+    parts: parts.get(row.id) ?? null,
+    refundOf: refundOf.get(row.id) ?? null,
+    refunded: refunded.get(row.id) ?? 0,
     amount: row.type === 'transfer' ? Math.abs(row.amount) : row.amount,
     canEdit: canEdit(role),
   }));
+}
+
+/** Rows with several categories, and what came back for which expense. Both are rare, so they are looked up apart. */
+async function partsAndRefunds(db: Queryable, rows: { id: string; type: string }[]) {
+  const parts = new Map<string, EntryPart[]>();
+  const refundOf = new Map<string, NonNullable<TransactionRow['refundOf']>>();
+  const refunded = new Map<string, Paise>();
+  const ids = rows.filter(row => row.type === 'expense' || row.type === 'income').map(row => row.id);
+  if (ids.length === 0) return { parts, refundOf, refunded };
+  const divided = db
+    .select({ id: posting.transactionId })
+    .from(posting)
+    .where(and(inArray(posting.transactionId, ids), eq(posting.position, 2)));
+  const sides = await db
+    .select({ id: posting.transactionId, category: ledgerAccount.name, amount: posting.amount })
+    .from(posting)
+    .innerJoin(ledgerAccount, eq(ledgerAccount.id, posting.accountId))
+    .where(and(inArray(posting.transactionId, divided), gt(posting.position, 0)))
+    .orderBy(asc(posting.position));
+  for (const { id, category, amount } of sides) {
+    parts.set(id, [...(parts.get(id) ?? []), { category, amount: Math.abs(amount) }]);
+  }
+  const back = alias(ledgerTransaction, 'back');
+  const links = await db
+    .select({
+      backId: back.id,
+      id: ledgerTransaction.id,
+      description: ledgerTransaction.description,
+      date: ledgerTransaction.date,
+      amount: posting.amount,
+    })
+    .from(back)
+    .innerJoin(ledgerTransaction, eq(ledgerTransaction.id, back.refundOf))
+    .innerJoin(posting, and(eq(posting.transactionId, back.id), eq(posting.position, 0)))
+    .where(and(isNull(back.voidedAt), or(inArray(back.id, ids), inArray(back.refundOf, ids))));
+  for (const { backId, amount, ...expense } of links) {
+    refundOf.set(backId, expense);
+    refunded.set(expense.id, (refunded.get(expense.id) ?? 0) + amount);
+  }
+  return { parts, refundOf, refunded };
 }
 
 /** Where these transactions are shared: split in a group, or paid for a family the person belongs to. */

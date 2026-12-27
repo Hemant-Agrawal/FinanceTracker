@@ -1,0 +1,20 @@
+{
+  "name": "FinanceTracker",
+  "short_name": "Finance",
+  "description": "Spending, savings and family money on your own server.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#05070d",
+  "theme_color": "#0d121c",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "I spent", "url": "/?add=expense", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "I received", "url": "/?add=income", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

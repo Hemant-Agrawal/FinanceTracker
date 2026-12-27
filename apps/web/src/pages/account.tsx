@@ -8,6 +8,7 @@ import { formatDay } from '@/lib/date';
 import { accountOf, categoryOf } from '@/lib/wording';
 import { AssetDetail, isLoan, LoanPace } from '@/pages/asset-parts';
 import { ForeignWorth } from '@/pages/foreign-parts';
+import { EndingsSection, ReconcileSection } from '@/pages/reconcile';
 import { CardFace, Reveal, VaultDialog, VaultForm } from '@/pages/vault-parts';
 import { Amount, Gain, RollingAmount } from '@/ui/amount';
 import { Button } from '@/ui/button';
@@ -140,6 +141,10 @@ export function AccountPage() {
           )}
         </Section>
       )}
+      {['bank', 'cash', 'card', 'other'].includes(account.kind) && !account.holds && (
+        <ReconcileSection account={account} />
+      )}
+      {(account.kind === 'bank' || account.kind === 'card') && <EndingsSection account={account} />}
       <Recent accountId={id} name={account.name} />
       <VaultDialog item={mine.find(item => item.id === opened)} onClose={() => setOpened(undefined)} />
       <Dialog
@@ -193,7 +198,7 @@ function Recent({ accountId, name }: { accountId: string; name: string }) {
           <span className="min-w-0 flex-1">
             <span className="block truncate font-semibold">{row.description}</span>
             <span className="block truncate text-small text-muted">
-              {row.type === 'transfer' ? `${accountOf(row)}, ${categoryOf(row)}` : row.category}
+              {row.type === 'transfer' ? `${accountOf(row)}, ${categoryOf(row)}` : categoryOf(row)}
             </span>
           </span>
           <span className="shrink-0 text-right">

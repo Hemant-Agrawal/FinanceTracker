@@ -28,6 +28,11 @@ export function addMonths(day: Day, months: number): Day {
   return toDay(new Date(date.getFullYear(), date.getMonth() + months, 1));
 }
 
+export function addDays(day: Day, days: number): Day {
+  const date = toDate(day);
+  return toDay(new Date(date.getFullYear(), date.getMonth(), date.getDate() + days));
+}
+
 export const today = (): Day => toDay(new Date());
 export const formatDay = (day: Day) => short.format(toDate(day));
 export const formatFullDay = (day: Day) => full.format(toDate(day));

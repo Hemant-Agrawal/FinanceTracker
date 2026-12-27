@@ -1,7 +1,9 @@
 import type { Bill, BillKind, Frequency } from '@financetracker/contract';
 import {
   CalendarClock,
+  CalendarDays,
   Check,
+  Coins,
   CreditCard,
   Landmark,
   Plus,
@@ -31,7 +33,7 @@ import { parseMoney } from '@/lib/money';
 import { DueText, PayDialog } from '@/pages/bill-parts';
 import { NotFoundPage } from '@/pages/not-found';
 import { Amount, RollingAmount } from '@/ui/amount';
-import { Button } from '@/ui/button';
+import { Button, LINK_BUTTON } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
 import {
   AccountSelect,
@@ -58,6 +60,7 @@ const KINDS: Tile<BillKind>[] = [
   { value: 'emi', label: 'EMI', icon: Landmark, tint: 2 },
   { value: 'insurance', label: 'Insurance', icon: ShieldCheck, tint: 5 },
   { value: 'card', label: 'Card payment', icon: CreditCard, tint: 4 },
+  { value: 'income', label: 'Income', icon: Coins, tint: 1 },
 ];
 const kindOf = (kind: BillKind) => KINDS.find(item => item.value === kind)!;
 
@@ -68,6 +71,7 @@ const NAME_HINTS: Record<BillKind, string> = {
   emi: 'Which loan?',
   insurance: 'Which policy?',
   card: 'Which card?',
+  income: 'What comes in? Such as salary',
 };
 
 const FREQUENCIES: Record<Frequency, string> = {
@@ -95,11 +99,12 @@ export function BillsPage() {
 
   const canAdd = spaces.some(item => item.role !== 'viewer' && (space === 'all' || item.id === space));
   const daysTo = (bill: Bill) => daysBetween(today(), bill.nextDue!);
-  const open = data?.filter(bill => bill.nextDue !== null) ?? [];
+  const open = data?.filter(bill => bill.nextDue !== null && bill.kind !== 'income') ?? [];
   const groups: [string, Bill[]][] = [
     ['Late', open.filter(bill => daysTo(bill) < 0)],
     ['In the next 7 days', open.filter(bill => daysTo(bill) >= 0 && daysTo(bill) <= 7)],
     ['Later', open.filter(bill => daysTo(bill) > 7)],
+    ['Expected income', data?.filter(bill => bill.nextDue !== null && bill.kind === 'income') ?? []],
     ['Ended', data?.filter(bill => bill.nextDue === null) ?? []],
   ];
 
@@ -121,12 +126,18 @@ export function BillsPage() {
             )}
             <p className="mt-2 text-small text-muted">Card payments are not counted, what you bought already is.</p>
           </div>
-          {canAdd && (
-            <Button look="main" onClick={() => setForm({})}>
-              <Plus size={16} />
-              Add bill or SIP
-            </Button>
-          )}
+          <div className="flex flex-wrap gap-2">
+            <Link to="/calendar" className={LINK_BUTTON}>
+              <CalendarDays size={16} aria-hidden="true" />
+              Calendar
+            </Link>
+            {canAdd && (
+              <Button look="main" onClick={() => setForm({})}>
+                <Plus size={16} />
+                Add
+              </Button>
+            )}
+          </div>
         </div>
       </section>
       {done && (
@@ -173,7 +184,12 @@ export function BillsPage() {
       <PayDialog
         billId={paying}
         onClose={() => setPaying(undefined)}
-        onPaid={(bill, dueDate) => setDone({ text: `Marked ${bill.name} as paid.`, undo: { id: bill.id, dueDate } })}
+        onPaid={(bill, dueDate) =>
+          setDone({
+            text: `Marked ${bill.name} as ${bill.kind === 'income' ? 'received' : 'paid'}.`,
+            undo: { id: bill.id, dueDate },
+          })
+        }
       />
       <DetailsDialog
         bill={data?.find(bill => bill.id === opened)}
@@ -188,7 +204,7 @@ export function BillsPage() {
         }}
       />
       <Dialog
-        title={form?.bill ? `Change ${form.bill.name}` : 'Add bill or SIP'}
+        title={form?.bill ? `Change ${form.bill.name}` : 'Add bill, SIP or income'}
         open={form !== undefined}
         onOpenChange={() => setForm(undefined)}
       >
@@ -218,11 +234,15 @@ function BillRow({ bill, onOpen, onPay }: { bill: Bill; onOpen: () => void; onPa
           </span>
         </span>
       </button>
-      <Amount value={bill.amount} className="font-semibold" />
+      <Amount value={bill.amount} format={bill.kind === 'income' ? 'signed' : 'plain'} className="font-semibold" />
       {bill.canEdit && bill.nextDue && (
-        <Button small onClick={onPay} aria-label={`Mark ${bill.name} as paid`}>
+        <Button
+          small
+          onClick={onPay}
+          aria-label={`Mark ${bill.name} as ${bill.kind === 'income' ? 'received' : 'paid'}`}
+        >
           <Check size={14} />
-          Paid
+          {bill.kind === 'income' ? 'Received' : 'Paid'}
         </Button>
       )}
     </div>
@@ -256,7 +276,7 @@ function Details({ bill, onEdit, onDone }: Omit<DetailsDialogProps, 'bill'> & { 
     ['Next payment', nextDue ? formatFullDay(nextDue) : 'Ended'],
     ['Repeats', FREQUENCIES[bill.frequency]],
     ...(bill.endDate ? [['Until', formatFullDay(bill.endDate)]] : []),
-    ['From', bill.account],
+    [bill.kind === 'income' ? 'Into' : 'From', bill.account],
     [isTransfer(bill.kind) ? 'To' : 'Category', bill.target],
     ['Space', bill.spaceName],
     ['Reminds', bill.responsible ?? 'Every owner of the space'],
@@ -347,6 +367,7 @@ function BillForm({ bill, onDone }: { bill?: Bill; onDone: () => void }) {
         !item.foreign &&
         item.holds !== 'split' &&
         item.kind !== 'loan' &&
+        (kind !== 'income' || item.kind !== 'card') &&
         // Nobody pays bills out of their funds.
         (item.kind !== 'investment' || item.id === bill?.accountId) &&
         (!bill || item.spaceId === bill.spaceId)
@@ -412,7 +433,16 @@ function BillForm({ bill, onDone }: { bill?: Bill; onDone: () => void }) {
     remind === 0 ? 'Reminder on the day' : `Reminder ${remind} ${remind === 1 ? 'day' : 'days'} before`;
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
-      <TileChoice legend="What is it?" tiles={KINDS} value={kind} onChange={setKind} />
+      <TileChoice
+        legend="What is it?"
+        tiles={KINDS}
+        value={kind}
+        onChange={next => {
+          // Spending and income have different categories.
+          if ((next === 'income') !== (kind === 'income')) setCategory(next === 'income' ? 'Salary' : 'Bills');
+          setKind(next);
+        }}
+      />
       <div className="flex flex-col gap-1">
         <BigAmount
           value={amountText}
@@ -422,14 +452,24 @@ function BillForm({ bill, onDone }: { bill?: Bill; onDone: () => void }) {
         />
         <LineInput name="name" hint={NAME_HINTS[kind]} maxLength={100} defaultValue={bill?.name} />
       </div>
-      <DayChips legend="Next payment" value={nextDue} onChange={setNextDue} quick={TODAY_OR_TOMORROW()} />
+      <DayChips
+        legend={kind === 'income' ? 'When is it next?' : 'Next payment'}
+        value={nextDue}
+        onChange={setNextDue}
+        quick={TODAY_OR_TOMORROW()}
+      />
       <TextChips
         legend="How often?"
         value={frequency}
         onChange={setFrequency}
         options={(Object.keys(FREQUENCIES) as Frequency[]).map(value => ({ value, label: FREQUENCIES[value] }))}
       />
-      <AccountSelect label="Paid from" accounts={payable} value={account?.id ?? ''} onChange={setAccountId} />
+      <AccountSelect
+        label={kind === 'income' ? 'Comes into' : 'Paid from'}
+        accounts={payable}
+        value={account?.id ?? ''}
+        onChange={setAccountId}
+      />
       {isTransfer(kind) &&
         (noTarget ? (
           <p role="status" className="rounded-control bg-hover px-3 py-2">
@@ -447,7 +487,13 @@ function BillForm({ bill, onDone }: { bill?: Bill; onDone: () => void }) {
             onChange={setTargetId}
           />
         ))}
-      {!isTransfer(kind) && <CategoryChips names={categories.data?.expense} value={category} onChange={setCategory} />}
+      {!isTransfer(kind) && (
+        <CategoryChips
+          names={kind === 'income' ? categories.data?.income : categories.data?.expense}
+          value={category}
+          onChange={setCategory}
+        />
+      )}
       <MoreOptions summary={remindText}>
         <SelectField label="Remind me" value={remind} onChange={event => setRemind(Number(event.target.value))}>
           {REMIND_DAYS.map(days => (

@@ -86,7 +86,9 @@ export function exportTransactions(db: Database, actor: Actor): Promise<string> 
         decimal(own.amount, own.currency),
         own.currency,
         csvText(row.account),
-        isTransfer ? '' : csvText(row.category),
+        isTransfer
+          ? ''
+          : csvText(row.parts?.map(part => `${part.category} ${decimal(part.amount)}`).join('; ') ?? row.category),
         isTransfer ? csvText(row.category) : '',
         isTransfer ? decimal(arrived.amount, arrived.currency) : '',
         isTransfer ? arrived.currency : '',

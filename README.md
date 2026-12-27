@@ -2,7 +2,7 @@
 
 A self-hosted money manager for India. Keep spending, savings and investments in one place on your own server, share a space with family, and keep your private money private.
 
-> **Early version.** Accounts, transactions, CSV statement import, bills, budgets, SIP reminders, logins, family spaces and backups work. AI assistants such as Claude can be connected. Categories, spending reports, data export and accounts in other currencies work too. Mutual funds can be imported from a CAS, which has not been tried with many real statements yet. Stocks and ETFs can be imported from a broker's CSV file. Deposits, PPF, EPF, real estate, gold, loans and more are entered by hand, and add up to your net worth. See [docs/PLAN.md](docs/PLAN.md).
+> **Early version.** Accounts, transactions, CSV statement import, bills, budgets, SIP reminders, logins, family spaces and backups work. AI assistants such as Claude can be connected. Categories, spending reports, data export and accounts in other currencies work too. Mutual funds can be imported from a CAS, which has not been tried with many real statements yet. Stocks and ETFs can be imported from a broker's CSV file. Deposits, PPF, EPF, real estate, gold, loans and more are entered by hand, and add up to your net worth. A calendar shows what is coming and whether it is enough. Payments can come in from your bank's text messages, which has only been tried with made-up messages yet. See [docs/PLAN.md](docs/PLAN.md).
 
 ## Run it on your server
 
@@ -153,7 +153,7 @@ Download a **CSV** file from your bank or card, then open Transactions and choos
 
 - Rows that came in before are recognised, so files may overlap.
 - A row that looks like a transaction you already have is offered as the same one, not added twice.
-- Categories are suggested from your earlier choices. Check the ones marked as not sure.
+- Categories are suggested from your rules and earlier choices. What the app was not sure about waits under **To check**.
 - A whole import can be undone. The file itself is never stored.
 
 Excel and PDF files do not work yet. Save an Excel file as CSV first. To try it out, use the made-up [sample statement](apps/server/dev/sample-statement.csv).
@@ -188,6 +188,34 @@ Open **Net worth** and choose **Add asset or loan** for an FD, RD, PPF, EPF, NPS
 - You get a reminder a week before a deposit matures, and on the day.
 - For a loan, enter what you still owe, and the EMI and interest to see about how long it takes. Record an extra payment as **Moved** from your bank to the loan.
 - Choose **Mark as closed** when the money is back. It can record the transfer to your bank, and you can undo it.
+
+### Payments from bank messages
+
+Your bank sends a text message for each payment. Your phone can pass it on, and the payment is written down by itself.
+
+1. Open **Settings**, then **Bank messages**, and choose **Add phone**.
+2. Follow the steps shown for iPhone (Shortcuts) or Android (an automation app such as MacroDroid).
+3. The first time, the app asks under **To check** which account the last digits belong to.
+
+Your own server reads the message. Nothing is sent to anyone else, and the text is not stored. The phone has to reach your server, also away from home. Messages it does not understand are ignored, so compare with your bank now and then. If a real message is not recognised, open an issue with **all names, numbers and amounts replaced**.
+
+### Rules
+
+A rule such as "whatever says Kumar Stores goes into Groceries" sorts statements and bank messages. Tick **Always** while you check a payment, or open **Settings**, then **Rules**. A rule can also sort older transactions.
+
+### What is coming
+
+Add your bills, SIPs and expected income under **Bills and SIPs**. The **Calendar** then shows what your accounts will hold on each of the next 60 days, and warns when one would run short. It is an estimate.
+
+### Refunds, several categories, and checking your balance
+
+- **One payment, several categories:** choose "Divide over several categories" while adding it.
+- **Money came back:** open the expense and choose that. It lowers what you spent, instead of looking like income.
+- **Check against your bank:** open an account and enter the balance from a statement. When both agree, everything up to that day is locked against accidental changes.
+
+### On your phone
+
+Open the app in your phone's browser and add it to the home screen: in Safari through the share menu, in Chrome through its menu. To add money without a connection, turn that on under **Settings, On this device**. It needs an `https://` address, and keeps your account names, balances and categories on that phone.
 
 ### Budgets
 

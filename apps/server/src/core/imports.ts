@@ -8,6 +8,7 @@ import type {
   ImportRow,
   Minor,
   Paise,
+  Rule,
   StatementMapping,
 } from '@financetracker/contract';
 import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
@@ -18,6 +19,7 @@ import { CoreError } from '@/core/errors';
 import { OPENING_ACCOUNT, requireRole } from '@/core/spaces';
 import { ownAmount, writableAccount } from '@/core/ledger';
 import { knownCategory, payeeKey, payeeOf } from '@/core/payee';
+import { listRules, matchRule } from '@/core/rules';
 import { addDays, daysBetween } from '@/core/schedule';
 import { closingBalance, guessMapping, parseCsv, readRows, StatementError, type StatementRow } from '@/core/statement';
 import type { Database, Queryable, Transaction } from '@/db/client';
@@ -167,23 +169,53 @@ function suggest(
   row: StatementRow,
   description: string,
   learned: Map<string, { category: string }>,
-  categories: Awaited<ReturnType<typeof standardNames>>
-): Pick<ImportRow, 'suggestion' | 'isSure'> {
+  categories: Awaited<ReturnType<typeof standardNames>>,
+  rules: Rule[]
+): Pick<ImportRow, 'suggestion' | 'isSure' | 'byRule'> {
   const kind = row.amount > 0 ? 'income' : 'expense';
+  const byRule = matchRule(rules, kind, row.bankText, description);
+  if (byRule) return { suggestion: { category: byRule.category }, isSure: true, byRule: true };
   const before = learned.get(`${kind}:${payeeKey(description)}`);
-  if (before && categories.isOffered(kind, before.category)) return { suggestion: before, isSure: true };
+  if (before && categories.isOffered(kind, before.category)) return { suggestion: before, isSure: true, byRule: false };
   // The rules know the starting categories. This space may have renamed or hidden them.
   const standard = knownCategory(row.bankText, kind === 'income');
   const known = standard && categories.nameOf(kind, standard);
-  if (known) return { suggestion: { category: known }, isSure: true };
-  return { suggestion: { category: categories.nameOf(kind, FALLBACKS[kind])! }, isSure: false };
+  if (known) return { suggestion: { category: known }, isSure: true, byRule: false };
+  return { suggestion: { category: categories.nameOf(kind, FALLBACKS[kind])! }, isSure: false, byRule: false };
 }
+
+/** The name a rule gives, or the one that was found. */
+const renamed = (rules: Rule[], amount: Minor, bankText: string, found: string) =>
+  matchRule(rules, amount > 0 ? 'income' : 'expense', bankText, found)?.rename ?? found;
 
 async function lockAccount(tx: Transaction, actor: Actor, accountId: string) {
   const { spaceId } = await writableAccount(tx, actor, accountId);
   // One import per account at a time, so two of them cannot add the same lines.
   const [account] = await tx.select().from(ledgerAccount).where(eq(ledgerAccount.id, accountId)).for('update');
   return { ...account!, spaceId };
+}
+
+/** The category and name for one payment that did not come from a file, worked out in the same way. */
+export async function suggestFor(
+  tx: Transaction,
+  actor: Actor,
+  spaceId: string,
+  { payee, amount }: { payee: string; amount: Minor }
+): Promise<{ category: string; description: string; byRule: boolean }> {
+  const rules = await listRules(tx, actor, spaceId);
+  const row = { line: 0, date: '', bankText: payee, amount, balance: null };
+  const { suggestion, byRule } = suggest(
+    row,
+    payee,
+    await learnTargets(tx, spaceId),
+    await standardNames(tx, spaceId),
+    rules
+  );
+  return {
+    category: (suggestion as { category: string }).category,
+    description: renamed(rules, amount, payee, payee),
+    byRule,
+  };
 }
 
 async function classify(db: Queryable, account: typeof ledgerAccount.$inferSelect, file: StatementFile) {
@@ -215,6 +247,7 @@ export async function previewImport(db: Database, actor: Actor, file: StatementF
     const { columns, mapping, leftOut, rows, known, similar } = await classify(tx, account, file);
     const learned = await learnTargets(tx, account.spaceId);
     const categories = await standardNames(tx, account.spaceId);
+    const rules = await listRules(tx, actor, account.spaceId);
     const closing = closingBalance(rows);
     let check: ImportPreview['check'] = null;
     if (closing) {
@@ -240,7 +273,8 @@ export async function previewImport(db: Database, actor: Actor, file: StatementF
       currency: { currency: account.currency, decimals: decimalsOf(account.currency) },
       check,
       rows: rows.map(({ line, date, bankText, amount, key }): ImportRow => {
-        const description = payeeOf(bankText);
+        const found = payeeOf(bankText);
+        const description = renamed(rules, amount, bankText, found);
         const match = similar.get(line) ?? null;
         return {
           line,
@@ -250,8 +284,8 @@ export async function previewImport(db: Database, actor: Actor, file: StatementF
           amount,
           status: known.has(key) ? 'imported' : match ? 'similar' : 'new',
           similar: match,
-          ...suggest({ line, date, bankText, amount, balance: null }, description, learned, categories),
-          payee: payeeKey(description),
+          ...suggest({ line, date, bankText, amount, balance: null }, description, learned, categories, rules),
+          payee: payeeKey(found),
           beforeBalance: date <= account.balanceDate,
         };
       }),
@@ -277,6 +311,7 @@ export async function runImport(db: Database, actor: Actor, input: ImportInput):
     // Every account of the space, to turn categories into accounts and check moved money.
     const accounts = await tx.select().from(ledgerAccount).where(eq(ledgerAccount.spaceId, spaceId));
 
+    const rules = await listRules(tx, actor, spaceId);
     const batchId = newId();
     const transactions: (typeof ledgerTransaction.$inferInsert)[] = [];
     const postings: (typeof posting.$inferInsert)[] = [];
@@ -329,7 +364,10 @@ export async function runImport(db: Database, actor: Actor, input: ImportInput):
         id,
         spaceId,
         date: row.date,
-        description: payeeOf(row.bankText),
+        description: isTransfer
+          ? payeeOf(row.bankText)
+          : renamed(rules, row.amount, row.bankText, payeeOf(row.bankText)),
+        needsReview: choice.unsure === true && !isTransfer,
         bankText: row.bankText,
         type: isTransfer ? 'transfer' : isIncome ? 'income' : 'expense',
         addedBy: 'import',

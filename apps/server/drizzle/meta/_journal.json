@@ -134,6 +134,20 @@
       "when": 1798396269490,
       "tag": "0018_search_index",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798397798585,
+      "tag": "0019_everyday_features",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798397798926,
+      "tag": "0020_account_lock",
+      "breakpoints": true
     }
   ]
 }

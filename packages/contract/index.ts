@@ -25,6 +25,7 @@ export type FeatureKey =
   | 'budgets'
   | 'vault'
   | 'exchange_rates'
+  | 'messages'
   | 'reports';
 
 export interface Feature {
@@ -167,11 +168,22 @@ export interface Account {
   holds: AccountHolds | null;
   /** Whether you may add transactions to it. */
   canEdit: boolean;
+  /** Checked against the bank up to this day. What it held then can no longer change. */
+  lockedUntil: Day | null;
+  /** Last digits by which bank messages name it. */
+  endings: string[];
 }
 
 export type EntryType = 'expense' | 'income' | 'transfer';
 export type TransactionType = EntryType | 'opening';
-export type AddedBy = 'user' | 'ai' | 'import';
+/** message: read from a bank's text message. */
+export type AddedBy = 'user' | 'ai' | 'import' | 'message';
+
+/** One category of a payment that is divided over several. */
+export interface EntryPart {
+  category: string;
+  amount: Paise;
+}
 
 export interface Transaction {
   id: string;
@@ -202,6 +214,14 @@ export interface Transaction {
   split: { groupId: string; name: string } | null;
   /** The family it was paid for with your own money. Can be taken back. */
   family: string | null;
+  /** Set when it is divided over several categories. `category` is then the largest. */
+  parts: EntryPart[] | null;
+  /** The expense this money came back for. It counts as less spent, not as income. */
+  refundOf: { id: string; description: string; date: Day } | null;
+  /** What came back for this expense so far. */
+  refunded: Paise;
+  /** Added by a machine that was not sure. Waits for a look. */
+  needsReview: boolean;
 }
 
 export interface TodaySummary {
@@ -258,6 +278,8 @@ export interface ImportRow {
   suggestion: ImportTarget;
   /** False when the suggestion is only a fallback. */
   isSure: boolean;
+  /** One of the person's own rules decided it. */
+  byRule: boolean;
   /** Rows with the same key are from the same shop or person. */
   payee: string;
   /** Dated on or before the day the account's balance was entered. */
@@ -284,6 +306,8 @@ export interface ImportChoice {
   action: 'add' | 'same';
   target?: ImportTarget;
   transactionId?: string;
+  /** Nobody looked at an unsure suggestion, so it goes to the review list. */
+  unsure?: boolean;
 }
 
 export interface ImportResult {
@@ -302,7 +326,8 @@ export interface ImportBatch {
   canUndo: boolean;
 }
 
-export type BillKind = 'bill' | 'subscription' | 'emi' | 'insurance' | 'sip' | 'card';
+/** income: money that is expected, such as a salary. */
+export type BillKind = 'income' | 'bill' | 'subscription' | 'emi' | 'insurance' | 'sip' | 'card';
 export type Frequency = 'once' | 'weekly' | 'monthly' | 'quarterly' | 'half_yearly' | 'yearly';
 
 /** A payment that is expected again and again, or once. */
@@ -903,6 +928,8 @@ export interface TransactionQuery {
   to?: Day;
   /** Only this category, by its exact name. */
   category?: string;
+  /** Only what still waits for a look. */
+  review?: boolean;
 }
 
 export interface Category {
@@ -913,6 +940,92 @@ export interface Category {
   hidden: boolean;
   /** Everything that fits nowhere else ends up here, so it always stays. */
   isFallback: boolean;
+}
+
+export interface Reconciliation {
+  date: Day;
+  /** What the app has at the end of that day, in the account's own currency. */
+  balance: Minor;
+}
+
+/** Sorts what comes in by itself. The rule with the longest text wins. */
+export interface Rule {
+  id: string;
+  spaceId: string;
+  kind: 'expense' | 'income';
+  /** Found anywhere in what the bank wrote or in the name. */
+  text: string;
+  category: string;
+  /** Name to give it. Empty keeps the one that was found. */
+  rename: string | null;
+}
+
+/** Something on the calendar that is expected. */
+export interface ExpectedItem {
+  date: Day;
+  name: string;
+  kind: BillKind | 'deposit';
+  /** Above zero for money that comes in. */
+  amount: Paise;
+  account: string | null;
+  billId: string | null;
+  /** Was due before today. Counted today. */
+  isLate: boolean;
+  /** A deposit that matures is only shown, because nobody said which account it goes to. */
+  isCounted: boolean;
+}
+
+export interface CalendarDay {
+  date: Day;
+  /** Up to today. */
+  spent: Paise;
+  received: Paise;
+  /** At the end of the day, from today on. */
+  balance: Paise | null;
+}
+
+export interface CalendarMonth {
+  month: string;
+  days: CalendarDay[];
+  items: ExpectedItem[];
+  /** Every day from today to the end of the look ahead. */
+  ahead: { date: Day; balance: Paise }[];
+  /** Usual spending a day that no bill covers. Zero when it was left out. */
+  everyday: Paise;
+  lowest: { date: Day; balance: Paise } | null;
+  /** Accounts that would go below zero. */
+  short: { accountId: string; name: string; date: Day; by: Paise; because: string | null }[];
+}
+
+export interface NetWorthPoint {
+  date: Day;
+  owned: Paise;
+  owed: Paise;
+}
+
+/** A phone that passes on bank messages. */
+export interface MessageKey {
+  id: string;
+  name: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+export interface NewMessageKey {
+  id: string;
+  /** Shown once. Only a hash is stored. */
+  token: string;
+  url: string;
+}
+
+/** A payment from a bank message whose account is not known yet. The message itself is not kept. */
+export interface WaitingMessage {
+  id: string;
+  date: Day;
+  /** Below zero for money out. */
+  amount: Paise;
+  payee: string;
+  ending: string | null;
 }
 
 /** fy: April to March. */

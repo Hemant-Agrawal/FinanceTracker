@@ -7,6 +7,7 @@ import type { AddStart } from '@/layout/add';
 import { today } from '@/lib/date';
 import { parseMoney } from '@/lib/money';
 import { moneyOf, useForeign } from '@/pages/foreign-parts';
+import { DivideButton, PartsEditor, useParts } from '@/pages/parts-editor';
 import { EQUAL, readShares, ShareEditor } from '@/pages/share-editor';
 import { companyOf, NOBODY, SplitWith, useSharers } from '@/pages/split-with';
 import { Button } from '@/ui/button';
@@ -78,6 +79,10 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
   const categorySpace = isSplit ? own : (from?.spaceId ?? own);
   const categories = useCategories(categorySpace);
   const addCategory = useAddCategory(categorySpace);
+  const parts = useParts(null);
+  // Shared expenses and other currencies have one category.
+  const canDivide = type !== 'transfer' && !isSplit && !familyId && !from?.foreign;
+  const isDivided = canDivide && parts.rows !== null;
   const amount = parseMoney(amountText, moneyOf(from).decimals) ?? 0;
   const foreign = useForeign({ type, from, to: type === 'transfer' ? to : undefined, amount });
   const paidByMe = !isSplit || paidBy === 'me';
@@ -88,7 +93,9 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
     if (busy) return;
     const description = String(new FormData(event.currentTarget).get('description'));
     if (amount <= 0) return setProblem('Enter an amount above zero, such as 450 or 1,250.50.');
-    if (type !== 'transfer' && !category) return setProblem('Choose a category.');
+    const divided = isDivided ? parts.read(amount) : undefined;
+    if (typeof divided === 'string') return setProblem(divided);
+    if (type !== 'transfer' && !category && !divided) return setProblem('Choose a category.');
     if (isSplit) {
       if (people.length < 2) return setProblem('Choose who to split with.');
       const parts = readShares(shares, people, amount);
@@ -122,7 +129,7 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
         amount,
         date: day,
         description,
-        ...(type === 'transfer' ? { toAccountId: to!.id } : { category }),
+        ...(type === 'transfer' ? { toAccountId: to!.id } : divided ? { parts: divided } : { category }),
         ...(familyId && { familyId }),
       },
       { onSuccess: onDone }
@@ -132,6 +139,7 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
   const changeType = (next: EntryType) => {
     setType(next);
     setCategory('');
+    parts.setRows(null);
   };
   // Someone else can pay for a split, so that works without an account. Everything else needs one.
   const needsAccount = accounts.data !== undefined && !isSplit && editable.length === 0;
@@ -143,12 +151,30 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
         <BigAmount value={amountText} onChange={setAmountText} currency={moneyOf(from).currency} />
         <LineInput name="description" hint={HINTS[type]} />
       </div>
-      {type !== 'transfer' && (
+      {isDivided && (
+        <PartsEditor
+          parts={parts}
+          names={categories.data?.[type as 'expense' | 'income'] ?? []}
+          amount={amount}
+          onStop={() => parts.setRows(null)}
+        />
+      )}
+      {type !== 'transfer' && !isDivided && (
         <CategoryChips
           names={categories.data?.[type]}
           value={category}
           onChange={setCategory}
           onAdd={(name, done) => addCategory.mutate({ kind: type, name }, { onSuccess: done })}
+        />
+      )}
+      {canDivide && !isDivided && (
+        <DivideButton
+          onClick={() =>
+            parts.setRows([
+              { category, text: '' },
+              { category: '', text: '' },
+            ])
+          }
         />
       )}
       {type === 'expense' && (features.splitting || families.length > 0) && (

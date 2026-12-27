@@ -2,11 +2,13 @@ import type { FeatureKey } from '@financetracker/contract';
 import {
   ArrowLeftRight,
   CalendarClock,
+  CalendarDays,
   ChartPie,
   CreditCard,
   Gauge,
   Goal,
   Landmark,
+  ListChecks,
   Scale,
   Server,
   Sparkles,
@@ -45,6 +47,7 @@ export const NAVIGATION: NavGroup[] = [
     label: 'Money',
     items: [
       { to: '/transactions', label: 'Transactions', icon: ArrowLeftRight, move: 'slide' },
+      { to: '/review', label: 'To check', icon: ListChecks, move: 'tip' },
       {
         to: '/accounts',
         label: 'Accounts',
@@ -59,6 +62,7 @@ export const NAVIGATION: NavGroup[] = [
         move: 'tip',
         feature: 'bills',
       },
+      { to: '/calendar', label: 'Calendar', icon: CalendarDays, move: 'dip', feature: 'bills' },
       { to: '/budgets', label: 'Budgets', icon: Gauge, move: 'turn', feature: 'budgets' },
       { to: '/reports', label: 'Reports', icon: ChartPie, move: 'turn', feature: 'reports' },
       { to: '/splitting', label: 'Splitting', icon: Split, move: 'turn', feature: 'splitting' },

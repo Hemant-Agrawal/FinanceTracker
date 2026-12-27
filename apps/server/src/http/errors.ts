@@ -1,13 +1,14 @@
 import { Catch, HttpException, type ArgumentsHost, type ExceptionFilter } from '@nestjs/common';
 import type { ApiError } from '@financetracker/contract';
 import type { Response } from 'express';
-import { CoreError, type ErrorKind } from '@/core/errors';
+import { CoreError, explained, type ErrorKind } from '@/core/errors';
 
 const STATUS: Record<ErrorKind, number> = { invalid: 400, forbidden: 403, missing: 404, conflict: 409 };
 
 @Catch()
 export class ErrorFilter implements ExceptionFilter {
-  catch(error: unknown, host: ArgumentsHost): void {
+  catch(raised: unknown, host: ArgumentsHost): void {
+    const error = explained(raised);
     const response = host.switchToHttp().getResponse<Response>();
     const send = (status: number, message: string) => response.status(status).json({ message } satisfies ApiError);
 

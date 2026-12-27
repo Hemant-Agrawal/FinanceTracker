@@ -7,6 +7,8 @@ export function accountOf(row: Transaction): string {
 }
 
 export function categoryOf(row: Transaction): string {
+  if (row.refundOf) return `Refund, ${row.category}`;
+  if (row.parts) return `${row.category} and ${row.parts.length - 1} more`;
   if (row.type !== 'transfer') return row.category;
   if (row.family) return `Paid for ${row.family}`;
   // Only the side that left your own account. A payment you received reads as moved money.

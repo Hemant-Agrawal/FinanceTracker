@@ -7,7 +7,9 @@ import {
   findOtherHalf,
   post,
   redirect,
+  refuseRefunded,
   spendingCategory,
+  wasSentBefore,
   writableAccount,
   writeEntry,
   type NewEntry,
@@ -44,11 +46,12 @@ export async function addTransaction(db: Database, actor: Actor, input: NewEntry
     if (from.spaceId === to.spaceId) return writeEntry(tx, actor, input);
 
     refuseAi(actor);
+    if (input.id && (await wasSentBefore(tx, actor, input.id))) return input.id;
     const { date, description } = input;
     const { worth, sent: out, received: arrived } = await amountsOf(tx, input, from, to);
     const shared = { date, description, type: 'transfer' as const, moveId: newId() };
     const [outside, inside] = [await otherSide(tx, from.spaceId), await otherSide(tx, to.spaceId)];
-    const sent = await post(tx, actor, { ...shared, spaceId: from.spaceId }, from.id, outside, -worth, {
+    const sent = await post(tx, actor, { ...shared, id: input.id, spaceId: from.spaceId }, from.id, outside, -worth, {
       from: out && -out,
       to: null,
     });
@@ -86,6 +89,8 @@ async function postForFamily(
 /** Adds an expense paid with own money, but for a family. It counts as the family's spending. */
 export async function addForFamily(db: Database, actor: Actor, familyId: string, input: NewEntry): Promise<string> {
   return db.transaction(async tx => {
+    // Sent twice by a phone without a connection: it is already there, and already shared.
+    if (input.id && (await wasSentBefore(tx, actor, input.id))) return input.id;
     const id = await writeEntry(tx, actor, input);
     await share(tx, actor, id, familyId);
     return id;
@@ -107,6 +112,10 @@ export async function ownExpense(tx: Transaction, actor: Actor, id: string) {
   const entry = await getEntry(tx, actor, id);
   if (entry.type !== 'expense') throw new CoreError('invalid', 'Only an expense can be shared.');
   await writableAccount(tx, actor, entry.accountId);
+  if (entry.parts) {
+    throw new CoreError('conflict', 'This is divided over several categories. Give it one category first.');
+  }
+  await refuseRefunded(tx, id);
   if ((await tx.$count(billEvent, eq(billEvent.transactionId, id))) > 0) {
     throw new CoreError('conflict', 'This paid a bill. Undo the payment under Bills and SIPs first.');
   }

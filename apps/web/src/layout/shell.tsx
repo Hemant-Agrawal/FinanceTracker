@@ -3,6 +3,7 @@ import { AddProvider } from '@/layout/add';
 import { BottomBar } from '@/layout/bottom-bar';
 import { Sidebar } from '@/layout/sidebar';
 import { Topbar } from '@/layout/topbar';
+import { WaitingBar } from '@/layout/waiting-bar';
 import { PHONE, useMedia } from '@/lib/media';
 
 /** Menu and top bar stay mounted and still. Only the area inside <main> changes. */
@@ -21,6 +22,7 @@ export function Shell() {
         {!isPhone && <Sidebar />}
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar />
+          <WaitingBar />
           <main
             id="content"
             tabIndex={-1}

@@ -74,6 +74,13 @@ const FEATURES: Record<FeatureKey, Definition> = {
     on: true,
     built: true,
   },
+  messages: {
+    label: 'Bank messages',
+    description:
+      'People can let their phone pass on text messages of their bank. The server reads the amount and shop out of them, without any outside service, and does not keep the text.',
+    on: true,
+    built: true,
+  },
   exchange_rates: {
     label: 'Daily exchange rates',
     description:

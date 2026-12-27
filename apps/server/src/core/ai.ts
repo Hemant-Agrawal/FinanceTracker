@@ -221,6 +221,9 @@ async function describe(tx: Transaction, actor: Actor, action: AiAction) {
     }
     case 'edit': {
       const before = await getEntry(tx, actor, action.id);
+      if (before.parts) {
+        throw new CoreError('forbidden', 'This is divided over several categories. It can only be changed in the app.');
+      }
       const after = merge(before, action.changes);
       await load([before.accountId, before.toAccountId, after.accountId, after.toAccountId]);
       const changes: AiChange[] = [];

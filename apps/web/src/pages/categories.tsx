@@ -1,9 +1,10 @@
 import type { Category, Space } from '@financetracker/contract';
 import { ChevronRight, Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import { useAddCategory, useAllCategories, useChangeCategory, useCurrentUser, useRemoveCategory } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
-import { Button } from '@/ui/button';
+import { Button, LINK_BUTTON } from '@/ui/button';
 import { CategoryIcon } from '@/ui/category-icon';
 import { Dialog } from '@/ui/dialog';
 import { FormButtons, LineInput } from '@/ui/entry-parts';
@@ -25,7 +26,12 @@ export function CategoriesPage() {
   const [kind, setKind] = useState<Kind>('expense');
   return (
     <div className="flex max-w-3xl flex-col gap-3 pb-4">
-      <h1 className="text-title font-bold">Categories</h1>
+      <div className="flex min-h-(--control-h) items-center justify-between gap-3">
+        <h1 className="text-title font-bold">Categories</h1>
+        <Link to="/rules" className={LINK_BUTTON}>
+          Rules
+        </Link>
+      </div>
       <PillTabs label="Kind" value={kind} options={KINDS} onChange={setKind} />
       {spaces
         .filter(space => chosen === 'all' || space.id === chosen)
