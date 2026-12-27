@@ -114,6 +114,11 @@ Sign in, first setup, invites, password reset and "no connection" share one look
 - Paging is done by the server: 10, 25 or 50 rows, 25 by default. Phones use "load more".
 - A new search, filter or sort returns to page 1.
 
+## Scrollbars
+
+- With a mouse: a slim pill without a track, darker and wider when it is pointed at. The page does not move when one appears.
+- Phones, tablets and high contrast mode keep their own. Rows of tabs show none.
+
 ## Motion
 
 - CSS only. Everything is off when the device asks for reduced motion.

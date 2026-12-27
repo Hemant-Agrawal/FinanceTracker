@@ -28,7 +28,7 @@ export function PillTabs<T extends string>({ label, value, options, onChange }: 
   }, [value]);
 
   return (
-    <div className="max-w-full shrink-0 overflow-x-auto rounded-full">
+    <div className="no-scrollbar max-w-full shrink-0 overflow-x-auto rounded-full">
       <ToggleGroup.Root
         ref={list}
         type="single"

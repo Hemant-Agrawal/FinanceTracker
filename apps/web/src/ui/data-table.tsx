@@ -93,7 +93,7 @@ function Rows<T extends { id: string }, K extends string>(props: DataTableProps<
         tabIndex={0}
         role="region"
         aria-label={label}
-        className="min-h-0 overflow-auto focus-visible:-outline-offset-2"
+        className="relative min-h-0 overflow-auto focus-visible:-outline-offset-2"
       >
         <table className="w-full border-separate border-spacing-0">
           <thead className="sticky top-0 z-10 bg-surface">
