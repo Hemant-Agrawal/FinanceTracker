@@ -41,8 +41,10 @@ What a system that holds people's money needs before others rely on it, in this 
 
 - [x] The app runs without root, without any special rights, and cannot change its own files.
 - [x] Errors and logs contain no amounts, names or keys.
-- [x] No known vulnerability in anything that ships (`npm audit`). Four moderate ones are in a tool only developers use.
-- [ ] **Must: updates.** Automatic checks for vulnerable libraries and base images, and a rebuilt image at least once a month.
+- [x] **No known serious vulnerability with a fix in what ships**, checked with `npm audit` for libraries and [Grype](https://github.com/anchore/grype) for the image. The image no longer contains `npm`, which it never needed and which brought most of them. Four moderate ones are in a tool only developers use. Version 0.1.0 was published before this and does have some.
+- [x] **Updates are proposed and checked by themselves.** Dependabot proposes new versions of libraries, base images and build steps every week, and waits 7 days with ordinary library updates, because harmful ones are usually found by then. Every Monday the code, a fresh image and the published one are scanned. A release with a serious, fixable vulnerability is refused.
+- [ ] **Must: turn that on.** GitHub reads the schedule and Dependabot's settings only from the main branch, so both start with the merge. Security fixes outside the weekly round also need **Dependabot alerts** and **Dependabot security updates**, under Settings, Advanced Security.
+- [ ] **Must: a new release when the scan of the published image fails**, and `docker compose pull` on the server at least once a month. The second one also renews Postgres. Nothing on a server updates itself, on purpose: a new version changes the database, so a person should make a backup first.
 - [ ] **Should: signed images** with a list of their contents, so an installation can prove where an image came from.
 
 ## 2. Reliability

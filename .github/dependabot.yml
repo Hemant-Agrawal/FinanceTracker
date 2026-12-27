@@ -1,0 +1,35 @@
+# Proposes updates as pull requests. Nothing is merged by itself, and every proposal runs the same checks.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    # A harmful version of a library is usually found within days. Security fixes do not wait.
+    cooldown: { default-days: 7 }
+    groups:
+      small-updates:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 }
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: docker
+    directories: [/, /.github/scanner]
+    schedule: { interval: weekly, day: monday }
+    ignore:
+      # A new major version of Node is a decision, not an update.
+      - dependency-name: node
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    ignore:
+      # A new major version of Postgres cannot read the old data without moving it first.
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]

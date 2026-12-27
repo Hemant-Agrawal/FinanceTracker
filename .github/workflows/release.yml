@@ -11,8 +11,11 @@ jobs:
   check:
     uses: ./.github/workflows/check.yml
 
+  security:
+    uses: ./.github/workflows/security.yml
+
   publish:
-    needs: check
+    needs: [check, security]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

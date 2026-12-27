@@ -54,6 +54,8 @@ To use your own Postgres instead of the bundled one, set `DATABASE_URL` in `.env
 docker compose pull && docker compose up -d
 ```
 
+Do this at least once a month, also when there is no new version of the app: it brings security fixes for Postgres too. Make a backup first.
+
 To stay on one version, set `APP_VERSION` in `.env`.
 
 ### Before you share it
@@ -297,7 +299,7 @@ npm run dev:seed
 
 To run your own copy of the code in Docker instead of the published image, use `docker compose up -d --build`.
 
-To publish a version, change `version` in `package.json`, then push a tag such as `v0.2.0`. GitHub tests it, publishes the image, and makes a release with the install files.
+To publish a version, change `version` in `package.json`, then push a tag such as `v0.2.0`. GitHub tests it, publishes the image, and makes a release with the install files. It refuses to when a library or the image has a known serious vulnerability with a fix. To check an image yourself, run `.github/scan-image.sh` with its name.
 
 | Folder              | What is in it                                   |
 | ------------------- | ----------------------------------------------- |
