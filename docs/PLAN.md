@@ -2,7 +2,7 @@
 
 Self-hosted money manager for India: spending, investments, SIPs and bills in one place, run through your own AI assistant. Built for the owner, their friends and family first. "FinanceTracker" is a working name, kept in one config value.
 
-Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, reminders and CSV statement import. Transactions can be edited, and AI assistants connect over MCP. That completes the planned parts of Release 1. Release 2 (investments), Release 3 (goals, moving money between spaces) and Release 4 (splitting) are built, but not yet tried with real files and people. Budgets, net worth with loans, encrypted cards and bank details, own categories, spending reports, data export and other currencies came after them. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files, encrypted backups with alerts and restore, admin panel, feature flags, notifications tab. Not yet: invite and reset emails, single sign-on, two-factor codes. The old Next.js and MongoDB prototype has been removed. It stays in the Git history.
+Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, reminders and CSV statement import. Transactions can be edited, and AI assistants connect over MCP. That completes the planned parts of Release 1. Release 2 (investments), Release 3 (goals, moving money between spaces) and Release 4 (splitting) are built, but not yet tried with real files and people. Budgets, net worth with loans, encrypted cards and bank details, own categories, spending reports, data export and other currencies came after them. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files, encrypted backups with alerts and restore, admin panel, feature flags, notifications tab. Two-factor codes came after that. Not yet: invite and reset emails, single sign-on. The old Next.js and MongoDB prototype has been removed. It stays in the Git history.
 
 ## Spaces and sharing
 
@@ -23,6 +23,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 ## Money rules
 
 - Double-entry ledger underneath, simple income and expense screens on top.
+- Ids are UUID version 7, made by the app. They sort by time, which keeps indexes small. They say when something was added, which only people who can see it learn.
 - Exact amounts, never floating point. Rupees by default, see Other currencies.
 - Transfers between spaces are two linked entries. Each space sees only its own side: the amount, date, description and who added it, but never the other account or space.
 - Such a transfer is deleted and restored as one, by someone who may change both spaces. It cannot be edited, or made by an AI assistant.
@@ -77,7 +78,9 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 ## Login
 
 - Email and password by default, through a maintained login library.
-- SMTP, single sign-on and two-factor codes are optional. Admins are prompted to turn on two-factor.
+- SMTP and single sign-on are optional.
+- Two-factor codes from an authenticator app are optional, and suggested to admins. Turning them on needs the password and one right code. Ten backup codes work once each. Ten wrong codes in a row lock the login for 15 minutes.
+- A device can be trusted for 30 days. A password reset ends that. Someone who lost everything is let back in by a server command only, never by an admin in the app.
 - The first admin needs a one-time setup code printed in the server logs.
 - Nobody can sign up alone. An admin makes the login and hands over a first password, or sends an invite link. Without SMTP, the admin copies the invite or reset link.
 - A login made by an admin can do nothing before its person chooses their own password. The first one then stops working, on every device.
@@ -241,6 +244,10 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 Each release is used for real for two weeks before the next one starts.
 
 First step: app shell, today screen and transactions table on marked sample data, then stop for review.
+
+## Production readiness
+
+`docs/PRODUCTION-CHECKLIST.md` lists what a system with people's money needs, what is done, and what is measured. No release and no merge before the owner says it is enough.
 
 ## Not planned
 

@@ -12,6 +12,7 @@ import {
   useSetReminders,
 } from '@/data/api';
 import { today } from '@/lib/date';
+import { TwoFactorSection } from '@/pages/two-factor';
 import { Avatar } from '@/ui/avatar';
 import { Button, LINK_BUTTON } from '@/ui/button';
 import { Field, Problem, SelectField } from '@/ui/field';
@@ -24,6 +25,7 @@ export function SettingsPage() {
     <div className="flex max-w-3xl flex-col gap-3 pb-4">
       <h1 className="text-title font-bold">Settings</h1>
       <LoginSection />
+      <TwoFactorSection />
       <NotificationsSection />
       {(me.features.bills || me.features.investments) && <RemindersSection />}
       <CategoriesSection />

@@ -128,4 +128,6 @@ Sign in, first setup, invites, password reset and "no connection" share one look
 - "Nothing added yet" and "no results" are different messages, each saying what to do next.
 - Nothing fake. Sample data is clearly marked.
 - Visible keyboard focus everywhere. Screen readers read a rolling number once.
-- Check at 1440, 1280, 768 and 390px wide, in light and dark.
+- Check at 1440, 1280, 768, 390 and 320px wide, in light and dark, and on a phone held sideways.
+- On phones nothing scrolls sideways except tab rows, buttons go below long texts instead of squeezing them, and fields use 16px text, or iPhones zoom in.
+- The one big number of a page shrinks on narrow phones, so a crore fits.

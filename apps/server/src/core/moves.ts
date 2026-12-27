@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
@@ -15,6 +14,7 @@ import {
 } from '@/core/ledger';
 import { requireRole } from '@/core/spaces';
 import type { Database, Queryable, Transaction } from '@/db/client';
+import { newId } from '@/db/ids';
 import { billEvent, ledgerAccount, ledgerTransaction, posting } from '@/db/schema';
 
 /** Stands for the other side in each space. It never says which space or account that is. */
@@ -46,7 +46,7 @@ export async function addTransaction(db: Database, actor: Actor, input: NewEntry
     refuseAi(actor);
     const { date, description } = input;
     const { worth, sent: out, received: arrived } = await amountsOf(tx, input, from, to);
-    const shared = { date, description, type: 'transfer' as const, moveId: randomUUID() };
+    const shared = { date, description, type: 'transfer' as const, moveId: newId() };
     const [outside, inside] = [await otherSide(tx, from.spaceId), await otherSide(tx, to.spaceId)];
     const sent = await post(tx, actor, { ...shared, spaceId: from.spaceId }, from.id, outside, -worth, {
       from: out && -out,
@@ -117,7 +117,7 @@ async function share(tx: Transaction, actor: Actor, id: string, familyId: string
   await requireFamily(tx, actor, familyId);
   const entry = await ownExpense(tx, actor, id);
   if (entry.spaceId === familyId) throw new CoreError('invalid', 'This is already in that space.');
-  const moveId = randomUUID();
+  const moveId = newId();
   await redirect(tx, id, { type: 'transfer', targetId: await otherSide(tx, entry.spaceId), moveId });
   const { date, description, category } = entry;
   // The family's side is always in rupees.

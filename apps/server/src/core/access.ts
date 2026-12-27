@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { CreatedLink, LinkInfo, SpaceRole } from '@financetracker/contract';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
@@ -9,7 +9,17 @@ import { CoreError } from '@/core/errors';
 import { addMember, openSpace, ownersOf, requireRole } from '@/core/spaces';
 import { joinSplitting } from '@/core/splitting';
 import type { Database, Queryable, Transaction } from '@/db/client';
-import { accessLink, authAccount, authSession, authUser, space, splitPerson } from '@/db/schema';
+import { newId } from '@/db/ids';
+import {
+  accessLink,
+  authAccount,
+  authSession,
+  authTwoFactor,
+  authUser,
+  authVerification,
+  space,
+  splitPerson,
+} from '@/db/schema';
 
 /** Turns a password into a stored hash. Supplied by the login library, so there is only one method in use. */
 export type HashPassword = (password: string) => Promise<string>;
@@ -66,7 +76,7 @@ async function insertUser(
   role: 'admin' | 'member',
   mustChangePassword = false
 ): Promise<string> {
-  const id = randomUUID();
+  const id = newId();
   const added = await tx
     .insert(authUser)
     .values({ id, name: user.name, email: user.email.toLowerCase(), role, mustChangePassword })
@@ -77,7 +87,7 @@ async function insertUser(
   }
   await tx
     .insert(authAccount)
-    .values({ id: randomUUID(), userId: id, accountId: id, providerId: 'credential', password: passwordHash });
+    .values({ id: newId(), userId: id, accountId: id, providerId: 'credential', password: passwordHash });
   await openSpace(tx, id, 'private', 'Private');
   return id;
 }
@@ -343,12 +353,35 @@ export async function resetPassword(
       .set({ password, updatedAt: new Date() })
       .where(and(eq(authAccount.userId, userId), eq(authAccount.providerId, 'credential')));
     await tx.update(authUser).set({ mustChangePassword: false }).where(eq(authUser.id, userId));
+    // Devices that were trusted to skip the two-factor code have to enter one again.
+    await tx.delete(authVerification).where(eq(authVerification.value, userId));
     await tx.delete(authSession).where(eq(authSession.userId, userId));
     await audit(tx, { userId, via: 'app' }, { action: 'user.reset', subjectId: userId });
     await notify(tx, [userId], {
       category: 'security',
       title: 'Your password was reset',
       body: 'You were logged out on every device.',
+    });
+  });
+}
+
+/** For someone who lost both their authenticator app and their backup codes. Only from the server itself. */
+export async function turnOffTwoFactor(db: Database, email: string): Promise<void> {
+  await db.transaction(async tx => {
+    const [user] = await tx
+      .select({ id: authUser.id, on: authUser.twoFactorEnabled })
+      .from(authUser)
+      .where(eq(authUser.email, email.trim().toLowerCase()));
+    if (!user) throw new CoreError('missing', 'No login has this email.');
+    if (!user.on) throw new CoreError('conflict', 'This login has no two-factor codes.');
+    await tx.delete(authTwoFactor).where(eq(authTwoFactor.userId, user.id));
+    await tx.update(authUser).set({ twoFactorEnabled: false }).where(eq(authUser.id, user.id));
+    await tx.delete(authVerification).where(eq(authVerification.value, user.id));
+    await audit(tx, 'cli', { action: 'two_factor.off', subjectId: user.id });
+    await notify(tx, [user.id], {
+      category: 'security',
+      title: 'Two-factor codes were turned off on the server',
+      body: 'Set them up again under Settings.',
     });
   });
 }

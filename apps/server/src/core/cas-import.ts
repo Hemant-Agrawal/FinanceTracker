@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomUUID } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import type { CasPreview, CasScheme, Day, Paise, Price } from '@financetracker/contract';
 import { and, eq } from 'drizzle-orm';
 import { audit, type Actor } from '@/core/actor';
@@ -9,6 +9,7 @@ import { addDays } from '@/core/schedule';
 import { StatementError } from '@/core/statement';
 import { valueOf } from '@/core/units';
 import type { Database, Transaction } from '@/db/client';
+import { newId } from '@/db/ids';
 import { holding, holdingEntry, holdingImport } from '@/db/schema';
 
 const TOLERANCE = 10;
@@ -183,7 +184,7 @@ export async function importCas(
     const cas = read(input.rows);
     const chosen = [...new Set(input.indexes)].map(index => cas.schemes[index]);
     if (chosen.length === 0) throw new CoreError('invalid', 'Choose at least one fund.');
-    const importId = randomUUID();
+    const importId = newId();
     const before: HoldingBefore[] = [];
     let count = 0;
     await tx.insert(holdingImport).values({
@@ -209,7 +210,7 @@ export async function importCas(
       let holdingId = step.existing?.id;
       const isLatest = !step.existing || cas.to >= step.existing.statementTo;
       if (!holdingId) {
-        holdingId = randomUUID();
+        holdingId = newId();
         await tx.insert(holding).values({
           id: holdingId,
           spaceId: account.spaceId,

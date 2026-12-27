@@ -44,7 +44,7 @@ export async function getToday(db: Queryable, actor: Actor, filter: SpaceFilter,
   });
   // Money for bills is only set aside while people can see and manage them.
   const { bills } = await readFeatures(db);
-  const { dues, stillDue } = bills ? await upcoming(db, actor, filter, today) : { dues: [], stillDue: 0 };
+  const { dues, stillDue } = bills ? await upcoming(db, actor, filter, today, accounts) : { dues: [], stillDue: 0 };
   return {
     income,
     spent,

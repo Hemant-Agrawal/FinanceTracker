@@ -66,7 +66,7 @@ export function NetWorthPage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-muted">Net worth</p>
-              <RollingAmount value={data.net} className="mt-2 block text-[40px] font-semibold" />
+              <RollingAmount value={data.net} className="mt-2 block text-hero font-semibold" />
             </div>
             {canAdd && (
               <Button look="main" onClick={() => setAdding(true)}>
@@ -76,12 +76,12 @@ export function NetWorthPage() {
             )}
           </div>
           {!isEmpty && (
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <div className="rounded-control bg-hover px-4 py-3">
+            <div className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,150px),1fr))] gap-3">
+              <div className="rounded-control bg-hover px-3 py-3">
                 <p className="text-small text-muted">You own</p>
                 <Amount value={data.totalOwned} className="text-section font-semibold text-gain" />
               </div>
-              <div className="rounded-control bg-hover px-4 py-3">
+              <div className="rounded-control bg-hover px-3 py-3">
                 <p className="text-small text-muted">You owe</p>
                 <Amount
                   value={data.totalOwed}

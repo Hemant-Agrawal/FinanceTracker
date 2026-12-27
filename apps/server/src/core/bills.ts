@@ -7,6 +7,7 @@ import type {
   Paise,
   SpaceFilter,
   Transaction as TransactionRow,
+  Account,
 } from '@financetracker/contract';
 import { and, asc, between, desc, eq, inArray, isNull, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -332,7 +333,13 @@ export async function listBills(db: Queryable, actor: Actor, filter: SpaceFilter
 }
 
 /** Every open payment up to a day, late ones included, with a check whether the paying account can cover it. */
-export async function openPayments(db: Queryable, actor: Actor, filter: SpaceFilter, until: Day): Promise<DueItem[]> {
+export async function openPayments(
+  db: Queryable,
+  actor: Actor,
+  filter: SpaceFilter,
+  until: Day,
+  known?: Account[]
+): Promise<DueItem[]> {
   const spaceIds = await visibleSpaces(db, actor, filter);
   const bills = await db
     .select({ bill, account: account.name, role: spaceMember.role })
@@ -357,7 +364,7 @@ export async function openPayments(db: Queryable, actor: Actor, filter: SpaceFil
   );
 
   // Only accounts that must stay above zero. A card is meant to go below.
-  const accounts = await listAccounts(db, actor, filter);
+  const accounts = known ?? (await listAccounts(db, actor, filter));
   const left = new Map(
     accounts.filter(item => item.kind === 'bank' || item.kind === 'cash').map(item => [item.id, item.balance])
   );
@@ -383,10 +390,10 @@ export async function openPayments(db: Queryable, actor: Actor, filter: SpaceFil
 }
 
 /** What the Today page needs: payments of the coming week, and what is still to be paid this month. */
-export async function upcoming(db: Queryable, actor: Actor, filter: SpaceFilter, today: Day) {
+export async function upcoming(db: Queryable, actor: Actor, filter: SpaceFilter, today: Day, accounts: Account[]) {
   const soon = addDays(today, DUE_SOON_DAYS);
   const monthEnd = endOfMonth(today);
-  const payments = await openPayments(db, actor, filter, soon > monthEnd ? soon : monthEnd);
+  const payments = await openPayments(db, actor, filter, soon > monthEnd ? soon : monthEnd, accounts);
   return {
     dues: payments.filter(item => item.dueDate <= soon),
     // Paying off a card is left out: what was bought with it already counts as spent.

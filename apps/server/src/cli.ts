@@ -8,11 +8,12 @@ import { describeDatabase, readBackup, restoreInto } from '@/backup/read';
 import { BackupService } from '@/backup/service';
 import { listLocal, RemoteStorage } from '@/backup/storage';
 import { readConfig, type Config } from '@/config';
-import { createResetLink } from '@/core/access';
+import { createResetLink, turnOffTwoFactor } from '@/core/access';
 import { connect, runMigrations } from '@/db/client';
 
 const USAGE = `Commands:
   reset-password <email>   Print a link for setting a new password
+  two-factor-off <email>   Turn off two-factor codes for someone who lost them
   backup                   Make a backup now
   backups                  List backups, newest first
   check-backup <file>      Check that a backup is complete and your key opens it
@@ -85,7 +86,8 @@ async function restore(config: Config, path: string): Promise<void> {
 }
 
 async function run([command, value]: string[]): Promise<void> {
-  const needsValue = command === 'reset-password' || command === 'check-backup' || command === 'restore';
+  const needsValue =
+    command === 'reset-password' || command === 'two-factor-off' || command === 'check-backup' || command === 'restore';
   if (!needsValue && command !== 'backup' && command !== 'backups') return showUsage();
   if (needsValue && !value) return showUsage();
   const config = readConfig();
@@ -114,6 +116,9 @@ async function run([command, value]: string[]): Promise<void> {
         const result = await new BackupService(config, db, null).runFromServer();
         console.log(result.message);
         if (!result.ok) process.exitCode = 1;
+      } else if (command === 'two-factor-off') {
+        await turnOffTwoFactor(db, value!);
+        console.log('Two-factor codes are off for this login. The password still works.');
       } else {
         const link = await createResetLink(db, 'cli', config.APP_URL, value!);
         console.log(`Open this link within 2 hours to set a new password:\n${link.url}`);

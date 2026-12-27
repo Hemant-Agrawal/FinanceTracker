@@ -36,7 +36,7 @@ export function TodayPage() {
       <Problem error={error} />
       <BackupWarning />
       {data ? (
-        <div className="mt-2 grid gap-3 lg:grid-cols-2">
+        <div className="mt-2 grid grid-cols-1 gap-3 lg:grid-cols-2">
           <MonthLine summary={data} />
           {waiting.length > 0 && (
             <Section
@@ -207,10 +207,7 @@ function MonthLine({ summary }: { summary: TodaySummary }) {
           <p className="text-muted">
             {left < 0 ? 'Short this month' : `Left to spend until ${formatDay(endOfMonth(today()))}`}
           </p>
-          <RollingAmount
-            value={left}
-            className={`mt-2 block text-[40px] font-semibold ${left < 0 ? 'text-loss' : ''}`}
-          />
+          <RollingAmount value={left} className={`mt-2 block text-hero font-semibold ${left < 0 ? 'text-loss' : ''}`} />
         </div>
         <div className="md:text-right">
           <p className="text-muted">Net worth</p>
@@ -282,7 +279,7 @@ function TodaySkeleton() {
   const { features } = useCurrentUser();
   const cards = [...(features.bills ? ['bills'] : []), 'latest'];
   return (
-    <div aria-busy="true" className="mt-2 grid gap-3 lg:grid-cols-2">
+    <div aria-busy="true" className="mt-2 grid grid-cols-1 gap-3 lg:grid-cols-2">
       <span className="sr-only">Loading</span>
       <div className="h-[186px] rounded-card border border-line bg-surface p-4 max-md:h-[294px] lg:col-span-2">
         <div className="skeleton h-4 w-44" />

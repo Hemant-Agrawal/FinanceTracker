@@ -13,8 +13,24 @@ import type {
   Transaction as TransactionRow,
   TransactionQuery,
 } from '@financetracker/contract';
-import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  ilike,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
+import { alias, type PgSelect } from 'drizzle-orm/pg-core';
 import { audit, type Actor } from '@/core/actor';
 import { convert, currencyName, foreignAmount, RUPEE, rateOn, ratesFor, worthOf } from '@/core/currency';
 import { CoreError } from '@/core/errors';
@@ -148,6 +164,24 @@ export async function createAccount(db: Queryable, actor: Actor, input: NewAccou
 
 export async function listAccounts(db: Queryable, actor: Actor, filter: SpaceFilter): Promise<Account[]> {
   const spaceIds = await visibleSpaces(db, actor, filter);
+  const own = and(inArray(ledgerAccount.spaceId, spaceIds), inArray(ledgerAccount.kind, [...MONEY_KINDS]));
+  // Different names, because the outer query would not know which `total` is meant.
+  const total = (name: string) => sql<string>`sum(${ownAmount})`.as(name);
+  // Everything that was ever booked comes from one index. Deleted entries are few, and are taken off again. Both are
+  // read by the same statement, so the balance is always of one moment.
+  const booked = db
+    .select({ accountId: posting.accountId, total: total('booked_total') })
+    .from(posting)
+    .where(inArray(posting.accountId, db.select({ id: ledgerAccount.id }).from(ledgerAccount).where(own)))
+    .groupBy(posting.accountId)
+    .as('booked');
+  const deleted = db
+    .select({ accountId: posting.accountId, total: total('deleted_total') })
+    .from(ledgerTransaction)
+    .innerJoin(posting, eq(posting.transactionId, ledgerTransaction.id))
+    .where(and(inArray(ledgerTransaction.spaceId, spaceIds), isNotNull(ledgerTransaction.voidedAt)))
+    .groupBy(posting.accountId)
+    .as('deleted');
   const rows = await db
     .select({
       id: ledgerAccount.id,
@@ -158,15 +192,14 @@ export async function listAccounts(db: Queryable, actor: Actor, filter: SpaceFil
       holder: ledgerAccount.holder,
       role: spaceMember.role,
       currency: ledgerAccount.currency,
-      balance: sql<string>`coalesce(sum(${ownAmount}) filter (where ${ledgerTransaction.voidedAt} is null), 0)`,
+      balance: sql<string>`coalesce(${booked.total}, 0) - coalesce(${deleted.total}, 0)`,
     })
     .from(ledgerAccount)
     .innerJoin(space, eq(space.id, ledgerAccount.spaceId))
     .innerJoin(spaceMember, and(eq(spaceMember.spaceId, space.id), eq(spaceMember.userId, actor.userId)))
-    .leftJoin(posting, eq(posting.accountId, ledgerAccount.id))
-    .leftJoin(ledgerTransaction, eq(ledgerTransaction.id, posting.transactionId))
-    .where(and(inArray(ledgerAccount.spaceId, spaceIds), inArray(ledgerAccount.kind, [...MONEY_KINDS])))
-    .groupBy(ledgerAccount.id, space.id, spaceMember.role)
+    .leftJoin(booked, eq(booked.accountId, ledgerAccount.id))
+    .leftJoin(deleted, eq(deleted.accountId, ledgerAccount.id))
+    .where(own)
     .orderBy(
       sql`${space.kind} = 'private' desc`,
       asc(space.name),
@@ -409,6 +442,9 @@ const other = alias(posting, 'other');
 const mainAccount = alias(ledgerAccount, 'main_account');
 const otherAccount = alias(ledgerAccount, 'other_account');
 
+/** Rows read at once when all of them are needed. */
+const CHUNK = 5000;
+
 const SORT: Record<SortKey, SQL | typeof ledgerTransaction.date> = {
   date: ledgerTransaction.date,
   description: sql`lower(${ledgerTransaction.description})`,
@@ -443,19 +479,79 @@ export async function listTransactions(
         )
       : undefined
   );
-  const [counted] = await db
-    .select({ total: sql<string>`count(*)` })
-    .from(ledgerTransaction)
-    .innerJoin(main, and(eq(main.transactionId, ledgerTransaction.id), eq(main.position, 0)))
-    .innerJoin(mainAccount, eq(mainAccount.id, main.accountId))
-    .innerJoin(other, and(eq(other.transactionId, ledgerTransaction.id), eq(other.position, 1)))
-    .innerJoin(otherAccount, eq(otherAccount.id, other.accountId))
-    .where(matches);
+  // The names of accounts and categories are only needed to search in them.
+  const needsNames = Boolean(query.search.trim() || query.category);
+  const count = db.select({ total: sql<string>`count(*)` }).from(ledgerTransaction);
+  const [counted] = needsNames ? await withAccounts(count.$dynamic()).where(matches) : await count.where(matches);
   const total = Number(counted!.total);
   const pageCount = Math.max(1, Math.ceil(total / query.pageSize));
   const page = Math.min(query.page, pageCount);
   const direction = query.direction === 'asc' ? asc : desc;
+  const offset = (page - 1) * query.pageSize;
 
+  if (query.sort === 'date' && !needsNames) {
+    // The usual list. The page is picked from an index first, and only its few rows are looked up.
+    const order = [ledgerTransaction.date, ledgerTransaction.createdAt, ledgerTransaction.id].map(direction);
+    const picked = await db
+      .select({ id: ledgerTransaction.id })
+      .from(ledgerTransaction)
+      .where(matches)
+      .orderBy(...order)
+      .limit(query.pageSize)
+      .offset(offset);
+    const ids = picked.map(row => row.id);
+    const rows =
+      ids.length === 0 ? [] : await readRows(db, actor, inArray(ledgerTransaction.id, ids), order, ids.length);
+    return { rows, total, page, pageCount };
+  }
+  // Newest first, then id, breaks ties so rows never repeat or go missing between pages.
+  const order = [
+    direction(SORT[query.sort]),
+    desc(ledgerTransaction.date),
+    desc(ledgerTransaction.createdAt),
+    desc(ledgerTransaction.id),
+  ];
+  return { rows: await readRows(db, actor, matches, order, query.pageSize, offset), total, page, pageCount };
+}
+
+/** Every transaction in parts, oldest first. Each part starts after the last row, so the end is as fast as the start. */
+export async function* eachTransaction(db: Queryable, actor: Actor, spaceIds: string[], chunk = CHUNK) {
+  let after: TransactionRow | undefined;
+  do {
+    const rows = await readRows(
+      db,
+      actor,
+      and(
+        inArray(ledgerTransaction.spaceId, spaceIds),
+        isNull(ledgerTransaction.voidedAt),
+        after && gte(ledgerTransaction.date, after.date),
+        after && or(gt(ledgerTransaction.date, after.date), gt(ledgerTransaction.id, after.id))
+      ),
+      [asc(ledgerTransaction.date), asc(ledgerTransaction.id)],
+      chunk
+    );
+    yield rows;
+    after = rows.length === chunk ? rows.at(-1) : undefined;
+  } while (after);
+}
+
+/** Adds the account a transaction is listed under, and the category or account on its other side. */
+function withAccounts<T extends PgSelect>(select: T) {
+  return select
+    .innerJoin(main, and(eq(main.transactionId, ledgerTransaction.id), eq(main.position, 0)))
+    .innerJoin(mainAccount, eq(mainAccount.id, main.accountId))
+    .innerJoin(other, and(eq(other.transactionId, ledgerTransaction.id), eq(other.position, 1)))
+    .innerJoin(otherAccount, eq(otherAccount.id, other.accountId));
+}
+
+async function readRows(
+  db: Queryable,
+  actor: Actor,
+  matches: SQL | undefined,
+  order: SQL[],
+  limit: number,
+  offset = 0
+): Promise<TransactionRow[]> {
   const rows = await db
     .select({
       id: ledgerTransaction.id,
@@ -489,39 +585,26 @@ export async function listTransactions(
       and(eq(spaceMember.spaceId, ledgerTransaction.spaceId), eq(spaceMember.userId, actor.userId))
     )
     .where(matches)
-    // Newest first, then id, breaks ties so rows never repeat or go missing between pages.
-    .orderBy(
-      direction(SORT[query.sort]),
-      desc(ledgerTransaction.date),
-      desc(ledgerTransaction.createdAt),
-      desc(ledgerTransaction.id)
-    )
-    .limit(query.pageSize)
-    .offset((page - 1) * query.pageSize);
+    .orderBy(...order)
+    .limit(limit)
+    .offset(offset);
 
   const shared = await sharedIn(
     db,
     actor,
     rows.map(row => row.id)
   );
-  return {
-    rows: rows.map(({ role, moveId, currency, foreignAmount: ownForeign, toCurrency, toForeignAmount, ...row }) => ({
-      ...row,
-      foreign:
-        ownForeign === null
-          ? null
-          : foreignAmount(currency, row.type === 'transfer' ? Math.abs(ownForeign) : ownForeign),
-      received: toForeignAmount === null ? null : foreignAmount(toCurrency, Math.abs(toForeignAmount)),
-      acrossSpaces: moveId !== null,
-      split: shared.splits.get(row.id) ?? null,
-      family: shared.families.get(row.id) ?? null,
-      amount: row.type === 'transfer' ? Math.abs(row.amount) : row.amount,
-      canEdit: canEdit(role),
-    })),
-    total,
-    page,
-    pageCount,
-  };
+  return rows.map(({ role, moveId, currency, foreignAmount: ownForeign, toCurrency, toForeignAmount, ...row }) => ({
+    ...row,
+    foreign:
+      ownForeign === null ? null : foreignAmount(currency, row.type === 'transfer' ? Math.abs(ownForeign) : ownForeign),
+    received: toForeignAmount === null ? null : foreignAmount(toCurrency, Math.abs(toForeignAmount)),
+    acrossSpaces: moveId !== null,
+    split: shared.splits.get(row.id) ?? null,
+    family: shared.families.get(row.id) ?? null,
+    amount: row.type === 'transfer' ? Math.abs(row.amount) : row.amount,
+    canEdit: canEdit(role),
+  }));
 }
 
 /** Where these transactions are shared: split in a group, or paid for a family the person belongs to. */

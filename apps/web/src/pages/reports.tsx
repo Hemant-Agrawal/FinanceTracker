@@ -80,7 +80,7 @@ export function ReportsPage() {
             <div className="mt-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
               <div>
                 <p className="text-muted">Spent</p>
-                <RollingAmount value={data.spent} className="mt-2 block text-[40px] font-semibold" />
+                <RollingAmount value={data.spent} className="mt-2 block text-hero font-semibold" />
                 <Comparison data={data} />
               </div>
               <dl className="flex gap-8">
@@ -102,7 +102,7 @@ export function ReportsPage() {
           ) : (
             <>
               <Spending data={data} />
-              <div className="grid items-start gap-4 lg:grid-cols-2">
+              <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
                 <Payees data={data} />
                 <Income data={data} />
               </div>
@@ -300,7 +300,9 @@ function Months({ data, current, onOpen }: MonthsProps) {
                 aria-hidden="true"
                 className={`text-small ${item.month === current ? 'font-semibold text-ink' : 'text-muted'}`}
               >
-                {formatShortMonth(item.month)}
+                {/* Twelve names do not fit on a narrow phone, their first letters do. */}
+                {data.months.length > 6 && <span className="sm:hidden">{formatShortMonth(item.month)[0]}</span>}
+                <span className={data.months.length > 6 ? 'max-sm:hidden' : ''}>{formatShortMonth(item.month)}</span>
               </span>
               <span className="sr-only">{formatMonth(item.month)}: </span>
               <span

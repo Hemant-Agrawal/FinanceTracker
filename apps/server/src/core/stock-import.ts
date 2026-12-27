@@ -10,6 +10,7 @@ import { replay } from '@/core/stocks';
 import { cleanSymbol, guessTradeMapping, MAX_AMOUNT, readTrades, type Trade, type TradedStock } from '@/core/trades';
 import { valueOf } from '@/core/units';
 import type { Database, Transaction } from '@/db/client';
+import { newId } from '@/db/ids';
 import { holding, holdingEntry, holdingImport } from '@/db/schema';
 
 export interface TradesInput {
@@ -173,7 +174,7 @@ export async function importTrades(
     const stuck = steps.find(step => step.problem);
     if (stuck) throw new CoreError('conflict', `${stuck.stock.symbol}: ${stuck.problem}`);
 
-    const importId = randomUUID();
+    const importId = newId();
     const days = chosen.flatMap(item => item.trades.map(trade => trade.date));
     await tx.insert(holdingImport).values({
       id: importId,
@@ -210,7 +211,7 @@ async function createHolding(
   stock: { symbol: string; isin: string | null },
   day: Day
 ): Promise<string> {
-  const id = randomUUID();
+  const id = newId();
   await tx.insert(holding).values({
     id,
     kind: 'stock',

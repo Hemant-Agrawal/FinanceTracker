@@ -65,7 +65,7 @@ describe('people', () => {
 
   it('says nothing about spaces or money', async () => {
     const [person] = await listPeople(db, admin);
-    expect(Object.keys(person!).sort()).toEqual(['blocked', 'email', 'id', 'joinedAt', 'name', 'role']);
+    expect(Object.keys(person!).sort()).toEqual(['blocked', 'email', 'id', 'joinedAt', 'name', 'role', 'twoFactor']);
   });
 });
 

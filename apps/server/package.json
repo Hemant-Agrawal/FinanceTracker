@@ -12,7 +12,8 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "dev:db": "tsx dev/postgres.ts",
-    "dev:seed": "tsx dev/seed.ts"
+    "dev:seed": "tsx dev/seed.ts",
+    "measure": "tsx dev/measure.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
@@ -22,6 +23,7 @@
     "age-encryption": "^0.4.0",
     "aws4fetch": "^1.0.20",
     "better-auth": "^1.7.32",
+    "compression": "^1.8.2",
     "drizzle-orm": "^0.45.4",
     "express": "^5.0.0",
     "helmet": "^8.0.0",
@@ -34,6 +36,7 @@
   },
   "devDependencies": {
     "@financetracker/contract": "*",
+    "@types/compression": "^1.8.1",
     "@types/express": "^5.0.0",
     "@types/node": "^25",
     "@types/nodemailer": "^8.0.2",

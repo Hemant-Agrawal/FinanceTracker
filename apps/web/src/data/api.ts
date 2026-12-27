@@ -147,9 +147,11 @@ export function useLink(token: string) {
   });
 }
 
-export async function logIn(email: string, password: string): Promise<void> {
+/** Returns whether a code from an authenticator app is needed too. Until then, nobody is signed in. */
+export async function logIn(email: string, password: string): Promise<{ needsCode: boolean }> {
   try {
-    await request('POST', '/auth/sign-in/email', { email, password });
+    const answer = await request<{ twoFactorRedirect?: boolean }>('POST', '/auth/sign-in/email', { email, password });
+    if (answer.twoFactorRedirect) return { needsCode: true };
   } catch (error) {
     if (isLoggedOut(error)) throw new RequestError(401, 'Email or password is not right. Check both and try again.');
     if (error instanceof RequestError && error.status === 429) {
@@ -157,6 +159,31 @@ export async function logIn(email: string, password: string): Promise<void> {
     }
     throw error;
   }
+  await startSession();
+  return { needsCode: false };
+}
+
+/** The second step of signing in. Backup codes work once, for someone without their phone. */
+export async function sendCode(input: { code: string; isBackup: boolean; trustDevice: boolean }): Promise<void> {
+  const { isBackup, ...body } = input;
+  await request('POST', `/auth/two-factor/${isBackup ? 'verify-backup-code' : 'verify-totp'}`, body).catch(explainCode);
+  await startSession();
+}
+
+/** The login library's messages are written for developers. */
+function explainCode(error: unknown): never {
+  if (!(error instanceof RequestError)) throw error;
+  const say = (message: string) => new RequestError(error.status, message);
+  if (/cookie|attempts. please request/i.test(error.message))
+    throw say('That took too long or too many tries. Go back and sign in again.');
+  if (/locked/i.test(error.message)) throw say('Too many wrong codes. Wait 15 minutes, then try again.');
+  if (error.status === 429) throw say('Too many tries. Wait 10 seconds, then try again.');
+  if (/code/i.test(error.message)) throw say('That code is not right. Check that it is the newest one.');
+  if (/password/i.test(error.message)) throw say('That password is not right.');
+  throw error;
+}
+
+async function startSession(): Promise<void> {
   sessionEnded = false;
   // Start clean, so nothing from an earlier login on this device is shown. The invite being used stays.
   const old = { predicate: (query: { queryKey: readonly unknown[] }) => query.queryKey[0] !== 'link' };
@@ -438,6 +465,31 @@ export const useChangePassword = () =>
   useChange((body: { currentPassword: string; newPassword: string }) =>
     request('POST', '/auth/change-password', { ...body, revokeOtherSessions: true })
   );
+
+export interface TwoFactorSetup {
+  /** What the picture to scan holds. */
+  totpURI: string;
+  backupCodes: string[];
+}
+
+export const useStartTwoFactor = () =>
+  useMutation({
+    mutationFn: (password: string) =>
+      request<TwoFactorSetup>('POST', '/auth/two-factor/enable', { password }).catch(explainCode),
+    gcTime: 0,
+  });
+export const useConfirmTwoFactor = () =>
+  useChange((code: string) => request('POST', '/auth/two-factor/verify-totp', { code }).catch(explainCode));
+export const useNewBackupCodes = () =>
+  useMutation({
+    mutationFn: (password: string) =>
+      request<{ backupCodes: string[] }>('POST', '/auth/two-factor/generate-backup-codes', { password }).catch(
+        explainCode
+      ),
+    gcTime: 0,
+  });
+export const useStopTwoFactor = () =>
+  useChange((password: string) => request('POST', '/auth/two-factor/disable', { password }).catch(explainCode));
 
 export const useLogOutOthers = () => useChange(() => request('POST', '/auth/revoke-other-sessions', {}));
 

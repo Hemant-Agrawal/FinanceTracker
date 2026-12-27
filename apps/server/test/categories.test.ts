@@ -5,7 +5,7 @@ import { removeBudget, setBudget } from '@/core/budgets';
 import { addCategory, changeCategory, listAllCategories, removeCategory } from '@/core/categories';
 import { csvText, decimal, exportEverything, exportTransactions } from '@/core/export';
 import { previewImport } from '@/core/imports';
-import { addEntry, listCategories, listTransactions, setDeleted } from '@/core/ledger';
+import { addEntry, eachTransaction, listCategories, listTransactions, setDeleted } from '@/core/ledger';
 import { addForFamily } from '@/core/moves';
 import { periodOf, report, spendingReport } from '@/core/report';
 import { addMember, createFamilySpace } from '@/core/spaces';
@@ -262,11 +262,36 @@ describe('export', () => {
     await expect(exportTransactions(db, { ...one.actor, via: 'ai' })).rejects.toThrow('AI');
   });
 
-  it('keeps going past one page', async () => {
-    const { actor, spend } = await person('kavi');
-    for (let i = 0; i < 520; i++) await spend(100, 'Fuel');
+  it('reads everything once and in order, wherever a part ends', async () => {
+    const { actor, spaceId, spend } = await person('kavi');
+    // Several on one day, so that parts also end in the middle of a day.
+    for (let i = 0; i < 25; i++) await spend(100 + i, 'Fuel', `2026-12-${String(10 + Math.floor(i / 7))}`);
+    const deleted = await spend(5, 'Fuel', '2026-12-11');
+    await setDeleted(db, actor, deleted, true);
     const lines = (await exportTransactions(db, actor)).trim().split('\r\n');
     // With the headings and the opening balance.
-    expect(lines).toHaveLength(522);
+    expect(lines).toHaveLength(27);
+    for (const size of [1, 7, 13, 26, 100]) {
+      const rows = [];
+      for await (const part of eachTransaction(db, actor, [spaceId], size)) rows.push(...part);
+      expect(new Set(rows.map(row => row.id)).size, `in parts of ${size}`).toBe(26);
+      expect(rows.map(row => row.date)).toEqual(rows.map(row => row.date).sort());
+      expect(rows.map(row => row.id)).not.toContain(deleted);
+    }
+    // The pages of the list agree with it, also with several spaces.
+    const pages = [];
+    for (let page = 1; page <= 4; page++) {
+      const query = {
+        space: 'all',
+        search: '',
+        type: 'all',
+        sort: 'date',
+        direction: 'asc',
+        page,
+        pageSize: 7,
+      } as const;
+      pages.push(...(await listTransactions(db, actor, query)).rows);
+    }
+    expect(new Set(pages.map(row => row.id)).size).toBe(26);
   });
 });

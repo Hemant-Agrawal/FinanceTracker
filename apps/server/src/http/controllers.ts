@@ -224,6 +224,7 @@ export class AccessController {
       email,
       role,
       mustChangePassword: user!.mustChangePassword,
+      twoFactor: user!.twoFactorEnabled,
       muted: mutedNotifications as Me['muted'],
       reminders: { timezone, hour: reminderHour, email: reminderEmail, showAmounts: reminderAmounts },
       spaces: await spaces.listSpaces(this.db, actor),

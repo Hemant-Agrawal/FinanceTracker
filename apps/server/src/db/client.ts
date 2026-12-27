@@ -15,7 +15,14 @@ export type Queryable = Database | Transaction;
 export const MIGRATION_LOCK = 7_264_901;
 
 export function connect(url: string): { db: Database; pool: Pool } {
-  const pool = new Pool({ connectionString: url, max: 10 });
+  const pool = new Pool({
+    connectionString: url,
+    max: 10,
+    // Better a clear error than requests that pile up behind one that never ends.
+    connectionTimeoutMillis: 10_000,
+    statement_timeout: 60_000,
+    idle_in_transaction_session_timeout: 60_000,
+  });
   // A dropped idle connection is replaced by the pool. Without a listener it would crash the server.
   pool.on('error', error => console.error('Database connection lost:', error.message));
   return { db: drizzle(pool, { schema }), pool };

@@ -17,6 +17,7 @@ import {
 } from '@/data/api';
 import type { RequestError } from '@/lib/http';
 import { NightScene } from '@/signin/night-scene';
+import { CodeForm } from '@/signin/code-form';
 import { ActionButton, FormMessage, Heading, MAIN_BUTTON, TEXT_LINK } from '@/signin/parts';
 import { SignInForm } from '@/signin/sign-in-form';
 
@@ -63,8 +64,14 @@ function ForgotPassword() {
   );
 }
 
-function ExistingLoginForm() {
+function ExistingLoginForm({ onStep }: { onStep?: (needsCode: boolean) => void }) {
   const [message] = useState(() => (didSessionEnd() ? 'Your session ended. Sign in again.' : undefined));
+  const [needsCode, setNeedsCode] = useState(false);
+  const show = (next: boolean) => {
+    setNeedsCode(next);
+    onStep?.(next);
+  };
+  if (needsCode) return <CodeForm onBack={() => show(false)} />;
   return (
     <SignInForm
       action="Sign in"
@@ -73,16 +80,21 @@ function ExistingLoginForm() {
       message={message}
       belowPassword={<ForgotPassword />}
       fieldFor={wrongPassword}
-      onSubmit={({ email, password }) => logIn(email, password)}
+      onSubmit={async ({ email, password }) => show((await logIn(email, password)).needsCode)}
     />
   );
 }
 
 export function LoginPage() {
+  const [needsCode, setNeedsCode] = useState(false);
   return (
     <NightScene headline={HEADLINE}>
-      <Heading title={`Sign in to ${APP_NAME}`}>Use the email and password you joined with.</Heading>
-      <ExistingLoginForm />
+      <Heading title={`Sign in to ${APP_NAME}`}>
+        {needsCode
+          ? 'One more step, because you turned on two-factor codes.'
+          : 'Use the email and password you joined with.'}
+      </Heading>
+      <ExistingLoginForm onStep={setNeedsCode} />
     </NightScene>
   );
 }

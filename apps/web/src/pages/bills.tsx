@@ -112,7 +112,7 @@ export function BillsPage() {
             <p className="text-muted">Still to pay until {formatDay(endOfMonth(today()))}</p>
             {month.data ? (
               month.data.stillDue > 0 ? (
-                <RollingAmount value={month.data.stillDue} className="mt-2 block text-[40px] font-semibold" />
+                <RollingAmount value={month.data.stillDue} className="mt-2 block text-hero font-semibold" />
               ) : (
                 <p className="mt-1 text-[32px] leading-10 font-semibold">All paid</p>
               )

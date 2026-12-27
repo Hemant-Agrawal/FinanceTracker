@@ -9,8 +9,8 @@ import { decimalsOf, RUPEE } from '@/core/currency';
 import { readFeatures } from '@/core/features';
 import { listGoalEntries, listGoals } from '@/core/goals';
 import { getPortfolio, listHoldingEntries } from '@/core/holdings';
-import { listAccounts, listTransactions } from '@/core/ledger';
-import { listSpaces } from '@/core/spaces';
+import { eachTransaction, listAccounts } from '@/core/ledger';
+import { listSpaces, visibleSpaces } from '@/core/spaces';
 import { getGroup, listGroups, listShared } from '@/core/splitting';
 import type { Database, Queryable } from '@/db/client';
 import { authUser } from '@/db/schema';
@@ -21,20 +21,10 @@ import { authUser } from '@/db/schema';
 const PAGE = 500;
 
 async function allTransactions(db: Queryable, actor: Actor): Promise<Transaction[]> {
+  const spaceIds = await visibleSpaces(db, actor, 'all');
   const rows: Transaction[] = [];
-  for (let page = 1; ; page++) {
-    const found = await listTransactions(db, actor, {
-      space: 'all',
-      search: '',
-      type: 'all',
-      sort: 'date',
-      direction: 'asc',
-      page,
-      pageSize: PAGE,
-    });
-    rows.push(...found.rows);
-    if (page >= found.pageCount) return rows;
-  }
+  for await (const chunk of eachTransaction(db, actor, spaceIds)) rows.push(...chunk);
+  return rows;
 }
 
 /** Runs the reads on one state of the database, so nothing is twice in the file or missing when someone adds more. */

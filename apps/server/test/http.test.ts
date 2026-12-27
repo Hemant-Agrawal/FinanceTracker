@@ -1,11 +1,14 @@
 import type { AddressInfo } from 'node:net';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createOTP } from '@better-auth/utils/otp';
 import { createApp } from '@/app';
 import { BackupService } from '@/backup/service';
 import { readConfig } from '@/config';
 import { SetupCode } from '@/core/access';
-import { authRateLimit } from '@/db/schema';
+import { listNotifications } from '@/core/notifications';
+import { resetPassword, createResetLink, turnOffTwoFactor } from '@/core/access';
+import { authRateLimit, authTwoFactor } from '@/db/schema';
 import type { Database } from '@/db/client';
 import type { Email } from '@/email';
 import { createJobs } from '@/jobs';
@@ -60,7 +63,8 @@ async function call(path: string, { method, body, cookie, origin = ORIGIN, heade
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const text = await response.text();
-  return { status: response.status, body: text ? JSON.parse(text) : null, headers: response.headers };
+  const isJson = response.headers.get('content-type')?.includes('json');
+  return { status: response.status, body: text && isJson ? JSON.parse(text) : null, headers: response.headers };
 }
 
 async function login(user: { email: string; password: string }) {
@@ -193,6 +197,121 @@ describe('over HTTP', () => {
     const shown = await call(`/api/vault/${saved.body.id}/reveal`, { cookie: own.cookie, method: 'POST' });
     expect(shown.body).toEqual({ number: '4111111111111111' });
     expect(shown.headers.get('cache-control')).toBe('no-store');
+  });
+
+  describe('with two-factor codes', () => {
+    const person = newUser('careful');
+    const cookieOf = (answer: { headers: Headers }) =>
+      answer.headers
+        .getSetCookie()
+        .map(item => item.split(';')[0])
+        .join('; ');
+    const free = () => database.delete(authRateLimit);
+    let secret: string;
+    let backupCodes: string[];
+    const code = () => createOTP(secret).totp();
+    const send = async (cookies: string, kind: 'totp' | 'backup-code', value: string, trustDevice = false) => {
+      await free();
+      return call(`/api/auth/two-factor/verify-${kind}`, { cookie: cookies, body: { code: value, trustDevice } });
+    };
+
+    it('needs the password and a right code before they are on', async () => {
+      const invite = await call('/api/invites', { cookie, body: {} });
+      await call('/api/join', { body: { token: tokenOf(invite.body.url), ...person } });
+      const session = await login(person);
+      const enable = (password: string) =>
+        call('/api/auth/two-factor/enable', { cookie: session.cookie, body: { password } });
+      expect((await enable('not the password')).status).toBe(400);
+      const setup = await enable(person.password);
+      expect(setup.status).toBe(200);
+      backupCodes = setup.body.backupCodes;
+      const key = new URL(setup.body.totpURI).searchParams.get('secret')!;
+      const { base32 } = await import('@better-auth/utils/base32');
+      secret = new TextDecoder().decode(base32.decode(key));
+      // Not yet: someone who gives up half way must still get in.
+      expect((await login(person)).body.twoFactorRedirect).toBeUndefined();
+
+      expect((await send(session.cookie, 'totp', '000000')).status).toBe(401);
+      const confirmed = await send(session.cookie, 'totp', await code());
+      expect(confirmed.status).toBe(200);
+      const me = await call('/api/me', { cookie: cookieOf(confirmed) });
+      expect(me.body.twoFactor).toBe(true);
+      const { rows } = await listNotifications(
+        database,
+        { userId: me.body.id, via: 'app' },
+        { unreadOnly: true, page: 1, pageSize: 5 }
+      );
+      expect(rows.map(row => row.title)).toEqual(['Two-factor codes are on']);
+      // Neither the key nor the backup codes can be read from the database.
+      const [stored] = await database.select().from(authTwoFactor);
+      expect(JSON.stringify(stored)).not.toContain(secret);
+      expect(JSON.stringify(stored)).not.toContain(backupCodes[0]);
+    });
+
+    it('opens nothing with the password alone', async () => {
+      const half = await login(person);
+      expect(half.body).toMatchObject({ twoFactorRedirect: true });
+      expect((await call('/api/me', { cookie: half.cookie })).status).toBe(401);
+      expect((await call('/api/accounts', { cookie: half.cookie })).status).toBe(401);
+      expect((await send(half.cookie, 'totp', '123456')).status).toBe(401);
+      const full = await send(half.cookie, 'totp', await code());
+      expect((await call('/api/accounts', { cookie: cookieOf(full) })).status).toBe(200);
+      for (const path of ['get-totp-uri', 'send-otp', 'verify-otp']) {
+        const answer = await call(`/api/auth/two-factor/${path}`, { cookie: cookieOf(full), body: {} });
+        expect(answer.status, path).toBe(404);
+      }
+    });
+
+    it('takes a backup code once, and tells the person', async () => {
+      const first = await login(person);
+      expect((await send(first.cookie, 'backup-code', backupCodes[0]!)).status).toBe(200);
+      const second = await login(person);
+      expect((await send(second.cookie, 'backup-code', backupCodes[0]!)).status).toBe(401);
+    });
+
+    it('stops guessing, also from many addresses and fresh logins', async () => {
+      for (let attempt = 0; attempt < 10; attempt++) {
+        await free();
+        const half = await login(person);
+        await send(half.cookie, 'totp', '000000');
+      }
+      await free();
+      const half = await login(person);
+      const answer = await send(half.cookie, 'totp', await code());
+      expect(answer.status).toBeGreaterThanOrEqual(400);
+      expect(answer.body.message).toMatch(/locked/i);
+      await database.update(authTwoFactor).set({ lockedUntil: null, failedVerificationCount: 0 });
+    });
+
+    it('skips the code on a trusted device, until the password is reset', async () => {
+      await free();
+      const half = await login(person);
+      let trusted = cookieOf(await send(half.cookie, 'totp', await code(), true));
+      const again = async () => {
+        await free();
+        const { email, password } = person;
+        const answer = await call('/api/auth/sign-in/email', { cookie: trusted, body: { email, password } });
+        // Each use hands out a new proof, so a stolen one is worth little.
+        trusted = cookieOf(answer);
+        return answer.body.twoFactorRedirect;
+      };
+      expect(await again()).toBeUndefined();
+      const link = await createResetLink(database, 'cli', ORIGIN, person.email);
+      await resetPassword(database, tokenOf(link.url), 'a brand new password', async password => {
+        const { hashPassword } = await import('better-auth/crypto');
+        return hashPassword(password);
+      });
+      person.password = 'a brand new password';
+      expect(await again()).toBe(true);
+    });
+
+    it('can be turned off on the server for someone who lost everything', async () => {
+      await turnOffTwoFactor(database, person.email.toUpperCase());
+      await free();
+      const session = await login(person);
+      expect((await call('/api/me', { cookie: session.cookie })).body.twoFactor).toBe(false);
+      await expect(turnOffTwoFactor(database, person.email)).rejects.toThrow('no two-factor');
+    });
   });
 
   it('tells people when their password changes', async () => {

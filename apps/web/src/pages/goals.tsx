@@ -79,7 +79,7 @@ export function GoalsPage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-muted">Saved for your goals</p>
-              <RollingAmount value={saved} className="mt-2 block text-[40px] font-semibold" />
+              <RollingAmount value={saved} className="mt-2 block text-hero font-semibold" />
               {monthly > 0 && (
                 <p className="mt-2 text-muted">
                   <Amount value={monthly} className="font-semibold text-ink" /> a month gets you there in time

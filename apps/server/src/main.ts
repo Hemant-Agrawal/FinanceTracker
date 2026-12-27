@@ -10,7 +10,7 @@ import { createJobs } from '@/jobs';
 async function start() {
   const config = readConfig();
   await runMigrations(config.DATABASE_URL);
-  const { db } = connect(config.DATABASE_URL);
+  const { db, pool } = connect(config.DATABASE_URL);
   const setupCode = new SetupCode();
   const sendEmail = createMailer(config);
   const backups = new BackupService(config, db, sendEmail);
@@ -19,6 +19,11 @@ async function start() {
   const app = await createApp({ config, db, setupCode, backups, jobs, sendEmail, webFolder });
   await app.listen(config.PORT);
   jobs.start();
+  // After the last answer was sent. Open connections would keep the process alive until Docker kills it.
+  app.getHttpServer().once('close', () => {
+    jobs.stop();
+    void pool.end();
+  });
 
   console.log(`Ready at ${config.APP_URL}`);
   if (await needsSetup(db)) {

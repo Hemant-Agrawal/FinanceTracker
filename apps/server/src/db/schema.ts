@@ -19,9 +19,12 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { ASSET_KIND_NAMES } from '@/core/asset-kinds';
+import { newId } from '@/db/ids';
 import type { AiAction } from '@/core/ai';
 import type { HoldingBefore } from '@/core/cas-import';
 
+/** Time-ordered. The default in the database is only for rows added by hand with SQL. */
+const id = () => uuid('id').primaryKey().defaultRandom().$defaultFn(newId);
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () => timestamp('updated_at', { withTimezone: true }).notNull().defaultNow();
 
@@ -48,7 +51,23 @@ export const authUser = pgTable('auth_user', {
   /** The person's own calendar day of their last summary, so there is at most one a day. */
   lastSummaryOn: date('last_summary_on', { mode: 'string' }),
   createdAt: createdAt(),
+  /** Set once a code from an authenticator app was confirmed. */
+  twoFactorEnabled: boolean('two_factor_enabled').notNull().default(false),
   updatedAt: updatedAt(),
+});
+
+/** Secret and backup codes are encrypted by the login library with a key from APP_SECRET. */
+export const authTwoFactor = pgTable('auth_two_factor', {
+  id: text('id').primaryKey(),
+  userId: text('user_id')
+    .notNull()
+    .unique()
+    .references(() => authUser.id, { onDelete: 'cascade' }),
+  secret: text('secret').notNull(),
+  backupCodes: text('backup_codes').notNull(),
+  verified: boolean('verified').notNull().default(false),
+  failedVerificationCount: integer('failed_verification_count').notNull().default(0),
+  lockedUntil: timestamp('locked_until', { withTimezone: true }),
 });
 
 export const authSession = pgTable(
@@ -90,14 +109,18 @@ export const authAccount = pgTable(
   table => [unique().on(table.providerId, table.accountId), index().on(table.userId)]
 );
 
-export const authVerification = pgTable('auth_verification', {
-  id: text('id').primaryKey(),
-  identifier: text('identifier').notNull(),
-  value: text('value').notNull(),
-  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-});
+export const authVerification = pgTable(
+  'auth_verification',
+  {
+    id: text('id').primaryKey(),
+    identifier: text('identifier').notNull(),
+    value: text('value').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  table => [index().on(table.identifier), index().on(table.value)]
+);
 
 export const authRateLimit = pgTable('auth_rate_limit', {
   id: text('id').primaryKey(),
@@ -109,7 +132,7 @@ export const authRateLimit = pgTable('auth_rate_limit', {
 // Spaces
 
 export const space = pgTable('space', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: id(),
   name: text('name').notNull(),
   kind: text('kind', { enum: ['private', 'family', 'group'] }).notNull(),
   createdAt: createdAt(),
@@ -132,7 +155,7 @@ export const spaceMember = pgTable(
 
 /** One-time invite and password reset links. Only a hash of the token is stored. */
 export const accessLink = pgTable('access_link', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: id(),
   kind: text('kind', { enum: ['invite', 'reset'] }).notNull(),
   tokenHash: text('token_hash').notNull().unique(),
   /** Empty when created from the server command line. */
@@ -159,7 +182,7 @@ export const MONEY_KINDS = ['bank', 'cash', 'card', 'investment', 'loan', 'other
 export const ledgerAccount = pgTable(
   'ledger_account',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    id: id(),
     spaceId: uuid('space_id')
       .notNull()
       .references(() => space.id, { onDelete: 'cascade' }),
@@ -207,7 +230,7 @@ export const exchangeRate = pgTable(
 export const ledgerTransaction = pgTable(
   'ledger_transaction',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    id: id(),
     spaceId: uuid('space_id')
       .notNull()
       .references(() => space.id, { onDelete: 'cascade' }),
@@ -228,7 +251,13 @@ export const ledgerTransaction = pgTable(
   },
   table => [
     unique('ledger_transaction_space_id').on(table.spaceId, table.id),
-    index('ledger_transaction_list').on(table.spaceId, table.date, table.id),
+    // In the order of the transactions list, so a page is read from the index and not sorted from scratch.
+    index('ledger_transaction_list')
+      .on(table.spaceId, table.date, table.createdAt, table.id)
+      .where(sql`${table.voidedAt} is null`),
+    index('ledger_transaction_voided')
+      .on(table.spaceId)
+      .where(sql`${table.voidedAt} is not null`),
     index('ledger_transaction_move').on(table.moveId),
   ]
 );
@@ -259,7 +288,8 @@ export const posting = pgTable(
       columns: [table.spaceId, table.accountId],
       foreignColumns: [ledgerAccount.spaceId, ledgerAccount.id],
     }).onDelete('cascade'),
-    index().on(table.accountId),
+    // Holds the amounts too, so a balance is added up without reading the rows themselves.
+    index('posting_balance').on(table.accountId, table.amount, table.foreignAmount),
     check('posting_not_zero', sql`${table.amount} <> 0`),
     check('posting_same_sign', sql`sign(${table.foreignAmount}) = sign(${table.amount})`),
   ]
@@ -268,7 +298,7 @@ export const posting = pgTable(
 export const importBatch = pgTable(
   'import_batch',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    id: id(),
     spaceId: uuid('space_id').notNull(),
     accountId: uuid('account_id').notNull(),
     fileName: text('file_name').notNull(),
@@ -318,7 +348,7 @@ export const importRow = pgTable(
 export const bill = pgTable(
   'bill',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    id: id(),
     spaceId: uuid('space_id')
       .notNull()
       .references(() => space.id, { onDelete: 'cascade' }),
@@ -411,7 +441,7 @@ export const fundPrice = pgTable(
 export const holding = pgTable(
   'holding',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    id: id(),
     spaceId: uuid('space_id').notNull(),
     accountId: uuid('account_id').notNull(),
     kind: text('kind', { enum: ['fund', 'stock'] })
@@ -448,7 +478,7 @@ export const holding = pgTable(
 export const holdingImport = pgTable(
   'holding_import',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    id: id(),
     spaceId: uuid('space_id').notNull(),
     accountId: uuid('account_id').notNull(),
     kind: text('kind', { enum: ['fund', 'stock'] })
@@ -474,7 +504,7 @@ export const holdingImport = pgTable(
 export const holdingEntry = pgTable(
   'holding_entry',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    id: id(),
     holdingId: uuid('holding_id')
       .notNull()
       .references(() => holding.id, { onDelete: 'cascade' }),
@@ -554,7 +584,7 @@ export const assetValue = pgTable(
 export const goal = pgTable(
   'goal',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    id: id(),
     spaceId: uuid('space_id')
       .notNull()
       .references(() => space.id, { onDelete: 'cascade' }),
@@ -594,7 +624,7 @@ export const goalAccount = pgTable(
 export const goalEntry = pgTable(
   'goal_entry',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    id: id(),
     goalId: uuid('goal_id')
       .notNull()
       .references(() => goal.id, { onDelete: 'cascade' }),
@@ -616,7 +646,7 @@ export const goalEntry = pgTable(
 export const splitPerson = pgTable(
   'split_person',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    id: id(),
     spaceId: uuid('space_id')
       .notNull()
       .references(() => space.id, { onDelete: 'cascade' }),
@@ -635,7 +665,7 @@ export const splitPerson = pgTable(
 export const splitEntry = pgTable(
   'split_entry',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    id: id(),
     spaceId: uuid('space_id').notNull(),
     kind: text('kind', { enum: ['expense', 'payment'] }).notNull(),
     date: date('date', { mode: 'string' }).notNull(),
@@ -702,7 +732,7 @@ export const splitAccount = pgTable(
 export const splitLink = pgTable(
   'split_link',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    id: id(),
     entryId: uuid('entry_id')
       .notNull()
       .references(() => splitEntry.id, { onDelete: 'cascade' }),
@@ -723,7 +753,7 @@ export const splitLink = pgTable(
 export const aiConnection = pgTable(
   'ai_connection',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    id: id(),
     userId: text('user_id')
       .notNull()
       .references(() => authUser.id, { onDelete: 'cascade' }),
@@ -743,7 +773,7 @@ export const aiConnection = pgTable(
 export const aiRequest = pgTable(
   'ai_request',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    id: id(),
     connectionId: uuid('connection_id')
       .notNull()
       .references(() => aiConnection.id, { onDelete: 'cascade' }),
@@ -769,7 +799,7 @@ export const aiRequest = pgTable(
 
 /** Emails waiting to be sent. Removed once delivered. */
 export const emailOutbox = pgTable('email_outbox', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: id(),
   to: text('to_address').notNull(),
   subject: text('subject').notNull(),
   text: text('text').notNull(),
@@ -816,7 +846,7 @@ export const connection = pgTable(
 export const connectionRequest = pgTable(
   'connection_request',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    id: id(),
     fromId: text('from_id')
       .notNull()
       .references(() => authUser.id, { onDelete: 'cascade' }),
@@ -868,7 +898,7 @@ export const vaultShare = pgTable(
 export const budget = pgTable(
   'budget',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    id: id(),
     spaceId: uuid('space_id')
       .notNull()
       .references(() => space.id, { onDelete: 'cascade' }),
@@ -907,7 +937,7 @@ export const featureFlag = pgTable('feature_flag', {
 export const notification = pgTable(
   'notification',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    id: id(),
     userId: text('user_id')
       .notNull()
       .references(() => authUser.id, { onDelete: 'cascade' }),
@@ -933,7 +963,7 @@ export const jobStatus = pgTable('job_status', {
 export const backupRun = pgTable(
   'backup_run',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    id: id(),
     startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
     finishedAt: timestamp('finished_at', { withTimezone: true }),
     /** Empty while running. */

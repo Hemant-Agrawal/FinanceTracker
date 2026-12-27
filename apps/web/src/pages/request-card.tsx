@@ -101,7 +101,7 @@ export function RequestCard({ request }: { request: AiRequest }) {
       </ul>
       {hidden > 0 && !request.canDecide && (
         <button
-          className="mt-1 font-semibold text-accent underline underline-offset-4"
+          className="min-h-(--control-h-small) font-semibold text-accent underline underline-offset-4"
           onClick={() => setShowAll(true)}
         >
           Show all {request.changes.length}

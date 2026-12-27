@@ -103,9 +103,9 @@ function Row({ item }: { item: Notification }) {
     if (item.link) void navigate(item.link);
   };
   return (
-    <div className="flex items-start gap-3 px-4 py-3">
+    <div className="flex flex-wrap items-start gap-x-3 gap-y-2 px-4 py-3">
       <Icon size={18} aria-hidden="true" className={`mt-0.5 shrink-0 ${item.read ? 'text-muted' : 'text-accent'}`} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-48">
         <p className={item.read ? '' : 'font-semibold'}>
           {!item.read && <span className="sr-only">Unread: </span>}
           {item.title}
@@ -114,7 +114,7 @@ function Row({ item }: { item: Notification }) {
         <p className="text-small text-muted">{formatTime(item.createdAt)}</p>
         <Problem error={setRead.error} />
       </div>
-      <div className="flex shrink-0 gap-2">
+      <div className="flex shrink-0 gap-2 max-sm:w-full max-sm:pl-[30px]">
         {item.link && (
           <Button small onClick={open} aria-label={`Open: ${item.title}`}>
             Open

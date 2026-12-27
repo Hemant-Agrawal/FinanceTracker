@@ -8,6 +8,16 @@ services:
     # Only used with --build, from a copy of the source code.
     build: .
     restart: unless-stopped
+    # Time to finish what is running before it is stopped.
+    stop_grace_period: 30s
+    # If someone ever broke into the app, they could not change its files or gain more rights.
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    logging: &logging
+      driver: json-file
+      options: { max-size: 10m, max-file: '3' }
     ports:
       # Only this computer can reach the app, unless BIND_ADDRESS says otherwise.
       - '${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-7227}:3000'
@@ -38,6 +48,10 @@ services:
     image: postgres:18-alpine
     profiles: [bundled-db]
     restart: unless-stopped
+    # Postgres needs a moment to save everything, or it has to repair itself at the next start.
+    stop_grace_period: 60s
+    security_opt: ['no-new-privileges:true']
+    logging: *logging
     environment:
       POSTGRES_USER: financetracker
       POSTGRES_DB: financetracker

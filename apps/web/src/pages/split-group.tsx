@@ -78,7 +78,7 @@ export function SplitGroupPage() {
       <section aria-label={data.name} className="rounded-card border border-line bg-surface p-5">
         <div className="flex items-center gap-3">
           <GroupTile name={data.name} />
-          <h1 className="min-w-0 flex-1 truncate text-title font-bold">{data.name}</h1>
+          <h1 className="line-clamp-2 min-w-0 flex-1 text-title font-bold break-words">{data.name}</h1>
           <button
             aria-label={`People in ${data.name}`}
             onClick={() => setOpen({ form: 'people' })}
@@ -98,7 +98,7 @@ export function SplitGroupPage() {
             ) : (
               <RollingAmount
                 value={Math.abs(mine)}
-                className={`mt-2 block text-[36px] font-semibold ${mine > 0 ? 'text-gain' : 'text-loss'}`}
+                className={`mt-2 block text-hero font-semibold ${mine > 0 ? 'text-gain' : 'text-loss'}`}
               />
             )}
           </div>

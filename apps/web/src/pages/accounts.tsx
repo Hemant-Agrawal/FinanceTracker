@@ -47,7 +47,7 @@ export function AccountsPage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-muted">Net worth</p>
-              <RollingAmount value={total} className="mt-2 block text-[40px] font-semibold" />
+              <RollingAmount value={total} className="mt-2 block text-hero font-semibold" />
               {owed < 0 && (
                 <p className="mt-2 text-small text-muted">
                   You have <Amount value={total - owed} />, and owe <Amount value={owed} />

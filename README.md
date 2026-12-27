@@ -58,6 +58,7 @@ To stay on one version, set `APP_VERSION` in `.env`.
 
 ### Before you share it
 
+- **Turn on two-factor codes** under Settings, first of all for admins. Logging in then also needs a code from your phone.
 - **Use HTTPS.** Put a reverse proxy such as Caddy in front, set `APP_URL` to the `https://` address, and set `TRUST_PROXY=1`.
 - **Turn on backups**, as described below.
 - **Tell the people you invite:** the app never shows an admin their private money, but anyone who can read the database directly can see it. Cards and bank details are encrypted there, but whoever runs the server also has the key.
@@ -227,6 +228,16 @@ This prints a link for setting a new password:
 ```bash
 docker compose exec app node apps/server/dist/cli.js reset-password you@example.com
 ```
+
+This turns off two-factor codes for someone who lost both their phone and their backup codes. They still need their password:
+
+```bash
+docker compose exec app node apps/server/dist/cli.js two-factor-off you@example.com
+```
+
+## Is it ready for more than a family?
+
+[docs/PRODUCTION-CHECKLIST.md](docs/PRODUCTION-CHECKLIST.md) says what is done for security, reliability, speed and scale, and what is still open.
 
 ## Develop
 

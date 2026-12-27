@@ -162,14 +162,15 @@ export function TransactionsPage() {
   };
 
   return (
-    <div className="flex flex-col gap-3 md:h-full">
-      <div className="flex min-h-(--control-h) shrink-0 items-center justify-between gap-3">
+    // A phone held sideways is too low for a table that scrolls inside the page.
+    <div className="flex flex-col gap-3 md:tall:h-full">
+      <div className="flex min-h-(--control-h) shrink-0 items-center justify-between gap-2">
         <h1 className="text-title font-bold">Transactions</h1>
         {canAdd && (
           <div className="flex gap-2">
             <Link to="/categories" className={LINK_BUTTON}>
               <Tag size={16} aria-hidden="true" />
-              Categories
+              <span className="max-sm:sr-only">Categories</span>
             </Link>
             <Link to="/import" className={LINK_BUTTON}>
               <Upload size={16} aria-hidden="true" />

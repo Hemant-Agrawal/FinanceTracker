@@ -89,7 +89,7 @@ export function InvestmentsPage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-muted">Everything you invested is worth</p>
-              <RollingAmount value={data.value} className="mt-2 block text-[40px] font-semibold" />
+              <RollingAmount value={data.value} className="mt-2 block text-hero font-semibold" />
               {!isEmpty && (
                 <p className="mt-2">
                   <Gain gain={data.gain} invested={data.invested} />
@@ -218,9 +218,12 @@ function Mix({ parts, total }: { parts: { label: string; value: number; tint: nu
 
 function HoldingRow({ item, onOpen }: { item: Holding; onOpen: () => void }) {
   return (
-    <button onClick={onOpen} className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-hover">
+    <button
+      onClick={onOpen}
+      className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-left hover:bg-hover"
+    >
       {item.kind === 'stock' ? <GroupTile name={item.name} /> : <IconTile icon={TrendingUp} tint={1} />}
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 basis-40">
         <span className="block font-semibold md:truncate">{item.name}</span>
         <span className="block text-small text-muted">
           {item.account}
@@ -234,7 +237,8 @@ function HoldingRow({ item, onOpen }: { item: Holding; onOpen: () => void }) {
           </span>
         )}
       </span>
-      <span className="shrink-0 text-right">
+      {/* Under the name on phones, where a fund’s long name needs the width. */}
+      <span className="shrink-0 text-right max-sm:w-full max-sm:pl-12 max-sm:text-left">
         {item.units > 0 && (
           <>
             <Amount value={item.value} className="block font-semibold" />

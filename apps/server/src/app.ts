@@ -5,6 +5,7 @@ import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { toNodeHandler } from 'better-auth/node';
+import compression from 'compression';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { CLIENT_IP_HEADER, createAuth } from '@/auth';
@@ -120,6 +121,8 @@ export async function createApp({ config, db, setupCode, backups, jobs, sendEmai
   app.use('/mcp', createMcpHandler(db));
 
   if (webFolder && existsSync(webFolder)) {
+    // Only the app's own files. Answers with people's data stay uncompressed, so their size gives nothing away.
+    app.use('/assets', compression());
     // File names in assets/ change with their content, so they can be kept forever.
     app.use(
       '/assets',

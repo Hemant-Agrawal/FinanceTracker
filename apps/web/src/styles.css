@@ -2,6 +2,8 @@
 @import '@fontsource-variable/anek-latin';
 @import '@fontsource-variable/anek-devanagari';
 
+/* Enough height for a page whose lists scroll by themselves. */
+@custom-variant tall (@media (min-height: 560px));
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 :root {
@@ -78,6 +80,8 @@
   --shadow-float: var(--float-shadow);
   --radius-card: 14px;
   --radius-control: 8px;
+  /* The one big number of a page. Shrinks on narrow phones, so a crore still fits. */
+  --text-hero: clamp(28px, 9.5vw, 40px);
   --text-title: 22px;
   --text-title--line-height: 30px;
   --text-section: 16px;

@@ -18,6 +18,7 @@ export async function listPeople(db: Queryable, actor: Actor): Promise<Person[]>
     email: row.email,
     role: row.role,
     blocked: row.blockedAt !== null,
+    twoFactor: row.twoFactorEnabled,
     joinedAt: row.createdAt.toISOString(),
   }));
 }

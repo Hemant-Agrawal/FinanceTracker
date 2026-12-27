@@ -49,7 +49,7 @@ export function SplittingPage() {
               ) : (
                 <RollingAmount
                   value={Math.abs(total)}
-                  className={`mt-2 block text-[40px] font-semibold ${total > 0 ? 'text-gain' : 'text-loss'}`}
+                  className={`mt-2 block text-hero font-semibold ${total > 0 ? 'text-gain' : 'text-loss'}`}
                 />
               )}
               {owed > 0 && owe < 0 && (

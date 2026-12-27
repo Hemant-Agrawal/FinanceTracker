@@ -21,7 +21,7 @@ export function Shell() {
         {!isPhone && <Sidebar />}
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar />
-          <main id="content" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto outline-none">
+          <main id="content" tabIndex={-1} className="relative min-h-0 flex-1 overflow-y-auto outline-none">
             <div key={pathname} className="page-enter p-4 md:h-full">
               <Outlet />
             </div>

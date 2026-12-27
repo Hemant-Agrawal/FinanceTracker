@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import type {
   Day,
   ImportBatch,
@@ -21,6 +21,7 @@ import { knownCategory, payeeKey, payeeOf } from '@/core/payee';
 import { addDays, daysBetween } from '@/core/schedule';
 import { closingBalance, guessMapping, parseCsv, readRows, StatementError, type StatementRow } from '@/core/statement';
 import type { Database, Queryable, Transaction } from '@/db/client';
+import { newId } from '@/db/ids';
 import {
   authUser,
   billEvent,
@@ -276,7 +277,7 @@ export async function runImport(db: Database, actor: Actor, input: ImportInput):
     // Every account of the space, to turn categories into accounts and check moved money.
     const accounts = await tx.select().from(ledgerAccount).where(eq(ledgerAccount.spaceId, spaceId));
 
-    const batchId = randomUUID();
+    const batchId = newId();
     const transactions: (typeof ledgerTransaction.$inferInsert)[] = [];
     const postings: (typeof posting.$inferInsert)[] = [];
     const done: (typeof importRow.$inferInsert)[] = [];
@@ -323,7 +324,7 @@ export async function runImport(db: Database, actor: Actor, input: ImportInput):
           `Line ${row.line}: ${other.name} has another currency. Choose a category here, or leave it out and add it by hand.`
         );
       }
-      const id = randomUUID();
+      const id = newId();
       transactions.push({
         id,
         spaceId,
@@ -454,7 +455,7 @@ export async function shiftOpening(
     .where(
       and(eq(ledgerAccount.spaceId, spaceId), eq(ledgerAccount.kind, 'equity'), eq(ledgerAccount.name, OPENING_ACCOUNT))
     );
-  const id = randomUUID();
+  const id = newId();
   await tx.insert(ledgerTransaction).values({
     id,
     spaceId,

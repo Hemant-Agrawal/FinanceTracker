@@ -267,7 +267,11 @@ function FamilyCard({ space }: { space: Space }) {
       title={space.name}
       action={
         <span className="flex items-center gap-2">
-          <Link to="/" onClick={() => setSpace(space.id)} className="px-2 font-semibold text-accent">
+          <Link
+            to="/"
+            onClick={() => setSpace(space.id)}
+            className="inline-flex min-h-(--control-h-small) items-center px-2 font-semibold text-accent"
+          >
             Open
           </Link>
           {isOwner && (

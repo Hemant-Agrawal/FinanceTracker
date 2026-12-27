@@ -161,6 +161,7 @@ function PersonRow({ person }: { person: Person }) {
             {person.name}
             {isMe && ' (you)'}
             {person.blocked && <span className="ml-2 font-medium text-loss">Blocked</span>}
+            {person.twoFactor && <span className="ml-2 text-muted">Two-factor on</span>}
           </p>
           <p className="text-small break-all text-muted">{person.email}</p>
         </div>
@@ -169,7 +170,7 @@ function PersonRow({ person }: { person: Person }) {
           value={person.role}
           disabled={busy}
           onChange={event => changeRole(event.target.value as ServerRole)}
-          className="h-(--control-h) rounded-control border border-field-line bg-surface px-2"
+          className="h-(--control-h) rounded-control border border-field-line bg-surface px-2 max-md:text-base"
         >
           <option value="member">Member</option>
           <option value="admin">Admin</option>

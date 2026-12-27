@@ -22,7 +22,7 @@ interface SignInFormProps {
   belowPassword?: ReactNode;
   /** The field a refused request is about. Anything else is shown above the form. */
   fieldFor?: (error: RequestError) => FieldName | undefined;
-  onSubmit: (values: Values) => Promise<void>;
+  onSubmit: (values: Values) => Promise<unknown>;
 }
 
 /** Checked here instead of by the browser, so every message sits under its field and looks the same. */

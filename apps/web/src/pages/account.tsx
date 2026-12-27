@@ -73,7 +73,7 @@ export function AccountPage() {
         <RollingAmount
           value={account.balance}
           foreign={account.foreign}
-          className="mt-4 block text-[40px] font-semibold"
+          className="mt-4 block text-hero font-semibold"
         />
         {account.foreign && <ForeignWorth account={account} />}
         {asset && !isLoan(asset.kind) && asset.gain !== null && (

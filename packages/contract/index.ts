@@ -56,6 +56,7 @@ export interface Person {
   role: ServerRole;
   /** Blocked people cannot sign in. Their data stays. */
   blocked: boolean;
+  twoFactor: boolean;
   joinedAt: string;
 }
 
@@ -104,6 +105,8 @@ export interface Me {
   role: ServerRole;
   /** Still has the password an admin made. Nothing else works until they choose their own. */
   mustChangePassword: boolean;
+  /** Logging in also needs a code from an authenticator app. */
+  twoFactor: boolean;
   spaces: Space[];
   features: Record<FeatureKey, boolean>;
   /** Kinds of notifications this person turned off. */

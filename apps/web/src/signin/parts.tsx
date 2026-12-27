@@ -6,7 +6,7 @@ const BUTTON =
 export const MAIN_BUTTON = `${BUTTON} bg-accent text-on-accent hover:bg-[#a9b9ff]`;
 const PLAIN_BUTTON = `${BUTTON} bg-white/6 hover:bg-white/12`;
 
-export const TEXT_LINK = 'rounded-[4px] font-semibold text-accent underline-offset-4 hover:underline';
+export const TEXT_LINK = 'min-h-10 rounded-[4px] font-semibold text-accent underline-offset-4 hover:underline';
 
 export function Heading({ title, children }: { title: string; children?: ReactNode }) {
   return (

@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import type { VaultAccess, VaultFields, VaultInput, VaultItem, VaultShare } from '@financetracker/contract';
 import { and, desc, eq, gt, inArray, isNull, like, or, sql } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
@@ -9,6 +8,7 @@ import { nameOf, notify } from '@/core/notifications';
 import type { FieldCipher } from '@/core/secrets';
 import { visibleSpaces } from '@/core/spaces';
 import type { Database, Queryable, Transaction } from '@/db/client';
+import { newId } from '@/db/ids';
 import { auditLog, authUser, ledgerAccount, vaultItem, vaultShare } from '@/db/schema';
 
 type Row = typeof vaultItem.$inferSelect;
@@ -193,7 +193,7 @@ export async function saveVaultItem(
         throw new CoreError('conflict', 'You already saved details for this account. Change those instead.');
       }
     }
-    const created = randomUUID();
+    const created = newId();
     const data = cipher.encrypt(JSON.stringify(fields), place(created));
     await tx.insert(vaultItem).values({ id: created, ownerId: actor.userId, kind, label, accountId, cardType, data });
     await audit(tx, actor, { action: 'vault.add', subjectId: created });
