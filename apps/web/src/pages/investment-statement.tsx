@@ -13,6 +13,7 @@ import {
 } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
 import { formatFullDay } from '@/lib/date';
+import { isDemat } from '@/lib/demat-rows';
 import { readPdf } from '@/lib/open-pdf';
 import { withoutPersonalDetails } from '@/lib/pdf-rows';
 import { NotFoundPage } from '@/pages/not-found';
@@ -113,7 +114,11 @@ function OpenFile({ accounts, onRead }: OpenFileProps) {
     preview.reset();
     setReading(true);
     try {
-      const rows = withoutPersonalDetails(await readPdf(file, String(data.get('password'))));
+      const all = await readPdf(file, String(data.get('password')));
+      if (isDemat(all)) {
+        return setProblem('This CAS is from NSDL or CDSL. Go to Net worth, Add asset or loan, Everything in demat.');
+      }
+      const rows = withoutPersonalDetails(all);
       if (rows.length === 0) {
         return setProblem('No funds were found in this PDF. It may be a scan, or saved again with "Print to PDF".');
       }

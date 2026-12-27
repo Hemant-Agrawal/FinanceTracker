@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { Day, HandEntry, Price, StockExtra, TradeMapping, TradePreview } from '@financetracker/contract';
 import { and, eq, inArray, like } from 'drizzle-orm';
 import { audit, type Actor } from '@/core/actor';
+import { factsOf, type HoldingBefore } from '@/core/cas-import';
 import { CoreError } from '@/core/errors';
 import { checkStocks, lockAccount } from '@/core/holding-imports';
 import { requireRole } from '@/core/spaces';
@@ -104,6 +105,8 @@ interface Step {
   problem: string | null;
   /** Whether the file knows this stock better than what is saved. */
   isNewer: boolean;
+  /** Plain counts from a demat statement that the trades now explain. */
+  explained: EntryRow[];
 }
 
 async function plan(tx: Transaction, accountId: string, stocks: TradedStock[], extras: StockExtra[]): Promise<Step[]> {
@@ -125,11 +128,33 @@ async function plan(tx: Transaction, accountId: string, stocks: TradedStock[], e
     const saved = existing ? entries.filter(entry => entry.holdingId === existing.id) : [];
     const trades = newTrades(stock.trades, saved);
     const added = [...trades, ...extras.filter(item => item.key === stock.key).map(item => handRow(item.entry))];
-    const { units, problem } = replay([...saved, ...added]);
+    const { explained, problem: gap } = explainCounts(saved, added);
+    const kept = saved.filter(entry => !explained.includes(entry));
+    const { units, problem: sold } = replay([...kept, ...added]);
+    const problem = gap ?? sold;
     const newest = (rows: { date: Day }[]) => rows.reduce((last, { date }) => (date > last ? date : last), '');
     const isNewer = newest(stock.trades) >= newest(saved);
-    return { stock, existing, added, isNew: trades.length, units, problem, isNewer };
+    return { stock, existing, added, isNew: trades.length, units, problem, isNewer, explained };
   });
+}
+
+/**
+ * A demat statement only counts shares. Trades from before that day are part of the count, so they must lead to the same
+ * number, and then take its place.
+ */
+function explainCounts(saved: EntryRow[], added: NewEntry[]): { explained: EntryRow[]; problem: string | null } {
+  const counts = saved.filter(entry => entry.type === 'opening');
+  const day = counts.reduce((last, { date }) => (date > last ? date : last), '');
+  if (!added.some(entry => entry.date <= day)) return { explained: [], problem: null };
+  const until = (rows: NewEntry[]) => replay(rows.filter(entry => entry.date <= day)).units;
+  const counted = until(saved);
+  const traded = until([...saved.filter(entry => entry.type !== 'opening'), ...added]);
+  if (counted === traded) return { explained: counts, problem: null };
+  const number = (units: number) => String(units / 10_000);
+  return {
+    explained: [],
+    problem: `Your demat statement has ${number(counted)} on ${day}, but these trades lead to ${number(traded)}. An earlier purchase, a split or a bonus may be missing.`,
+  };
 }
 
 const isSame = (item: Holding, stock: { symbol: string; isin: string | null }) =>
@@ -185,15 +210,26 @@ export async function importTrades(
       before: [],
       createdBy: actor.userId,
     });
-    for (const { stock, existing, added, isNewer } of steps) {
+    const before: HoldingBefore[] = [];
+    for (const { stock, existing, added, isNewer, explained } of steps) {
       const holdingId = existing?.id ?? (await createHolding(tx, account, stock, added[0]!.date));
       if (existing && isNewer && stock.isin && existing.isin !== stock.isin) {
         await tx.update(holding).set({ isin: stock.isin }).where(eq(holding.id, existing.id));
+      }
+      if (existing && explained.length > 0) {
+        await tx.delete(holdingEntry).where(
+          inArray(
+            holdingEntry.id,
+            explained.map(entry => entry.id)
+          )
+        );
+        before.push({ holdingId, statement: factsOf(existing), removedOpening: null, removedOpenings: explained });
       }
       for (let i = 0; i < added.length; i += 500) {
         await tx.insert(holdingEntry).values(added.slice(i, i + 500).map(entry => ({ ...entry, holdingId, importId })));
       }
     }
+    if (before.length > 0) await tx.update(holdingImport).set({ before }).where(eq(holdingImport.id, importId));
     const count = steps.reduce((total, step) => total + step.isNew, 0);
     await audit(tx, actor, {
       action: 'trades.import',
@@ -205,10 +241,10 @@ export async function importTrades(
   });
 }
 
-async function createHolding(
+export async function createHolding(
   tx: Transaction,
   account: { id: string; spaceId: string },
-  stock: { symbol: string; isin: string | null },
+  stock: { symbol: string; isin: string | null; name?: string },
   day: Day
 ): Promise<string> {
   const id = newId();
@@ -218,7 +254,7 @@ async function createHolding(
     spaceId: account.spaceId,
     accountId: account.id,
     symbol: stock.symbol,
-    name: stock.symbol,
+    name: stock.name ?? stock.symbol,
     isin: stock.isin ?? '',
     // Shares have no folio. The symbol keeps each one apart when the ISIN is not known.
     folioHash: `stock:${stock.symbol}`,

@@ -10,7 +10,7 @@ import type {
   StatementMapping,
 } from '@financetracker/contract';
 import { CircleCheck, FileUp, TriangleAlert } from 'lucide-react';
-import { useState, type ChangeEvent } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import {
   useAccounts,
@@ -23,7 +23,8 @@ import {
 } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
 import { formatFullDay, formatTime } from '@/lib/date';
-import { readFile } from '@/lib/read-file';
+import { openStatement, PasswordNeeded, STATEMENT_FILES } from '@/lib/open-table';
+import { PasswordForm, PickFile } from '@/pages/file-parts';
 import { Amount } from '@/ui/amount';
 import { Button } from '@/ui/button';
 import { Problem, SelectField } from '@/ui/field';
@@ -32,13 +33,14 @@ import { PillTabs } from '@/ui/pill-tabs';
 import { Section } from '@/ui/section';
 import { SwitchRow } from '@/ui/switch-row';
 
-const MAX_BYTES = 5_000_000;
 const LINK = 'font-semibold text-accent underline underline-offset-4';
 const count = new Intl.NumberFormat('en-IN');
 const rowsText = (number: number) => `${count.format(number)} ${number === 1 ? 'row' : 'rows'}`;
 
 interface OpenFile extends StatementFile {
   name: string;
+  /** Days on which the balance printed in a PDF does not fit. */
+  doubts: string[];
 }
 
 export function ImportPage() {
@@ -50,6 +52,9 @@ export function ImportPage() {
   /** Stays on screen while changed columns are being read. */
   const [seen, setSeen] = useState<{ id: string; data: ImportPreview }>();
   const [problem, setProblem] = useState<string>();
+  /** A PDF that waits for its password. */
+  const [locked, setLocked] = useState<File>();
+  const [reading, setReading] = useState(false);
   const [result, setResult] = useState<ImportResult>();
 
   const editable = accounts.data?.filter(item => item.canEdit) ?? [];
@@ -68,16 +73,25 @@ export function ImportPage() {
     setSeen(undefined);
     preview.reset();
   };
-  const openFile = async (event: ChangeEvent<HTMLInputElement>) => {
-    const input = event.currentTarget;
-    const picked = input.files?.[0];
-    // Lets the same file be picked again after a correction.
-    input.value = '';
-    if (!picked || !account) return;
+  const openFile = async (picked: File, password = '') => {
+    if (!account || reading) return;
     setResult(undefined);
-    if (picked.size > MAX_BYTES) return setProblem('This file is larger than 5 MB. Download a shorter period.');
     setProblem(undefined);
-    look({ accountId: account.id, name: picked.name, text: await readFile(picked) });
+    setReading(true);
+    try {
+      const opened = await openStatement(picked, password, account.kind === 'card');
+      setLocked(undefined);
+      look({ accountId: account.id, name: picked.name, ...opened });
+    } catch (error) {
+      if (error instanceof PasswordNeeded) {
+        setLocked(picked);
+        // Asking for it the first time is no mistake.
+        if (!password) return;
+      } else setLocked(undefined);
+      setProblem((error as Error).message);
+    } finally {
+      setReading(false);
+    }
   };
 
   return (
@@ -85,8 +99,8 @@ export function ImportPage() {
       <div>
         <h1 className="text-title font-bold">Import a statement</h1>
         <p className="mt-1 max-w-prose text-muted">
-          Download a CSV file from your bank or card, and check it here before anything is saved. The file itself is not
-          kept.
+          Download the statement from your bank or card as CSV, Excel or PDF, and check it here before anything is
+          saved. The file is opened on this device, and only its rows are sent to the server.
         </p>
       </div>
       {result && <Result result={result} onUndone={() => setResult(undefined)} />}
@@ -117,17 +131,32 @@ export function ImportPage() {
                 ))}
               </SelectField>
             </div>
-            <label className="inline-flex h-(--control-h) cursor-pointer items-center gap-1.5 rounded-control bg-accent px-3 font-semibold text-on-accent transition-opacity focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent hover:opacity-90">
-              <FileUp size={16} aria-hidden="true" />
-              Choose CSV file
-              <input
-                type="file"
-                accept=".csv,.txt,.tsv,text/csv,text/plain"
-                className="sr-only"
-                onChange={event => void openFile(event)}
+            {locked ? (
+              <PasswordForm
+                name={locked.name}
+                busy={reading}
+                error={problem}
+                onOpen={password => void openFile(locked, password)}
+                onCancel={() => {
+                  setLocked(undefined);
+                  setProblem(undefined);
+                }}
               />
-            </label>
-            <Problem error={problem} />
+            ) : (
+              <>
+                <PickFile
+                  label="Choose file"
+                  accept={STATEMENT_FILES}
+                  busy={reading}
+                  onPick={picked => void openFile(picked)}
+                />
+                <p className="text-small text-muted">
+                  If your bank offers several kinds, take CSV or Excel. A PDF is made for reading, so check its rows
+                  with more care.
+                </p>
+                <Problem error={problem} />
+              </>
+            )}
           </div>
         </Section>
       )}
@@ -140,6 +169,15 @@ export function ImportPage() {
             </p>
             <Button onClick={close}>Choose another file</Button>
           </div>
+          {file.doubts.length > 0 && (
+            <p role="alert" className="flex items-start gap-2 rounded-card border border-line bg-surface px-4 py-3">
+              <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-due" />
+              <span>
+                The amounts and the printed balance do not fit on {describeDays(file.doubts)}. A row may be missing, or
+                money in and out may be mixed up. Compare those days with the PDF first.
+              </span>
+            </p>
+          )}
           <Problem error={preview.error} />
           {preview.isPending && !seen && (
             <div aria-busy="true" aria-label="Reading the file" className="skeleton h-60 rounded-card" />
@@ -172,6 +210,13 @@ export function ImportPage() {
       {!file && <PastImports />}
     </div>
   );
+}
+
+const MOST_DAYS = 5;
+
+function describeDays(days: string[]): string {
+  const shown = days.slice(0, MOST_DAYS).map(formatFullDay).join(', ');
+  return days.length > MOST_DAYS ? `${shown} and ${days.length - MOST_DAYS} more days` : shown;
 }
 
 function Result({ result, onUndone }: { result: ImportResult; onUndone: () => void }) {

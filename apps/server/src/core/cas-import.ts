@@ -3,6 +3,7 @@ import type { CasPreview, CasScheme, Day, Paise, Price } from '@financetracker/c
 import { and, eq } from 'drizzle-orm';
 import { audit, type Actor } from '@/core/actor';
 import { parseCas, type CasEntry, type ParsedCas, type ParsedScheme } from '@/core/cas';
+import { foliosOf, isDematCas } from '@/core/demat';
 import { CoreError } from '@/core/errors';
 import { lockAccount } from '@/core/holding-imports';
 import { addDays } from '@/core/schedule';
@@ -31,6 +32,8 @@ export interface HoldingBefore {
   statement: StatementFacts | null;
   /** Placeholder for unknown earlier units that a fuller statement made unnecessary. */
   removedOpening: EntryRow | null;
+  /** The same for stocks, which can have several. */
+  removedOpenings?: EntryRow[];
 }
 
 export interface CasInput {
@@ -41,7 +44,7 @@ export interface CasInput {
 
 function read(rows: string[]): ParsedCas {
   try {
-    return parseCas(rows);
+    return isDematCas(rows) ? foliosOf(rows) : parseCas(rows);
   } catch (error) {
     if (error instanceof StatementError) throw new CoreError('invalid', error.message);
     throw error;
@@ -149,7 +152,7 @@ export async function previewCas(db: Database, actor: Actor, secret: string, inp
     const cas = read(input.rows);
     const schemes: CasScheme[] = [];
     for (const [index, scheme] of cas.schemes.entries()) {
-      const { entries, problem } = await plan(tx, account, secret, scheme, cas);
+      const { entries, existing, problem } = await plan(tx, account, secret, scheme, cas);
       schemes.push({
         index,
         name: scheme.name,
@@ -158,15 +161,21 @@ export async function previewCas(db: Database, actor: Actor, secret: string, inp
         units: scheme.closing,
         price: scheme.price,
         value: scheme.price === null ? null : valueOf(scheme.closing, scheme.price),
-        newEntries: entries.length,
+        // A demat CAS has no movements, only the units.
+        newEntries: entries.length || Number(!existing && scheme.opening > 0),
         problem,
       });
     }
-    return { from: cas.from, to: cas.to, schemes };
+    return { from: cas.from > cas.to ? cas.to : cas.from, to: cas.to, schemes };
   });
 }
 
-const factsOf = ({ statementTo, statementCost, statementPrice, statementPriceDate }: Holding): StatementFacts => ({
+export const factsOf = ({
+  statementTo,
+  statementCost,
+  statementPrice,
+  statementPriceDate,
+}: Holding): StatementFacts => ({
   statementTo,
   statementCost,
   statementPrice,

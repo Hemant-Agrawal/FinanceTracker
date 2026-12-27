@@ -15,6 +15,8 @@ import type {
   BudgetInput,
   CalendarMonth,
   CasPreview,
+  DematPreview,
+  DematStatement,
   Category,
   ConnectionRequest,
   Contact,
@@ -760,6 +762,27 @@ export const useImportCas = () =>
     request<{ id: string; funds: number; entries: number }>('POST', '/investments/statements', body)
   );
 export const useUndoHoldings = () => useChange((id: string) => request('DELETE', `/investments/imports/${id}`));
+
+export interface DematInput {
+  accountId: string;
+  rows: string[];
+  ending: string;
+}
+
+export const useReadDemat = () =>
+  useMutation({
+    mutationFn: (rows: string[]) => request<DematStatement>('POST', '/investments/statements/demat/read', { rows }),
+  });
+export const usePreviewDemat = (input: DematInput) =>
+  useQuery({
+    queryKey: ['demat', input.accountId, input.ending, input.rows],
+    queryFn: () => request<DematPreview>('POST', '/investments/statements/demat/preview', input),
+    enabled: input.accountId !== '',
+  });
+export const useImportDemat = () =>
+  useChange((body: DematInput) =>
+    request<{ id: string; count: number }>('POST', '/investments/statements/demat', body)
+  );
 
 export const usePastTrades = () =>
   useQuery({ queryKey: ['trades'], queryFn: () => request<PastHoldingImport[]>('GET', '/investments/trades') });

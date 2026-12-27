@@ -36,6 +36,8 @@ import {
 import { useChosenSpace } from '@/data/space';
 import { daysBetween, formatFullDay, today } from '@/lib/date';
 import { parseMoney } from '@/lib/money';
+import { PASSBOOK_KINDS, type PassbookKind, type PassbookValue } from '@/lib/passbook';
+import { PassbookFill } from '@/pages/passbook-fill';
 import { Amount, Gain } from '@/ui/amount';
 import { Button } from '@/ui/button';
 import {
@@ -295,6 +297,8 @@ function KindFields({ kind, item }: { kind: AssetKind; item?: Asset }) {
   );
 }
 
+const isPassbook = (kind: AssetKind): kind is PassbookKind => (PASSBOOK_KINDS as readonly string[]).includes(kind);
+
 function InvestedField({ invested }: { invested?: Paise | null }) {
   return (
     <Field
@@ -340,7 +344,13 @@ export function AddAssetForm({ kind, onDone, onBack }: { kind: AssetKind; onDone
   const [worth, setWorth] = useState('');
   const [day, setDay] = useState(today());
   const [accountId, setAccountId] = useState('');
+  const [filled, setFilled] = useState<PassbookValue>();
   const [problem, setProblem] = useState<string>();
+  const fill = (found: PassbookValue) => {
+    setWorth(typed(found.value));
+    setDay(found.day);
+    setFilled(found);
+  };
   const look = ASSET_KINDS[kind];
   const owed = isLoan(kind);
   const editable = spaces.filter(item => item.role !== 'viewer');
@@ -361,7 +371,7 @@ export function AddAssetForm({ kind, onDone, onBack }: { kind: AssetKind; onDone
     add.mutate({ target, ...details, ...value }, { onSuccess: onDone });
   };
 
-  return (
+  const form = (
     <form onSubmit={submit} className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
         <BigAmount
@@ -372,7 +382,7 @@ export function AddAssetForm({ kind, onDone, onBack }: { kind: AssetKind; onDone
         />
         {!accountId && <LineInput name="name" hint={look.example} maxLength={80} defaultValue={look.name} />}
       </div>
-      {!owed && <InvestedField />}
+      {!owed && <InvestedField key={filled?.value} invested={filled?.invested} />}
       <KindFields kind={kind} />
       {free.length > 0 && (
         <SelectField
@@ -418,6 +428,12 @@ export function AddAssetForm({ kind, onDone, onBack }: { kind: AssetKind; onDone
       <Problem error={problem ?? accounts.error ?? add.error} />
       <FormButtons label={`Add ${kindInText(kind)}`} busy={add.isPending || !accounts.data} onCancel={onBack} />
     </form>
+  );
+  return (
+    <>
+      {isPassbook(kind) && <PassbookFill kind={kind} onRead={fill} />}
+      {form}
+    </>
   );
 }
 
@@ -502,7 +518,13 @@ function ValueForm({ item, onDone }: { item: Asset; onDone: () => void }) {
   const owed = isLoan(item.kind);
   const [worth, setWorth] = useState('');
   const [day, setDay] = useState(today());
+  const [filled, setFilled] = useState<PassbookValue>();
   const [problem, setProblem] = useState<string>();
+  const fill = (found: PassbookValue) => {
+    setWorth(typed(found.value));
+    setDay(found.day);
+    setFilled(found);
+  };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const value = readValue(worth, day, new FormData(event.currentTarget));
@@ -510,7 +532,7 @@ function ValueForm({ item, onDone }: { item: Asset; onDone: () => void }) {
     setProblem(undefined);
     save.mutate(value, { onSuccess: onDone });
   };
-  return (
+  const form = (
     <form onSubmit={submit} className="flex flex-col gap-5">
       <BigAmount
         value={worth}
@@ -519,10 +541,16 @@ function ValueForm({ item, onDone }: { item: Asset; onDone: () => void }) {
         caption={owed ? 'How much do you still owe?' : 'What is it worth now?'}
       />
       <DayChips legend="On which day" value={day} onChange={setDay} max={today()} />
-      {!owed && <InvestedField invested={item.invested} />}
+      {!owed && <InvestedField key={filled?.value} invested={filled?.invested ?? item.invested} />}
       <Problem error={problem ?? save.error} />
       <FormButtons label="Save value" busy={save.isPending} onCancel={onDone} />
     </form>
+  );
+  return (
+    <>
+      {isPassbook(item.kind) && <PassbookFill kind={item.kind} onRead={fill} />}
+      {form}
+    </>
   );
 }
 

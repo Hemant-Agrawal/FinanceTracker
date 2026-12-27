@@ -113,7 +113,10 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 ## Statement import
 
-- CSV first. The columns are guessed, can be corrected, and are remembered per account and layout.
+- CSV, Excel and PDF. The columns are guessed, can be corrected, and are remembered per account and layout.
+- The browser opens the file, also a protected PDF, and sends its rows as CSV. So all formats share the same checks, and the file and its password never reach the server.
+- Excel files are read by our own small reader. The usual library is large, and its public version has known weaknesses.
+- Every bank draws its own PDF, so nothing is made for one bank. A row starts with a date and ends with amounts. The printed balance decides between money in and out, and days on which it does not fit are named before the import.
 - A line is identified by account, date, amount, bank text, and how often it appears that day. The same line can never come in twice, even from overlapping files.
 - A transaction with the same amount within 3 days is offered as the same one. This also covers moved money that appears in both accounts' statements.
 - Each account remembers the day its balance was entered. Older imported rows are already part of that balance, so the opening balance is moved back instead.
@@ -125,7 +128,12 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 ## Investments
 
 - Mutual funds: CAS upload, daily AMFI prices, returns (XIRR), SIP reminders.
-- Stocks and ETFs: CSV import of trades, with columns that can be matched by hand. Splits, bonuses, IPO shares and dividends are added by hand.
+- Stocks and ETFs: CSV or Excel import of trades, with columns that can be matched by hand. Splits, bonuses, IPO shares and dividends are added by hand.
+- CAS from NSDL or CDSL: what is held on one day, without costs. Units, price and value are found by their sum, so a misread number is never imported.
+- Such a plain count follows the next statement. Trades explain it later, and must lead to the same number to take its place. Where there are trades already, a statement never changes them.
+- One investment account holds one demat account. Another one is refused, because its shares would look sold.
+- The browser leaves out everything personal of that CAS too, and sends only the last four digits of each account.
+- EPF passbook and NPS statement: the browser reads the value and fills in the form. The person saves it. The EPS part is a pension and no balance, so it is not counted.
 - A stock that sold more than it had is not imported until what is missing is added.
 - Splits and bonuses are replayed by date, so trades added later still count correctly, and older prices are adjusted. Only whole shares are added, because fractions are paid in cash.
 - Shares bought and sold on one day are matched with each other first. After that the oldest shares are sold first.
@@ -293,6 +301,8 @@ Native mobile app, envelope budgeting, plugins, built-in chat, broker connection
 
 - CAS import is tested with made-up PDFs in the CAMS and KFintech layout. It still has to be tried with real statements.
 - Usage terms for exchange price files need checking.
+- Statements in PDF, the CAS of NSDL and CDSL, the EPF passbook and the NPS statement are tested only with made-up files in the usual layouts. Real ones, with the details removed, still have to be tried.
+- Excel files with a password cannot be opened.
 - Bank messages are read by the usual shapes, tested only with made-up ones. Real messages of each bank, with the details removed, still have to be tried.
 - Looked at in Firefly III, not decided: tags.
 - The final name must be chosen before the public release.

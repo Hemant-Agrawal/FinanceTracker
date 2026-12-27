@@ -38,6 +38,7 @@ What a system that holds people's money needs before others rely on it, in this 
 - [ ] **Should: an outside security test** before it is offered to strangers. Our own tests only find what we thought of.
 
 - [x] The key a phone uses to pass on bank messages can only add payments. It reads nothing, opens no other address, is stored as a hash, and is limited to 60 messages a minute. The messages themselves are not stored or logged.
+- [x] Statements are opened in the browser. PDFs, their passwords, PAN and address never reach the server. An Excel file made to fill the memory is stopped at 60 MB.
 - [x] Nothing is kept on a device unless its owner turns that on. Then it is account names, balances and categories, **not encrypted by the app**, so it is as safe as the phone's own lock. Logging out deletes them.
 
 ### The server itself

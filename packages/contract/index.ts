@@ -858,6 +858,33 @@ export interface TradePreview {
   }[];
 }
 
+/** What a CAS from NSDL or CDSL holds. */
+export interface DematStatement {
+  date: Day;
+  /** One for each demat account, by the last four characters of its number. */
+  demats: { ending: string; count: number; value: Paise }[];
+  folios: { count: number; value: Paise };
+  /** Names of securities that could not be read. */
+  unread: string[];
+}
+
+export interface DematItem {
+  isin: string;
+  name: string;
+  /** In the statement. */
+  units: Units;
+  /** Here, on the same day. */
+  before: Units;
+  value: Paise;
+  /** differs: the trades here lead to another number, so they have to be corrected first. */
+  status: 'new' | 'same' | 'changed' | 'differs';
+}
+
+export interface DematPreview {
+  date: Day;
+  items: DematItem[];
+}
+
 export interface CasPreview {
   from: Day;
   to: Day;

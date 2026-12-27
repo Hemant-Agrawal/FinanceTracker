@@ -72,6 +72,8 @@ export async function undoHoldingImport(db: Database, actor: Actor, id: string):
     if (latest.id !== id) throw new CoreError('conflict', 'Undo the later imports of this account first.');
 
     await tx.delete(holdingEntry).where(eq(holdingEntry.importId, id));
+    const counts = latest.before.flatMap(state => state.removedOpenings ?? []);
+    if (counts.length > 0) await tx.insert(holdingEntry).values(counts);
     if (latest.kind === 'stock') {
       const own = eq(holding.accountId, latest.accountId);
       const entries = tx.select().from(holdingEntry).where(eq(holdingEntry.holdingId, holding.id));

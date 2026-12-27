@@ -1,5 +1,5 @@
 import type { AssetKind } from '@financetracker/contract';
-import { ChartCandlestick, TrendingUp } from 'lucide-react';
+import { ChartCandlestick, Layers, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { AddAssetForm, ASSET_KINDS, KIND_GROUPS, kindInText, LOAN_KINDS } from '@/pages/asset-parts';
@@ -20,6 +20,13 @@ const FILES = [
     hint: 'From your broker’s file, or by hand',
     icon: ChartCandlestick,
     tint: 3,
+  },
+  {
+    to: '/investments/demat',
+    label: 'Everything in demat, and folios',
+    hint: 'From the CAS of NSDL or CDSL, without what you paid',
+    icon: Layers,
+    tint: 2,
   },
 ];
 

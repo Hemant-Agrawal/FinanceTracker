@@ -1,6 +1,6 @@
 import type { Account, DateOrder, StockExtra, TradeMapping, TradePreview } from '@financetracker/contract';
 import { CircleCheck, FileUp, Plus, TriangleAlert } from 'lucide-react';
-import { useState, type ChangeEvent } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import {
   useAccounts,
@@ -13,7 +13,8 @@ import {
 } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
 import { formatFullDay } from '@/lib/date';
-import { readFile } from '@/lib/read-file';
+import { openTable, TABLE_FILES } from '@/lib/open-table';
+import { PickFile } from '@/pages/file-parts';
 import { NotFoundPage } from '@/pages/not-found';
 import { PastHoldingImports } from '@/pages/past-holding-imports';
 import { EntryForm, NewStockForm } from '@/pages/stock-forms';
@@ -23,7 +24,6 @@ import { Problem, SelectField } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Section } from '@/ui/section';
 
-const MAX_BYTES = 5_000_000;
 const LINK = 'font-semibold text-accent underline underline-offset-4';
 const count = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 4 });
 const plural = (number: number, one: string, many: string) => `${count.format(number)} ${number === 1 ? one : many}`;
@@ -47,6 +47,7 @@ export function TradesPage() {
   const [problem, setProblem] = useState<string>();
   const [result, setResult] = useState<Done>();
   const [adding, setAdding] = useState(false);
+  const [reading, setReading] = useState(false);
   if (!features.investments) return <NotFoundPage />;
 
   const editable =
@@ -65,16 +66,19 @@ export function TradesPage() {
     setSeen(undefined);
     preview.reset();
   };
-  const openFile = async (event: ChangeEvent<HTMLInputElement>) => {
-    const input = event.currentTarget;
-    const picked = input.files?.[0];
-    // Lets the same file be picked again after a correction.
-    input.value = '';
-    if (!picked || !account) return;
+  const openFile = async (picked: File) => {
+    if (!account || reading) return;
     setResult(undefined);
-    if (picked.size > MAX_BYTES) return setProblem('This file is larger than 5 MB. Download a shorter period.');
     setProblem(undefined);
-    look({ accountId: account.id, name: picked.name, text: await readFile(picked), extras: [] });
+    setReading(true);
+    try {
+      const { text } = await openTable(picked);
+      look({ accountId: account.id, name: picked.name, text, extras: [] });
+    } catch (error) {
+      setProblem((error as Error).message);
+    } finally {
+      setReading(false);
+    }
   };
 
   return (
@@ -82,8 +86,8 @@ export function TradesPage() {
       <div>
         <h1 className="text-title font-bold">Import trades</h1>
         <p className="mt-1 max-w-prose text-muted">
-          Download your equity tradebook or order history from your broker as CSV, from your first trade until today.
-          The file itself is not kept.
+          Download your equity tradebook or order history from your broker as CSV or Excel, from your first trade until
+          today. The file itself is not kept.
         </p>
       </div>
       {result && <Result result={result} onUndone={() => setResult(undefined)} />}
@@ -121,16 +125,12 @@ export function TradesPage() {
               </SelectField>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex h-(--control-h) cursor-pointer items-center gap-1.5 rounded-control bg-accent px-3 font-semibold text-on-accent transition-opacity focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent hover:opacity-90">
-                <FileUp size={16} aria-hidden="true" />
-                Choose CSV file
-                <input
-                  type="file"
-                  accept=".csv,.txt,.tsv,text/csv,text/plain"
-                  className="sr-only"
-                  onChange={event => void openFile(event)}
-                />
-              </label>
+              <PickFile
+                label="Choose file"
+                accept={TABLE_FILES}
+                busy={reading}
+                onPick={picked => void openFile(picked)}
+              />
               <Button onClick={() => setAdding(true)}>
                 <Plus size={16} />
                 Add a stock by hand

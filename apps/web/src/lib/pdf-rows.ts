@@ -1,18 +1,26 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 
-interface Piece {
+export interface Piece {
   x: number;
   y: number;
   width: number;
   text: string;
 }
 
+export interface PdfLine {
+  page: number;
+  /** Height on the page, larger is higher up. */
+  y: number;
+  /** From left to right. */
+  pieces: Piece[];
+}
+
 /** Pieces on the same line can sit a little higher or lower, for example with another font. */
 const SAME_LINE = 3;
 
 /** Puts the loose pieces of text on each page back into lines, from top to bottom and left to right. */
-export async function rowsOf(pdf: PDFDocumentProxy): Promise<string[]> {
-  const rows: string[] = [];
+export async function linesOf(pdf: PDFDocumentProxy): Promise<PdfLine[]> {
+  const all: PdfLine[] = [];
   for (let number = 1; number <= pdf.numPages; number++) {
     const page = await pdf.getPage(number);
     const { items } = await page.getTextContent();
@@ -30,20 +38,27 @@ export async function rowsOf(pdf: PDFDocumentProxy): Promise<string[]> {
     }
     for (const line of lines) {
       line.sort((a, b) => a.x - b.x);
-      let text = '';
-      let end = 0;
-      for (const piece of line) {
-        // Some files place every letter on its own. Only a visible gap is a space.
-        const gap = piece.x - end;
-        text += text === '' || gap < 1 ? piece.text : ` ${piece.text}`;
-        end = piece.x + piece.width;
-      }
-      rows.push(text.replace(/\s+/g, ' ').trim());
+      all.push({ page: number, y: line[0]!.y, pieces: line });
     }
     page.cleanup();
   }
-  return rows;
+  return all;
 }
+
+/** Some files place every letter on its own. Only a visible gap is a space. */
+export const GAP = 1;
+
+export function textOf({ pieces }: PdfLine): string {
+  let text = '';
+  let end = 0;
+  for (const piece of pieces) {
+    text += text === '' || piece.x - end < GAP ? piece.text : ` ${piece.text}`;
+    end = piece.x + piece.width;
+  }
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+export const rowsOf = async (pdf: PDFDocumentProxy): Promise<string[]> => (await linesOf(pdf)).map(textOf);
 
 /**
  * Leaves out what an import does not need, before the lines are sent to the server: the address and contact details

@@ -8,7 +8,7 @@ export const MAX_LINES = 20_000;
 /** Splits text into cells. Handles quotes, line breaks inside quotes, and commas, semicolons, tabs or bars between cells. */
 export function parseCsv(text: string): string[][] {
   if (text.includes('\0') || text.startsWith('PK\x03\x04')) {
-    throw new StatementError('This is not a CSV file. If it is an Excel file, open it and save it as CSV first.');
+    throw new StatementError('This file has no rows of text. Choose the CSV or Excel file from your bank or broker.');
   }
   const clean = text.replace(/^\uFEFF/, '');
   const separator = guessSeparator(clean);

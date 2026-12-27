@@ -16,6 +16,7 @@ import { AccountPage } from '@/pages/account';
 import { BudgetsPage } from '@/pages/budgets';
 import { CalendarPage } from '@/pages/calendar';
 import { CardsPage } from '@/pages/cards';
+import { DematPage } from '@/pages/demat';
 import { CategoriesPage } from '@/pages/categories';
 import { NetWorthPage } from '@/pages/net-worth';
 import { GoalsPage } from '@/pages/goals';
@@ -71,6 +72,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="investments" element={<InvestmentsPage />} />
               <Route path="investments/statement" element={<StatementPage />} />
               <Route path="investments/trades" element={<TradesPage />} />
+              <Route path="investments/demat" element={<DematPage />} />
               <Route path="splitting" element={<SplittingPage />} />
               <Route path="splitting/:id" element={<SplitGroupPage />} />
               <Route path="accounts/:id" element={<AccountPage />} />

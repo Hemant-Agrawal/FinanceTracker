@@ -100,6 +100,11 @@ Sign in, first setup, invites, password reset and "no connection" share one look
 - One thin line in the accent colour, drawn as SVG without a library, with no more than its first and last day as text. Pointing or touching reads out the nearest value above it.
 - A dashed red line marks zero, only when something is below it.
 
+## Files
+
+- One button chooses a file. A password is only asked for when the file has one, in the same place.
+- What could not be read is said before anything is saved, with the days or names it is about.
+
 ## Without a connection
 
 - One quiet bar under the top bar says so, and what still waits. It never covers the page.

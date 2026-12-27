@@ -1,9 +1,18 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Query } from '@nestjs/common';
-import type { CasPreview, HoldingEntry, PastHoldingImport, Portfolio, TradePreview } from '@financetracker/contract';
+import type {
+  CasPreview,
+  DematPreview,
+  DematStatement,
+  HoldingEntry,
+  PastHoldingImport,
+  Portfolio,
+  TradePreview,
+} from '@financetracker/contract';
 import type { z } from 'zod';
 import type { Config } from '@/config';
 import type { Actor } from '@/core/actor';
 import * as cas from '@/core/cas-import';
+import * as demat from '@/core/demat-import';
 import { listHoldingImports, undoHoldingImport } from '@/core/holding-imports';
 import * as holdings from '@/core/holdings';
 import * as stocks from '@/core/stock-import';
@@ -53,6 +62,32 @@ export class InvestmentsController {
     @Body(new input.Check(input.casImportInput)) body: z.infer<typeof input.casImportInput>
   ): Promise<{ id: string; funds: number; entries: number }> {
     return cas.importCas(this.db, actor, this.config.APP_SECRET, body);
+  }
+
+  @Post('statements/demat/read')
+  @HttpCode(200)
+  readDemat(
+    @CurrentActor() actor: Actor,
+    @Body(new input.Check(input.dematRows)) body: z.infer<typeof input.dematRows>
+  ): Promise<DematStatement> {
+    return demat.readDemat(this.db, actor, body.rows);
+  }
+
+  @Post('statements/demat/preview')
+  @HttpCode(200)
+  previewDemat(
+    @CurrentActor() actor: Actor,
+    @Body(new input.Check(input.dematInput)) body: z.infer<typeof input.dematInput>
+  ): Promise<DematPreview> {
+    return demat.previewDemat(this.db, actor, body);
+  }
+
+  @Post('statements/demat')
+  importDemat(
+    @CurrentActor() actor: Actor,
+    @Body(new input.Check(input.dematInput)) body: z.infer<typeof input.dematInput>
+  ): Promise<{ id: string; count: number }> {
+    return demat.importDemat(this.db, actor, body);
   }
 
   @Get('trades')
