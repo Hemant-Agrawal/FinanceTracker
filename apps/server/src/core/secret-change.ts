@@ -1,0 +1,198 @@
+import { eq, like, sql } from 'drizzle-orm';
+import { audit } from '@/core/actor';
+import { CoreError } from '@/core/errors';
+import { notify } from '@/core/notifications';
+import { FieldCipher } from '@/core/secrets';
+import { vaultPlace } from '@/core/vault';
+import type { Database, Queryable, Transaction } from '@/db/client';
+import { authSession, authTwoFactor, authUser, authVerification, serverSetting, vaultItem } from '@/db/schema';
+
+// Saved cards, bank details and two-factor codes can only be read with APP_SECRET. The database remembers a fingerprint
+// of the one in use, which says nothing about the secret itself. With another one the app does not start, because it
+// would save new details with a key that does not fit the old ones.
+
+const SETTING = 'app_secret';
+
+/** How the login library encrypts two-factor codes. Supplied by it, so there is only one method in use. */
+export interface CodeCipher {
+  encrypt: (secret: string, text: string) => Promise<string>;
+  /** Fails when the secret does not fit. */
+  decrypt: (secret: string, stored: string) => Promise<string>;
+}
+
+async function knownName(db: Queryable): Promise<string | null> {
+  const [found] = await db.select().from(serverSetting).where(eq(serverSetting.key, SETTING));
+  return (found?.value as { name: string } | undefined)?.name ?? null;
+}
+
+async function remember(db: Queryable, cipher: FieldCipher): Promise<void> {
+  const value = { name: cipher.keyName };
+  await db
+    .insert(serverSetting)
+    .values({ key: SETTING, value })
+    .onConflictDoUpdate({ target: serverSetting.key, set: { value, updatedAt: new Date() } });
+}
+
+/** Run at every start. Refuses to go on with a secret that does not fit the data. */
+export async function requireSameSecret(db: Database, secret: string): Promise<void> {
+  const cipher = new FieldCipher(secret);
+  let name = await knownName(db);
+  if (!name && (await db.$count(vaultItem)) > 0) {
+    // From before the fingerprint was kept. The details themselves say which secret they need.
+    const fits = (await db.$count(vaultItem, like(vaultItem.data, `v1.${cipher.keyName.replace(/_/g, '\\_')}.%`))) > 0;
+    if (!fits) name = 'another';
+  }
+  if (!name) return remember(db, cipher);
+  if (name === cipher.keyName) return;
+  throw new Error(
+    [
+      'APP_SECRET is not the one this data was saved with.',
+      '  Changed by mistake: put the old one back in .env.',
+      '  Changed on purpose: keep the old one as APP_SECRET_OLD, and run the command change-secret.',
+      '  Lost the old one: run the command lost-secret.',
+      '  The readme explains each of them.',
+    ].join('\n')
+  );
+}
+
+export interface SecretChange {
+  vaultItems: number;
+  twoFactor: number;
+  /** Could not be read with either secret, so they were left as they are. */
+  unreadable: number;
+}
+
+const readCode = async (codes: CodeCipher, secret: string, stored: string): Promise<string | null> => {
+  try {
+    return await codes.decrypt(secret, stored);
+  } catch {
+    return null;
+  }
+};
+
+/** Everything that was signed with the secret stops working. People log in again, and trusted devices ask for a code. */
+async function endSessions(tx: Transaction): Promise<void> {
+  await tx.delete(authSession);
+  await tx.delete(authVerification);
+}
+
+async function record(tx: Transaction, title: string, body: string): Promise<void> {
+  await audit(tx, 'cli', { action: 'secret.change' });
+  const admins = await tx.select({ id: authUser.id }).from(authUser).where(eq(authUser.role, 'admin'));
+  await notify(
+    tx,
+    admins.map(admin => admin.id),
+    { category: 'security', title, body }
+  );
+}
+
+/**
+ * Saves everything again that needs the secret, now with the new one. All of it or nothing. Safe to run again: what
+ * already uses the new secret is left alone.
+ */
+export async function changeSecret(
+  db: Database,
+  codes: CodeCipher,
+  oldSecret: string,
+  newSecret: string
+): Promise<SecretChange> {
+  if (oldSecret === newSecret) throw new CoreError('invalid', 'APP_SECRET and APP_SECRET_OLD are the same.');
+  const [from, to] = [new FieldCipher(oldSecret), new FieldCipher(newSecret)];
+  return db.transaction(async tx => {
+    // Nobody may add a card or turn on two-factor codes with the old secret meanwhile.
+    await tx.execute(sql`LOCK TABLE ${vaultItem}, ${authTwoFactor} IN ACCESS EXCLUSIVE MODE`);
+    const name = await knownName(tx);
+    if (name && name !== from.keyName && name !== to.keyName) {
+      throw new CoreError('invalid', 'APP_SECRET_OLD is not the one this data was saved with. Nothing was changed.');
+    }
+    const result: SecretChange = { vaultItems: 0, twoFactor: 0, unreadable: 0 };
+
+    for (const { id, data } of await tx.select().from(vaultItem)) {
+      if (to.canRead(data, vaultPlace(id))) continue;
+      if (!from.canRead(data, vaultPlace(id))) {
+        result.unreadable++;
+        continue;
+      }
+      const text = from.decrypt(data, vaultPlace(id));
+      const again = to.encrypt(text, vaultPlace(id));
+      if (to.decrypt(again, vaultPlace(id)) !== text) throw new Error('A saved card or account could not be verified');
+      await tx.update(vaultItem).set({ data: again }).where(eq(vaultItem.id, id));
+      result.vaultItems++;
+    }
+
+    for (const row of await tx.select().from(authTwoFactor)) {
+      if ((await readCode(codes, newSecret, row.secret)) !== null) continue;
+      const [secret, backup] = [
+        await readCode(codes, oldSecret, row.secret),
+        await readCode(codes, oldSecret, row.backupCodes),
+      ];
+      if (secret === null || backup === null) {
+        result.unreadable++;
+        continue;
+      }
+      await tx
+        .update(authTwoFactor)
+        .set({
+          secret: await codes.encrypt(newSecret, secret),
+          backupCodes: await codes.encrypt(newSecret, backup),
+        })
+        .where(eq(authTwoFactor.id, row.id));
+      result.twoFactor++;
+    }
+
+    const isNothingRead = result.vaultItems + result.twoFactor === 0 && result.unreadable > 0;
+    if (!name && isNothingRead) {
+      throw new CoreError('invalid', 'APP_SECRET_OLD opens none of the saved details. Nothing was changed.');
+    }
+    await endSessions(tx);
+    await remember(tx, to);
+    await record(
+      tx,
+      'The server’s secret key was changed',
+      'Everyone was logged out. Make a new backup now: older ones still need the old key for saved cards.'
+    );
+    return result;
+  });
+}
+
+/** What would be lost without the old secret. */
+export async function countLost(db: Queryable, codes: CodeCipher, newSecret: string) {
+  const cipher = new FieldCipher(newSecret);
+  const items = await db.select().from(vaultItem);
+  let twoFactor = 0;
+  for (const row of await db.select().from(authTwoFactor)) {
+    if ((await readCode(codes, newSecret, row.secret)) === null) twoFactor++;
+  }
+  return { vaultItems: items.filter(item => !cipher.canRead(item.data, vaultPlace(item.id))).length, twoFactor };
+}
+
+/**
+ * Goes on without the old secret. Unreadable cards stay in the list, so their owners see what to enter again. Two-factor
+ * codes are turned off for those who would otherwise never get in again.
+ */
+export async function acceptLostSecret(db: Database, codes: CodeCipher, newSecret: string): Promise<void> {
+  const cipher = new FieldCipher(newSecret);
+  await db.transaction(async tx => {
+    await tx.execute(sql`LOCK TABLE ${vaultItem}, ${authTwoFactor} IN ACCESS EXCLUSIVE MODE`);
+    if ((await knownName(tx)) === cipher.keyName) {
+      throw new CoreError('conflict', 'APP_SECRET fits this data. Nothing is lost, and nothing was changed.');
+    }
+    for (const row of await tx.select().from(authTwoFactor)) {
+      if ((await readCode(codes, newSecret, row.secret)) !== null) continue;
+      await tx.delete(authTwoFactor).where(eq(authTwoFactor.id, row.id));
+      await tx.update(authUser).set({ twoFactorEnabled: false }).where(eq(authUser.id, row.userId));
+      await notify(tx, [row.userId], {
+        category: 'security',
+        title: 'Two-factor codes were turned off',
+        body: 'The server lost the key they were saved with. Set them up again under Settings.',
+      });
+    }
+    await endSessions(tx);
+    await remember(tx, cipher);
+    await record(
+      tx,
+      'The server started over with a new secret key',
+      'Cards and bank details saved before cannot be read. Their owners have to enter them again.'
+    );
+  });
+}

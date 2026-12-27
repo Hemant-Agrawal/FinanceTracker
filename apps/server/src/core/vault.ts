@@ -14,10 +14,11 @@ import { auditLog, authUser, ledgerAccount, vaultItem, vaultShare } from '@/db/s
 type Row = typeof vaultItem.$inferSelect;
 
 const REVEALS_PER_HOUR = 60;
-const place = (id: string) => `vault_item:${id}`;
+/** Where a saved entry belongs. Part of its encryption. */
+export const vaultPlace = (id: string) => `vault_item:${id}`;
 const missing = () => new CoreError('missing', 'Details not found.');
 
-const read = (cipher: FieldCipher, row: Row) => JSON.parse(cipher.decrypt(row.data, place(row.id))) as VaultFields;
+const read = (cipher: FieldCipher, row: Row) => JSON.parse(cipher.decrypt(row.data, vaultPlace(row.id))) as VaultFields;
 
 /** Catches a mistyped card number. Every real one passes this check. */
 function isCardNumber(digits: string): boolean {
@@ -179,7 +180,7 @@ export async function saveVaultItem(
     if (id) {
       const before = await ownItem(tx, actor, id);
       if (before.kind !== kind) throw new CoreError('invalid', 'A card cannot become an account.');
-      const data = cipher.encrypt(JSON.stringify(fields), place(id));
+      const data = cipher.encrypt(JSON.stringify(fields), vaultPlace(id));
       await tx
         .update(vaultItem)
         .set({ label, accountId, cardType, data, updatedAt: new Date() })
@@ -194,7 +195,7 @@ export async function saveVaultItem(
       }
     }
     const created = newId();
-    const data = cipher.encrypt(JSON.stringify(fields), place(created));
+    const data = cipher.encrypt(JSON.stringify(fields), vaultPlace(created));
     await tx.insert(vaultItem).values({ id: created, ownerId: actor.userId, kind, label, accountId, cardType, data });
     await audit(tx, actor, { action: 'vault.add', subjectId: created });
     return { id: created };

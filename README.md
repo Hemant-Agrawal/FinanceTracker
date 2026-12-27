@@ -107,6 +107,44 @@ The files are standard [age](https://age-encryption.org) encryption around compr
 age -d -i key.txt financetracker-2026-12-25T023000Z.sql.gz.age | gunzip
 ```
 
+### Changing APP_SECRET
+
+Do this when someone else may have seen it, for example because `.env` was shared by mistake. Saved cards, bank details and two-factor codes are then encrypted again with a new one. Everything else stays as it is.
+
+1. Make a backup under **Server admin**, then stop the app:
+
+   ```bash
+   docker compose stop app
+   ```
+
+2. In `.env`, rename `APP_SECRET` to `APP_SECRET_OLD`. Add a new line `APP_SECRET=` with a new value from this command:
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+3. Move the data. It changes everything or nothing, and can be run again:
+
+   ```bash
+   docker compose run --rm app node apps/server/dist/cli.js change-secret
+   ```
+
+4. Start the app. Everyone needs to log in again:
+
+   ```bash
+   docker compose up -d
+   ```
+
+5. Make a new backup, remove `APP_SECRET_OLD` from `.env`, and save the new `.env` somewhere safe. Keep the old secret together with your older backups, because their cards still need it. If someone may have a copy of those backups and of your backup key, treat the cards in them as seen.
+
+The app does not start with an `APP_SECRET` that does not fit its data, and the log says so. That also happens after restoring a backup that was made with another one: put that one in `.env` as `APP_SECRET_OLD`, and follow the steps from 3.
+
+**Lost the old one?** This lets you start again. Saved cards and bank details then have to be entered again, and two-factor codes are turned off. It says what is lost and asks first:
+
+```bash
+docker compose run --rm app node apps/server/dist/cli.js lost-secret
+```
+
 ### Importing statements
 
 Download a **CSV** file from your bank or card, then open Transactions and choose **Import**. You see every row before anything is saved.

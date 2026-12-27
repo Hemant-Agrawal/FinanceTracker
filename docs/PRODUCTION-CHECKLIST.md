@@ -15,7 +15,7 @@ What a system that holds people's money needs before others rely on it, in this 
 - [x] **Two-factor secrets and backup codes** are encrypted in the database.
 - [ ] **Must: HTTPS in front of the app** as soon as anyone reaches it from another device. The app sets secure cookies and HSTS by itself when `APP_URL` starts with `https`. See the README for a reverse proxy.
 - [ ] **Must: encrypt the disk** of the server (LUKS, FileVault or the like). Amounts, names and descriptions are readable for whoever takes the disk. Encrypting them inside the database would end searching, sorting and adding them up, so this belongs to the disk.
-- [ ] **Must: a way to change `APP_SECRET`.** Today a leaked key cannot be replaced: saved cards, two-factor secrets and the fingerprints that recognise mutual fund folios all depend on it. Needs a server command that re-encrypts everything in one database transaction and keeps the folio fingerprints working.
+- [x] **`APP_SECRET` can be changed** with one command. It encrypts saved cards and two-factor secrets again in a single database transaction, checks each one, and logs everyone out. The app refuses to start with a secret that does not fit its data, so nothing is ever saved with two keys. Mutual fund folios are recognised by their last digits and entries until the next statement renews their fingerprint.
 - [ ] **Should: TLS to the database** when it runs on another computer: `?sslmode=verify-full` in `DATABASE_URL`. Not needed for the bundled one, which is only reachable inside Docker.
 
 ### Getting in

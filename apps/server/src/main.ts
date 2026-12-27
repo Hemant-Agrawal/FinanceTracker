@@ -3,6 +3,7 @@ import { createApp } from '@/app';
 import { BackupService } from '@/backup/service';
 import { readConfig } from '@/config';
 import { needsSetup, SetupCode } from '@/core/access';
+import { requireSameSecret } from '@/core/secret-change';
 import { connect, runMigrations } from '@/db/client';
 import { createMailer } from '@/email';
 import { createJobs } from '@/jobs';
@@ -11,6 +12,7 @@ async function start() {
   const config = readConfig();
   await runMigrations(config.DATABASE_URL);
   const { db, pool } = connect(config.DATABASE_URL);
+  await requireSameSecret(db, config.APP_SECRET);
   const setupCode = new SetupCode();
   const sendEmail = createMailer(config);
   const backups = new BackupService(config, db, sendEmail);

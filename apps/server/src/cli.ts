@@ -7,13 +7,17 @@ import { FILE_NAME } from '@/backup/format';
 import { describeDatabase, readBackup, restoreInto } from '@/backup/read';
 import { BackupService } from '@/backup/service';
 import { listLocal, RemoteStorage } from '@/backup/storage';
+import { codeCipher } from '@/auth';
 import { readConfig, type Config } from '@/config';
 import { createResetLink, turnOffTwoFactor } from '@/core/access';
-import { connect, runMigrations } from '@/db/client';
+import { acceptLostSecret, changeSecret, countLost } from '@/core/secret-change';
+import { connect, runMigrations, type Database } from '@/db/client';
 
 const USAGE = `Commands:
   reset-password <email>   Print a link for setting a new password
   two-factor-off <email>   Turn off two-factor codes for someone who lost them
+  change-secret            Move saved cards and codes from APP_SECRET_OLD to APP_SECRET. Stop the app first
+  lost-secret              Go on with a new APP_SECRET when the old one is lost. Stop the app first
   backup                   Make a backup now
   backups                  List backups, newest first
   check-backup <file>      Check that a backup is complete and your key opens it
@@ -83,12 +87,46 @@ async function restore(config: Config, path: string): Promise<void> {
   }
   await runMigrations(config.DATABASE_URL);
   console.log('Restored. Start the app again. Everyone needs to log in again.');
+  console.log('If it does not start because of APP_SECRET, the backup was made with another one. See the readme.');
+}
+
+const entries = (count: number) => `${count} saved ${count === 1 ? 'card or account' : 'cards and accounts'}`;
+const logins = (count: number) => `two-factor codes of ${count} ${count === 1 ? 'person' : 'people'}`;
+
+async function moveSecret(db: Database, config: Config): Promise<void> {
+  if (!config.APP_SECRET_OLD) {
+    throw new Error('Put the old secret in .env as APP_SECRET_OLD, and a new one as APP_SECRET. Then run this again.');
+  }
+  const { vaultItems, twoFactor, unreadable } = await changeSecret(
+    db,
+    codeCipher,
+    config.APP_SECRET_OLD,
+    config.APP_SECRET
+  );
+  console.log(`Done. Saved again with the new secret: ${entries(vaultItems)}, and ${logins(twoFactor)}.`);
+  if (unreadable > 0) console.log(`${unreadable} could not be read with either secret and were left as they are.`);
+  console.log('Next: start the app, make a new backup, and remove APP_SECRET_OLD from .env.');
+  console.log('Keep the old secret for as long as you keep older backups. Everyone needs to log in again.');
+}
+
+async function giveUpSecret(db: Database, config: Config): Promise<void> {
+  const { vaultItems, twoFactor } = await countLost(db, codeCipher, config.APP_SECRET);
+  console.log(`Without the old secret, ${entries(vaultItems)} can never be read again.`);
+  console.log(`The ${logins(twoFactor)} will be turned off. All other data stays as it is.`);
+  if ((await ask('Type "lost" to continue: ')) !== 'lost') {
+    console.log('Stopped. Nothing was changed.');
+    process.exitCode = 1;
+    return;
+  }
+  await acceptLostSecret(db, codeCipher, config.APP_SECRET);
+  console.log('\nDone. Start the app. Everyone needs to log in again.');
 }
 
 async function run([command, value]: string[]): Promise<void> {
   const needsValue =
     command === 'reset-password' || command === 'two-factor-off' || command === 'check-backup' || command === 'restore';
-  if (!needsValue && command !== 'backup' && command !== 'backups') return showUsage();
+  const simple = ['backup', 'backups', 'change-secret', 'lost-secret'];
+  if (!needsValue && !simple.includes(command ?? '')) return showUsage();
   if (needsValue && !value) return showUsage();
   const config = readConfig();
 
@@ -109,6 +147,14 @@ async function run([command, value]: string[]): Promise<void> {
     });
   } else if (command === 'restore') {
     await withBackup(config, value!, path => restore(config, path));
+  } else if (command === 'change-secret' || command === 'lost-secret') {
+    await runMigrations(config.DATABASE_URL);
+    const { db, pool } = connect(config.DATABASE_URL);
+    try {
+      await (command === 'change-secret' ? moveSecret(db, config) : giveUpSecret(db, config));
+    } finally {
+      await pool.end();
+    }
   } else {
     const { db, pool } = connect(config.DATABASE_URL);
     try {

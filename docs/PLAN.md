@@ -159,6 +159,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 - Details such as account number, IFSC, branch, customer ID and card number belong to the person who saved them, also when the account is in a family space.
 - They are encrypted with a key made from `APP_SECRET` (AES-256-GCM), each tied to its own row. Lists show only the last four digits.
+- `APP_SECRET` can be changed by a server command, all at once or not at all. The database keeps a fingerprint of the one in use, and the app does not start with another.
 - There are no fields for CVV or PIN, on purpose. With them, one look would be enough to spend.
 - They can be shared with people one is connected to, for a day, a week or until stopped. Sharing ends when the two are no longer connected.
 - Opening the details takes a tap, hides again after 30 seconds, and is limited to 60 an hour. Each look is written to the log that cannot be changed, and the owner is told when someone else looks.

@@ -7,6 +7,8 @@ const schema = z
   .object({
     DATABASE_URL: z.string(MISSING_DATABASE).min(1, MISSING_DATABASE),
     APP_SECRET: z.string(BAD_SECRET).min(32, BAD_SECRET),
+    /** Only read by the command change-secret. */
+    APP_SECRET_OLD: z.string().optional(),
     /** Where people open the app. Used in links, and to refuse requests sent from other sites. */
     APP_URL: z.url({ protocol: /^https?$/, message: 'must be a full address, such as https://money.example.com' }),
     PORT: z.coerce.number().int().min(0).max(65535).default(3000),

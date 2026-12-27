@@ -12,7 +12,7 @@ const TAG_BYTES = 16;
 export class FieldCipher {
   private readonly key: Buffer;
   /** Says which key a value needs, without telling anything about the key. */
-  private readonly keyName: string;
+  readonly keyName: string;
 
   constructor(secret: string) {
     this.key = Buffer.from(hkdfSync('sha256', secret, 'financetracker', 'field encryption v1', 32));
@@ -25,6 +25,15 @@ export class FieldCipher {
     const cipher = createCipheriv('aes-256-gcm', this.key, iv).setAAD(Buffer.from(place));
     const body = Buffer.concat([cipher.update(text, 'utf8'), cipher.final()]);
     return [VERSION, this.keyName, Buffer.concat([iv, cipher.getAuthTag(), body]).toString('base64url')].join('.');
+  }
+
+  canRead(stored: string, place: string): boolean {
+    try {
+      this.decrypt(stored, place);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   decrypt(stored: string, place: string): string {

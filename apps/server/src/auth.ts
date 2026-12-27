@@ -1,10 +1,12 @@
 import { APIError, betterAuth } from 'better-auth';
 import { createAuthMiddleware } from 'better-auth/api';
+import { symmetricDecrypt, symmetricEncrypt } from 'better-auth/crypto';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { twoFactor } from 'better-auth/plugins/two-factor';
 import type { Config } from '@/config';
 import { notify } from '@/core/notifications';
 import { audit } from '@/core/actor';
+import type { CodeCipher } from '@/core/secret-change';
 import type { Database } from '@/db/client';
 import { newId } from '@/db/ids';
 import { authAccount, authRateLimit, authSession, authTwoFactor, authUser, authVerification } from '@/db/schema';
@@ -13,6 +15,12 @@ import { authAccount, authRateLimit, authSession, authTwoFactor, authUser, authV
 export const CLIENT_IP_HEADER = 'x-financetracker-client-ip';
 export const PASSWORD_MIN = 10;
 export const PASSWORD_MAX = 128;
+
+/** The same encryption the library uses for two-factor secrets and backup codes. */
+export const codeCipher: CodeCipher = {
+  encrypt: (key, data) => symmetricEncrypt({ key, data }),
+  decrypt: (key, data) => symmetricDecrypt({ key, data }),
+};
 
 /** What people are told after a change to how they log in. */
 const MESSAGES: Record<string, { title: string; body: string; action?: string }> = {

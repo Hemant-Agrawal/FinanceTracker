@@ -16,7 +16,7 @@ Install FinanceTracker, a self-hosted money manager, with Docker Compose on the 
 
 ## Rules
 
-- **Never replace an existing `.env`, and never change an existing `APP_SECRET`.** It encrypts saved cards and bank details. Without it they are lost for good.
+- **Never replace an existing `.env`, and never change an existing `APP_SECRET`,** except by following "Changing APP_SECRET" in the readme, when the person asks for it. It encrypts saved cards and bank details. Without it they are lost for good.
 - **Never run `docker compose down -v`, or delete volumes.** They hold the person's money data. Do not touch other containers either.
 - **Do not show secrets.** Create them with a command that writes straight into `.env`. Do not print that file, or paste secrets into the chat. To check the settings, print only the names: `cut -d= -f1 .env`.
 - **Do not ask for passwords in the chat.** The user types email or database passwords into `.env` themselves, and chooses their login in the browser.
