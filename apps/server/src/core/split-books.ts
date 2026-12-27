@@ -1,6 +1,7 @@
 import type { Paise } from '@financetracker/contract';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { audit, type Actor } from '@/core/actor';
+import { RUPEE } from '@/core/currency';
 import { CoreError } from '@/core/errors';
 import { post, redirect, spendingCategory } from '@/core/ledger';
 import type { Queryable, Transaction } from '@/db/client';
@@ -115,11 +116,17 @@ export async function landMoney(
   if (accountId) {
     const own = await ownAccount(tx, entry.spaceId, userId);
     const [account] = await tx
-      .select({ kind: ledgerAccount.kind })
+      .select({ kind: ledgerAccount.kind, currency: ledgerAccount.currency })
       .from(ledgerAccount)
       .where(and(eq(ledgerAccount.id, accountId), eq(ledgerAccount.spaceId, own.spaceId)));
     if (!account || !['bank', 'cash', 'card', 'other'].includes(account.kind) || accountId === own.accountId) {
       throw new CoreError('invalid', 'Choose a bank account, card or cash of your private space.');
+    }
+    if (account.currency !== RUPEE) {
+      throw new CoreError(
+        'invalid',
+        'Shared expenses are kept in rupees. Add it as your own expense first, then split it.'
+      );
     }
     const [from, to] = amount < 0 ? [accountId, own.accountId] : [own.accountId, accountId];
     const { date, description } = entry;

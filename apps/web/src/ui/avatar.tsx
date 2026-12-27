@@ -1,11 +1,13 @@
 const SIZES = { small: 'size-6 text-[10px]', normal: 'size-9 text-small', large: 'size-14 text-section' };
 
-/** The same name always gets the same colour. */
-export function tintOf(text: string): string {
+/** The same name always gets the same colour, 0 to 5. */
+export function tintNumber(text: string): number {
   let sum = 0;
   for (const character of text.trim().toLowerCase()) sum = (sum * 31 + character.codePointAt(0)!) % 997;
-  return `tint-${sum % 6}`;
+  return sum % 6;
 }
+
+export const tintOf = (text: string): string => `tint-${tintNumber(text)}`;
 
 function initials(name: string): string {
   const words = name.trim().split(/\s+/);

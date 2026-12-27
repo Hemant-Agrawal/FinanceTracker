@@ -1,8 +1,8 @@
 import type { Account, Paise } from '@financetracker/contract';
-import { CalendarDays, ChevronDown, type LucideIcon } from 'lucide-react';
+import { CalendarDays, ChevronDown, Plus, type LucideIcon } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { formatDay, formatFullDay, toDay, today } from '@/lib/date';
-import { formatMoney } from '@/lib/money';
+import { currencyName, symbolOf, typedMoney } from '@/lib/money';
 import { CategoryIcon } from '@/ui/category-icon';
 import { Chip } from '@/ui/chip';
 import { SelectField } from '@/ui/field';
@@ -10,12 +10,14 @@ import { SelectField } from '@/ui/field';
 // Pieces for adding and changing money: one big number, and choices to tap.
 
 /** An amount as it is typed, for a field that already has one. */
-export const typed = (amount: Paise | null | undefined) => (amount == null ? '' : formatMoney(amount).slice(1));
+export const typed = (amount: Paise | null | undefined) => (amount == null ? '' : typedMoney(amount));
 
 interface BigAmountProps {
   value: string;
   onChange: (value: string) => void;
   label?: string;
+  /** Rupees when left out. */
+  currency?: string;
   /** Shown above when the number needs an explanation. */
   caption?: string;
   required?: boolean;
@@ -24,7 +26,8 @@ interface BigAmountProps {
 
 /** The one big number of a form. Grows with what is typed. */
 export function BigAmount(props: BigAmountProps) {
-  const { value, onChange, label = 'Amount in rupees', caption, required = true, disabled } = props;
+  const { value, onChange, currency = 'INR', caption, required = true, disabled } = props;
+  const label = props.label ?? `Amount in ${currencyName(currency)}`;
   // Only an empty one takes the focus. Otherwise a phone would open its keyboard over what is there.
   const [startsEmpty] = useState(value === '');
   return (
@@ -33,7 +36,7 @@ export function BigAmount(props: BigAmountProps) {
       <label className="flex max-w-full items-baseline justify-center gap-1 py-1">
         <span className="sr-only">{label}</span>
         <span aria-hidden="true" className="text-[28px] font-semibold text-muted">
-          ₹
+          {symbolOf(currency)}
         </span>
         <input
           inputMode="decimal"
@@ -165,10 +168,14 @@ interface CategoryChipsProps {
   names: string[] | undefined;
   value: string;
   onChange: (name: string) => void;
+  /** Saves a new category. Left out where none can be added. */
+  onAdd?: (name: string, done: () => void) => void;
 }
 
-export function CategoryChips({ names, value, onChange }: CategoryChipsProps) {
+export function CategoryChips({ names: offered, value, onChange, onAdd }: CategoryChipsProps) {
   const group = useId();
+  // One that was hidden since is still the one of this transaction.
+  const names = offered && value && !offered.includes(value) ? [...offered, value] : offered;
   return (
     <fieldset>
       <legend className="mb-1.5 font-semibold">Category</legend>
@@ -180,8 +187,63 @@ export function CategoryChips({ names, value, onChange }: CategoryChipsProps) {
             {name}
           </Chip>
         ))}
+        {names && onAdd && (
+          <NewCategory
+            onAdd={(name, done) =>
+              onAdd(name, () => {
+                onChange(name);
+                done();
+              })
+            }
+          />
+        )}
       </div>
     </fieldset>
+  );
+}
+
+/** Becomes a small field right where the category was missing. It is not a form, because it sits inside one. */
+function NewCategory({ onAdd }: { onAdd: (name: string, done: () => void) => void }) {
+  const [name, setName] = useState<string>();
+  if (name === undefined) {
+    return (
+      <button
+        type="button"
+        onClick={() => setName('')}
+        className="inline-flex min-h-(--control-h) items-center gap-1.5 rounded-full border border-dashed border-field-line px-3.5 text-muted hover:bg-hover hover:text-ink"
+      >
+        <Plus size={16} aria-hidden="true" />
+        New
+      </button>
+    );
+  }
+  const save = () => name.trim() && onAdd(name.trim(), () => setName(undefined));
+  return (
+    <span className="inline-flex items-center gap-2">
+      <input
+        autoFocus
+        aria-label="Name of the new category"
+        placeholder="Such as Pets"
+        maxLength={80}
+        value={name}
+        onChange={event => setName(event.target.value)}
+        onKeyDown={event => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            save();
+          }
+          if (event.key === 'Escape') {
+            // Only leaves this field, not the dialog around it.
+            event.stopPropagation();
+            setName(undefined);
+          }
+        }}
+        className="h-(--control-h) w-40 rounded-full border border-field-line bg-surface px-3.5 placeholder:text-muted max-md:text-base"
+      />
+      <button type="button" onClick={save} className="min-h-(--control-h) px-1 font-semibold text-accent">
+        Add
+      </button>
+    </span>
   );
 }
 

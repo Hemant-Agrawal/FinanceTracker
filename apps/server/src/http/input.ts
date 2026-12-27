@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, type PipeTransform } from '@nestjs/com
 import { z } from 'zod';
 import { PASSWORD_MAX, PASSWORD_MIN } from '@/auth';
 import { isFeature } from '@/core/features';
-import { EXPENSE_CATEGORIES } from '@/core/spaces';
+import { CURRENCIES, RUPEE } from '@/core/currency';
 import { ASSET_KIND_NAMES } from '@/core/asset-kinds';
 import { MONEY_KINDS } from '@/db/schema';
 
@@ -25,6 +25,8 @@ const token = z.string().min(1).max(200);
 const day = z.iso.date('Use a date like 2026-12-25.');
 /** Up to ₹1,000 crore. Far below the point where whole numbers stop being exact. */
 const paise = z.number().int().min(-1e12).max(1e12);
+/** Rupees for one unit, times a million. Up to ₹1,00,000. */
+const rate = z.number('Enter the exchange rate.').int().positive('Enter a rate above zero.').max(1e11);
 const spaceFilter = z.union([z.literal('all'), z.uuid()]);
 const spaceRole = z.enum(['owner', 'editor', 'viewer']);
 
@@ -241,7 +243,8 @@ export const sharedInput = z.union([
     date: day,
     description: z.string().trim().min(1, 'Enter a description.').max(200),
     amount: sharedAmount,
-    category: z.enum(EXPENSE_CATEGORIES),
+    // People have categories of their own. In a space without it, a share becomes other spending.
+    category: z.string().trim().min(1, 'Choose a category.').max(80),
     paidById: personId,
     split: z.discriminatedUnion('type', [
       z.object({ type: z.literal('equal'), personIds: z.array(personId).max(100) }),
@@ -308,6 +311,18 @@ export const connectionInput = z.object({
 });
 export const decisionInput = z.object({ approve: z.boolean() });
 
+export const rateInput = z.object({ rate, date: day });
+const categoryKind = z.enum(['expense', 'income']);
+export const categoryInput = z.object({ kind: categoryKind, name });
+export const categoryChange = z.object({ name: name.optional(), hidden: z.boolean().optional() });
+export const reportQuery = z.object({
+  space: spaceFilter.default('all'),
+  period: z.enum(['month', 'fy', 'year']).default('month'),
+  day,
+  today: day,
+});
+export const exportQuery = z.object({ today: day });
+
 export const spaceInput = z.object({ name });
 export const newSpaceInput = z.object({
   name,
@@ -332,6 +347,9 @@ export const transactionQuery = z.object({
   space: spaceFilter.default('all'),
   search: z.string().max(100).default(''),
   type: z.enum(['all', 'expense', 'income', 'transfer']).default('all'),
+  category: z.string().max(80).optional(),
+  from: day.optional(),
+  to: day.optional(),
   sort: z.enum(['date', 'description', 'category', 'account', 'amount']).default('date'),
   direction: z.enum(['asc', 'desc']).default('desc'),
   page: z.coerce.number().int().min(1).max(1_000_000).default(1),
@@ -344,6 +362,8 @@ export const accountInput = z.object({
   // A loan is added with its details, see assetInput.
   kind: z.enum(MONEY_KINDS).exclude(['loan']),
   holder,
+  currency: z.enum([RUPEE, ...CURRENCIES]).default(RUPEE),
+  rate: rate.optional(),
   openingBalance: paise.default(0),
   date: day,
 });
@@ -354,6 +374,8 @@ export const entryInput = z.object({
   category: z.string().max(80).optional(),
   toAccountId: z.uuid('Choose an account.').optional(),
   amount: paise.positive('Enter an amount above zero.'),
+  toAmount: paise.positive('Enter how much arrived.').optional(),
+  worth: paise.positive('Enter what it was worth in rupees.').optional(),
   date: day,
   description: z.string().trim().min(1, 'Enter a description.').max(200),
 });

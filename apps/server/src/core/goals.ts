@@ -1,6 +1,7 @@
 import type { Day, Goal, GoalEntry, GoalInput, GoalShare, Paise, SpaceFilter } from '@financetracker/contract';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
+import { RUPEE } from '@/core/currency';
 import { CoreError } from '@/core/errors';
 import { requireFeature } from '@/core/features';
 import { listAccounts } from '@/core/ledger';
@@ -132,11 +133,15 @@ async function linkAccounts(tx: Transaction, spaceId: string, goalId: string, ac
       and(
         inArray(ledgerAccount.id, ids),
         eq(ledgerAccount.spaceId, spaceId),
-        inArray(ledgerAccount.kind, ['bank', 'cash', 'investment', 'other'])
+        inArray(ledgerAccount.kind, ['bank', 'cash', 'investment', 'other']),
+        eq(ledgerAccount.currency, RUPEE)
       )
     );
   if (found.length < ids.length) {
-    throw new CoreError('invalid', 'Choose accounts of the same space as the goal. A card cannot hold savings.');
+    throw new CoreError(
+      'invalid',
+      'Choose accounts of the same space as the goal, in rupees. A card cannot hold savings.'
+    );
   }
   const finished = tx
     .select({ id: goal.id })

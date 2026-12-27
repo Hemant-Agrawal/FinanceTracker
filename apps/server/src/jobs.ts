@@ -3,6 +3,7 @@ import { and, isNotNull, lt, or, sql } from 'drizzle-orm';
 import type { Database } from '@/db/client';
 import { accessLink, authRateLimit, authSession, jobStatus, notification } from '@/db/schema';
 import type { SendEmail } from '@/email';
+import { updateRates } from '@/exchange-rates';
 import { updatePrices } from '@/fund-prices';
 import { sendQueued } from '@/outbox';
 import { sendReminders } from '@/reminders';
@@ -122,6 +123,13 @@ export function createJobs(db: Database, { checkBackups, sendEmail, appUrl }: Jo
       every: 'every 10 minutes',
       intervalMs: 10 * MINUTE,
       run: checkBackups,
+    },
+    {
+      name: 'rates',
+      label: 'Exchange rates',
+      every: 'once a day, when turned on',
+      intervalMs: 60 * MINUTE,
+      run: () => updateRates(db),
     },
     {
       name: 'prices',

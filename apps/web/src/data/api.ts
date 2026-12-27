@@ -1,13 +1,4 @@
 import type {
-  ConnectionRequest,
-  VaultFields,
-  VaultAccess,
-  VaultInput,
-  VaultItem,
-  UsualSpending,
-  BudgetInput,
-  Budget,
-  NetWorth,
   Account,
   AccountKind,
   AiAccess,
@@ -20,9 +11,14 @@ import type {
   BackupStatus,
   Bill,
   BillKind,
+  Budget,
+  BudgetInput,
   CasPreview,
+  Category,
+  ConnectionRequest,
   Contact,
   CreatedLink,
+  Currency,
   Day,
   EntryType,
   Feature,
@@ -42,6 +38,8 @@ import type {
   LinkInfo,
   Me,
   Member,
+  Minor,
+  NetWorth,
   NewAiConnection,
   Notification,
   NotificationCategory,
@@ -51,15 +49,18 @@ import type {
   PastHoldingImport,
   Person,
   Portfolio,
+  Rate,
   ReminderSettings,
+  ReportPeriod,
   ServerInfo,
   ServerRole,
   ServerStatus,
+  SharedEntry,
+  SharedInput,
   Space,
   SpaceFilter,
   SpaceRole,
-  SharedEntry,
-  SharedInput,
+  SpendingReport,
   SplitGroup,
   SplitGroupDetail,
   SplitInput,
@@ -70,6 +71,11 @@ import type {
   TradePreview,
   Transaction,
   TransactionQuery,
+  UsualSpending,
+  VaultAccess,
+  VaultFields,
+  VaultInput,
+  VaultItem,
 } from '@financetracker/contract';
 import {
   keepPreviousData,
@@ -186,6 +192,28 @@ export const useCategories = (spaceId: string | undefined) =>
     enabled: spaceId !== undefined,
   });
 
+/** With the hidden ones, for the page that manages them. */
+export const useAllCategories = (spaceId: string) =>
+  useQuery({
+    queryKey: ['categories', spaceId, 'all'],
+    queryFn: () => request<Category[]>('GET', `/spaces/${spaceId}/categories/all`),
+  });
+
+export const useCurrencies = () =>
+  useQuery({ queryKey: ['currencies'], queryFn: () => request<Currency[]>('GET', '/currencies') });
+
+export function useReport(space: SpaceFilter, period: ReportPeriod, day: Day) {
+  const params = { space, period, day, today: today() };
+  return useQuery({
+    queryKey: ['report', params],
+    queryFn: () => request<SpendingReport>('GET', `/report?${new URLSearchParams(params)}`),
+    placeholderData: (previous, previousQuery) => {
+      const before = previousQuery?.queryKey[1] as typeof params | undefined;
+      return before?.space === space ? previous : undefined;
+    },
+  });
+}
+
 export function useToday(space: SpaceFilter) {
   const day = today();
   return useQuery({
@@ -195,7 +223,7 @@ export function useToday(space: SpaceFilter) {
 }
 
 export function useTransactions(query: TransactionQuery) {
-  const params = Object.entries(query).map(([name, value]) => [name, String(value)]);
+  const params = Object.entries(query).flatMap(([name, value]) => (value === undefined ? [] : [[name, String(value)]]));
   return useQuery({
     queryKey: ['transactions', query],
     queryFn: () => request<Page<Transaction>>('GET', `/transactions?${new URLSearchParams(params)}`),
@@ -340,7 +368,9 @@ export interface NewAccount {
   name: string;
   kind: AccountKind;
   holder: string;
-  openingBalance: Paise;
+  currency: string;
+  rate?: Rate;
+  openingBalance: Minor;
   date: Day;
 }
 
@@ -349,12 +379,31 @@ export interface NewEntry {
   accountId: string;
   category?: string;
   toAccountId?: string;
-  amount: Paise;
+  /** In the currency of the account. */
+  amount: Minor;
+  /** What arrived, when the other account has another currency. */
+  toAmount?: Minor;
+  /** What a foreign amount was worth. The server works it out when this is left out. */
+  worth?: Paise;
   date: Day;
   description: string;
 }
 
 export const useAddAccount = () => useChange((body: NewAccount) => request<{ id: string }>('POST', '/accounts', body));
+export const useSetRate = (accountId: string) =>
+  useChange((body: { rate: Rate; date: Day }) => request('PUT', `/accounts/${accountId}/rate`, body));
+
+export const useAddCategory = (spaceId: string) =>
+  useChange((body: { kind: Category['kind']; name: string }) =>
+    request<{ id: string }>('POST', `/spaces/${spaceId}/categories`, body)
+  );
+export const useChangeCategory = (spaceId: string) =>
+  useChange(({ id, ...body }: { id: string; name?: string; hidden?: boolean }) =>
+    request('PATCH', `/spaces/${spaceId}/categories/${id}`, body)
+  );
+export const useRemoveCategory = (spaceId: string) =>
+  useChange((id: string) => request('DELETE', `/spaces/${spaceId}/categories/${id}`));
+
 export const useAddEntry = () =>
   useChange((body: NewEntry & { familyId?: string }) => request<{ id: string }>('POST', '/transactions', body));
 export const useDeleteTransaction = () => useChange((id: string) => request('DELETE', `/transactions/${id}`));

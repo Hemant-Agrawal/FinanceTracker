@@ -4,6 +4,7 @@ import { audit, refuseAi, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
 import { getEntry } from '@/core/edit';
 import {
+  amountsOf,
   findOtherHalf,
   post,
   redirect,
@@ -43,12 +44,18 @@ export async function addTransaction(db: Database, actor: Actor, input: NewEntry
     if (from.spaceId === to.spaceId) return writeEntry(tx, actor, input);
 
     refuseAi(actor);
-    const { amount, date, description } = input;
-    if (!Number.isSafeInteger(amount) || amount <= 0) throw new CoreError('invalid', 'Enter an amount above zero.');
+    const { date, description } = input;
+    const { worth, sent: out, received: arrived } = await amountsOf(tx, input, from, to);
     const shared = { date, description, type: 'transfer' as const, moveId: randomUUID() };
     const [outside, inside] = [await otherSide(tx, from.spaceId), await otherSide(tx, to.spaceId)];
-    const sent = await post(tx, actor, { ...shared, spaceId: from.spaceId }, from.id, outside, -amount);
-    const received = await post(tx, actor, { ...shared, spaceId: to.spaceId }, inside, to.id, -amount);
+    const sent = await post(tx, actor, { ...shared, spaceId: from.spaceId }, from.id, outside, -worth, {
+      from: out && -out,
+      to: null,
+    });
+    const received = await post(tx, actor, { ...shared, spaceId: to.spaceId }, inside, to.id, -worth, {
+      from: null,
+      to: arrived,
+    });
     await audit(tx, actor, { action: 'transaction.add', spaceId: from.spaceId, subjectId: sent });
     await audit(tx, actor, { action: 'transaction.add', spaceId: to.spaceId, subjectId: received });
     return sent;
@@ -112,7 +119,9 @@ async function share(tx: Transaction, actor: Actor, id: string, familyId: string
   if (entry.spaceId === familyId) throw new CoreError('invalid', 'This is already in that space.');
   const moveId = randomUUID();
   await redirect(tx, id, { type: 'transfer', targetId: await otherSide(tx, entry.spaceId), moveId });
-  const { amount, date, description, category } = entry;
+  const { date, description, category } = entry;
+  // The family's side is always in rupees.
+  const amount = entry.worth ?? entry.amount;
   await postForFamily(tx, actor, familyId, { amount, date, description, category: category!, moveId });
   await audit(tx, actor, { action: 'transaction.share', spaceId: entry.spaceId, subjectId: id });
 }

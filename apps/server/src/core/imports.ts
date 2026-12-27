@@ -6,15 +6,17 @@ import type {
   ImportPreview,
   ImportResult,
   ImportRow,
-  ImportTarget,
+  Minor,
   Paise,
   StatementMapping,
 } from '@financetracker/contract';
 import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
 import { audit, type Actor, refuseAi } from '@/core/actor';
+import { FALLBACKS, standardNames } from '@/core/categories';
+import { decimalsOf, RUPEE, rateOn, worthOf } from '@/core/currency';
 import { CoreError } from '@/core/errors';
 import { OPENING_ACCOUNT, requireRole } from '@/core/spaces';
-import { writableAccount } from '@/core/ledger';
+import { ownAmount, writableAccount } from '@/core/ledger';
 import { knownCategory, payeeKey, payeeOf } from '@/core/payee';
 import { addDays, daysBetween } from '@/core/schedule';
 import { closingBalance, guessMapping, parseCsv, readRows, StatementError, type StatementRow } from '@/core/statement';
@@ -92,7 +94,7 @@ async function findSimilar(db: Queryable, accountId: string, rows: StatementRow[
       transactionId: ledgerTransaction.id,
       date: ledgerTransaction.date,
       description: ledgerTransaction.description,
-      amount: posting.amount,
+      amount: ownAmount,
       importedAs: sql<string[]>`array(
         select ${importRow.key} from ${importRow}
         where ${importRow.accountId} = ${accountId} and ${importRow.transactionId} = ${ledgerTransaction.id}
@@ -132,7 +134,7 @@ async function findSimilar(db: Queryable, accountId: string, rows: StatementRow[
 }
 
 /** Where this space put each payee last time, separately for money out and in. */
-async function learnTargets(db: Queryable, spaceId: string): Promise<Map<string, ImportTarget>> {
+async function learnTargets(db: Queryable, spaceId: string): Promise<Map<string, { category: string }>> {
   const recent = await db
     .select({
       id: ledgerTransaction.id,
@@ -152,7 +154,7 @@ async function learnTargets(db: Queryable, spaceId: string): Promise<Map<string,
     )
     .orderBy(desc(ledgerTransaction.date), desc(ledgerTransaction.createdAt), desc(ledgerTransaction.id))
     .limit(HISTORY);
-  const learned = new Map<string, ImportTarget>();
+  const learned = new Map<string, { category: string }>();
   for (const { type, description, category } of recent) {
     const key = `${type}:${payeeKey(description)}`;
     if (!learned.has(key)) learned.set(key, { category });
@@ -160,13 +162,20 @@ async function learnTargets(db: Queryable, spaceId: string): Promise<Map<string,
   return learned;
 }
 
-function suggest(row: StatementRow, description: string, learned: Map<string, ImportTarget>) {
-  const isIncome = row.amount > 0;
-  const before = learned.get(`${isIncome ? 'income' : 'expense'}:${payeeKey(description)}`);
-  if (before) return { suggestion: before, isSure: true };
-  const known = knownCategory(row.bankText, isIncome);
+function suggest(
+  row: StatementRow,
+  description: string,
+  learned: Map<string, { category: string }>,
+  categories: Awaited<ReturnType<typeof standardNames>>
+): Pick<ImportRow, 'suggestion' | 'isSure'> {
+  const kind = row.amount > 0 ? 'income' : 'expense';
+  const before = learned.get(`${kind}:${payeeKey(description)}`);
+  if (before && categories.isOffered(kind, before.category)) return { suggestion: before, isSure: true };
+  // The rules know the starting categories. This space may have renamed or hidden them.
+  const standard = knownCategory(row.bankText, kind === 'income');
+  const known = standard && categories.nameOf(kind, standard);
   if (known) return { suggestion: { category: known }, isSure: true };
-  return { suggestion: { category: isIncome ? 'Other income' : 'Other spending' }, isSure: false };
+  return { suggestion: { category: categories.nameOf(kind, FALLBACKS[kind])! }, isSure: false };
 }
 
 async function lockAccount(tx: Transaction, actor: Actor, accountId: string) {
@@ -204,11 +213,12 @@ export async function previewImport(db: Database, actor: Actor, file: StatementF
     const account = await lockAccount(tx, actor, file.accountId);
     const { columns, mapping, leftOut, rows, known, similar } = await classify(tx, account, file);
     const learned = await learnTargets(tx, account.spaceId);
+    const categories = await standardNames(tx, account.spaceId);
     const closing = closingBalance(rows);
     let check: ImportPreview['check'] = null;
     if (closing) {
       const [sum] = await tx
-        .select({ total: sql<string>`coalesce(sum(${posting.amount}), 0)` })
+        .select({ total: sql<string>`coalesce(sum(${ownAmount}), 0)` })
         .from(posting)
         .innerJoin(ledgerTransaction, eq(ledgerTransaction.id, posting.transactionId))
         .where(
@@ -226,6 +236,7 @@ export async function previewImport(db: Database, actor: Actor, file: StatementF
       mapping,
       leftOut,
       balanceDate: account.balanceDate,
+      currency: { currency: account.currency, decimals: decimalsOf(account.currency) },
       check,
       rows: rows.map(({ line, date, bankText, amount, key }): ImportRow => {
         const description = payeeOf(bankText);
@@ -238,7 +249,7 @@ export async function previewImport(db: Database, actor: Actor, file: StatementF
           amount,
           status: known.has(key) ? 'imported' : match ? 'similar' : 'new',
           similar: match,
-          ...suggest({ line, date, bankText, amount, balance: null }, description, learned),
+          ...suggest({ line, date, bankText, amount, balance: null }, description, learned, categories),
           payee: payeeKey(description),
           beforeBalance: date <= account.balanceDate,
         };
@@ -270,6 +281,14 @@ export async function runImport(db: Database, actor: Actor, input: ImportInput):
     const postings: (typeof posting.$inferInsert)[] = [];
     const done: (typeof importRow.$inferInsert)[] = [];
     const shifts = new Map<string, { amount: Paise; first: Day }>();
+    // Rows of one day share a rate, so each is only looked up once.
+    const rates = new Map<Day, number>();
+    const inRupees = async (amount: Minor, day: Day): Promise<Paise> => {
+      if (account.currency === RUPEE) return amount;
+      const rate = rates.get(day) ?? (await rateOn(tx, account.id, day));
+      rates.set(day, rate);
+      return worthOf(amount, account.currency, rate);
+    };
     let linked = 0;
 
     for (const row of rows) {
@@ -298,6 +317,12 @@ export async function runImport(db: Database, actor: Actor, input: ImportInput):
         throw new CoreError('invalid', `Line ${row.line}: choose a category or account from the list.`);
       }
       const isTransfer = 'accountId' in target;
+      if (isTransfer && other.currency !== account.currency) {
+        throw new CoreError(
+          'invalid',
+          `Line ${row.line}: ${other.name} has another currency. Choose a category here, or leave it out and add it by hand.`
+        );
+      }
       const id = randomUUID();
       transactions.push({
         id,
@@ -312,9 +337,25 @@ export async function runImport(db: Database, actor: Actor, input: ImportInput):
       // Moved money is always listed under the account it left.
       const [first, second] = isTransfer && isIncome ? [other, account] : [account, other];
       const amount = isTransfer ? -Math.abs(row.amount) : row.amount;
+      const worth = await inRupees(amount, row.date);
+      const isForeign = account.currency !== RUPEE;
       postings.push(
-        { transactionId: id, position: 0, spaceId, accountId: first.id, amount },
-        { transactionId: id, position: 1, spaceId, accountId: second.id, amount: -amount }
+        {
+          transactionId: id,
+          position: 0,
+          spaceId,
+          accountId: first.id,
+          amount: worth,
+          foreignAmount: isForeign ? amount : null,
+        },
+        {
+          transactionId: id,
+          position: 1,
+          spaceId,
+          accountId: second.id,
+          amount: -worth,
+          foreignAmount: isForeign && isTransfer ? -amount : null,
+        }
       );
       done.push({ accountId: account.id, key: row.key, batchId, transactionId: id, created: true });
 
@@ -361,18 +402,21 @@ export async function runImport(db: Database, actor: Actor, input: ImportInput):
   });
 }
 
-/** Changes the balance an account started with, so that adding or removing older rows leaves today's balance alone. */
+/**
+ * Changes the balance an account started with, so that adding or removing older rows leaves today's balance alone.
+ * `change` is in the account's own currency.
+ */
 export async function shiftOpening(
   tx: Transaction,
   actor: Actor,
   spaceId: string,
   accountId: string,
-  change: Paise,
+  change: Minor,
   notAfter?: Day
 ): Promise<void> {
   if (change === 0) return;
   const [opening] = await tx
-    .select({ id: ledgerTransaction.id, date: ledgerTransaction.date, amount: posting.amount })
+    .select({ id: ledgerTransaction.id, date: ledgerTransaction.date, amount: ownAmount.mapWith(Number) })
     .from(ledgerTransaction)
     .innerJoin(posting, and(eq(posting.transactionId, ledgerTransaction.id), eq(posting.position, 0)))
     .where(
@@ -387,11 +431,20 @@ export async function shiftOpening(
     await tx.update(ledgerTransaction).set({ voidedAt: new Date() }).where(eq(ledgerTransaction.id, opening.id));
     return;
   }
+  const [account] = await tx.select().from(ledgerAccount).where(eq(ledgerAccount.id, accountId));
+  const { currency, balanceDate } = account!;
+  const started = date ?? balanceDate;
+  const foreignAmount = currency === RUPEE ? null : amount;
+  const worth =
+    currency === RUPEE || amount === 0 ? amount : worthOf(amount, currency, await rateOn(tx, accountId, started));
   if (opening) {
     await tx.update(ledgerTransaction).set({ date }).where(eq(ledgerTransaction.id, opening.id));
     await tx
       .update(posting)
-      .set({ amount: sql`case when ${posting.position} = 0 then ${amount}::bigint else ${-amount}::bigint end` })
+      .set({
+        amount: sql`case when ${posting.position} = 0 then ${worth}::bigint else ${-worth}::bigint end`,
+        foreignAmount: sql`case when ${posting.position} = 0 then ${foreignAmount}::bigint end`,
+      })
       .where(eq(posting.transactionId, opening.id));
     return;
   }
@@ -401,23 +454,19 @@ export async function shiftOpening(
     .where(
       and(eq(ledgerAccount.spaceId, spaceId), eq(ledgerAccount.kind, 'equity'), eq(ledgerAccount.name, OPENING_ACCOUNT))
     );
-  const [account] = await tx
-    .select({ date: ledgerAccount.balanceDate })
-    .from(ledgerAccount)
-    .where(eq(ledgerAccount.id, accountId));
   const id = randomUUID();
   await tx.insert(ledgerTransaction).values({
     id,
     spaceId,
-    date: date ?? account!.date,
+    date: started,
     description: OPENING_ACCOUNT,
     type: 'opening',
     addedBy: 'import',
     createdBy: actor.userId,
   });
   await tx.insert(posting).values([
-    { transactionId: id, position: 0, spaceId, accountId, amount },
-    { transactionId: id, position: 1, spaceId, accountId: equity!.id, amount: -amount },
+    { transactionId: id, position: 0, spaceId, accountId, amount: worth, foreignAmount },
+    { transactionId: id, position: 1, spaceId, accountId: equity!.id, amount: -worth },
   ]);
 }
 

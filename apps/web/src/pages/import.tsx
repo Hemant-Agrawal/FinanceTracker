@@ -1,10 +1,12 @@
 import type {
   Account,
   DateOrder,
+  ForeignAmount,
   ImportChoice,
   ImportPreview,
   ImportResult,
   ImportRow,
+  Minor,
   StatementMapping,
 } from '@financetracker/contract';
 import { CircleCheck, FileUp, TriangleAlert } from 'lucide-react';
@@ -395,13 +397,21 @@ function Review({ file, busy, account, accounts, preview, onDone }: ReviewProps)
       )
   );
 
+  const foreignOf = (amount: Minor) => (preview.currency.currency === 'INR' ? null : { ...preview.currency, amount });
+
   const open = preview.rows.filter(isOpen);
   const imported = preview.rows.length - open.length;
   const visible = tab === 'open' ? open : preview.rows.filter(row => !isOpen(row));
   const included = open.filter(row => choices.get(row.line)!.include);
   const added = included.filter(row => choices.get(row.line)!.target !== 'same');
   const older = added.filter(row => row.beforeBalance);
-  const others = accounts.filter(item => item.spaceId === account.spaceId && item.id !== account.id);
+  const others = accounts.filter(
+    item =>
+      item.spaceId === account.spaceId &&
+      item.id !== account.id &&
+      // Between two currencies both amounts are needed, and a statement only has one.
+      item.foreign?.currency === account.foreign?.currency
+  );
 
   const setTarget = (row: ImportRow, target: Target) => {
     const next = new Map(choices);
@@ -478,7 +488,7 @@ function Review({ file, busy, account, accounts, preview, onDone }: ReviewProps)
         )}
         {/* A statement that ends before the balance was entered says nothing about that balance. */}
         {preview.check && preview.check.date >= preview.balanceDate && (
-          <BalanceCheck check={preview.check} added={added} keepBalance={keepBalance} />
+          <BalanceCheck check={preview.check} foreignOf={foreignOf} added={added} keepBalance={keepBalance} />
         )}
       </div>
       {open.length === 0 && (
@@ -523,6 +533,7 @@ function Review({ file, busy, account, accounts, preview, onDone }: ReviewProps)
               <li key={row.line}>
                 <Row
                   row={row}
+                  foreign={foreignOf(row.amount)}
                   choice={choices.get(row.line)}
                   categories={categories.data?.[row.amount > 0 ? 'income' : 'expense'] ?? []}
                   accounts={others}
@@ -554,12 +565,13 @@ function Review({ file, busy, account, accounts, preview, onDone }: ReviewProps)
 
 interface BalanceCheckProps {
   check: NonNullable<ImportPreview['check']>;
+  foreignOf: (amount: Minor) => ForeignAmount | null;
   added: ImportRow[];
   keepBalance: boolean;
 }
 
 /** Compares with the balance the bank printed, which catches missing or doubled rows. */
-function BalanceCheck({ check, added, keepBalance }: BalanceCheckProps) {
+function BalanceCheck({ check, foreignOf, added, keepBalance }: BalanceCheckProps) {
   // Without keeping the balance, older rows change it on purpose, so there is nothing to compare.
   if (!keepBalance && added.some(row => row.beforeBalance)) return null;
   const app = check.app + added.reduce((sum, row) => sum + (row.beforeBalance ? 0 : row.amount), 0);
@@ -574,11 +586,12 @@ function BalanceCheck({ check, added, keepBalance }: BalanceCheckProps) {
       <span>
         {isSame ? 'Matches your bank: ' : 'Differs from your bank: '}
         on {formatFullDay(check.date)} the statement says{' '}
-        <Amount value={check.bank} format="total" className="font-semibold" />
+        <Amount value={check.bank} foreign={foreignOf(check.bank)} format="total" className="font-semibold" />
         {!isSame && (
           <>
             {' '}
-            and the app would have <Amount value={app} format="total" className="font-semibold" />. Some transactions
+            and the app would have{' '}
+            <Amount value={app} foreign={foreignOf(app)} format="total" className="font-semibold" />. Some transactions
             may be missing, or the balance you started with was different
           </>
         )}
@@ -590,6 +603,7 @@ function BalanceCheck({ check, added, keepBalance }: BalanceCheckProps) {
 
 interface RowProps {
   row: ImportRow;
+  foreign: ForeignAmount | null;
   /** Empty for rows that came in before. */
   choice: Choice | undefined;
   categories: string[];
@@ -598,7 +612,7 @@ interface RowProps {
   onTarget: (target: Target) => void;
 }
 
-function Row({ row, choice, categories, accounts, onInclude, onTarget }: RowProps) {
+function Row({ row, foreign, choice, categories, accounts, onInclude, onTarget }: RowProps) {
   const needsLook = choice?.include && !row.isSure && !choice.touched && choice.target !== 'same';
   return (
     <div
@@ -619,7 +633,7 @@ function Row({ row, choice, categories, accounts, onInclude, onTarget }: RowProp
           {formatFullDay(row.date)}, {row.bankText}
         </p>
       </div>
-      <Amount value={row.amount} format="signed" className="font-semibold" />
+      <Amount value={row.amount} foreign={foreign} format="signed" className="font-semibold" />
       {choice && (
         <div className="w-full md:w-60">
           <select

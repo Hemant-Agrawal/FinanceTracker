@@ -11,6 +11,7 @@ import type {
 import { and, asc, between, desc, eq, inArray, isNull, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { audit, type Actor } from '@/core/actor';
+import { RUPEE } from '@/core/currency';
 import { CoreError } from '@/core/errors';
 import { requireFeature } from '@/core/features';
 import { listAccounts, writeEntry } from '@/core/ledger';
@@ -51,6 +52,8 @@ export interface BillInput {
 
 type BillRow = typeof bill.$inferSelect;
 
+const IN_RUPEES = 'Bills are kept in rupees. Choose an account in rupees.';
+
 /** Checks the accounts, category and person, and returns the columns to save. */
 async function resolve(tx: Transaction, actor: Actor, input: BillInput) {
   const { category, toAccountId, ...plain } = input;
@@ -58,7 +61,7 @@ async function resolve(tx: Transaction, actor: Actor, input: BillInput) {
     throw new CoreError('invalid', 'The end date is before the next payment.');
   }
   const [account] = await tx
-    .select({ spaceId: ledgerAccount.spaceId, kind: ledgerAccount.kind })
+    .select({ spaceId: ledgerAccount.spaceId, kind: ledgerAccount.kind, currency: ledgerAccount.currency })
     .from(ledgerAccount)
     .innerJoin(spaceMember, and(eq(spaceMember.spaceId, ledgerAccount.spaceId), eq(spaceMember.userId, actor.userId)))
     .where(eq(ledgerAccount.id, input.accountId));
@@ -66,11 +69,12 @@ async function resolve(tx: Transaction, actor: Actor, input: BillInput) {
     throw new CoreError('missing', 'Account not found.');
   const { spaceId } = account;
   await requireRole(tx, actor, spaceId, 'editor');
+  if (account.currency !== RUPEE) throw new CoreError('invalid', IN_RUPEES);
 
   const into = PAYS_INTO[input.kind];
   const inSpace = eq(ledgerAccount.spaceId, spaceId);
   const [target] = await tx
-    .select({ id: ledgerAccount.id })
+    .select({ id: ledgerAccount.id, currency: ledgerAccount.currency })
     .from(ledgerAccount)
     .where(
       into
@@ -82,6 +86,7 @@ async function resolve(tx: Transaction, actor: Actor, input: BillInput) {
     if (into === 'card') throw new CoreError('invalid', 'Choose the credit card this pays off.');
     throw new CoreError('invalid', 'Choose a category from the list.');
   }
+  if (target.currency !== RUPEE) throw new CoreError('invalid', IN_RUPEES);
   if (target.id === input.accountId) throw new CoreError('invalid', 'Choose two different accounts.');
 
   if (input.responsibleId) {
@@ -206,11 +211,12 @@ export async function payBill(db: Queryable, actor: Actor, id: string, payment: 
     } else {
       const { amount, date, accountId } = payment;
       const [paidFrom] = await tx
-        .select({ spaceId: ledgerAccount.spaceId })
+        .select({ spaceId: ledgerAccount.spaceId, currency: ledgerAccount.currency })
         .from(ledgerAccount)
         .where(eq(ledgerAccount.id, accountId));
       if (paidFrom?.spaceId !== current.spaceId)
         throw new CoreError('invalid', 'Choose an account in the same space as the bill.');
+      if (paidFrom.currency !== RUPEE) throw new CoreError('invalid', IN_RUPEES);
       const [target] = await tx
         .select({ name: ledgerAccount.name })
         .from(ledgerAccount)

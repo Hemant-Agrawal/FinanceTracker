@@ -2,11 +2,12 @@ import type { Account, AccountKind } from '@financetracker/contract';
 import { ChevronRight, Landmark, Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { useAccounts, useAddAccount, useCurrentUser } from '@/data/api';
+import { useAccounts, useAddAccount, useCurrencies, useCurrentUser } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
 import { lookOf, ACCOUNT_KINDS } from '@/lib/account-look';
 import { today } from '@/lib/date';
-import { parseMoney } from '@/lib/money';
+import { currencyName, parseMoney, parseRate, typedRate } from '@/lib/money';
+import { RateField } from '@/pages/foreign-parts';
 import { Amount, RollingAmount } from '@/ui/amount';
 import { Button } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
@@ -111,7 +112,10 @@ function AccountRow({ item }: { item: Account }) {
           {item.holder && `, ${item.holder}`}
         </p>
       </div>
-      <Amount value={item.balance} format="total" className="font-semibold" />
+      <span className="shrink-0 text-right">
+        <Amount value={item.balance} foreign={item.foreign} format="total" className="block font-semibold" />
+        {item.foreign && <Amount value={item.balance} format="total" className="block text-small text-muted" />}
+      </span>
       <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-muted" />
     </Link>
   );
@@ -123,14 +127,22 @@ function AccountForm({ onDone }: { onDone: () => void }) {
   const add = useAddAccount();
   const [kind, setKind] = useState<PlainKind>('bank');
   const [amountText, setAmountText] = useState('');
+  const currencies = useCurrencies();
+  const [chosenCurrency, setCurrency] = useState('INR');
+  const [rateText, setRateText] = useState('');
+  // What investments are worth is worked out in rupees.
+  const currency = kind === 'investment' ? 'INR' : chosenCurrency;
+  const chosenOne = currencies.data?.find(item => item.code === currency);
   const [problem, setProblem] = useState<string>();
   const editable = spaces.filter(item => item.role !== 'viewer');
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const amount = parseMoney(amountText || '0');
+    const amount = parseMoney(amountText || '0', chosenOne?.decimals);
     if (amount === null) return setProblem('Enter the balance as a number, such as 25,000 or 1,250.50.');
+    const rate = currency === 'INR' ? undefined : parseRate(rateText);
+    if (rate === null) return setProblem(`Enter how many rupees 1 ${currencyName(currency, 1)} is, such as 92.85.`);
     setProblem(undefined);
     add.mutate(
       {
@@ -138,6 +150,8 @@ function AccountForm({ onDone }: { onDone: () => void }) {
         name: String(data.get('name')),
         kind,
         holder: String(data.get('holder')),
+        currency,
+        rate,
         // People type what they owe on a card as a plain number.
         openingBalance: kind === 'card' ? 0 - amount : amount,
         date: today(),
@@ -155,11 +169,40 @@ function AccountForm({ onDone }: { onDone: () => void }) {
           value={amountText}
           onChange={setAmountText}
           required={false}
-          label={kind === 'card' ? 'Owed on it today, in rupees' : 'Balance today, in rupees'}
+          currency={currency}
+          label={`${kind === 'card' ? 'Owed on it' : 'Balance'} today, in ${currencyName(currency)}`}
           caption={kind === 'card' ? 'What do you owe on it today?' : 'What is in it today?'}
         />
       </div>
-      <MoreOptions summary={editable.length > 1 ? 'Family, holder' : 'Holder'}>
+      {currency !== 'INR' && (
+        <RateField
+          currency={currency}
+          value={rateText}
+          onChange={setRateText}
+          hint="Used to show what this account is worth. You can change it at any time."
+        />
+      )}
+      <MoreOptions
+        summary={`${kind === 'investment' ? '' : 'Currency, '}${editable.length > 1 ? 'family, ' : ''}holder`}
+      >
+        {kind !== 'investment' && (
+          <SelectField
+            label="Currency"
+            value={currency}
+            onChange={event => {
+              setCurrency(event.target.value);
+              const daily = currencies.data?.find(item => item.code === event.target.value)?.daily;
+              setRateText(daily ? typedRate(daily.rate) : '');
+            }}
+          >
+            <option value="INR">Indian rupees</option>
+            {currencies.data?.map(({ code }) => (
+              <option key={code} value={code}>
+                {currencyName(code)} ({code})
+              </option>
+            ))}
+          </SelectField>
+        )}
         <SelectField
           label="Space"
           name="space"

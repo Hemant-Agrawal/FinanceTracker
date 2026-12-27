@@ -113,6 +113,13 @@
       "when": 1798258974367,
       "tag": "0015_vault_budgets_loans",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798392489483,
+      "tag": "0016_categories_currencies",
+      "breakpoints": true
     }
   ]
 }

@@ -22,7 +22,7 @@ export function endOfMonth(day: Day): Day {
 }
 
 /** Months later on the same date, or on the last day of a month that is too short. */
-function addMonths(day: Day, months: number): Day {
+export function addMonths(day: Day, months: number): Day {
   const date = parse(day);
   const last = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months + 1, 0));
   last.setUTCDate(Math.min(date.getUTCDate(), last.getUTCDate()));

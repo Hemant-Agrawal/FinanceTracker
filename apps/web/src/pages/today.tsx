@@ -258,6 +258,7 @@ function RecentRow({ item }: { item: Transaction }) {
       <span className="text-right">
         <Amount
           value={item.amount}
+          foreign={item.foreign}
           format={item.type === 'transfer' ? 'plain' : 'signed'}
           className="block font-semibold"
         />

@@ -1,11 +1,26 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  HttpCode,
+  Inject,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import type {
   Account,
   BackupKey,
   BackupStatus,
+  Category,
   ConnectionRequest,
   Contact,
   CreatedLink,
+  Currency,
   Invitation,
   LinkInfo,
   Me,
@@ -13,6 +28,7 @@ import type {
   Page,
   ServerStatus,
   Space,
+  SpendingReport,
   TodaySummary,
   Transaction,
 } from '@financetracker/contract';
@@ -22,13 +38,17 @@ import type { z } from 'zod';
 import type { BackupService } from '@/backup/service';
 import type { Config } from '@/config';
 import * as access from '@/core/access';
+import * as categories from '@/core/categories';
 import * as connections from '@/core/connections';
+import * as currency from '@/core/currency';
 import type { Actor } from '@/core/actor';
 import { updateEntry } from '@/core/edit';
+import { exportEverything, exportTransactions } from '@/core/export';
 import { readFeatures } from '@/core/features';
 import * as invitations from '@/core/invitations';
 import { addForFamily, addTransaction, shareWithFamily, takeBackFromFamily } from '@/core/moves';
 import * as ledger from '@/core/ledger';
+import { spendingReport } from '@/core/report';
 import * as spaces from '@/core/spaces';
 import { getToday } from '@/core/today';
 import type { Database } from '@/db/client';
@@ -263,6 +283,41 @@ export class SpacesController {
   categories(@CurrentActor() actor: Actor, @Id('id') id: string): Promise<{ expense: string[]; income: string[] }> {
     return ledger.listCategories(this.db, actor, id);
   }
+
+  @Get(':id/categories/all')
+  allCategories(@CurrentActor() actor: Actor, @Id('id') id: string): Promise<Category[]> {
+    return categories.listAllCategories(this.db, actor, id);
+  }
+
+  @Post(':id/categories')
+  addCategory(
+    @CurrentActor() actor: Actor,
+    @Id('id') id: string,
+    @Body(new input.Check(input.categoryInput)) body: z.infer<typeof input.categoryInput>
+  ): Promise<{ id: string }> {
+    return categories.addCategory(this.db, actor, id, body);
+  }
+
+  @Patch(':id/categories/:categoryId')
+  @HttpCode(204)
+  async changeCategory(
+    @CurrentActor() actor: Actor,
+    @Id('id') id: string,
+    @Id('categoryId') categoryId: string,
+    @Body(new input.Check(input.categoryChange)) body: z.infer<typeof input.categoryChange>
+  ): Promise<void> {
+    await categories.changeCategory(this.db, actor, id, categoryId, body);
+  }
+
+  @Delete(':id/categories/:categoryId')
+  @HttpCode(204)
+  async removeCategory(
+    @CurrentActor() actor: Actor,
+    @Id('id') id: string,
+    @Id('categoryId') categoryId: string
+  ): Promise<void> {
+    await categories.removeCategory(this.db, actor, id, categoryId);
+  }
 }
 
 @Controller('api')
@@ -291,6 +346,45 @@ export class LedgerController {
     @Body(new input.Check(input.accountInput)) body: z.infer<typeof input.accountInput>
   ): Promise<{ id: string }> {
     return { id: await ledger.createAccount(this.db, actor, body) };
+  }
+
+  @Get('currencies')
+  currencies(): Promise<Currency[]> {
+    return currency.listCurrencies(this.db);
+  }
+
+  @Put('accounts/:id/rate')
+  @HttpCode(204)
+  async setRate(
+    @CurrentActor() actor: Actor,
+    @Id('id') id: string,
+    @Body(new input.Check(input.rateInput)) body: z.infer<typeof input.rateInput>
+  ): Promise<void> {
+    await currency.setRate(this.db, actor, id, body);
+  }
+
+  @Get('report')
+  report(
+    @CurrentActor() actor: Actor,
+    @Query(new input.Check(input.reportQuery)) query: z.infer<typeof input.reportQuery>
+  ): Promise<SpendingReport> {
+    return spendingReport(this.db, actor, query);
+  }
+
+  @Get('export/transactions.csv')
+  @Header('Content-Type', 'text/csv; charset=utf-8')
+  @Header('Content-Disposition', 'attachment')
+  exportTransactions(@CurrentActor() actor: Actor): Promise<string> {
+    return exportTransactions(this.db, actor);
+  }
+
+  @Get('export/everything.json')
+  @Header('Content-Disposition', 'attachment')
+  exportEverything(
+    @CurrentActor() actor: Actor,
+    @Query(new input.Check(input.exportQuery)) query: z.infer<typeof input.exportQuery>
+  ): Promise<object> {
+    return exportEverything(this.db, actor, query.today);
   }
 
   @Get('transactions')

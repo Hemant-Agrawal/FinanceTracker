@@ -99,7 +99,7 @@ describe('feature flags', () => {
       investments: true,
       fund_prices: false,
       goals: true,
-      reports: false,
+      reports: true,
     });
     const existing = await createFamilySpace(db, member, 'Before');
     await setFeature(db, admin, 'family_spaces', false);

@@ -1,5 +1,9 @@
 /** Whole paise. Never a decimal rupee amount. */
 export type Paise = number;
+/** Whole units of the smallest coin of an account's own currency, such as US cents. Yen has none, so whole yen. */
+export type Minor = number;
+/** Rupees for one unit of a currency with 6 decimals, as a whole number. ₹92.9 for a dollar is 92900000. */
+export type Rate = number;
 /** Calendar day as YYYY-MM-DD, without a time or timezone. */
 export type Day = string;
 
@@ -20,6 +24,7 @@ export type FeatureKey =
   | 'splitting'
   | 'budgets'
   | 'vault'
+  | 'exchange_rates'
   | 'reports';
 
 export interface Feature {
@@ -128,6 +133,22 @@ export interface CreatedLink {
 
 export type AccountKind = 'bank' | 'cash' | 'card' | 'investment' | 'loan' | 'other';
 
+/** An amount in another currency than rupees. */
+export interface ForeignAmount {
+  /** Three letters, such as USD. */
+  currency: string;
+  /** How many decimals `amount` stands for: 2 for most, none for yen, 3 for Kuwaiti dinar. */
+  decimals: number;
+  amount: Minor;
+}
+
+export interface Currency {
+  code: string;
+  decimals: number;
+  /** The newest daily rate. Empty when daily rates are off or do not cover it. */
+  daily: { rate: Rate; date: Day } | null;
+}
+
 export interface Account {
   id: string;
   spaceId: string;
@@ -137,6 +158,8 @@ export interface Account {
   holder: string | null;
   /** For an investment account with holdings: what they are worth now, plus money added since the last statement. */
   balance: Paise;
+  /** For an account in another currency. `balance` is then worked out from this one and its newest rate. */
+  foreign: (ForeignAmount & { rate: Rate; rateDate: Day; byHand: boolean }) | null;
   /** What an investment account is used for. Empty when it has only a plain balance. */
   holds: AccountHolds | null;
   /** Whether you may add transactions to it. */
@@ -159,8 +182,12 @@ export interface Transaction {
   accountId: string;
   /** The category or receiving account. */
   targetId: string;
-  /** Negative for money out, positive for money in. Transfers show the amount moved. */
+  /** Negative for money out, positive for money in. Transfers show the amount moved. Always in rupees. */
   amount: Paise;
+  /** The same amount as the account has it, when that is not in rupees. */
+  foreign: ForeignAmount | null;
+  /** What arrived, when a transfer reached an account that is not in rupees. */
+  received: ForeignAmount | null;
   addedBy: AddedBy;
   addedByName: string;
   /** What the bank wrote, for imported transactions. */
@@ -242,6 +269,8 @@ export interface ImportPreview {
   rows: ImportRow[];
   /** The day the account's balance was entered in the app. */
   balanceDate: Day;
+  /** Amounts are in this currency. */
+  currency: Pick<ForeignAmount, 'currency' | 'decimals'>;
   /** The bank's balance at the end of the file, and what the app has without the new rows. */
   check: { date: Day; bank: Paise; app: Paise } | null;
 }
@@ -869,6 +898,36 @@ export interface TransactionQuery {
   /** First and last day to include. */
   from?: Day;
   to?: Day;
+  /** Only this category, by its exact name. */
+  category?: string;
+}
+
+export interface Category {
+  id: string;
+  kind: 'expense' | 'income';
+  name: string;
+  /** No longer offered for new transactions. Older ones keep it. */
+  hidden: boolean;
+  /** Everything that fits nowhere else ends up here, so it always stays. */
+  isFallback: boolean;
+}
+
+/** fy: April to March. */
+export type ReportPeriod = 'month' | 'fy' | 'year';
+
+export interface SpendingReport {
+  from: Day;
+  to: Day;
+  spent: Paise;
+  received: Paise;
+  /** The period before. For one that is still running, only up to the same day. */
+  before: { from: Day; to: Day; spent: Paise };
+  spending: { name: string; amount: Paise; before: Paise }[];
+  income: { name: string; amount: Paise }[];
+  /** Oldest first. For a single month, the six that end with it. */
+  months: { month: string; spent: Paise; received: Paise }[];
+  /** Where most was spent. */
+  payees: { name: string; amount: Paise; count: number }[];
 }
 
 export interface Page<T> {

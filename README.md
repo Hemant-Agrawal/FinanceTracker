@@ -2,7 +2,7 @@
 
 A self-hosted money manager for India. Keep spending, savings and investments in one place on your own server, share a space with family, and keep your private money private.
 
-> **Early version.** Accounts, transactions, CSV statement import, bills, budgets, SIP reminders, logins, family spaces and backups work. AI assistants such as Claude can be connected. Mutual funds can be imported from a CAS, which has not been tried with many real statements yet. Stocks and ETFs can be imported from a broker's CSV file. Deposits, PPF, EPF, real estate, gold, loans and more are entered by hand, and add up to your net worth. See [docs/PLAN.md](docs/PLAN.md).
+> **Early version.** Accounts, transactions, CSV statement import, bills, budgets, SIP reminders, logins, family spaces and backups work. AI assistants such as Claude can be connected. Categories, spending reports, data export and accounts in other currencies work too. Mutual funds can be imported from a CAS, which has not been tried with many real statements yet. Stocks and ETFs can be imported from a broker's CSV file. Deposits, PPF, EPF, real estate, gold, loans and more are entered by hand, and add up to your net worth. See [docs/PLAN.md](docs/PLAN.md).
 
 ## Run it on your server
 
@@ -151,6 +151,16 @@ Open **Net worth** and choose **Add asset or loan** for an FD, RD, PPF, EPF, NPS
 ### Budgets
 
 Open **Budgets** to set the most you want to spend in a month, for one category or for everything, alone or as a family. You are told at 80% and when it is over.
+
+### Categories, reports and your data
+
+- **Categories:** open **Transactions**, then **Categories**, to add your own, rename them or hide the ones you never use. Each family space has its own.
+- **Reports** show what was spent and received in a month, financial year or calendar year. Tap a number to see its transactions.
+- **Export:** under **Settings**, download your transactions as CSV or everything as JSON. Cards and bank details are left out.
+
+### Other currencies
+
+When adding an account, choose its currency under **More options** and enter what one unit costs in rupees. Totals stay in rupees. You can change the rate on the account's page, or let an admin turn on **Daily exchange rates** under **Server admin**, which downloads the European Central Bank's public list once a day.
 
 ### Cards and bank details
 

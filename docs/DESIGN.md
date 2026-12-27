@@ -65,7 +65,7 @@ The home page shows what needs attention, not a wall of charts:
 3. Bills and SIPs due this week, once that feature is on, with a warning if the paying account looks short
 4. Recent transactions
 
-Charts are one tap away. A "hide amounts" button covers every number.
+Charts are one tap away, under Reports. A "hide amounts" button covers every number.
 
 ## Sign-in pages
 
@@ -90,6 +90,16 @@ Sign in, first setup, invites, password reset and "no connection" share one look
 - Every money page starts with its one most important number and its main button. Lists follow, with a picture or face on each row.
 - Forms use the same few pieces from `ui/entry-parts.tsx`: one big number, tiles for kinds, chips for days and short choices.
 - What most people never change sits closed under "More options", with a few words on what is inside.
+
+## Reports
+
+- One big number first, then where it went as bars in a list, because names and amounts matter more than a shape.
+- Bars are plain CSS in the accent colour. The second series is grey. Green and red stay for gain and loss.
+- Tapping a number opens its transactions. Tapping a month opens that month.
+
+## Other currencies
+
+- An account and its transactions show their own currency. What it is worth in rupees stands below, smaller. Totals are always in rupees.
 
 ## Cards and secrets
 

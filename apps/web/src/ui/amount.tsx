@@ -1,5 +1,5 @@
-import type { Paise } from '@financetracker/contract';
-import { formatMoney, formatShort, formatSigned } from '@/lib/money';
+import type { ForeignAmount, Paise } from '@financetracker/contract';
+import { formatForeign, formatMoney, formatShort, formatSigned } from '@/lib/money';
 import { usePreferences } from '@/lib/preferences';
 
 /** A total or balance: shows a minus when below zero, but no plus above it. */
@@ -7,17 +7,26 @@ const formatTotal = (value: Paise) => (value < 0 ? formatSigned(value) : formatM
 
 const FORMATS = { plain: formatMoney, signed: formatSigned, total: formatTotal, short: formatShort };
 
+function textOf(value: Paise, format: keyof typeof FORMATS, foreign?: ForeignAmount | null): string {
+  if (!foreign) return FORMATS[format](value);
+  const { amount } = foreign;
+  const sign = format === 'plain' || amount === 0 ? '' : amount < 0 ? '−' : format === 'signed' ? '+' : '';
+  return `${sign}${formatForeign(foreign)}`;
+}
+
 interface AmountProps {
   value: Paise;
+  /** Shown instead of the rupees, for money that is in another currency. */
+  foreign?: ForeignAmount | null;
   format?: keyof typeof FORMATS;
   className?: string;
 }
 
 /** Every amount goes through here or RollingAmount, so "hide amounts" covers them all. */
-export function Amount({ value, format = 'plain', className }: AmountProps) {
+export function Amount({ value, foreign, format = 'plain', className }: AmountProps) {
   const { amountsHidden } = usePreferences();
   if (amountsHidden) return <HiddenAmount className={className} />;
-  return <span className={className}>{FORMATS[format](value)}</span>;
+  return <span className={className}>{textOf(value, format, foreign)}</span>;
 }
 
 function HiddenAmount({ className }: { className?: string }) {
@@ -30,10 +39,10 @@ function HiddenAmount({ className }: { className?: string }) {
 }
 
 /** For the few large totals only. Digits roll once on load and again when the value changes. */
-export function RollingAmount({ value, format = 'total', className }: AmountProps) {
+export function RollingAmount({ value, foreign, format = 'total', className }: AmountProps) {
   const { amountsHidden } = usePreferences();
   if (amountsHidden) return <HiddenAmount className={className} />;
-  const characters = [...FORMATS[format](value)];
+  const characters = [...textOf(value, format, foreign)];
   return (
     <span className={className}>
       <span className="sr-only">{characters.join('')}</span>

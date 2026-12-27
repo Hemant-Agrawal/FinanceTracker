@@ -10,11 +10,13 @@ import {
   Shapes,
   ShoppingBag,
   ShoppingBasket,
+  Tag,
   Ticket,
   TramFront,
   Utensils,
   type LucideIcon,
 } from 'lucide-react';
+import { tintNumber } from '@/ui/avatar';
 
 const LOOKS: Record<string, [LucideIcon, number]> = {
   Bills: [Receipt, 0],
@@ -30,11 +32,12 @@ const LOOKS: Record<string, [LucideIcon, number]> = {
   Interest: [Percent, 1],
   'Other income': [Coins, 1],
   Salary: [BriefcaseBusiness, 1],
+  'Opening balance': [ArrowLeftRight, 5],
 };
 
-/** A small picture for a category. Anything unknown is money that moved. */
+/** A small picture for a category. People's own ones share a tag, each with its own colour. No name is money that moved. */
 export function CategoryIcon({ name, small }: { name: string; small?: boolean }) {
-  const [Icon, tint] = LOOKS[name] ?? [ArrowLeftRight, 5];
+  const [Icon, tint] = LOOKS[name] ?? (name ? [Tag, tintNumber(name)] : [ArrowLeftRight, 5]);
   return (
     <span
       aria-hidden="true"

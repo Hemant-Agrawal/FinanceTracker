@@ -68,7 +68,19 @@ const FEATURES: Record<FeatureKey, Definition> = {
     built: true,
   },
   goals: { label: 'Goals', description: 'Saving towards something, alone or together.', on: true, built: true },
-  reports: { label: 'Reports', description: 'Charts for spending, income and net worth.', on: false, built: false },
+  reports: {
+    label: 'Reports',
+    description: 'What was spent and received by category, month and shop.',
+    on: true,
+    built: true,
+  },
+  exchange_rates: {
+    label: 'Daily exchange rates',
+    description:
+      'Downloads the public reference rates of the European Central Bank once a day, for accounts in other currencies. Nothing about people here is sent. When off, or for currencies it does not list such as the dirham, people type the rate themselves.',
+    on: false,
+    built: true,
+  },
 };
 
 const KEYS = Object.keys(FEATURES) as FeatureKey[];

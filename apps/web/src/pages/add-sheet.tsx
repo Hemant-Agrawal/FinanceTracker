@@ -2,10 +2,11 @@ import type { Account, EntryType } from '@financetracker/contract';
 import { House, Split, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { useAccounts, useAddEntry, useCategories, useCurrentUser, useSplitNow } from '@/data/api';
+import { useAccounts, useAddCategory, useAddEntry, useCategories, useCurrentUser, useSplitNow } from '@/data/api';
 import type { AddStart } from '@/layout/add';
 import { today } from '@/lib/date';
 import { parseMoney } from '@/lib/money';
+import { moneyOf, useForeign } from '@/pages/foreign-parts';
 import { EQUAL, readShares, ShareEditor } from '@/pages/share-editor';
 import { companyOf, NOBODY, SplitWith, useSharers } from '@/pages/split-with';
 import { Button } from '@/ui/button';
@@ -63,7 +64,8 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
     item.canEdit &&
     // Money put into funds or a group is moved there, not spent from there.
     (type === 'transfer' || (item.kind !== 'investment' && item.kind !== 'loan' && item.holds !== 'split')) &&
-    (!isSplit || item.spaceId === own);
+    // Shared expenses are kept in rupees.
+    (!isSplit || (item.spaceId === own && !item.foreign));
   const editable = accounts.data?.filter(canUse) ?? [];
   const from = editable.find(item => item.id === fromId) ?? editable[0];
   const receivers = editable
@@ -73,8 +75,11 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
   // Paying from a family account is the family's already.
   const isOwnMoney = from?.spaceId === own;
   const familyId = type === 'expense' && isOwnMoney && families.some(item => item.id === whom) ? whom : undefined;
-  const categories = useCategories(isSplit ? own : (from?.spaceId ?? own));
-  const amount = parseMoney(amountText) ?? 0;
+  const categorySpace = isSplit ? own : (from?.spaceId ?? own);
+  const categories = useCategories(categorySpace);
+  const addCategory = useAddCategory(categorySpace);
+  const amount = parseMoney(amountText, moneyOf(from).decimals) ?? 0;
+  const foreign = useForeign({ type, from, to: type === 'transfer' ? to : undefined, amount });
   const paidByMe = !isSplit || paidBy === 'me';
   const busy = add.isPending || split.isPending;
 
@@ -106,9 +111,12 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
     }
     if (!from) return;
     if (type === 'transfer' && !to) return setProblem('You need a second account to move money to.');
+    const more = foreign.read();
+    if (typeof more === 'string') return setProblem(more);
     setProblem(undefined);
     add.mutate(
       {
+        ...more,
         type,
         accountId: from.id,
         amount,
@@ -132,10 +140,17 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
     <form onSubmit={submit} className="flex flex-col gap-5">
       <div className="flex flex-col items-center gap-1">
         <PillTabs label="Type" value={type} options={TYPES} onChange={changeType} />
-        <BigAmount value={amountText} onChange={setAmountText} />
+        <BigAmount value={amountText} onChange={setAmountText} currency={moneyOf(from).currency} />
         <LineInput name="description" hint={HINTS[type]} />
       </div>
-      {type !== 'transfer' && <CategoryChips names={categories.data?.[type]} value={category} onChange={setCategory} />}
+      {type !== 'transfer' && (
+        <CategoryChips
+          names={categories.data?.[type]}
+          value={category}
+          onChange={setCategory}
+          onAdd={(name, done) => addCategory.mutate({ kind: type, name }, { onSuccess: done })}
+        />
+      )}
       {type === 'expense' && (features.splitting || families.length > 0) && (
         <fieldset>
           <legend className="mb-1.5 font-semibold">Who is it for?</legend>
@@ -217,6 +232,7 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
           }
         />
       )}
+      {foreign.fields}
       {needsAccount && (
         <p role="status" className="rounded-control bg-hover px-3 py-2">
           Add a bank account, card or cash first, so this has a place.{' '}
@@ -225,7 +241,7 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
           </Link>
         </p>
       )}
-      <Problem error={problem ?? accounts.error ?? categories.error ?? add.error ?? split.error} />
+      <Problem error={problem ?? accounts.error ?? categories.error ?? addCategory.error ?? add.error ?? split.error} />
       <Button type="submit" look="main" disabled={busy || !accounts.data || needsAccount} className="h-11">
         {busy ? 'Saving…' : isSplit ? 'Save and split' : 'Save'}
       </Button>

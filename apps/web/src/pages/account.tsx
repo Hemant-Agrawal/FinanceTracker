@@ -7,6 +7,7 @@ import { lookOf } from '@/lib/account-look';
 import { formatDay } from '@/lib/date';
 import { accountOf, categoryOf } from '@/lib/wording';
 import { AssetDetail, isLoan, LoanPace } from '@/pages/asset-parts';
+import { ForeignWorth } from '@/pages/foreign-parts';
 import { CardFace, Reveal, VaultDialog, VaultForm } from '@/pages/vault-parts';
 import { Amount, Gain, RollingAmount } from '@/ui/amount';
 import { Button } from '@/ui/button';
@@ -69,7 +70,12 @@ export function AccountPage() {
             </p>
           </div>
         </div>
-        <RollingAmount value={account.balance} className="mt-4 block text-[40px] font-semibold" />
+        <RollingAmount
+          value={account.balance}
+          foreign={account.foreign}
+          className="mt-4 block text-[40px] font-semibold"
+        />
+        {account.foreign && <ForeignWorth account={account} />}
         {asset && !isLoan(asset.kind) && asset.gain !== null && (
           <p className="mt-2">
             <Gain gain={asset.gain} invested={asset.invested} />
@@ -193,6 +199,8 @@ function Recent({ accountId, name }: { accountId: string; name: string }) {
           <span className="shrink-0 text-right">
             <Amount
               value={row.amount}
+              // Moved money is shown as this account has it.
+              foreign={row.type === 'transfer' && row.targetId === accountId ? row.received : row.foreign}
               format={row.type === 'transfer' ? 'plain' : 'signed'}
               className="block font-semibold"
             />

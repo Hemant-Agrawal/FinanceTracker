@@ -16,7 +16,9 @@ export function useOwnAccounts() {
   const { data, error } = useAccounts('all');
   return {
     error,
-    accounts: data?.filter(item => item.spaceId === own && ['bank', 'cash', 'card'].includes(item.kind)),
+    accounts: data?.filter(
+      item => item.spaceId === own && ['bank', 'cash', 'card'].includes(item.kind) && !item.foreign
+    ),
   };
 }
 

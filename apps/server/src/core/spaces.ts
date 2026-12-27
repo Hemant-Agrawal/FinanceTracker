@@ -83,8 +83,8 @@ export async function openSpace(tx: Transaction, ownerId: string, kind: Space['k
   await tx
     .insert(ledgerAccount)
     .values([
-      ...EXPENSE_CATEGORIES.map(category => ({ spaceId, name: category, kind: 'expense' as const })),
-      ...INCOME_CATEGORIES.map(category => ({ spaceId, name: category, kind: 'income' as const })),
+      ...EXPENSE_CATEGORIES.map(name => ({ spaceId, name, standardName: name, kind: 'expense' as const })),
+      ...INCOME_CATEGORIES.map(name => ({ spaceId, name, standardName: name, kind: 'income' as const })),
       { spaceId, name: OPENING_ACCOUNT, kind: 'equity' as const },
     ]);
   return spaceId;

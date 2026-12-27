@@ -1,5 +1,7 @@
 import type { NotificationCategory } from '@financetracker/contract';
+import { Download } from 'lucide-react';
 import type { FormEvent } from 'react';
+import { Link } from 'react-router';
 import {
   logOut,
   useChangePassword,
@@ -9,9 +11,9 @@ import {
   useSessions,
   useSetReminders,
 } from '@/data/api';
+import { today } from '@/lib/date';
 import { Avatar } from '@/ui/avatar';
-import { Button } from '@/ui/button';
-
+import { Button, LINK_BUTTON } from '@/ui/button';
 import { Field, Problem, SelectField } from '@/ui/field';
 import { Section } from '@/ui/section';
 import { SwitchRow } from '@/ui/switch-row';
@@ -24,6 +26,8 @@ export function SettingsPage() {
       <LoginSection />
       <NotificationsSection />
       {(me.features.bills || me.features.investments) && <RemindersSection />}
+      <CategoriesSection />
+      <DataSection />
     </div>
   );
 }
@@ -94,6 +98,63 @@ function LoginSection() {
           Change password
         </Button>
       </form>
+    </Section>
+  );
+}
+
+function CategoriesSection() {
+  return (
+    <Section title="Categories">
+      <div className="flex items-center justify-between gap-3 px-4 py-3">
+        <p>Add your own, rename them, or hide the ones you never use.</p>
+        <Link to="/categories" className={`${LINK_BUTTON} shrink-0`}>
+          Open
+        </Link>
+      </div>
+    </Section>
+  );
+}
+
+/** Plain links, so the browser saves the files itself and nothing large is held in the page. */
+function DataSection() {
+  const day = today();
+  const files = [
+    {
+      label: 'Transactions',
+      description: 'A CSV table for Excel, Numbers or Google Sheets.',
+      href: '/api/export/transactions.csv',
+      name: `transactions-${day}.csv`,
+    },
+    {
+      label: 'Everything',
+      description: 'A JSON file with accounts, transactions, bills, budgets, investments, goals and splits.',
+      href: `/api/export/everything.json?today=${day}`,
+      name: `financetracker-${day}.json`,
+    },
+  ];
+  return (
+    <Section title="Your data">
+      {files.map(file => (
+        <div key={file.href} className="flex items-center justify-between gap-3 px-4 py-3">
+          <div className="min-w-0">
+            <p className="font-semibold">{file.label}</p>
+            <p className="text-small text-muted">{file.description}</p>
+          </div>
+          <a
+            href={file.href}
+            download={file.name}
+            aria-label={`Download ${file.label}`}
+            className={`${LINK_BUTTON} shrink-0`}
+          >
+            <Download size={16} aria-hidden="true" />
+            Download
+          </a>
+        </div>
+      ))}
+      <p className="px-4 py-3 text-muted">
+        Family spaces you belong to are included. Cards and bank details are left out, because these files are not
+        encrypted. Keep them somewhere safe.
+      </p>
     </Section>
   );
 }

@@ -456,6 +456,7 @@ function GoalForm({ item, onDone }: { item?: Goal; onDone: () => void }) {
   const free = accounts.data?.filter(
     account =>
       account.spaceId === spaceId &&
+      !account.foreign &&
       account.kind !== 'card' &&
       account.kind !== 'loan' &&
       account.holds !== 'split' &&

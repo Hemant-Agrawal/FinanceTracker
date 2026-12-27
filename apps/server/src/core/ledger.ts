@@ -4,8 +4,10 @@ import type {
   AddedBy,
   Day,
   EntryType,
+  Minor,
   Page,
   Paise,
+  Rate,
   SortKey,
   SpaceFilter,
   Transaction as TransactionRow,
@@ -14,6 +16,7 @@ import type {
 import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { audit, type Actor } from '@/core/actor';
+import { convert, currencyName, foreignAmount, RUPEE, rateOn, ratesFor, worthOf } from '@/core/currency';
 import { CoreError } from '@/core/errors';
 import { investmentValues } from '@/core/holdings';
 import { refuseSplit } from '@/core/split-guard';
@@ -40,8 +43,12 @@ export interface NewAccount {
   name: string;
   kind: AccountKind;
   holder: string | null;
-  /** Negative for money owed, such as a card balance. */
-  openingBalance: Paise;
+  /** Rupees when left out. */
+  currency?: string;
+  /** Rupees for one unit. Needed for every other currency. */
+  rate?: Rate;
+  /** In the currency of the account. Negative for money owed, such as a card balance. */
+  openingBalance: Minor;
   date: Day;
 }
 
@@ -52,10 +59,24 @@ export interface NewEntry {
   category?: string;
   /** Receiving account for transfers. */
   toAccountId?: string;
-  amount: Paise;
+  /** In the currency of `accountId`. */
+  amount: Minor;
+  /** What arrived, in the currency of `toAccountId`. Needed when the two accounts have different currencies. */
+  toAmount?: Minor;
+  /** What a foreign amount was worth in rupees. Worked out from the rate when left out. */
+  worth?: Paise;
   date: Day;
   description: string;
 }
+
+/** Amounts in the accounts' own currencies. Empty for rupees. Both have the sign of their side. */
+export interface ForeignSides {
+  from: Minor | null;
+  to: Minor | null;
+}
+
+/** An account's money in its own currency. */
+export const ownAmount = sql<number>`coalesce(${posting.foreignAmount}, ${posting.amount})`;
 
 /** Writes one balanced transaction. The database checks the balance again at commit. */
 export async function post(
@@ -64,7 +85,8 @@ export async function post(
   details: Pick<typeof ledgerTransaction.$inferInsert, 'spaceId' | 'date' | 'description' | 'type' | 'moveId'>,
   fromAccountId: string,
   toAccountId: string,
-  amount: Paise
+  amount: Paise,
+  foreign: ForeignSides = { from: null, to: null }
 ): Promise<string> {
   const addedBy: AddedBy = actor.via === 'ai' ? 'ai' : 'user';
   const [created] = await tx
@@ -73,20 +95,28 @@ export async function post(
     .returning({ id: ledgerTransaction.id });
   const shared = { transactionId: created!.id, spaceId: details.spaceId };
   await tx.insert(posting).values([
-    { ...shared, position: 0, accountId: fromAccountId, amount },
-    { ...shared, position: 1, accountId: toAccountId, amount: -amount },
+    { ...shared, position: 0, accountId: fromAccountId, amount, foreignAmount: foreign.from },
+    { ...shared, position: 1, accountId: toAccountId, amount: -amount, foreignAmount: foreign.to },
   ]);
   return created!.id;
 }
 
 export async function createAccount(db: Queryable, actor: Actor, input: NewAccount): Promise<string> {
   return db.transaction(async tx => {
-    const { spaceId, name, kind, holder, openingBalance, date } = input;
+    const { spaceId, name, kind, holder, openingBalance, date, currency = RUPEE } = input;
     const { kind: spaceKind } = await requireRole(tx, actor, spaceId, 'editor');
     if (spaceKind === 'group') throw new CoreError('invalid', 'A group holds shared expenses only, never accounts.');
+    const rate = currency === RUPEE ? null : (input.rate ?? null);
+    if (currency !== RUPEE) {
+      // What investments and loans are worth is worked out in rupees.
+      if (kind === 'investment' || kind === 'loan') {
+        throw new CoreError('invalid', 'Investments and loans are kept in rupees.');
+      }
+      if (!rate) throw new CoreError('invalid', `Enter how many rupees one ${currencyName(currency)} is.`);
+    }
     const [created] = await tx
       .insert(ledgerAccount)
-      .values({ spaceId, name, kind, holder, balanceDate: date })
+      .values({ spaceId, name, kind, holder, balanceDate: date, currency, rate, rateDate: rate === null ? null : date })
       .onConflictDoNothing()
       .returning({ id: ledgerAccount.id });
     if (!created) throw new CoreError('conflict', `This space already has an account called ${name}.`);
@@ -107,7 +137,8 @@ export async function createAccount(db: Queryable, actor: Actor, input: NewAccou
         { spaceId, date, description: OPENING_ACCOUNT, type: 'opening' },
         created.id,
         opening!.id,
-        openingBalance
+        rate === null ? openingBalance : worthOf(openingBalance, currency, rate),
+        { from: rate === null ? null : openingBalance, to: null }
       );
     }
     await audit(tx, actor, { action: 'account.create', spaceId, subjectId: created.id });
@@ -126,7 +157,8 @@ export async function listAccounts(db: Queryable, actor: Actor, filter: SpaceFil
       kind: ledgerAccount.kind,
       holder: ledgerAccount.holder,
       role: spaceMember.role,
-      balance: sql<string>`coalesce(sum(${posting.amount}) filter (where ${ledgerTransaction.voidedAt} is null), 0)`,
+      currency: ledgerAccount.currency,
+      balance: sql<string>`coalesce(sum(${ownAmount}) filter (where ${ledgerTransaction.voidedAt} is null), 0)`,
     })
     .from(ledgerAccount)
     .innerJoin(space, eq(space.id, ledgerAccount.spaceId))
@@ -140,6 +172,7 @@ export async function listAccounts(db: Queryable, actor: Actor, filter: SpaceFil
       asc(space.name),
       // Everyday accounts first. The first one is preselected when adding a transaction.
       sql`${ledgerAccount.kind} in ('investment', 'loan')`,
+      sql`${ledgerAccount.currency} <> ${RUPEE}`,
       asc(ledgerAccount.name)
     );
   // With holdings, an account is worth what they are worth, not what was once paid for them.
@@ -152,13 +185,24 @@ export async function listAccounts(db: Queryable, actor: Actor, filter: SpaceFil
     .from(splitAccount)
     .where(eq(splitAccount.userId, actor.userId));
   const isSplitting = new Set(splitting.map(row => row.id));
-  return rows.map(({ role, kind, balance, ...row }) => ({
-    ...row,
-    kind: kind as AccountKind,
-    balance: values.get(row.id)?.value ?? Number(balance),
-    holds: values.get(row.id)?.holds ?? (isSplitting.has(row.id) ? 'split' : null),
-    canEdit: canEdit(role),
-  }));
+  const rates = await ratesFor(
+    db,
+    rows.filter(row => row.currency !== RUPEE).map(row => row.id)
+  );
+  return rows.map(({ role, kind, balance, currency, ...row }) => {
+    const rate = rates.get(row.id);
+    const own = Number(balance);
+    return {
+      ...row,
+      kind: kind as AccountKind,
+      balance: values.get(row.id)?.value ?? (rate ? convert(own, currency, rate.rate) : own),
+      foreign: rate
+        ? { ...foreignAmount(currency, own), rate: rate.rate, rateDate: rate.date, byHand: rate.byHand }
+        : null,
+      holds: values.get(row.id)?.holds ?? (isSplitting.has(row.id) ? 'split' : null),
+      canEdit: canEdit(role),
+    };
+  });
 }
 
 export async function listCategories(db: Queryable, actor: Actor, spaceId: string) {
@@ -166,27 +210,41 @@ export async function listCategories(db: Queryable, actor: Actor, spaceId: strin
   const rows = await db
     .select({ name: ledgerAccount.name, kind: ledgerAccount.kind })
     .from(ledgerAccount)
-    .where(and(eq(ledgerAccount.spaceId, spaceId), inArray(ledgerAccount.kind, ['income', 'expense'])))
-    .orderBy(asc(ledgerAccount.name));
+    .where(
+      and(
+        eq(ledgerAccount.spaceId, spaceId),
+        inArray(ledgerAccount.kind, ['income', 'expense']),
+        isNull(ledgerAccount.hiddenAt)
+      )
+    )
+    .orderBy(asc(sql`lower(${ledgerAccount.name})`));
   const named = (kind: string) => rows.filter(row => row.kind === kind).map(row => row.name);
   return { expense: named('expense'), income: named('income') };
 }
 
 const FALLBACK = 'Other spending';
 
-/** A spending category by name. Spaces can have different ones, so anything unknown becomes other spending. */
+/**
+ * A spending category by name. Spaces can have different ones, so this also finds a starting category that was renamed
+ * here. Anything unknown or hidden becomes other spending.
+ */
 export async function spendingCategory(tx: Transaction, spaceId: string, name: string): Promise<string> {
   const rows = await tx
-    .select({ id: ledgerAccount.id, name: ledgerAccount.name })
+    .select({ id: ledgerAccount.id, name: ledgerAccount.name, standardName: ledgerAccount.standardName })
     .from(ledgerAccount)
     .where(
       and(
         eq(ledgerAccount.spaceId, spaceId),
         eq(ledgerAccount.kind, 'expense'),
-        inArray(ledgerAccount.name, [name, FALLBACK])
+        isNull(ledgerAccount.hiddenAt),
+        or(eq(ledgerAccount.name, name), inArray(ledgerAccount.standardName, [name, FALLBACK]))
       )
     );
-  return (rows.find(row => row.name === name) ?? rows[0])!.id;
+  const found =
+    rows.find(row => row.name === name) ??
+    rows.find(row => row.standardName === name) ??
+    rows.find(row => row.standardName === FALLBACK);
+  return found!.id;
 }
 
 /**
@@ -209,7 +267,12 @@ export async function redirect(
 /** Finds a money account the person may write to. Hidden accounts look the same as missing ones. */
 export async function writableAccount(tx: Transaction, actor: Actor, accountId: string) {
   const [found] = await tx
-    .select({ id: ledgerAccount.id, spaceId: ledgerAccount.spaceId, kind: ledgerAccount.kind })
+    .select({
+      id: ledgerAccount.id,
+      spaceId: ledgerAccount.spaceId,
+      kind: ledgerAccount.kind,
+      currency: ledgerAccount.currency,
+    })
     .from(ledgerAccount)
     .innerJoin(spaceMember, and(eq(spaceMember.spaceId, ledgerAccount.spaceId), eq(spaceMember.userId, actor.userId)))
     .where(eq(ledgerAccount.id, accountId));
@@ -222,22 +285,44 @@ export async function addEntry(db: Queryable, actor: Actor, input: NewEntry): Pr
   return db.transaction(tx => writeEntry(tx, actor, input));
 }
 
+type Side = Awaited<ReturnType<typeof writableAccount>>;
+
+/**
+ * What an entry is worth in rupees, and what leaves and reaches each account in its own currency. All above zero.
+ * `to` is empty for spending and income, because categories are always in rupees.
+ */
+export async function amountsOf(tx: Queryable, input: NewEntry, from: Side, to: Side | null) {
+  const { amount, toAmount, date } = input;
+  const isAmount = (value: number | undefined): value is number => Number.isSafeInteger(value) && value! > 0;
+  if (!isAmount(amount)) throw new CoreError('invalid', 'Enter an amount above zero.');
+  const sent = from.currency === RUPEE ? null : amount;
+  let received = to && to.currency !== RUPEE ? amount : null;
+  let worth = sent === null ? amount : input.worth;
+  if (to && to.currency !== from.currency) {
+    if (!isAmount(toAmount)) throw new CoreError('invalid', 'Enter how much arrived in the other account.');
+    if (to.currency === RUPEE) worth = toAmount;
+    else received = toAmount;
+  }
+  if (worth === undefined) {
+    worth = worthOf(amount, from.currency, await rateOn(tx, from.id, date));
+  }
+  if (!isAmount(worth)) throw new CoreError('invalid', 'Enter what it was worth in rupees.');
+  return { worth, sent, received };
+}
+
 /** Checks an entry and finds the two accounts it is posted to. */
 export async function resolveEntry(tx: Transaction, actor: Actor, input: NewEntry) {
-  if (!Number.isSafeInteger(input.amount) || input.amount <= 0) {
-    throw new CoreError('invalid', 'Enter an amount above zero.');
-  }
   const from = await writableAccount(tx, actor, input.accountId);
   const { spaceId } = from;
-  // Money out is negative on the account the entry is listed under.
-  const amount = input.type === 'income' ? input.amount : -input.amount;
 
   if (input.type === 'transfer') {
     if (!input.toAccountId) throw new CoreError('invalid', 'Choose the account the money went to.');
     const to = await writableAccount(tx, actor, input.toAccountId);
     if (to.id === from.id) throw new CoreError('invalid', 'Choose two different accounts.');
     if (to.spaceId !== spaceId) throw new CoreError('invalid', 'Both accounts must be in the same space here.');
-    return { spaceId, accountId: from.id, targetId: to.id, amount };
+    const { worth, sent, received } = await amountsOf(tx, input, from, to);
+    const foreign: ForeignSides = { from: sent && -sent, to: received };
+    return { spaceId, accountId: from.id, targetId: to.id, amount: -worth, foreign };
   }
   const [category] = await tx
     .select({ id: ledgerAccount.id })
@@ -250,14 +335,18 @@ export async function resolveEntry(tx: Transaction, actor: Actor, input: NewEntr
       )
     );
   if (!category) throw new CoreError('invalid', 'Choose a category from the list.');
-  return { spaceId, accountId: from.id, targetId: category.id, amount };
+  const { worth, sent } = await amountsOf(tx, input, from, null);
+  // Money out is negative on the account the entry is listed under.
+  const sign = input.type === 'income' ? 1 : -1;
+  const foreign: ForeignSides = { from: sent && sign * sent, to: null };
+  return { spaceId, accountId: from.id, targetId: category.id, amount: sign * worth, foreign };
 }
 
 /** Like addEntry, for callers that already have a database transaction open. */
 export async function writeEntry(tx: Transaction, actor: Actor, input: NewEntry): Promise<string> {
-  const { spaceId, accountId, targetId, amount } = await resolveEntry(tx, actor, input);
+  const { spaceId, accountId, targetId, amount, foreign } = await resolveEntry(tx, actor, input);
   const { date, description, type } = input;
-  const id = await post(tx, actor, { spaceId, date, description, type }, accountId, targetId, amount);
+  const id = await post(tx, actor, { spaceId, date, description, type }, accountId, targetId, amount, foreign);
   await audit(tx, actor, { action: 'transaction.add', spaceId, subjectId: id });
   return id;
 }
@@ -343,6 +432,9 @@ export async function listTransactions(
     query.type === 'all' ? undefined : eq(ledgerTransaction.type, query.type),
     query.from ? gte(ledgerTransaction.date, query.from) : undefined,
     query.to ? lte(ledgerTransaction.date, query.to) : undefined,
+    query.category
+      ? and(inArray(ledgerTransaction.type, ['expense', 'income']), eq(otherAccount.name, query.category))
+      : undefined,
     query.search.trim()
       ? or(
           ilike(ledgerTransaction.description, pattern),
@@ -376,6 +468,10 @@ export async function listTransactions(
       accountId: main.accountId,
       targetId: other.accountId,
       amount: main.amount,
+      currency: mainAccount.currency,
+      foreignAmount: main.foreignAmount,
+      toCurrency: otherAccount.currency,
+      toForeignAmount: other.foreignAmount,
       addedBy: ledgerTransaction.addedBy,
       addedByName: authUser.name,
       bankText: ledgerTransaction.bankText,
@@ -409,8 +505,13 @@ export async function listTransactions(
     rows.map(row => row.id)
   );
   return {
-    rows: rows.map(({ role, moveId, ...row }) => ({
+    rows: rows.map(({ role, moveId, currency, foreignAmount: ownForeign, toCurrency, toForeignAmount, ...row }) => ({
       ...row,
+      foreign:
+        ownForeign === null
+          ? null
+          : foreignAmount(currency, row.type === 'transfer' ? Math.abs(ownForeign) : ownForeign),
+      received: toForeignAmount === null ? null : foreignAmount(toCurrency, Math.abs(toForeignAmount)),
       acrossSpaces: moveId !== null,
       split: shared.splits.get(row.id) ?? null,
       family: shared.families.get(row.id) ?? null,

@@ -19,6 +19,15 @@ const month = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' 
 /** `value` is a year and month, such as 2026-12. */
 export const formatMonth = (value: string) => month.format(toDate(`${value}-01`));
 
+const shortMonth = new Intl.DateTimeFormat('en-IN', { month: 'short' });
+export const formatShortMonth = (value: string) => shortMonth.format(toDate(`${value}-01`));
+
+/** For first days of a month, which every month has. */
+export function addMonths(day: Day, months: number): Day {
+  const date = toDate(day);
+  return toDay(new Date(date.getFullYear(), date.getMonth() + months, 1));
+}
+
 export const today = (): Day => toDay(new Date());
 export const formatDay = (day: Day) => short.format(toDate(day));
 export const formatFullDay = (day: Day) => full.format(toDate(day));

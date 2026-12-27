@@ -113,7 +113,12 @@ export async function setBudget(db: Database, actor: Actor, input: BudgetInput):
         .select({ id: ledgerAccount.id })
         .from(ledgerAccount)
         .where(
-          and(eq(ledgerAccount.spaceId, spaceId), eq(ledgerAccount.kind, 'expense'), eq(ledgerAccount.name, category))
+          and(
+            eq(ledgerAccount.spaceId, spaceId),
+            eq(ledgerAccount.kind, 'expense'),
+            eq(ledgerAccount.name, category),
+            isNull(ledgerAccount.hiddenAt)
+          )
         );
       if (!found) throw new CoreError('invalid', 'Choose a category from the list.');
       categoryId = found.id;

@@ -168,6 +168,13 @@ export const ledgerAccount = pgTable(
     kind: text('kind', { enum: [...MONEY_KINDS, 'income', 'expense', 'equity'] }).notNull(),
     holder: text('holder'),
     currency: text('currency').notNull().default('INR'),
+    /** Rupees for one unit of the currency, times a million, as someone typed it. Empty for rupees. */
+    rate: bigint('rate', { mode: 'number' }),
+    rateDate: date('rate_date', { mode: 'string' }),
+    /** The name a starting category had at first, so it is still recognised after it was renamed. */
+    standardName: text('standard_name'),
+    /** A category that is no longer offered. Its transactions stay. */
+    hiddenAt: timestamp('hidden_at', { withTimezone: true }),
     /** The day the opening balance was entered for. Older imported rows are already part of it. */
     balanceDate: date('balance_date', { mode: 'string' })
       .notNull()
@@ -179,7 +186,22 @@ export const ledgerAccount = pgTable(
   table => [
     unique('ledger_account_space_id').on(table.spaceId, table.id),
     unique().on(table.spaceId, table.kind, table.name),
+    check(
+      'ledger_account_rate',
+      sql`${table.currency} = 'INR' or (${table.rate} > 0 and ${table.rateDate} is not null)`
+    ),
   ]
+);
+
+/** Daily rates from the European Central Bank, in rupees for one unit, times a million. */
+export const exchangeRate = pgTable(
+  'exchange_rate',
+  {
+    currency: text('currency').notNull(),
+    date: date('date', { mode: 'string' }).notNull(),
+    rate: bigint('rate', { mode: 'number' }).notNull(),
+  },
+  table => [primaryKey({ columns: [table.currency, table.date] })]
 );
 
 export const ledgerTransaction = pgTable(
@@ -219,7 +241,10 @@ export const posting = pgTable(
     position: smallint('position').notNull(),
     spaceId: uuid('space_id').notNull(),
     accountId: uuid('account_id').notNull(),
+    /** Always in paise, so every transaction and every total adds up, whatever currencies are in it. */
     amount: bigint('amount', { mode: 'number' }).notNull(),
+    /** The same money in the account's own currency. Empty for accounts in rupees and for categories. */
+    foreignAmount: bigint('foreign_amount', { mode: 'number' }),
   },
   table => [
     primaryKey({ columns: [table.transactionId, table.position] }),
@@ -236,6 +261,7 @@ export const posting = pgTable(
     }).onDelete('cascade'),
     index().on(table.accountId),
     check('posting_not_zero', sql`${table.amount} <> 0`),
+    check('posting_same_sign', sql`sign(${table.foreignAmount}) = sign(${table.amount})`),
   ]
 );
 

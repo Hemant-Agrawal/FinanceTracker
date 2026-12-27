@@ -63,7 +63,8 @@ function PayForm({ bill, dueDate: opened, onDone }: { bill: Bill; dueDate: Day; 
   const [day, setDay] = useState(today());
   const [accountId, setAccountId] = useState(bill.accountId);
   const [problem, setProblem] = useState<string>();
-  const choices = accounts.data?.filter(item => item.spaceId === bill.spaceId && item.id !== bill.targetId) ?? [];
+  const choices =
+    accounts.data?.filter(item => item.spaceId === bill.spaceId && item.id !== bill.targetId && !item.foreign) ?? [];
 
   const send = (payment: Payment) => pay.mutate(payment, { onSuccess: () => onDone(dueDate) });
   const submit = (event: FormEvent) => {

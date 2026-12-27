@@ -580,7 +580,11 @@ function CloseForm({ item, onDone }: { item: Asset; onDone: () => void }) {
   const targets =
     accounts.data?.filter(
       account =>
-        account.canEdit && account.id !== item.accountId && account.holds !== 'split' && account.kind !== 'loan'
+        account.canEdit &&
+        account.id !== item.accountId &&
+        account.holds !== 'split' &&
+        account.kind !== 'loan' &&
+        !account.foreign
     ) ?? [];
   const chosen = toAccountId ?? targets.find(account => account.kind === 'bank')?.id ?? '';
 

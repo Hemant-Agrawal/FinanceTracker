@@ -440,7 +440,7 @@ async function adopt(
     throw new CoreError('invalid', 'Only an expense of your private space can be split.');
   }
   const me = (await activePeople(tx, entry.spaceId)).find(person => person.userId === actor.userId);
-  if (entry.paidById !== me?.id || own.amount !== entry.amount || own.date !== entry.date) {
+  if (entry.paidById !== me?.id || (own.worth ?? own.amount) !== entry.amount || own.date !== entry.date) {
     throw new CoreError('invalid', 'The amount, date and payer must stay as they are in your transaction.');
   }
   await adoptMoney(tx, entry, actor.userId, transactionId);

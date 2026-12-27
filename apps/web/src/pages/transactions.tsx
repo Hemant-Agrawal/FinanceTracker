@@ -1,5 +1,5 @@
 import type { SortKey, Transaction, TransactionQuery } from '@financetracker/contract';
-import { House, Search, SearchX, Sparkles, Split, Upload, WalletCards } from 'lucide-react';
+import { House, Search, SearchX, Sparkles, Split, Tag, Upload, WalletCards, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
@@ -34,7 +34,14 @@ const TYPES: { value: TransactionQuery['type']; label: string }[] = [
 const SORT_KEYS: SortKey[] = ['date', 'description', 'category', 'account', 'amount'];
 
 function TransactionAmount({ row }: { row: Transaction }) {
-  return <Amount value={row.amount} format={row.type === 'transfer' ? 'plain' : 'signed'} className="font-semibold" />;
+  return (
+    <Amount
+      value={row.amount}
+      foreign={row.foreign}
+      format={row.type === 'transfer' ? 'plain' : 'signed'}
+      className="font-semibold"
+    />
+  );
 }
 
 function SharedMark({ row }: { row: Transaction }) {
@@ -93,6 +100,7 @@ function useTransactionQuery() {
     const value = Number(params.get(name));
     return Number.isInteger(value) && value > 0 ? value : fallback;
   };
+  const day = (name: string) => /^\d{4}-\d{2}-\d{2}$/.exec(params.get(name) ?? '')?.[0];
   const size = positive('size', DEFAULT_PAGE_SIZE);
   const query: TransactionQuery = {
     space,
@@ -102,6 +110,9 @@ function useTransactionQuery() {
     direction: params.get('dir') === 'asc' ? 'asc' : 'desc',
     page: positive('page', 1),
     pageSize: [10, 25, 50].includes(size) ? size : DEFAULT_PAGE_SIZE,
+    category: params.get('category') || undefined,
+    from: day('from'),
+    to: day('to'),
   };
 
   /** Any change other than the page itself starts again from page 1. */
@@ -137,7 +148,12 @@ export function TransactionsPage() {
   const restore = useRestoreTransaction();
   const { spaces } = useCurrentUser();
   const canAdd = spaces.some(item => item.role !== 'viewer');
-  const filtered = query.search !== '' || query.type !== 'all';
+  const narrowed = [
+    query.category,
+    query.from && query.to && `${formatFullDay(query.from)} to ${formatFullDay(query.to)}`,
+  ].filter(Boolean);
+  const clearNarrowed = { category: '', from: '', to: '' };
+  const filtered = query.search !== '' || query.type !== 'all' || narrowed.length > 0;
 
   const sortBy = (key: SortKey) => {
     const flipped = query.direction === 'asc' ? 'desc' : 'asc';
@@ -151,6 +167,10 @@ export function TransactionsPage() {
         <h1 className="text-title font-bold">Transactions</h1>
         {canAdd && (
           <div className="flex gap-2">
+            <Link to="/categories" className={LINK_BUTTON}>
+              <Tag size={16} aria-hidden="true" />
+              Categories
+            </Link>
             <Link to="/import" className={LINK_BUTTON}>
               <Upload size={16} aria-hidden="true" />
               Import
@@ -201,24 +221,35 @@ export function TransactionsPage() {
         onPageSize={size => update({ size: String(size) })}
         onLoadMore={() => update({ page: String(query.page + 1) }, true)}
         filters={
-          <label className="relative w-full md:w-72">
-            <span className="sr-only">Search transactions</span>
-            <Search size={16} aria-hidden="true" className="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted" />
-            <input
-              type="search"
-              placeholder="Search name, category or account"
-              value={query.search}
-              onChange={event => update({ q: event.target.value }, true)}
-              className="h-(--control-h) w-full rounded-control border border-field-line bg-surface pr-3 pl-8 placeholder:text-muted max-md:text-base"
-            />
-          </label>
+          <>
+            <label className="relative w-full md:w-72">
+              <span className="sr-only">Search transactions</span>
+              <Search size={16} aria-hidden="true" className="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted" />
+              <input
+                type="search"
+                placeholder="Search name, category or account"
+                value={query.search}
+                onChange={event => update({ q: event.target.value }, true)}
+                className="h-(--control-h) w-full rounded-control border border-field-line bg-surface pr-3 pl-8 placeholder:text-muted max-md:text-base"
+              />
+            </label>
+            {narrowed.length > 0 && (
+              <Button onClick={() => update(clearNarrowed)}>
+                <span className="sr-only">Stop showing only </span>
+                {narrowed.join(', ')}
+                <X size={16} aria-hidden="true" />
+              </Button>
+            )}
+          </>
         }
         empty={
           filtered ? (
             <Message
               icon={SearchX}
               title="No matching transactions"
-              action={<Button onClick={() => update({ q: '', type: '' })}>Clear search and filter</Button>}
+              action={
+                <Button onClick={() => update({ q: '', type: '', ...clearNarrowed })}>Clear search and filter</Button>
+              }
             >
               Try a shorter word, or look in another space.
             </Message>
@@ -297,6 +328,16 @@ function DetailsDialog({ row, onClose, onEdit, onDeleted }: DetailsDialogProps) 
       <p className="text-title font-semibold">
         <TransactionAmount row={row} />
       </p>
+      {row.foreign && row.type !== 'transfer' && (
+        <p className="text-muted">
+          Worth <Amount value={Math.abs(row.amount)} /> on that day
+        </p>
+      )}
+      {row.type === 'transfer' && (row.foreign ?? row.received) && (
+        <p className="text-muted">
+          <Amount value={row.amount} foreign={row.received} /> arrived
+        </p>
+      )}
       <dl className="mt-3 divide-y divide-line">
         {details.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-4 py-2">

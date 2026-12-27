@@ -27,8 +27,6 @@ export interface NavItem {
   icon: LucideIcon;
   /** Small hover movement that suits the object. */
   move: 'tip' | 'dip' | 'lift' | 'slide' | 'turn';
-  /** Set for pages that are not built yet: what the page will do. */
-  planned?: string;
 }
 
 export interface NavGroup {
@@ -62,6 +60,7 @@ export const NAVIGATION: NavGroup[] = [
         feature: 'bills',
       },
       { to: '/budgets', label: 'Budgets', icon: Gauge, move: 'turn', feature: 'budgets' },
+      { to: '/reports', label: 'Reports', icon: ChartPie, move: 'turn', feature: 'reports' },
       { to: '/splitting', label: 'Splitting', icon: Split, move: 'turn', feature: 'splitting' },
     ],
   },
@@ -82,14 +81,6 @@ export const NAVIGATION: NavGroup[] = [
         icon: Goal,
         move: 'lift',
         feature: 'goals',
-      },
-      {
-        to: '/reports',
-        label: 'Reports',
-        icon: ChartPie,
-        move: 'turn',
-        feature: 'reports',
-        planned: 'Charts for spending, income and net worth.',
       },
     ],
   },

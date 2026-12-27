@@ -13,6 +13,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { createBill, payBill, setBillRemoved, undoPayment, type BillInput } from '@/core/bills';
 import { getEntry, updateEntry, type CurrentEntry } from '@/core/edit';
+import { RUPEE } from '@/core/currency';
 import { CoreError } from '@/core/errors';
 import { requireFeature } from '@/core/features';
 import { setDeleted, writeEntry, type NewEntry } from '@/core/ledger';
@@ -188,6 +189,10 @@ async function describe(tx: Transaction, actor: Actor, action: AiAction) {
     const wanted = ids.flatMap(id => id ?? []);
     if (wanted.length === 0) return;
     const rows = await tx.select().from(ledgerAccount).where(inArray(ledgerAccount.id, wanted));
+    // Requests show amounts in rupees, so a foreign amount would be approved as something it is not.
+    if (rows.some(row => row.currency !== RUPEE)) {
+      throw new CoreError('forbidden', 'Accounts in other currencies can only be changed in the app.');
+    }
     rows.forEach(row => names.set(row.id, row));
   };
   const nameOf = (id: string | undefined) => names.get(id ?? '')?.name ?? 'Unknown';

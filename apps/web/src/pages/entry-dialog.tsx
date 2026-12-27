@@ -1,9 +1,10 @@
 import type { EntryType, Transaction } from '@financetracker/contract';
 import { useState, type FormEvent } from 'react';
-import { useAccounts, useCategories, useUpdateEntry, type NewEntry } from '@/data/api';
-import { parseMoney } from '@/lib/money';
+import { useAccounts, useAddCategory, useCategories, useUpdateEntry, type NewEntry } from '@/data/api';
+import { parseMoney, typedMoney } from '@/lib/money';
+import { moneyOf, useForeign } from '@/pages/foreign-parts';
 import { Dialog } from '@/ui/dialog';
-import { AccountSelect, BigAmount, CategoryChips, DayChips, FormButtons, LineInput, typed } from '@/ui/entry-parts';
+import { AccountSelect, BigAmount, CategoryChips, DayChips, FormButtons, LineInput } from '@/ui/entry-parts';
 import { Problem } from '@/ui/field';
 import { PillTabs } from '@/ui/pill-tabs';
 
@@ -19,7 +20,10 @@ export function toEntry(row: Transaction): NewEntry {
   return {
     type,
     accountId: row.accountId,
-    amount: Math.abs(row.amount),
+    amount: Math.abs(row.foreign?.amount ?? row.amount),
+    ...(row.foreign && { worth: Math.abs(row.amount) }),
+    ...(type === 'transfer' &&
+      (row.foreign ?? row.received) && { toAmount: row.received?.amount ?? Math.abs(row.amount) }),
     date: row.date,
     description: row.description,
     ...(type === 'transfer' ? { toAccountId: row.targetId } : { category: row.category }),
@@ -55,7 +59,7 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
   const accounts = useAccounts('all');
   const save = useUpdateEntry();
   const [type, setType] = useState(row.type as EntryType);
-  const [amountText, setAmountText] = useState(typed(Math.abs(row.amount)));
+  const [amountText, setAmountText] = useState(typedMoney(row.foreign?.amount ?? row.amount, row.foreign?.decimals));
   const [category, setCategory] = useState(row.type === 'transfer' ? '' : row.category);
   const [day, setDay] = useState(row.date);
   // Where money left and arrived. Kept apart, so changing the kind does not mix them up.
@@ -72,15 +76,30 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
   const receivers = editable.filter(item => item.id !== from?.id);
   const receiver = receivers.find(item => item.id === toId) ?? receivers[0];
   const categories = useCategories(row.spaceId);
+  const addCategory = useAddCategory(row.spaceId);
+  const { currency, decimals } = moneyOf(from);
+  const amount = parseMoney(amountText, decimals) ?? 0;
+  const old = toEntry(row);
+  // Changing only the name or category must not change what it was worth on that day.
+  const isSameMoney = from?.id === row.accountId && amount === old.amount && day === row.date;
+  const foreign = useForeign(
+    { type, from, to: type === 'transfer' ? receiver : undefined, amount },
+    {
+      arrived: old.toAmount ? typedMoney(old.toAmount, row.received?.decimals) : '',
+      worth: isSameMoney ? old.worth : undefined,
+    }
+  );
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const amount = fromBank ? Math.abs(row.amount) : parseMoney(amountText);
-    if (!amount || amount < 0) return setProblem('Enter an amount above zero, such as 450 or 1,250.50.');
+    if (amount <= 0) return setProblem('Enter an amount above zero, such as 450 or 1,250.50.');
     if (type !== 'transfer' && !category) return setProblem('Choose a category.');
     if (!from) return;
+    const more = foreign.read();
+    if (typeof more === 'string') return setProblem(more);
     setProblem(undefined);
     const entry: NewEntry = {
+      ...more,
       type,
       accountId: from.id,
       amount,
@@ -107,7 +126,7 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
             setCategory(next === row.type ? row.category : '');
           }}
         />
-        <BigAmount value={amountText} onChange={setAmountText} disabled={fromBank} />
+        <BigAmount value={amountText} onChange={setAmountText} currency={currency} disabled={fromBank} />
         <LineInput name="description" hint="What was it for?" defaultValue={row.description} />
       </div>
       {fromBank && (
@@ -115,7 +134,14 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
           The date, amount and account came from your bank, so they stay as they are. To change them, delete this one.
         </p>
       )}
-      {type !== 'transfer' && <CategoryChips names={categories.data?.[type]} value={category} onChange={setCategory} />}
+      {type !== 'transfer' && (
+        <CategoryChips
+          names={categories.data?.[type]}
+          value={category}
+          onChange={setCategory}
+          onAdd={(name, done) => addCategory.mutate({ kind: type, name }, { onSuccess: done })}
+        />
+      )}
       <DayChips value={day} onChange={setDay} disabled={fromBank} />
       <AccountSelect
         label={type === 'income' ? 'Into' : 'From'}
@@ -134,7 +160,8 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
           hint={noReceiver && 'You need a second account in this space.'}
         />
       )}
-      <Problem error={problem ?? accounts.error ?? categories.error ?? save.error} />
+      {foreign.fields}
+      <Problem error={problem ?? accounts.error ?? categories.error ?? addCategory.error ?? save.error} />
       <FormButtons label="Save changes" busy={save.isPending || !from || noReceiver} />
     </form>
   );

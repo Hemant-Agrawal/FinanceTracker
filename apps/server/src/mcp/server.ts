@@ -1,4 +1,4 @@
-import type { Account, Paise, Portfolio, Space } from '@financetracker/contract';
+import type { Account, ForeignAmount, Paise, Portfolio, Space } from '@financetracker/contract';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult, ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
@@ -7,6 +7,7 @@ import { listBills } from '@/core/bills';
 import { listBudgets } from '@/core/budgets';
 import { getNetWorth } from '@/core/net-worth';
 import { CoreError } from '@/core/errors';
+import { decimal } from '@/core/export';
 import { listAssets } from '@/core/assets';
 import { listGoals } from '@/core/goals';
 import { getPortfolio } from '@/core/holdings';
@@ -36,6 +37,8 @@ When a result says "waiting", nothing has changed yet. Say so, and that the pers
 
 If the account, amount or category is not clear, ask instead of guessing. Do not give investment advice.`;
 
+/** An amount as its account has it, such as "12.50 USD". */
+const inCurrency = ({ amount, currency }: ForeignAmount) => `${decimal(amount, currency)} ${currency}`;
 const toRupees = (paise: Paise) =>
   `${paise < 0 ? '-' : ''}${Math.floor(Math.abs(paise) / 100)}.${String(Math.abs(paise) % 100).padStart(2, '0')}`;
 
@@ -170,6 +173,7 @@ export function createMcpServer(db: Database, connection: Connection): McpServer
           space: item.spaceName,
           holder: item.holder ?? undefined,
           balance: toRupees(item.balance),
+          in_account_currency: item.foreign ? inCurrency(item.foreign) : undefined,
         }))
       )
   );
@@ -224,6 +228,7 @@ export function createMcpServer(db: Database, connection: Connection): McpServer
             description: row.description,
             type: row.type,
             amount: toRupees(row.amount),
+            ...(row.foreign && { in_account_currency: inCurrency(row.foreign) }),
             account: row.account,
             [row.type === 'transfer' ? 'to_account' : 'category']: row.category,
           })),

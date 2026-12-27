@@ -216,7 +216,14 @@ describe('over HTTP', () => {
     const info = await call('/api/admin/server', { cookie });
     expect(info.body).toMatchObject({
       emailReady: true,
-      jobs: [{ name: 'reminders' }, { name: 'email' }, { name: 'backups' }, { name: 'prices' }, { name: 'cleanup' }],
+      jobs: [
+        { name: 'reminders' },
+        { name: 'email' },
+        { name: 'backups' },
+        { name: 'rates' },
+        { name: 'prices' },
+        { name: 'cleanup' },
+      ],
     });
     expect(info.body.version).toMatch(/^\d+\.\d+\.\d+$/);
     expect((await call('/api/admin/test-email', { cookie, method: 'POST' })).status).toBe(204);

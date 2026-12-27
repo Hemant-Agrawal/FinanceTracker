@@ -3,7 +3,6 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { queryClient, useMe, useServerStatus } from '@/data/api';
-import { NAV_ITEMS } from '@/layout/navigation';
 import { Shell } from '@/layout/shell';
 import { PreferencesProvider } from '@/lib/preferences';
 import { AccountsPage } from '@/pages/accounts';
@@ -16,6 +15,7 @@ import { SplittingPage } from '@/pages/splitting';
 import { AccountPage } from '@/pages/account';
 import { BudgetsPage } from '@/pages/budgets';
 import { CardsPage } from '@/pages/cards';
+import { CategoriesPage } from '@/pages/categories';
 import { NetWorthPage } from '@/pages/net-worth';
 import { GoalsPage } from '@/pages/goals';
 import { TradesPage } from '@/pages/stock-trades';
@@ -24,7 +24,7 @@ import { StatementPage } from '@/pages/investment-statement';
 import { NotFoundPage } from '@/pages/not-found';
 import { PeoplePage } from '@/pages/people';
 import { NotificationsPage } from '@/pages/notifications';
-import { PlannedPage } from '@/pages/planned';
+import { ReportsPage } from '@/pages/reports';
 import { SettingsPage } from '@/pages/settings';
 import { TodayPage } from '@/pages/today';
 import { TransactionsPage } from '@/pages/transactions';
@@ -78,9 +78,8 @@ createRoot(document.getElementById('root')!).render(
               <Route path="settings" element={<SettingsPage />} />
               <Route path="notifications" element={<NotificationsPage />} />
               <Route path="admin" element={<AdminPage />} />
-              {NAV_ITEMS.filter(item => item.planned).map(item => (
-                <Route key={item.to} path={item.to} element={<PlannedPage item={item} />} />
-              ))}
+              <Route path="reports" element={<ReportsPage />} />
+              <Route path="categories" element={<CategoriesPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>

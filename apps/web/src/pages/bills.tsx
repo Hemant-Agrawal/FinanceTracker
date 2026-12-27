@@ -344,6 +344,7 @@ function BillForm({ bill, onDone }: { bill?: Bill; onDone: () => void }) {
     accounts.data?.filter(
       item =>
         item.canEdit &&
+        !item.foreign &&
         item.holds !== 'split' &&
         item.kind !== 'loan' &&
         // Nobody pays bills out of their funds.
@@ -355,7 +356,12 @@ function BillForm({ bill, onDone }: { bill?: Bill; onDone: () => void }) {
   const into = kind === 'sip' ? 'investment' : 'card';
   const targets =
     accounts.data?.filter(
-      item => item.canEdit && item.spaceId === account?.spaceId && item.kind === into && item.id !== account.id
+      item =>
+        item.canEdit &&
+        !item.foreign &&
+        item.spaceId === account?.spaceId &&
+        item.kind === into &&
+        item.id !== account.id
     ) ?? [];
   const target = targets.find(item => item.id === targetId) ?? targets[0];
   const categories = useCategories(account?.spaceId);

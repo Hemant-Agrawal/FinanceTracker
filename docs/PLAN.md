@@ -2,7 +2,7 @@
 
 Self-hosted money manager for India: spending, investments, SIPs and bills in one place, run through your own AI assistant. Built for the owner, their friends and family first. "FinanceTracker" is a working name, kept in one config value.
 
-Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, reminders and CSV statement import. Transactions can be edited, and AI assistants connect over MCP. That completes the planned parts of Release 1. Release 2 (investments), Release 3 (goals, moving money between spaces) and Release 4 (splitting) are built, but not yet tried with real files and people. Budgets, net worth with loans, and encrypted cards and bank details came after them. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files, encrypted backups with alerts and restore, admin panel, feature flags, notifications tab. Not yet: invite and reset emails, single sign-on, two-factor codes. The old Next.js and MongoDB prototype has been removed. It stays in the Git history.
+Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, reminders and CSV statement import. Transactions can be edited, and AI assistants connect over MCP. That completes the planned parts of Release 1. Release 2 (investments), Release 3 (goals, moving money between spaces) and Release 4 (splitting) are built, but not yet tried with real files and people. Budgets, net worth with loans, encrypted cards and bank details, own categories, spending reports, data export and other currencies came after them. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files, encrypted backups with alerts and restore, admin panel, feature flags, notifications tab. Not yet: invite and reset emails, single sign-on, two-factor codes. The old Next.js and MongoDB prototype has been removed. It stays in the Git history.
 
 ## Spaces and sharing
 
@@ -23,10 +23,40 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 ## Money rules
 
 - Double-entry ledger underneath, simple income and expense screens on top.
-- Exact amounts, never floating point. Currency is stored per account and defaults to INR.
+- Exact amounts, never floating point. Rupees by default, see Other currencies.
 - Transfers between spaces are two linked entries. Each space sees only its own side: the amount, date, description and who added it, but never the other account or space.
 - Such a transfer is deleted and restored as one, by someone who may change both spaces. It cannot be edited, or made by an AI assistant.
 - Reports follow April to March, with calendar year as an option.
+
+## Categories
+
+- Every private and family space has its own categories. Owners and editors add, rename, hide and delete them. AI assistants cannot.
+- Hiding stops offering a category. Its transactions keep it. Only one that was never used can be deleted.
+- A category with an open bill or a budget has to be freed first. "Other spending" and "Other income" can be renamed, but always stay, because everything unknown goes there.
+- A starting category is still recognised after it was renamed, so imports and shared expenses keep finding it. In a space without the category, a shared expense becomes other spending.
+
+## Other currencies
+
+- Everything is added up in rupees. That cannot be changed.
+- A bank account, cash, card or other account can be in another currency. Each of its transactions stores the amount in that currency and what it was worth in rupees on that day. So budgets, reports and past totals never change with the rate.
+- Balances are turned into rupees with the newest rate: the last one typed for that account, or the daily one, whichever is newer.
+- Money moved between two currencies needs both amounts. For spending, what the bank really charged in rupees can be typed instead of using the rate.
+- Daily rates come from the European Central Bank and start off. An admin decides. It lists about 30 currencies, without the Gulf ones, so those are typed by hand.
+- Bills, goals, investments, loans and shared expenses are in rupees only. A foreign expense can be split afterwards, by what it was worth.
+- AI assistants can read accounts in other currencies, but not change them.
+- How many decimals a currency has is written down in the app, because browsers and servers disagree about some.
+
+## Reports
+
+- What was spent and received in a month, financial year or calendar year, by category, by shop and month by month. Every number opens the transactions behind it.
+- Compared with the period before. One that is still running is compared up to the same day.
+- Money that was only moved is left out.
+
+## Data export
+
+- Everyone can download their transactions as CSV, or everything as JSON, with the spaces they belong to.
+- Cards and bank details are left out, because the files are not encrypted. Each export is written to the log.
+- Texts that a spreadsheet would run as a formula are made harmless.
 
 ## Stack
 
@@ -192,7 +222,6 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Admins are alerted when a backup fails or is older than two days. Restore is tested in CI.
 - The backup key is shown once when backups are turned on, to be saved elsewhere. The server keeps only the half that can create backups, not open them.
 - Login sessions are left out of backups, so everyone logs in again after a restore.
-- Everyone can export their own data as CSV or JSON.
 - No telemetry. Logs never contain amounts, tokens or email content.
 
 ## License
@@ -221,5 +250,5 @@ Native mobile app, built-in chat, broker connections, tax reports, moving money,
 
 - CAS import is tested with made-up PDFs in the CAMS and KFintech layout. It still has to be tried with real statements.
 - Usage terms for exchange price files need checking.
-- Looked at in Firefly III, not decided: tags, rules that sort transactions, spending reports, and net worth over time.
+- Looked at in Firefly III, not decided: tags, rules that sort transactions, and net worth over time.
 - The final name must be chosen before the public release.

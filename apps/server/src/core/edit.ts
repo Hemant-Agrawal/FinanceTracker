@@ -1,4 +1,4 @@
-import type { Paise } from '@financetracker/contract';
+import type { Minor } from '@financetracker/contract';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { audit, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
@@ -46,7 +46,12 @@ export async function getEntry(db: Queryable, actor: Actor, id: string): Promise
     throw new CoreError('invalid', 'This is the balance the account started with. It cannot be changed here.');
   }
   const [main, other] = await db
-    .select({ accountId: posting.accountId, amount: posting.amount, name: ledgerAccount.name })
+    .select({
+      accountId: posting.accountId,
+      amount: posting.amount,
+      foreignAmount: posting.foreignAmount,
+      name: ledgerAccount.name,
+    })
     .from(posting)
     .innerJoin(ledgerAccount, eq(ledgerAccount.id, posting.accountId))
     .where(eq(posting.transactionId, id))
@@ -57,7 +62,12 @@ export async function getEntry(db: Queryable, actor: Actor, id: string): Promise
     type,
     date,
     description,
-    amount: Math.abs(main!.amount),
+    amount: Math.abs(main!.foreignAmount ?? main!.amount),
+    ...(main!.foreignAmount !== null && { worth: Math.abs(main!.amount) }),
+    ...(type === 'transfer' &&
+      (main!.foreignAmount !== null || other!.foreignAmount !== null) && {
+        toAmount: Math.abs(other!.foreignAmount ?? other!.amount),
+      }),
     accountId: main!.accountId,
     ...(type === 'transfer' ? { toAccountId: other!.accountId } : { category: other!.name }),
   };
@@ -87,9 +97,9 @@ export async function updateEntry(db: Queryable, actor: Actor, id: string, input
       }
     }
 
-    const amounts = new Map<string, Paise>([
-      [next.accountId, next.amount],
-      [next.targetId, -next.amount],
+    const amounts = new Map<string, Minor>([
+      [next.accountId, next.foreign.from ?? next.amount],
+      [next.targetId, next.foreign.to ?? -next.amount],
     ]);
     await keepBankFacts(tx, actor, before, input, amounts);
 
@@ -98,11 +108,22 @@ export async function updateEntry(db: Queryable, actor: Actor, id: string, input
       .set({ date: input.date, description: input.description, type: input.type })
       .where(eq(ledgerTransaction.id, id));
     await tx.delete(posting).where(eq(posting.transactionId, id));
+    const { spaceId, accountId, targetId, amount, foreign } = next;
     await tx.insert(posting).values([
-      { transactionId: id, position: 0, spaceId: next.spaceId, accountId: next.accountId, amount: next.amount },
-      { transactionId: id, position: 1, spaceId: next.spaceId, accountId: next.targetId, amount: -next.amount },
+      { transactionId: id, position: 0, spaceId, accountId, amount, foreignAmount: foreign.from },
+      { transactionId: id, position: 1, spaceId, accountId: targetId, amount: -amount, foreignAmount: foreign.to },
     ]);
-    const fields = ['type', 'date', 'description', 'amount', 'accountId', 'category', 'toAccountId'] as const;
+    const fields = [
+      'type',
+      'date',
+      'description',
+      'amount',
+      'toAmount',
+      'worth',
+      'accountId',
+      'category',
+      'toAccountId',
+    ] as const;
     const changed = fields.filter(field => input[field] !== before[field]);
     // Names of the changed fields only. Amounts do not belong in the audit log.
     await audit(tx, actor, {
@@ -120,7 +141,7 @@ async function keepBankFacts(
   actor: Actor,
   before: CurrentEntry,
   input: NewEntry,
-  amounts: Map<string, Paise>
+  amounts: Map<string, Minor>
 ): Promise<void> {
   const rows = await tx
     .select({ accountId: importRow.accountId, created: importRow.created, batch: importBatch })
@@ -131,7 +152,7 @@ async function keepBankFacts(
   const old = new Map(
     (await tx.select().from(posting).where(eq(posting.transactionId, before.id))).map(item => [
       item.accountId,
-      item.amount,
+      item.foreignAmount ?? item.amount,
     ])
   );
   const isTrue = rows.every(row => amounts.get(row.accountId) === old.get(row.accountId)) && input.date === before.date;
