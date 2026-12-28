@@ -1048,3 +1048,73 @@ export const backupRun = pgTable(
   },
   table => [index().on(table.startedAt)]
 );
+
+/** What a credit card gives back. The rates are typed in by people, because every bank changes its own. */
+export const rewardPlan = pgTable(
+  'reward_plan',
+  {
+    accountId: uuid('account_id')
+      .primaryKey()
+      .references(() => ledgerAccount.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: ['cashback', 'points'] }).notNull(),
+    /** Paise or points for every `per` paise spent. */
+    earn: integer('earn').notNull(),
+    per: bigint('per', { mode: 'number' }).notNull(),
+    statementDay: smallint('statement_day'),
+    cap: bigint('cap', { mode: 'number' }),
+    /** In hundredths of a paisa. */
+    pointValue: integer('point_value'),
+    validMonths: smallint('valid_months'),
+    createdAt: createdAt(),
+  },
+  table => [check('reward_plan_rate', sql`${table.earn} >= 0 and ${table.per} > 0`)]
+);
+
+export const rewardRule = pgTable(
+  'reward_rule',
+  {
+    id: id(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => rewardPlan.accountId, { onDelete: 'cascade' }),
+    position: smallint('position').notNull(),
+    label: text('label').notNull(),
+    texts: text('texts').array().notNull().default([]),
+    earn: integer('earn').notNull(),
+    per: bigint('per', { mode: 'number' }).notNull(),
+    cap: bigint('cap', { mode: 'number' }),
+    baseAfterCap: boolean('base_after_cap').notNull().default(false),
+  },
+  table => [index().on(table.accountId), check('reward_rule_rate', sql`${table.earn} >= 0 and ${table.per} > 0`)]
+);
+
+export const rewardRuleCategory = pgTable(
+  'reward_rule_category',
+  {
+    ruleId: uuid('rule_id')
+      .notNull()
+      .references(() => rewardRule.id, { onDelete: 'cascade' }),
+    categoryId: uuid('category_id')
+      .notNull()
+      .references(() => ledgerAccount.id, { onDelete: 'cascade' }),
+  },
+  table => [primaryKey({ columns: [table.ruleId, table.categoryId] }), index().on(table.categoryId)]
+);
+
+/** What the bank really gave, and points that were used. */
+export const rewardEntry = pgTable(
+  'reward_entry',
+  {
+    id: id(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => rewardPlan.accountId, { onDelete: 'cascade' }),
+    date: date('date', { mode: 'string' }).notNull(),
+    kind: text('kind', { enum: ['received', 'used'] }).notNull(),
+    amount: bigint('amount', { mode: 'number' }).notNull(),
+    cycle: date('cycle', { mode: 'string' }),
+    expiresOn: date('expires_on', { mode: 'string' }),
+    createdAt: createdAt(),
+  },
+  table => [index().on(table.accountId), check('reward_entry_amount', sql`${table.amount} >= 0`)]
+);

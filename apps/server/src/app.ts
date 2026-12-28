@@ -21,6 +21,7 @@ import { AssetsController } from '@/http/assets-controller';
 import { GoalsController } from '@/http/goals-controller';
 import { SplittingController } from '@/http/splitting-controller';
 import { BudgetsController } from '@/http/budgets-controller';
+import { RewardsController } from '@/http/rewards-controller';
 import { VaultController } from '@/http/vault-controller';
 import { InvestmentsController } from '@/http/investments-controller';
 import { ImportsController } from '@/http/imports-controller';
@@ -48,6 +49,7 @@ import { AUTH, BACKUPS, CONFIG, DATABASE, JOBS, MAILER, SETUP_CODE } from '@/htt
     GoalsController,
     SplittingController,
     BudgetsController,
+    RewardsController,
     VaultController,
     AssistantsController,
     EverydayController,

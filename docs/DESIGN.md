@@ -100,6 +100,11 @@ Sign in, first setup, invites, password reset and "no connection" share one look
 - One thin line in the accent colour, drawn as SVG without a library, with no more than its first and last day as text. Pointing or touching reads out the nearest value above it.
 - A dashed red line marks zero, only when something is below it.
 
+## Card rewards
+
+- The question comes first: which card to use now. The best one is marked with a word and a picture, not by colour alone.
+- Each card then shows one number, what filled it, and thin bars for limits.
+
 ## Files
 
 - One button chooses a file. A password is only asked for when the file has one, in the same place.

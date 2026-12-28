@@ -81,6 +81,12 @@ const FEATURES: Record<FeatureKey, Definition> = {
     on: true,
     built: true,
   },
+  rewards: {
+    label: 'Card rewards',
+    description: 'Cashback and points of credit cards, worked out from rates that people enter themselves.',
+    on: true,
+    built: true,
+  },
   exchange_rates: {
     label: 'Daily exchange rates',
     description:

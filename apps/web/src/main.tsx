@@ -28,6 +28,7 @@ import { PeoplePage } from '@/pages/people';
 import { NotificationsPage } from '@/pages/notifications';
 import { ReportsPage } from '@/pages/reports';
 import { ReviewPage } from '@/pages/review';
+import { RewardsPage } from '@/pages/rewards';
 import { RulesPage } from '@/pages/rules';
 import { MessagesPage } from '@/pages/messages';
 import { SettingsPage } from '@/pages/settings';
@@ -89,6 +90,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="calendar" element={<CalendarPage />} />
               <Route path="review" element={<ReviewPage />} />
               <Route path="rules" element={<RulesPage />} />
+              <Route path="rewards" element={<RewardsPage />} />
               <Route path="messages" element={<MessagesPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>

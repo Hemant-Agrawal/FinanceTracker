@@ -1,6 +1,7 @@
 import type { FeatureKey } from '@financetracker/contract';
 import {
   ArrowLeftRight,
+  BadgePercent,
   CalendarClock,
   CalendarDays,
   ChartPie,
@@ -55,6 +56,7 @@ export const NAVIGATION: NavGroup[] = [
         move: 'dip',
       },
       { to: '/cards', label: 'Cards and details', icon: CreditCard, move: 'tip', feature: 'vault' },
+      { to: '/rewards', label: 'Card rewards', icon: BadgePercent, move: 'turn', feature: 'rewards' },
       {
         to: '/bills',
         label: 'Bills and SIPs',

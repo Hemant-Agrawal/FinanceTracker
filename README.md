@@ -251,6 +251,16 @@ Open an account to save its number, IFSC, branch and more, or **Cards and detail
 - You can share one with someone you are connected to, for a day, a week or until you stop it. You are told each time they look, and **Who looked** keeps the full record.
 - There is no place for a CVV or PIN, on purpose. Please do not write them in a note.
 
+### Cashback and reward points
+
+Open **Card rewards** and choose **Add rates** for a credit card. Copy the rates from your bank's page, such as 1% on everything and 5% on eating out up to ₹500. For points, also enter what one is worth.
+
+- **Which card should I use?** Choose what you pay for, and see which card gives most, with what its limits still allow.
+- See what you earned in this statement. Later enter what the bank really gave, and see if something is missing.
+- For points, enter what you received and used. You are told a month before they expire.
+
+All of it is an estimate from the rates you entered. The bank decides.
+
 ### Family and friends
 
 Open **Family and friends** to make a family space, invite people, or join with a link someone sent you. People you already share something with get the invitation in the app.

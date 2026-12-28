@@ -15,14 +15,14 @@ import type {
   BudgetInput,
   CalendarMonth,
   CasPreview,
-  DematPreview,
-  DematStatement,
   Category,
   ConnectionRequest,
   Contact,
   CreatedLink,
   Currency,
   Day,
+  DematPreview,
+  DematStatement,
   EntryPart,
   EntryType,
   Feature,
@@ -60,6 +60,12 @@ import type {
   Reconciliation,
   ReminderSettings,
   ReportPeriod,
+  RewardCard,
+  RewardCycle,
+  RewardEntry,
+  RewardEntryInput,
+  RewardOffer,
+  RewardPlan,
   Rule,
   ServerInfo,
   ServerRole,
@@ -1017,6 +1023,52 @@ export const useUsualSpending = (spaceId: string) =>
   });
 export const useSetBudget = () => useChange((body: BudgetInput) => request<{ id: string }>('PUT', '/budgets', body));
 export const useRemoveBudget = () => useChange((id: string) => request('DELETE', `/budgets/${id}`));
+
+// Card rewards
+
+export function useRewards(space: SpaceFilter) {
+  const day = today();
+  return useQuery({
+    queryKey: ['rewards', space, day],
+    queryFn: () => request<RewardCard[]>('GET', `/rewards?${new URLSearchParams({ space, today: day })}`),
+  });
+}
+
+export interface BestCardQuery {
+  space: SpaceFilter;
+  category: string;
+  text: string;
+  amount: Paise;
+}
+
+export function useBestCards({ amount, ...rest }: BestCardQuery) {
+  const params = { ...rest, amount: String(amount), today: today() };
+  return useQuery({
+    queryKey: ['best-cards', params],
+    queryFn: () => request<RewardOffer[]>('GET', `/rewards/best?${new URLSearchParams(params)}`),
+    enabled: amount > 0,
+    // The list stays while another amount is typed.
+    placeholderData: previous => previous,
+  });
+}
+
+export const useRewardCycles = (accountId: string) =>
+  useQuery({
+    queryKey: ['reward-cycles', accountId],
+    queryFn: () =>
+      request<RewardCycle[]>('GET', `/rewards/${accountId}/cycles?${new URLSearchParams({ today: today() })}`),
+  });
+export const useRewardEntries = (accountId: string) =>
+  useQuery({
+    queryKey: ['reward-entries', accountId],
+    queryFn: () => request<RewardEntry[]>('GET', `/rewards/${accountId}/entries`),
+  });
+export const useSaveRewardPlan = (accountId: string) =>
+  useChange((body: RewardPlan) => request('PUT', `/rewards/${accountId}`, body));
+export const useRemoveRewardPlan = (accountId: string) => useChange(() => request('DELETE', `/rewards/${accountId}`));
+export const useAddRewardEntry = (accountId: string) =>
+  useChange((body: RewardEntryInput) => request<{ id: string }>('POST', `/rewards/${accountId}/entries`, body));
+export const useRemoveRewardEntry = () => useChange((id: string) => request('DELETE', `/rewards/entries/${id}`));
 
 // Cards and bank details
 

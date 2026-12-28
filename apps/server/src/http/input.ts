@@ -427,3 +427,38 @@ export const entryInput = z.object({
 });
 /** With a family, it is paid from an own account but counts as that family's spending. */
 export const newEntryInput = entryInput.extend({ familyId: z.uuid('Choose a family space.').optional() });
+
+const rewardAmount = z.number().int().min(0).max(1_000_000_000);
+const rewardRate = z.object({ earn: rewardAmount.max(1_000_000), per: paise.positive('Enter an amount above zero.') });
+export const rewardPlanInput = rewardRate.extend({
+  kind: z.enum(['cashback', 'points']),
+  statementDay: z.number().int().min(1).max(31).nullable(),
+  cap: rewardAmount.positive().nullable(),
+  pointValue: z.number().int().positive().max(10_000_000).nullable(),
+  validMonths: z.number().int().min(1).max(120).nullable(),
+  rules: z
+    .array(
+      rewardRate.extend({
+        label: z.string().trim().min(1, 'Give each rate a name.').max(60),
+        categories: z.array(z.string().max(80)).max(100),
+        texts: z.array(z.string().trim().min(2, 'Use at least two letters for a shop.').max(60)).max(50),
+        cap: rewardAmount.positive().nullable(),
+        baseAfterCap: z.boolean(),
+      })
+    )
+    .max(30),
+});
+export const rewardEntryInput = z.object({
+  date: day,
+  kind: z.enum(['received', 'used']),
+  amount: rewardAmount,
+  cycle: day.nullable(),
+  expiresOn: day.nullable(),
+});
+export const rewardsQuery = spaceQuery.extend({ today: day });
+export const todayOnlyQuery = z.object({ today: day });
+export const bestCardQuery = rewardsQuery.extend({
+  category: z.string().max(80).default(''),
+  text: z.string().max(200).default(''),
+  amount: z.coerce.number().int().positive().max(1e13),
+});

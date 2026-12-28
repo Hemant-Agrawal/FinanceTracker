@@ -10,6 +10,7 @@ import { readFeatures } from '@/core/features';
 import { listGoalEntries, listGoals } from '@/core/goals';
 import { getPortfolio, listHoldingEntries } from '@/core/holdings';
 import { eachTransaction, listAccounts } from '@/core/ledger';
+import { listRewardEntries, listRewards } from '@/core/rewards';
 import { listSpaces, visibleSpaces } from '@/core/spaces';
 import { getGroup, listGroups, listShared } from '@/core/splitting';
 import type { Database, Queryable } from '@/db/client';
@@ -126,6 +127,12 @@ export function exportEverything(db: Database, actor: Actor, today: Day): Promis
     for (const item of await listGoals(tx, actor, 'all', today)) {
       goals.push({ ...item, entries: await listGoalEntries(tx, actor, item.id) });
     }
+    const rewards = [];
+    if ((await readFeatures(tx)).rewards) {
+      for (const card of await listRewards(tx, actor, 'all', today)) {
+        if (card.plan) rewards.push({ ...card, entries: await listRewardEntries(tx, actor, card.accountId) });
+      }
+    }
     const groups = [];
     if ((await readFeatures(tx)).splitting) {
       for (const { id } of await listGroups(tx, actor)) {
@@ -154,6 +161,7 @@ export function exportEverything(db: Database, actor: Actor, today: Day): Promis
       transactions: await allTransactions(tx, actor),
       bills: await listBills(tx, actor, 'all'),
       budgets: await listBudgets(tx, actor, 'all', today),
+      rewards,
       goals,
       holdings,
       assets,

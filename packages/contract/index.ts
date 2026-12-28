@@ -26,7 +26,8 @@ export type FeatureKey =
   | 'vault'
   | 'exchange_rates'
   | 'messages'
-  | 'reports';
+  | 'reports'
+  | 'rewards';
 
 export interface Feature {
   key: FeatureKey;
@@ -1110,4 +1111,93 @@ export interface BackupKey {
 
 export interface ApiError {
   message: string;
+}
+
+/** Cashback counts in paise. Points count in whole points. */
+export type RewardKind = 'cashback' | 'points';
+
+/** What a card gives for some payments. Cashback of 5% is 500 for every 10000 paise. */
+export interface RewardRate {
+  /** Paise or points. Zero for payments that earn nothing. */
+  earn: number;
+  /** For how much spent. */
+  per: Paise;
+}
+
+export interface RewardRule extends RewardRate {
+  label: string;
+  /** It counts for these categories, and for payments that contain one of these texts. */
+  categories: string[];
+  texts: string[];
+  /** The most it gives in one statement, in paise or points. */
+  cap: number | null;
+  /** Whether payments above the cap still earn what every other payment does. */
+  baseAfterCap: boolean;
+}
+
+export interface RewardPlan extends RewardRate {
+  kind: RewardKind;
+  /** Day the statement is made. Empty for calendar months. */
+  statementDay: number | null;
+  /** The most the whole card gives in one statement. */
+  cap: number | null;
+  /** What a point is worth, in hundredths of a paisa, so 2500 is 25 paise. Empty for cashback. */
+  pointValue: number | null;
+  /** How long points are valid. Empty when they do not expire. */
+  validMonths: number | null;
+  rules: RewardRule[];
+}
+
+/** One statement of a card. What was earned is worked out from the payments and rules here, as an estimate. */
+export interface RewardCycle {
+  from: Day;
+  to: Day;
+  spent: Paise;
+  earned: number;
+  /** In rupees. */
+  worth: Paise;
+  /** What the caps took away. */
+  lost: number;
+  /** What the bank really gave. Empty when nobody entered it. */
+  received: number | null;
+  parts: { label: string; spent: Paise; earned: number; cap: number | null }[];
+}
+
+export interface RewardCard {
+  accountId: string;
+  account: string;
+  spaceId: string;
+  spaceName: string;
+  canEdit: boolean;
+  plan: RewardPlan | null;
+  now: RewardCycle | null;
+  /** The statement before, to compare with what the bank gave. */
+  last: RewardCycle | null;
+  /** Points that were received and neither used nor expired. */
+  points: { balance: number; worth: Paise; next: { amount: number; on: Day } | null } | null;
+}
+
+export interface RewardEntry {
+  id: string;
+  date: Day;
+  kind: 'received' | 'used';
+  amount: number;
+  /** Last day of the statement it is for. */
+  cycle: Day | null;
+  expiresOn: Day | null;
+}
+
+export type RewardEntryInput = Omit<RewardEntry, 'id'>;
+
+export interface RewardOffer {
+  accountId: string;
+  account: string;
+  kind: RewardKind;
+  /** For this one payment, after what the caps still allow. */
+  earned: number;
+  worth: Paise;
+  /** Which rule decides. */
+  label: string;
+  /** What this rule or card can still give in this statement. Empty without a cap. */
+  left: number | null;
 }

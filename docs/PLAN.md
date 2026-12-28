@@ -210,6 +210,18 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - The owner sees the whole log. Whoever it is shared with sees their own part, but not who else has it.
 - AI assistants and admins cannot reach them.
 
+## Card rewards
+
+- People enter the rates of their cards themselves, because banks change them often and no free list can be trusted. A card gives cashback in percent, or points for every so many rupees.
+- A special rate counts for categories, for shops, or both. A shop is more exact than a category, and a longer name more exact than a short one. A rate of 0 stands for what earns nothing.
+- Limits count per statement, for a special rate and for the whole card. Without a statement day, a statement is a calendar month.
+- Rewards are worked out from the payments each time and never stored. Refunds take them back. It is an estimate: past statements use the rates of today.
+- A payment for friends or a family counts in full, because the bank rewards all of it.
+- "Which card should I use?" compares what each card gives for one payment, with what its limits still allow.
+- What the bank really gave is typed in and compared. This adds no transaction, because cashback already arrives with the statement.
+- Points that were received can be used up and can expire. Those that expire first are used first. Owners are told once, a month before.
+- Only credit cards in rupees. Everyone in a space sees its cards' rates, and editors change them. AI assistants cannot.
+
 ## Splitting
 
 - Groups are for friends and hold only shared expenses. Accounts, bills and goals cannot be put in one, and AI assistants cannot see them. Family spaces can be split in too.

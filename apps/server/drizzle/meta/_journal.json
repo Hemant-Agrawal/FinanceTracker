@@ -148,6 +148,13 @@
       "when": 1798397798926,
       "tag": "0020_account_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798484246189,
+      "tag": "0021_card_rewards",
+      "breakpoints": true
     }
   ]
 }

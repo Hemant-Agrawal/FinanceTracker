@@ -7,9 +7,10 @@ import { openPayments } from '@/core/bills';
 import { CoreError } from '@/core/errors';
 import { readFeatures } from '@/core/features';
 import { notify } from '@/core/notifications';
+import { expiringPoints } from '@/core/rewards';
 import { addDays, daysBetween, isTimezone, localTime } from '@/core/schedule';
 import type { Database, Queryable, Transaction } from '@/db/client';
-import { asset, authUser, bill, billReminder, ledgerAccount, spaceMember } from '@/db/schema';
+import { asset, authUser, bill, billReminder, ledgerAccount, rewardPlan, spaceMember } from '@/db/schema';
 import { queueEmail } from '@/outbox';
 
 export async function setReminderSettings(db: Queryable, actor: Actor, settings: ReminderSettings): Promise<void> {
@@ -59,7 +60,7 @@ interface Options {
 /** Sends each person one summary a day, at their own hour. Nothing due means no message. */
 export async function sendReminders(db: Database, options: Options): Promise<void> {
   const features = await readFeatures(db);
-  if (!features.bills && !features.investments && !features.budgets) return;
+  if (!features.bills && !features.investments && !features.budgets && !features.rewards) return;
   const people = await db.select({ id: authUser.id }).from(authUser).where(isNull(authUser.blockedAt));
   let failed = 0;
   for (const { id } of people) {
@@ -78,7 +79,7 @@ async function remind(
   db: Database,
   userId: string,
   options: Options,
-  features: Record<'bills' | 'investments' | 'budgets', boolean>
+  features: Record<'bills' | 'investments' | 'budgets' | 'rewards', boolean>
 ): Promise<void> {
   const { appUrl, emailReady, now = new Date() } = options;
   await db.transaction(async tx => {
@@ -91,6 +92,7 @@ async function remind(
       await remindOfMaturity(tx, user, today, options);
     }
     if (features.budgets && !user.mutedNotifications.includes('bills')) await warnOfBudgets(tx, userId, today);
+    if (features.rewards && !user.mutedNotifications.includes('bills')) await remindOfPoints(tx, user, today, options);
     // The day stays open, so that bills are still summed up when they are turned on again today.
     if (!features.bills) return;
     await tx.update(authUser).set({ lastSummaryOn: today }).where(eq(authUser.id, userId));
@@ -170,6 +172,49 @@ async function warnOfBudgets(tx: Transaction, userId: string, today: Day): Promi
       onceKey: `budget:${item.id}:${month}:${used > 1 ? 'over' : 'close'}`,
     });
   }
+}
+
+const POINTS_DAYS = 30;
+
+/** Tells owners once, a month before points of a card expire. */
+async function remindOfPoints(
+  tx: Transaction,
+  user: typeof authUser.$inferSelect,
+  today: Day,
+  { appUrl, emailReady }: Options
+): Promise<void> {
+  const cards = await tx
+    .select({ id: ledgerAccount.id, name: ledgerAccount.name })
+    .from(rewardPlan)
+    .innerJoin(ledgerAccount, eq(ledgerAccount.id, rewardPlan.accountId))
+    .innerJoin(
+      spaceMember,
+      and(
+        eq(spaceMember.spaceId, ledgerAccount.spaceId),
+        eq(spaceMember.userId, user.id),
+        eq(spaceMember.role, 'owner')
+      )
+    )
+    .where(eq(rewardPlan.kind, 'points'));
+  const lines: string[] = [];
+  const ids = cards.map(card => card.id);
+  for (const { accountId, on } of await expiringPoints(tx, ids, today, addDays(today, POINTS_DAYS))) {
+    const title = `Points of ${cards.find(card => card.id === accountId)!.name} expire on ${on}`;
+    const added = await notify(tx, [user.id], {
+      category: 'bills',
+      title,
+      body: 'Use them before that day, and mark them as used here.',
+      link: '/rewards',
+      onceKey: `points:${accountId}:${on}`,
+    });
+    if (added > 0) lines.push(title);
+  }
+  if (lines.length === 0 || !emailReady || !user.reminderEmail) return;
+  await queueEmail(tx, {
+    to: user.email,
+    subject: lines.length === 1 ? lines[0]! : 'Points of your cards expire soon',
+    text: `${lines.map(line => `- ${line}`).join('\n')}\n\nSee them: ${new URL('/rewards', appUrl).href}\nChange or stop these emails: ${new URL('/settings', appUrl).href}\n`,
+  });
 }
 
 const MATURITY_DAYS = 7;
