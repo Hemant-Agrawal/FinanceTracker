@@ -1,0 +1,21 @@
+name: An idea
+description: Something the app should do.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do, and what is in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+  - type: checkboxes
+    id: plan
+    attributes:
+      label: Before you send it
+      options:
+        - label: I looked in `docs/PLAN.md`, and it is not under "Not planned".
+          required: true

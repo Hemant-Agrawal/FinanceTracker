@@ -357,7 +357,7 @@ To publish a version, change `version` in `package.json`, then push a tag such a
 | `apps/server`       | NestJS server. Business rules are in `src/core` |
 | `packages/contract` | Types shared by both                            |
 
-Before sending a change, run `npm run lint`, `npm run format` and `npm run test`.
+Changes, reports and ideas are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and [SECURITY.md](SECURITY.md) for security problems. **Never post real statements, numbers or names.**
 
 ## License
 

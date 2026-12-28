@@ -1,0 +1,46 @@
+name: Something is wrong
+description: The app does something it should not, or does not work.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public.** Please leave out real names, numbers, amounts, passwords and `.env` files, also in screenshots and logs.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we repeat it?
+      placeholder: |
+        1. Open …
+        2. Choose …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of the app
+      description: An admin finds it under Server admin, Server.
+  - type: input
+    id: device
+    attributes:
+      label: Browser and device
+      placeholder: Safari on an iPhone, Chrome on Windows
+  - type: textarea
+    id: logs
+    attributes:
+      label: Messages from the server, if there are any
+      description: From `docker compose logs app`. Leave out the setup code and anything about people.
+      render: text
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Before you send it
+      options:
+        - label: There is nothing real about anyone's money or identity in here.
+          required: true
