@@ -16,12 +16,14 @@ const Id = () => Param('id', new input.Check(input.uuid));
 @Controller('api/vault')
 export class VaultController {
   private readonly cipher: FieldCipher;
+  private readonly emailReady: boolean;
 
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     @Inject(CONFIG) config: Config
   ) {
     this.cipher = new FieldCipher(config.APP_SECRET);
+    this.emailReady = Boolean(config.SMTP_URL && config.SMTP_FROM);
   }
 
   @Get()
@@ -57,7 +59,7 @@ export class VaultController {
   @Post(':id/reveal')
   @HttpCode(200)
   reveal(@CurrentActor() actor: Actor, @Id() id: string): Promise<VaultFields> {
-    return vault.revealVaultItem(this.db, this.cipher, actor, id);
+    return vault.revealVaultItem(this.db, this.cipher, actor, id, this.emailReady);
   }
 
   @Put(':id/shares')

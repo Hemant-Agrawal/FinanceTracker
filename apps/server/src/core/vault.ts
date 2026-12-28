@@ -10,6 +10,7 @@ import { visibleSpaces } from '@/core/spaces';
 import type { Database, Queryable, Transaction } from '@/db/client';
 import { newId } from '@/db/ids';
 import { auditLog, authUser, ledgerAccount, vaultItem, vaultShare } from '@/db/schema';
+import { queueEmail } from '@/outbox';
 
 type Row = typeof vaultItem.$inferSelect;
 
@@ -257,12 +258,16 @@ export async function shareVaultItem(
   });
 }
 
-/** Shows everything once. Each time is written down where it cannot be removed, and the owner is told. */
+/**
+ * Shows everything once. Each time is written down where it cannot be removed. When it is someone else, the owner is told
+ * in the app and, if the server can send email, by email too. All of it happens together or not at all.
+ */
 export async function revealVaultItem(
   db: Database,
   cipher: FieldCipher,
   actor: Actor,
-  id: string
+  id: string,
+  emailReady = false
 ): Promise<VaultFields> {
   refuseAi(actor);
   return db.transaction(async tx => {
@@ -281,25 +286,37 @@ export async function revealVaultItem(
     const fields = read(cipher, item);
     await audit(tx, actor, { action: 'vault.reveal', subjectId: id });
     if (item.ownerId !== actor.userId) {
-      await notify(tx, [item.ownerId], {
-        category: 'security',
-        title: `${await nameOf(tx, actor.userId)} looked at ${item.label}`,
-        body: 'You can stop sharing it at any time.',
-        link: '/cards',
-      });
+      const title = `${await nameOf(tx, actor.userId)} looked at ${item.label}`;
+      const body = 'You can stop sharing it at any time.';
+      await notify(tx, [item.ownerId], { category: 'security', title, body, link: '/cards' });
+      const [owner] = await tx.select().from(authUser).where(eq(authUser.id, item.ownerId));
+      if (emailReady && !owner!.blockedAt) {
+        const text = `${title} in FinanceTracker, just now.\n\n${body} If you did not expect this, do it now under Cards and details.`;
+        await queueEmail(tx, { to: owner!.email, subject: title, text });
+      }
     }
     return fields;
   });
 }
 
-/** Who looked and what changed, newest first. For the owner only. */
+/**
+ * Who looked and what changed, newest first. The owner sees all of it. Whoever it is shared with sees their own part:
+ * when it was shared with them, and each of their own looks, but not who else has it.
+ */
 export async function listVaultAccess(db: Database, actor: Actor, id: string): Promise<VaultAccess[]> {
   return db.transaction(async tx => {
-    await ownItem(tx, actor, id);
+    refuseAi(actor);
+    await requireFeature(tx, 'vault');
+    const item = (await visibleRows(tx, actor)).find(row => row.id === id);
+    if (!item) throw missing();
+    const mine =
+      item.ownerId === actor.userId
+        ? undefined
+        : or(eq(auditLog.userId, actor.userId), eq(sql`${auditLog.detail} ->> 'with'`, actor.userId));
     const rows = await tx
       .select({ at: auditLog.at, userId: auditLog.userId, action: auditLog.action, detail: auditLog.detail })
       .from(auditLog)
-      .where(and(eq(auditLog.subjectId, id), like(auditLog.action, 'vault.%')))
+      .where(and(eq(auditLog.subjectId, id), like(auditLog.action, 'vault.%'), mine))
       .orderBy(desc(auditLog.id))
       .limit(100);
     const ids = [...new Set(rows.flatMap(row => [row.userId, row.detail?.with]).filter(item => item != null))];

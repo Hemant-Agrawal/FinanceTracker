@@ -95,6 +95,20 @@ function VaultDetail({ item, onGone }: { item: VaultItem; onGone: () => void }) 
   if (typeof view === 'object') {
     return <VaultForm kind={item.kind} item={item} fields={view.change} accountId={item.accountId} onDone={back} />;
   }
+  const log = (
+    <button
+      onClick={() => setView('access')}
+      className="flex items-center gap-3 rounded-card border border-line px-3 py-2.5 text-left hover:bg-hover"
+    >
+      <History size={18} aria-hidden="true" className="shrink-0 text-accent" />
+      <span>
+        <span className="block font-semibold">{item.isMine ? 'Who looked' : 'When you looked'}</span>
+        <span className="block text-small text-muted">
+          {item.isMine ? 'Every look is written down for good' : `${item.ownerName} sees the same record`}
+        </span>
+      </span>
+    </button>
+  );
   return (
     <div className="flex flex-col gap-4">
       {!item.isMine && (
@@ -104,6 +118,7 @@ function VaultDetail({ item, onGone }: { item: VaultItem; onGone: () => void }) 
         </p>
       )}
       <Reveal item={item} />
+      {!item.isMine && log}
       {item.isMine && (
         <>
           <button
@@ -122,16 +137,7 @@ function VaultDetail({ item, onGone }: { item: VaultItem; onGone: () => void }) 
               </span>
             </span>
           </button>
-          <button
-            onClick={() => setView('access')}
-            className="flex items-center gap-3 rounded-card border border-line px-3 py-2.5 text-left hover:bg-hover"
-          >
-            <History size={18} aria-hidden="true" className="shrink-0 text-accent" />
-            <span>
-              <span className="block font-semibold">Who looked</span>
-              <span className="block text-small text-muted">Every look is written down for good</span>
-            </span>
-          </button>
+          {log}
           <Problem error={forEdit.error ?? remove.error} />
           <div className="flex gap-2">
             <Button
@@ -462,9 +468,9 @@ function AccessList({ item, onBack }: { item: VaultItem; onBack: () => void }) {
             <span className="min-w-0 flex-1">
               <strong>{entry.isMe ? 'You' : entry.who}</strong>{' '}
               {entry.what === 'share'
-                ? `shared it with ${entry.person}`
+                ? `shared it with ${item.isMine ? entry.person : 'you'}`
                 : entry.what === 'unshare'
-                  ? `stopped sharing with ${entry.person}`
+                  ? `stopped sharing with ${item.isMine ? entry.person : 'you'}`
                   : words[entry.what]}
             </span>
             <span className="shrink-0 text-small text-muted">{formatTime(entry.at)}</span>

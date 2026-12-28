@@ -16,7 +16,7 @@ import { listNotifications } from '@/core/notifications';
 import { FieldCipher } from '@/core/secrets';
 import * as vault from '@/core/vault';
 import type { Database } from '@/db/client';
-import { auditLog, authUser, vaultItem, vaultShare } from '@/db/schema';
+import { auditLog, authUser, emailOutbox, vaultItem, vaultShare } from '@/db/schema';
 import { createAdmin, createDatabase, createMember, fakeHash, openAccount, privateSpace } from './helpers';
 
 const cipher = new FieldCipher('test-secret-test-secret-test-secret');
@@ -126,7 +126,7 @@ describe('cards and bank details', () => {
     await expect(add(details({ branch: 'y' }))).rejects.toThrow(/already saved/);
   });
 
-  it('can be shared, with a record of every look that only the owner sees', async () => {
+  it('can be shared, with a record of every look for the owner and for whoever looked', async () => {
     const [owner, friend, stranger] = [await person('deepa'), await person('esha'), await person('farah')];
     const id = await owner.add();
     const shares = [{ userId: friend.actor.userId, expiresAt: null }];
@@ -147,8 +147,30 @@ describe('cards and bank details', () => {
     const { rows } = await listNotifications(db, owner.actor, { unreadOnly: true, page: 1, pageSize: 5 });
     expect(rows[0]!.title).toBe('esha looked at HDFC debit');
 
-    for (const who of [friend.actor, stranger.actor, admin]) {
+    // Whoever it is shared with sees their own part, but not who else has it.
+    const other = await person('ira');
+    await connect(owner.actor, other.actor);
+    await vault.shareVaultItem(db, owner.actor, id, [...shares, { userId: other.actor.userId, expiresAt: null }]);
+    await other.reveal(id);
+    const part = await vault.listVaultAccess(db, friend.actor, id);
+    expect(part.map(({ who, what, isMe }) => [who, what, isMe])).toEqual([
+      ['esha', 'reveal', true],
+      ['deepa', 'share', false],
+    ]);
+    expect(JSON.stringify(part)).not.toContain('ira');
+    expect(await vault.listVaultAccess(db, owner.actor, id)).toHaveLength(5);
+
+    // With email set up, the owner gets one for each look by someone else, without any detail of the card.
+    await vault.revealVaultItem(db, cipher, friend.actor, id, true);
+    await vault.revealVaultItem(db, cipher, owner.actor, id, true);
+    const mails = await db.select().from(emailOutbox);
+    expect(mails).toMatchObject([{ subject: 'esha looked at HDFC debit' }]);
+    expect(JSON.stringify(mails)).not.toMatch(/1111/);
+
+    for (const who of [stranger.actor, admin]) {
       await expect(vault.listVaultAccess(db, who, id)).rejects.toMatchObject({ kind: 'missing' });
+    }
+    for (const who of [friend.actor, stranger.actor, admin]) {
       await expect(vault.deleteVaultItem(db, who, id)).rejects.toMatchObject({ kind: 'missing' });
       await expect(vault.shareVaultItem(db, who, id, [])).rejects.toMatchObject({ kind: 'missing' });
       await expect(vault.saveVaultItem(db, cipher, who, id, card())).rejects.toMatchObject({ kind: 'missing' });

@@ -69,7 +69,8 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Frontend: React, Vite, React Router, TanStack Query, Tailwind, shadcn/ui, Apache ECharts.
 - Animation: CSS only. No animation library.
 - Tests: Vitest for logic, Playwright for key screens.
-- Shipping: Docker Compose and GitHub Actions. Vercel is not a target.
+- Shipping: Docker Compose and GitHub Actions.
+- Branches: work goes to `develop`. `master` only gets what is ready for a release.
 - Business rules and permission checks live in a plain TypeScript core. API, MCP and worker are thin callers.
 
 ## Running it
@@ -205,7 +206,8 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - `APP_SECRET` can be changed by a server command, all at once or not at all. The database keeps a fingerprint of the one in use, and the app does not start with another.
 - There are no fields for CVV or PIN, on purpose. With them, one look would be enough to spend.
 - They can be shared with people one is connected to, for a day, a week or until stopped. Sharing ends when the two are no longer connected.
-- Opening the details takes a tap, hides again after 30 seconds, and is limited to 60 an hour. Each look is written to the log that cannot be changed, and the owner is told when someone else looks.
+- Opening the details takes a tap, hides again after 30 seconds, and is limited to 60 an hour. Each look is written to the log that cannot be changed. When someone else looks, the owner is told in the app, and by email within minutes if the server can send email.
+- The owner sees the whole log. Whoever it is shared with sees their own part, but not who else has it.
 - AI assistants and admins cannot reach them.
 
 ## Splitting
