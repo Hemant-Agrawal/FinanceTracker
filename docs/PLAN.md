@@ -70,7 +70,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Animation: CSS only. No animation library.
 - Tests: Vitest for logic, Playwright for key screens.
 - Shipping: Docker Compose and GitHub Actions.
-- Branches: work goes to `develop`. `master` only gets what is ready for a release.
+- Branches: every change goes to `develop`. The only pull request to `master` is a release, with its version in the title.
 - Business rules and permission checks live in a plain TypeScript core. API, MCP and worker are thin callers.
 
 ## Running it

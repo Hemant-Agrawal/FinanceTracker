@@ -349,7 +349,7 @@ npm run dev:seed
 
 To run your own copy of the code in Docker instead of the published image, use `docker compose up -d --build`.
 
-To publish a version, change `version` in `package.json`, then push a tag such as `v0.2.0`. GitHub tests it, publishes the image, and makes a release with the install files. It refuses to when a library or the image has a known serious vulnerability with a fix. To check an image yourself, run `.github/scan-image.sh` with its name.
+To publish a version, change `version` in `package.json` and `apps/server/package.json` on `develop`, and open a pull request to `master`. After it is merged, push a tag such as `v0.2.0` from there. GitHub tests it, publishes the image, and makes a release with the install files. It refuses to when a library or the image has a known serious vulnerability with a fix. To check an image yourself, run `.github/scan-image.sh` with its name.
 
 | Folder              | What is in it                                   |
 | ------------------- | ----------------------------------------------- |
