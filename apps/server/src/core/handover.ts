@@ -160,25 +160,23 @@ async function collect(
   items.sort((a, b) => Math.abs(b.amount ?? 0) - Math.abs(a.amount ?? 0) || a.name.localeCompare(b.name));
   const others = notes
     .filter(note => !note.accountId)
-    .map(
-      (note): HandoverItem => ({
-        noteId: note.id,
-        accountId: null,
-        name: note.title,
-        kind: null,
-        assetKind: null,
-        holder: null,
-        spaceName: null,
-        amount: null,
-        provider: null,
-        maturesOn: null,
-        parts: [],
-        fields: note.fields,
-        nominee: note.fields.nominee ?? null,
-        needsNominee: false,
-        bank: null,
-      })
-    )
+    .map((note): HandoverItem => ({
+      noteId: note.id,
+      accountId: null,
+      name: note.title,
+      kind: null,
+      assetKind: null,
+      holder: null,
+      spaceName: null,
+      amount: null,
+      provider: null,
+      maturesOn: null,
+      parts: [],
+      fields: note.fields,
+      nominee: note.fields.nominee ?? null,
+      needsNominee: false,
+      bank: null,
+    }))
     .sort((a, b) => a.name.localeCompare(b.name));
 
   const bills = shown === 'own' || !features.bills || !privateId ? [] : await listBills(db, owner, privateId);

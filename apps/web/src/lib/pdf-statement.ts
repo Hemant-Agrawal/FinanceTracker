@@ -136,7 +136,7 @@ function readStart(words: Word[], below: Word[]): Start | null {
     }
     if (!start) continue;
     // A second date is the day the bank counts interest from.
-    for (let more = true; more; ) {
+    for (let more = true; more;) {
       more = false;
       const text = words[start.next]?.text ?? '';
       const second = dayAt(words, start.next);

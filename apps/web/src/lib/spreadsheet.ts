@@ -300,7 +300,7 @@ function readXls(bytes: Uint8Array): Table {
   if (!book) throw new Error(BROKEN);
   const file = new Reader(book);
   const parts: Part[] = [];
-  for (let at = 0; at + 4 <= book.length; ) {
+  for (let at = 0; at + 4 <= book.length;) {
     const length = file.u16(at + 2);
     parts.push({ type: file.u16(at), data: book.subarray(at + 4, at + 4 + length) });
     at += 4 + length;

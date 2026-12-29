@@ -120,16 +120,14 @@ export async function getGroup(db: Queryable, actor: Actor, spaceId: string): Pr
     role,
     canEdit: canEdit(role),
     me: people.find(person => person.userId === actor.userId)?.id ?? null,
-    people: people.map(
-      ({ id, name: personName, userId, isMember, balance }): SplitPerson => ({
-        id,
-        name: personName,
-        userId,
-        isMember,
-        invited: !userId && invited.has(id),
-        balance,
-      })
-    ),
+    people: people.map(({ id, name: personName, userId, isMember, balance }): SplitPerson => ({
+      id,
+      name: personName,
+      userId,
+      isMember,
+      invited: !userId && invited.has(id),
+      balance,
+    })),
     debts: settle(people.map(person => ({ personId: person.id, balance: person.balance }))),
   };
 }

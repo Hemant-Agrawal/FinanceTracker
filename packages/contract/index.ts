@@ -752,8 +752,7 @@ export interface VaultFields {
 export type CardType = 'debit' | 'credit' | 'prepaid';
 
 export type VaultInput = { label: string; accountId: string | null; fields: VaultFields } & (
-  | { kind: 'account' }
-  | { kind: 'card'; cardType: CardType }
+  { kind: 'account' } | { kind: 'card'; cardType: CardType }
 );
 
 export interface VaultShare {
@@ -1467,16 +1466,7 @@ export interface NewApiKey {
 export type CardSource = 'entries' | 'net_worth' | 'text';
 export type CardMeasure = 'spent' | 'received' | 'kept' | 'count' | 'average';
 export type CardGroup =
-  | 'none'
-  | 'category'
-  | 'tag'
-  | 'payee'
-  | 'account'
-  | 'space'
-  | 'day'
-  | 'week'
-  | 'month'
-  | 'weekday';
+  'none' | 'category' | 'tag' | 'payee' | 'account' | 'space' | 'day' | 'week' | 'month' | 'weekday';
 export type CardSplit = 'category' | 'tag' | 'account' | 'space';
 export type CardLook = 'number' | 'bars' | 'columns' | 'line' | 'area' | 'donut' | 'table';
 export type DashboardPeriod =
