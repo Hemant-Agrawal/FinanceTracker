@@ -31,6 +31,8 @@ Download https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/
 
 **By hand:** follow the [install guide](https://hemant-agrawal.github.io/RicheButler/docs/start/install/). It takes two files and one command. [docker-compose.example.yml](docker-compose.example.yml) is a sample in a single file, for tools such as Portainer.
 
+The images are on GitHub as `ghcr.io/hemant-agrawal/richebutler`, and the same ones are on Docker Hub as [`masterhemant/richebutler`](https://hub.docker.com/r/masterhemant/richebutler).
+
 Then read:
 
 - [First steps](https://hemant-agrawal.github.io/RicheButler/docs/start/first-steps/)
@@ -75,7 +77,7 @@ npm install --prefix guide && npm run dev --prefix guide
 
 To publish a version, change `version` in `package.json` and `apps/server/package.json` on `develop`, and open a pull request to `master`. After it is merged, push a tag such as `v0.2.0` from there. GitHub tests it, publishes the image, and makes a release with the install files. It refuses to when a library or the image has a known serious vulnerability with a fix. To check an image yourself, run `.github/scan-image.sh` with its name.
 
-The images are on GitHub. They are also copied to Docker Hub once this repository has the variable `DOCKERHUB_USERNAME` and the secret `DOCKERHUB_TOKEN`, an access token with the right to read and write. To copy a version that is already out, run the workflow **Docker Hub** by hand.
+The release also copies the images to Docker Hub. For that, this repository has the variable `DOCKERHUB_USERNAME` and the secret `DOCKERHUB_TOKEN`, an access token with the right to read and write. A fork without them skips it. To copy a version that is already out, run the workflow **Docker Hub** by hand.
 
 | Folder              | What is in it                                   |
 | ------------------- | ----------------------------------------------- |

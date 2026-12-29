@@ -6,6 +6,7 @@ name: richebutler
 
 services:
   app:
+    # The same image is on Docker Hub: masterhemant/richebutler:latest
     image: ghcr.io/hemant-agrawal/richebutler:latest
     restart: unless-stopped
     stop_grace_period: 30s
