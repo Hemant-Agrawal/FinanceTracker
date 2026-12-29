@@ -223,6 +223,7 @@ async function startSession(): Promise<void> {
 export async function logOut(): Promise<void> {
   await request('POST', '/auth/sign-out', {});
   await forgetSaved();
+  await navigator.clearAppBadge?.().catch(() => {});
   localStorage.removeItem('space');
   // A full reload drops everything held in memory.
   location.assign('/');

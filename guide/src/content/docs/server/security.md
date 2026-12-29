@@ -11,7 +11,7 @@ description: 'How your data is protected, and what you have to take care of your
 - **Cards and bank details** are encrypted one by one, with a key made from your `APP_SECRET`.
 - **Backups** are encrypted before they touch the disk.
 - **Every change is logged,** in a log the database refuses to change. It holds no amounts.
-- **No tracking.** The app contacts no outside service unless an admin turns one on, or you set up email, S3 or [AI for reading files](../../money/read-with-ai/).
+- **No tracking.** The app contacts no outside service unless an admin turns one on, you set up email, S3 or [AI for reading files](../../money/read-with-ai/), or someone turns on [notifications on their phone](../../phone/install-on-phone/). Those are encrypted, so the service that delivers them cannot read them.
 - **In Docker,** the app runs without special rights and cannot change its own files. The optional [text recognition](../../money/read-scans/) cannot reach the internet either.
 
 ## What you have to do

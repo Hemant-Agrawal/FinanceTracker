@@ -7,6 +7,7 @@ import { requireSameSecret } from '@/core/secret-change';
 import { connect, runMigrations } from '@/db/client';
 import { createMailer } from '@/email';
 import { createJobs } from '@/jobs';
+import { createPushSender } from '@/push';
 
 async function start() {
   const config = readConfig();
@@ -16,7 +17,12 @@ async function start() {
   const setupCode = new SetupCode();
   const sendEmail = createMailer(config);
   const backups = new BackupService(config, db, sendEmail);
-  const jobs = createJobs(db, { checkBackups: () => backups.tick(), sendEmail, appUrl: config.APP_URL });
+  const jobs = createJobs(db, {
+    checkBackups: () => backups.tick(),
+    sendEmail,
+    sendPush: createPushSender(config.APP_SECRET),
+    appUrl: config.APP_URL,
+  });
   const webFolder = fileURLToPath(new URL('../../web/dist', import.meta.url));
   const app = await createApp({ config, db, setupCode, backups, jobs, sendEmail, webFolder });
   await app.listen(config.PORT);

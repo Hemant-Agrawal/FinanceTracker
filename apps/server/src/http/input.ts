@@ -60,6 +60,13 @@ export const mutedInput = z.object({
   muted: z.array(z.enum(['security', 'people', 'backup', 'bills', 'approvals'])).max(5),
 });
 
+const base64Url = (length: number) => z.string().regex(new RegExp(`^[\\w-]{${length}}={0,2}$`), 'Not a valid key.');
+export const pushDeviceInput = z.object({
+  endpoint: z.url('Not a valid address.').max(2000),
+  p256dh: base64Url(87),
+  auth: base64Url(22),
+});
+
 const accountId = z.uuid('Choose an account.');
 export const billInput = z.object({
   name: z.string().trim().min(1, 'Enter a name.').max(100),

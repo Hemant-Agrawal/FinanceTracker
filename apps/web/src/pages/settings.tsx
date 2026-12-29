@@ -1,7 +1,7 @@
 import type { NotificationCategory } from '@richebutler/contract';
-import { Download } from 'lucide-react';
+import { Download, Smartphone } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import {
   logOut,
@@ -13,7 +13,9 @@ import {
   useSetReminders,
 } from '@/data/api';
 import { today } from '@/lib/date';
+import { isInstalled, useInstall } from '@/lib/install';
 import { canWorkOffline, turnOfflineOff, turnOfflineOn, useOfflineOn, useWaitingEntries } from '@/lib/offline';
+import { canPush, isPushOn, turnPushOff, turnPushOn } from '@/lib/push';
 import { TwoFactorSection } from '@/pages/two-factor';
 import { Avatar } from '@/ui/avatar';
 import { Button, LINK_BUTTON } from '@/ui/button';
@@ -31,7 +33,7 @@ export function SettingsPage() {
       <NotificationsSection />
       {(me.features.bills || me.features.investments) && <RemindersSection />}
       <CategoriesSection />
-      <OfflineSection />
+      <DeviceSection />
       <DataSection />
     </div>
   );
@@ -135,8 +137,8 @@ function CategoriesSection() {
   );
 }
 
-/** For phones on the way. Off at first, because it keeps some data on the device. */
-function OfflineSection() {
+/** What each phone or computer decides for itself. Everything is off at first. */
+function DeviceSection() {
   const isOn = useOfflineOn();
   const { id } = useCurrentUser();
   const waiting = useWaitingEntries(id).length;
@@ -145,6 +147,7 @@ function OfflineSection() {
   });
   return (
     <Section title="On this device">
+      <PushRow />
       <SwitchRow
         label="Add money without a connection"
         description={
@@ -157,16 +160,67 @@ function OfflineSection() {
         onChange={on => change.mutate(on)}
       />
       {isOn && waiting > 0 && <p className="px-4 py-3 text-muted">Entries still wait to be sent, so this stays on.</p>}
-      <p className="px-4 py-3 text-muted">
-        To get an app icon: on an iPhone, open the share menu in Safari and choose “Add to Home Screen”. On Android,
-        open the menu of Chrome and choose “Install app”.
-      </p>
       {change.error && (
         <div className="px-4 py-3">
           <Problem error={change.error} />
         </div>
       )}
+      <InstallRow />
     </Section>
+  );
+}
+
+function PushRow() {
+  const { id } = useCurrentUser();
+  const [isOn, setOn] = useState(() => isPushOn(id));
+  const change = useMutation({
+    mutationFn: (on: boolean) => (on ? turnPushOn(id) : turnPushOff()),
+    onSuccess: (_, on) => setOn(on),
+  });
+  const description = canPush
+    ? 'Shows reminders and security messages when the app is closed. They never contain amounts. They travel through the service of your browser’s maker, such as Google or Apple, which cannot read them.'
+    : window.isSecureContext
+      ? 'This browser cannot show them. On an iPhone, add the app to your home screen first, open it there, and turn this on.'
+      : 'This needs an address that starts with https.';
+  return (
+    <>
+      <SwitchRow
+        label="Notifications on this device"
+        description={description}
+        checked={isOn}
+        disabled={!canPush || change.isPending}
+        onChange={on => change.mutate(on)}
+      />
+      {change.error && (
+        <div className="px-4 py-3">
+          <Problem error={change.error} />
+        </div>
+      )}
+    </>
+  );
+}
+
+/** One tap where the browser allows it, and the way through its menu everywhere else. */
+function InstallRow() {
+  const install = useInstall();
+  if (isInstalled) return null;
+  return (
+    <div className="flex items-center justify-between gap-4 px-4 py-3">
+      <div className="min-w-0">
+        <p className="font-semibold">Install as an app</p>
+        <p className="text-small text-muted">
+          {install
+            ? 'Opens from its own icon, without the bars of the browser.'
+            : 'On an iPhone, open the share menu in Safari and choose “Add to Home Screen”. On Android, open the menu of Chrome and choose “Install app”.'}
+        </p>
+      </div>
+      {install && (
+        <Button className="shrink-0" onClick={() => void install()}>
+          <Smartphone size={16} aria-hidden="true" />
+          Install
+        </Button>
+      )}
+    </div>
   );
 }
 

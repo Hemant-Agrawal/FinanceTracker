@@ -162,6 +162,13 @@
       "when": 1798548705356,
       "tag": "0022_wallet_import",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798557585518,
+      "tag": "0023_phone_notifications",
+      "breakpoints": true
     }
   ]
 }

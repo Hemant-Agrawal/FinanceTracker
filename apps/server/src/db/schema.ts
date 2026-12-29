@@ -1029,6 +1029,44 @@ export const notification = pgTable(
   table => [index().on(table.userId, table.createdAt), unique().on(table.userId, table.onceKey)]
 );
 
+/** A browser that wants notifications. Tied to one login, so logging out on that device ends them. */
+export const pushDevice = pgTable(
+  'push_device',
+  {
+    id: id(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    sessionId: text('session_id')
+      .notNull()
+      .unique()
+      .references(() => authSession.id, { onDelete: 'cascade' }),
+    endpoint: text('endpoint').notNull().unique(),
+    /** The browser's own keys. Messages are encrypted for them. */
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    createdAt: createdAt(),
+  },
+  table => [index().on(table.userId)]
+);
+
+export const pushOutbox = pgTable(
+  'push_outbox',
+  {
+    id: id(),
+    notificationId: uuid('notification_id')
+      .notNull()
+      .references(() => notification.id, { onDelete: 'cascade' }),
+    deviceId: uuid('device_id')
+      .notNull()
+      .references(() => pushDevice.id, { onDelete: 'cascade' }),
+    attempts: smallint('attempts').notNull().default(0),
+    sendAfter: timestamp('send_after', { withTimezone: true }).notNull().defaultNow(),
+    createdAt: createdAt(),
+  },
+  table => [index().on(table.notificationId), index().on(table.deviceId)]
+);
+
 /** The last run of each background job. */
 export const jobStatus = pgTable('job_status', {
   name: text('name').primaryKey(),

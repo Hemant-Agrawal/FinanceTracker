@@ -13,13 +13,15 @@ import * as reader from '@/core/file-reader';
 import { FieldCipher } from '@/core/secrets';
 import * as notifications from '@/core/notifications';
 import * as people from '@/core/people';
+import { addPushDevice, removePushDevice } from '@/core/push';
 import type { Database } from '@/db/client';
 import { authUser } from '@/db/schema';
 import type { SendEmail } from '@/email';
-import { CurrentActor } from '@/http/guards';
+import { CurrentActor, CurrentSession } from '@/http/guards';
 import * as input from '@/http/input';
 import { ASK_MODEL, CONFIG, DATABASE, JOBS, MAILER } from '@/http/tokens';
 import type { Jobs } from '@/jobs';
+import { pushKeys } from '@/push';
 import { version } from '../../package.json';
 
 const UserId = () => Param('userId', new input.Check(input.userId));
@@ -27,7 +29,10 @@ const Id = () => Param('id', new input.Check(input.uuid));
 
 @Controller('api/notifications')
 export class NotificationsController {
-  constructor(@Inject(DATABASE) private readonly db: Database) {}
+  constructor(
+    @Inject(DATABASE) private readonly db: Database,
+    @Inject(CONFIG) private readonly config: Config
+  ) {}
 
   @Get()
   list(
@@ -59,6 +64,28 @@ export class NotificationsController {
     @Body(new input.Check(input.mutedInput)) body: z.infer<typeof input.mutedInput>
   ): Promise<void> {
     await notifications.setMuted(this.db, actor, body.muted);
+  }
+
+  /** Browsers accept messages only from the server whose key they were given. */
+  @Get('push')
+  pushKey(): { publicKey: string } {
+    return { publicKey: pushKeys(this.config.APP_SECRET).publicKey };
+  }
+
+  @Put('push')
+  @HttpCode(204)
+  async addDevice(
+    @CurrentActor() actor: Actor,
+    @CurrentSession() sessionId: string,
+    @Body(new input.Check(input.pushDeviceInput)) body: z.infer<typeof input.pushDeviceInput>
+  ): Promise<void> {
+    await addPushDevice(this.db, actor, sessionId, body);
+  }
+
+  @Delete('push')
+  @HttpCode(204)
+  async removeDevice(@CurrentActor() actor: Actor, @CurrentSession() sessionId: string): Promise<void> {
+    await removePushDevice(this.db, actor, sessionId);
   }
 
   @Patch(':id')

@@ -37,7 +37,12 @@ beforeAll(async () => {
   admin = await createAdmin(db);
   const config = readConfig({ DATABASE_URL: created.url, APP_SECRET: 'x'.repeat(32), APP_URL });
   const backups = new BackupService(config, db, null);
-  const jobs = createJobs(db, { checkBackups: () => backups.tick(), sendEmail: null, appUrl: APP_URL });
+  const jobs = createJobs(db, {
+    checkBackups: () => backups.tick(),
+    sendEmail: null,
+    sendPush: async () => 'sent',
+    appUrl: APP_URL,
+  });
   app = await createApp({ config, db, setupCode: new access.SetupCode(), backups, jobs, sendEmail: null });
   await app.listen(0, '127.0.0.1');
   address = new URL(`http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}/mcp`);

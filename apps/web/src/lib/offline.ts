@@ -82,7 +82,8 @@ export async function saveForLater(spaceIds: string[]): Promise<void> {
 
 export async function turnOfflineOff(): Promise<void> {
   localStorage.removeItem(SWITCH);
-  for (const worker of await navigator.serviceWorker.getRegistrations()) await worker.unregister();
+  // Not the one for notifications, which has a switch of its own.
+  await (await navigator.serviceWorker.getRegistration('/'))?.unregister();
   await deleteSaved();
   // The old worker stays in charge of open pages, and could save another answer. A new page is free of it.
   location.reload();

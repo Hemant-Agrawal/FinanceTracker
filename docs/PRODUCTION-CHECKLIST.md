@@ -42,6 +42,7 @@ What a system that holds people's money needs before others rely on it, in this 
 - [x] Text recognition runs in a container without internet, special rights or stored data, and is scanned like the app. It has no login, so only the app can reach it.
 - [x] Reading files with AI is off until an admin sets it up. Then a person can send the text or picture of a file to the model, after seeing it. The key is encrypted, addresses are checked, redirects are refused, and answers are checked like any file.
 - [x] Nothing is kept on a device unless its owner turns that on. Then it is account names, balances and categories, **not encrypted by the app**, so it is as safe as the phone's own lock. Logging out deletes them.
+- [x] Notifications on a device are off until its owner turns them on. They hold no amounts and are encrypted for that browser. Only the known services of browser makers are called, so nobody can point the server at another computer. Logging out ends them.
 
 ### The server itself
 

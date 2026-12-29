@@ -51,6 +51,13 @@ export interface Notification {
   read: boolean;
 }
 
+/** Where a browser wants its notifications sent, and the keys to encrypt them with. All chosen by the browser. */
+export interface PushDevice {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+}
+
 export interface Person {
   id: string;
   name: string;

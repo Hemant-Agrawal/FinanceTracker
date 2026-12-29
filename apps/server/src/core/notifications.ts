@@ -3,7 +3,7 @@ import { and, desc, eq, inArray, isNull, not, sql } from 'drizzle-orm';
 import { type Actor, refuseAi } from '@/core/actor';
 import { CoreError } from '@/core/errors';
 import type { Queryable } from '@/db/client';
-import { authUser, notification } from '@/db/schema';
+import { authUser, notification, pushDevice, pushOutbox } from '@/db/schema';
 
 /** These protect the login and the data, so they cannot be turned off. */
 const ALWAYS_ON: NotificationCategory[] = ['security', 'backup'];
@@ -41,7 +41,22 @@ export async function notify(db: Queryable, userIds: string[], item: NewNotifica
     .insert(notification)
     .values(people.map(person => ({ ...item, userId: person.id })))
     .onConflictDoNothing({ target: [notification.userId, notification.onceKey] })
-    .returning({ id: notification.id });
+    .returning({ id: notification.id, userId: notification.userId });
+  if (added.length === 0) return 0;
+  const devices = await db
+    .select({ id: pushDevice.id, userId: pushDevice.userId })
+    .from(pushDevice)
+    .where(
+      inArray(
+        pushDevice.userId,
+        added.map(row => row.userId)
+      )
+    );
+  // A job sends these soon after, so a slow push service never holds up what happened here.
+  const pushes = devices.flatMap(device =>
+    added.filter(row => row.userId === device.userId).map(row => ({ notificationId: row.id, deviceId: device.id }))
+  );
+  if (pushes.length > 0) await db.insert(pushOutbox).values(pushes);
   return added.length;
 }
 

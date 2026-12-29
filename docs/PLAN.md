@@ -218,7 +218,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 ## On a phone
 
-- The web app can be installed from the browser. There is no app store version.
+- The web app can be installed from the browser, with a button under Settings where the browser allows it. There is no app store version.
 - Adding money without a connection is a switch for each device, off at first, because it keeps account names, balances and categories on that device. Turning it off or logging out deletes them.
 - Entries wait on the device and are sent when the server answers. Each has its id from the start, so sending twice adds it once. What the server refuses stays there with the reason. Entries that were not sent yet stay on the device after logging out, for the person who made them.
 - Only adding works without a connection, not looking things up, splitting or changing. It needs HTTPS.
@@ -292,7 +292,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 ## Reminders and notifications
 
-- Daily email digest plus a notifications tab. Phone push comes next, and Telegram is an optional add-on.
+- Daily email digest, a notifications tab, and notifications on phones and computers. Telegram is an optional add-on.
 - Default timing is 3 days before and on the day, adjustable per item, respecting timezone and quiet hours.
 - SIP reminders warn when the paying account looks short.
 - A payment is reminded of once ahead of time, once on the day, then once a week while late. If the server was off that day, the reminder comes with the next summary.
@@ -303,6 +303,15 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - The notifications tab also shows AI approvals, invites, and failed imports or backups. Today it covers login security, people joining or leaving spaces, and backups.
 - People can turn off messages about people. Security and backup messages are always on.
 - Notifications never contain amounts.
+
+## Notifications on a device
+
+- A switch for each device, off at first. It belongs to one login: logging out, ending that login or a new password ends it.
+- They travel through the service of the browser's maker (Google, Apple, Mozilla or Microsoft). Each is encrypted for that one browser, so the service sees when something is sent, but not what. The server calls no other addresses, because the browser names them.
+- The keys of the server are worked out from `APP_SECRET`, so there is nothing to set up or store.
+- Messages about people and backups wait from 10 at night to 7 in the morning. Payments come at the hour the person chose. Security and approvals come at once.
+- What was already read in the app is not sent. What could not be sent within a day is dropped, and stays in the notifications tab.
+- Showing them is the work of a small script of its own, `push.js`. So turning them on does not keep account names or balances on the device.
 
 ## Admin panel and feature flags
 

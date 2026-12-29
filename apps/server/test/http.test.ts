@@ -8,7 +8,7 @@ import { readConfig } from '@/config';
 import { SetupCode } from '@/core/access';
 import { listNotifications } from '@/core/notifications';
 import { resetPassword, createResetLink, turnOffTwoFactor } from '@/core/access';
-import { authRateLimit, authTwoFactor } from '@/db/schema';
+import { authRateLimit, authTwoFactor, pushDevice } from '@/db/schema';
 import type { Database } from '@/db/client';
 import type { Email } from '@/email';
 import { createJobs } from '@/jobs';
@@ -33,7 +33,12 @@ beforeAll(async () => {
     db,
     setupCode: code,
     backups,
-    jobs: createJobs(db, { checkBackups: () => backups.tick(), sendEmail, appUrl: ORIGIN }),
+    jobs: createJobs(db, {
+      checkBackups: () => backups.tick(),
+      sendEmail,
+      sendPush: async () => 'sent',
+      appUrl: ORIGIN,
+    }),
     sendEmail,
   });
   await app.listen(0, '127.0.0.1');
@@ -105,6 +110,7 @@ describe('over HTTP', () => {
       '/api/today?today=2026-12-25',
       '/api/backups',
       '/api/notifications',
+      '/api/notifications/push',
       '/api/admin/people',
       '/api/admin/server',
     ]) {
@@ -338,6 +344,7 @@ describe('over HTTP', () => {
       jobs: [
         { name: 'reminders' },
         { name: 'email' },
+        { name: 'push' },
         { name: 'backups' },
         { name: 'rates' },
         { name: 'prices' },
@@ -350,6 +357,24 @@ describe('over HTTP', () => {
     expect((await call('/api/admin/features/nope', { cookie, method: 'PUT', body: { enabled: true } })).status).toBe(
       400
     );
+  });
+
+  it('sends notifications to a device until the person logs out on it', async () => {
+    const own = await login(admin);
+    const path = '/api/notifications/push';
+    expect((await call(path, { cookie: own.cookie })).body.publicKey).toMatch(/^[\w-]{87}$/);
+    const device = { endpoint: 'https://web.push.apple.com/abc', p256dh: 'p'.repeat(87), auth: 'a'.repeat(22) };
+    const put = (body: unknown) => call(path, { cookie: own.cookie, method: 'PUT', body });
+    expect((await put({ ...device, endpoint: 'https://localhost/x' })).status).toBe(400);
+    expect((await put({ ...device, auth: 'short' })).status).toBe(400);
+    expect((await put(device)).status).toBe(204);
+    expect((await put(device)).status).toBe(204);
+    expect(await database.$count(pushDevice)).toBe(1);
+    // Another login of the same person has nothing to do with this device.
+    expect((await call(path, { cookie, method: 'DELETE' })).status).toBe(204);
+    expect(await database.$count(pushDevice)).toBe(1);
+    await call('/api/auth/sign-out', { cookie: own.cookie, body: {} });
+    expect(await database.$count(pushDevice)).toBe(0);
   });
 
   it('takes bank messages with a key that opens nothing else', async () => {
