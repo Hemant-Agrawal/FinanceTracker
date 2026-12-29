@@ -54,7 +54,7 @@ const NOT_PART =
 const LINE_HEIGHT = 18;
 
 /** Words with their place. Some files have whole lines in one piece, and some have every letter on its own. */
-function wordsOf(line: PdfLine): Word[] {
+export function wordsOf(line: PdfLine): Word[] {
   const words: Word[] = [];
   let end = -Infinity;
   for (const piece of line.pieces) {

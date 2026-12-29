@@ -34,6 +34,7 @@ import { MessagesPage } from '@/pages/messages';
 import { SettingsPage } from '@/pages/settings';
 import { TodayPage } from '@/pages/today';
 import { TransactionsPage } from '@/pages/transactions';
+import { WalletImportPage } from '@/pages/wallet-import';
 import { JoinPage, LoginPage, OwnPasswordPage, ResetPage, ServerProblemPage, SetupPage } from '@/pages/welcome';
 import '@/styles.css';
 
@@ -68,6 +69,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="transactions" element={<TransactionsPage />} />
               <Route path="accounts" element={<AccountsPage />} />
               <Route path="import" element={<ImportPage />} />
+              <Route path="import/wallet" element={<WalletImportPage />} />
               <Route path="assistants" element={<AssistantsPage />} />
               <Route path="bills" element={<BillsPage />} />
               <Route path="investments" element={<InvestmentsPage />} />

@@ -92,6 +92,12 @@ import type {
   VaultInput,
   VaultItem,
   WaitingMessage,
+  WalletCheck,
+  WalletChoices,
+  WalletFile,
+  FileReader,
+  ReaderSettings,
+  ReadResult,
 } from '@richebutler/contract';
 import {
   keepPreviousData,
@@ -740,6 +746,32 @@ export interface ImportInput extends StatementFile {
 }
 
 export const useRunImport = () => useChange((body: ImportInput) => request<ImportResult>('POST', '/imports', body));
+/** The AI model that files can be sent to. Empty while no admin has set one up. */
+export const useFileReader = () =>
+  useQuery({ queryKey: ['reader'], queryFn: () => request<{ reader: FileReader | null }>('GET', '/imports/reader') });
+export const readPart = (body: { accountId: string; text?: string; picture?: string }, signal: AbortSignal) =>
+  request<ReadResult>('POST', '/imports/read', body, signal);
+
+export const useReaderSettings = () =>
+  useQuery({
+    queryKey: ['reader-settings'],
+    queryFn: () => request<{ settings: (ReaderSettings & { hasKey: boolean }) | null }>('GET', '/admin/reader'),
+  });
+export const useSetReader = () =>
+  useChange((body: ReaderSettings & { key?: string }) => request('PUT', '/admin/reader', body));
+export const useRemoveReader = () => useChange(() => request('DELETE', '/admin/reader'));
+
+/** These only look at a file. Nothing is saved. */
+export const useReadWallet = () =>
+  useMutation({
+    mutationFn: (body: { spaceId: string; text: string }) => request<WalletFile>('POST', '/imports/wallet/read', body),
+  });
+export const useCheckWallet = () =>
+  useMutation({ mutationFn: (body: WalletChoices) => request<WalletCheck>('POST', '/imports/wallet/check', body) });
+export const useImportWallet = () =>
+  useChange((body: WalletChoices & { fileName: string; addAnyway: number[] }) =>
+    request<ImportResult>('POST', '/imports/wallet', body)
+  );
 export const useUndoImport = () => useChange((id: string) => request('DELETE', `/imports/${id}`));
 
 export const usePortfolio = (space: SpaceFilter) =>

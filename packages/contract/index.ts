@@ -317,9 +317,117 @@ export interface ImportResult {
   linked: number;
 }
 
+/** One account of a file from Wallet by BudgetBakers. Rows in another currency count as an account of their own. */
+export interface WalletAccount {
+  key: string;
+  name: string;
+  currency: string;
+  decimals: number;
+  rows: number;
+  /** All rows added up, in its currency. The file does not say what the account started with. */
+  total: Minor;
+  /** An account here with the same name and currency. */
+  suggestion: string | null;
+  /** Rupees for one unit, from the newest row. Empty for rupees, or when the file does not say. */
+  rate: Rate | null;
+}
+
+export interface WalletCategory {
+  key: string;
+  name: string;
+  kind: 'expense' | 'income';
+  rows: number;
+  /** A category of this space that fits. Otherwise a new one is offered. */
+  suggestion: string | null;
+  /** Moved money whose other side is not in the file. */
+  isMoved: boolean;
+}
+
+export interface WalletFile {
+  from: Day;
+  to: Day;
+  rows: number;
+  /** Rows without a usable date or amount. */
+  leftOut: number;
+  /** Money moved between two accounts of the file. */
+  transfers: number;
+  /** Rows with labels, which this app does not have. */
+  labelled: number;
+  accounts: WalletAccount[];
+  categories: WalletCategory[];
+}
+
+export interface WalletChoices {
+  spaceId: string;
+  text: string;
+  accounts: {
+    key: string;
+    /** An account that is there, a new one, or nothing to leave its rows out. */
+    to:
+      | { accountId: string }
+      | { create: { name: string; kind: 'bank' | 'cash' | 'card' | 'other'; balance: Minor; rate?: Rate } }
+      | null;
+  }[];
+  /** A name that is not there yet becomes a new category. */
+  categories: { key: string; name: string }[];
+}
+
+/** What would happen with these choices. Nothing is saved. */
+export interface WalletCheck {
+  added: number;
+  /** Came in with an earlier file. */
+  imported: number;
+  /** Look like a transaction that is already there, so they are left out unless they are chosen. */
+  similar: {
+    line: number;
+    date: Day;
+    description: string;
+    account: string;
+    amount: Minor;
+    currency: string;
+    decimals: number;
+    like: { date: Day; description: string };
+  }[];
+}
+
+/** Where files can be sent to be read by AI, once an admin set that up. */
+export interface FileReader {
+  model: string;
+  /** The computer that gets the text or picture, such as api.anthropic.com. */
+  host: string;
+  /** On the server itself or its own network, so nothing leaves it. */
+  isLocal: boolean;
+}
+
+export interface ReaderSettings {
+  /** `compatible` speaks the same language as OpenAI, as most programs for local models do. */
+  provider: 'claude' | 'compatible';
+  /** Only for `compatible`, such as http://192.168.1.20:11434/v1 */
+  address: string;
+  model: string;
+}
+
+/** One line that AI found in a file. Amounts are texts, so nothing is rounded on the way. */
+export interface ReadRow {
+  date: Day;
+  description: string;
+  direction: 'out' | 'in';
+  amount: string;
+  balance: string | null;
+}
+
+export interface ReadResult {
+  rows: ReadRow[];
+  /** Lines that made no sense, so they are not in the list. */
+  leftOut: number;
+  /** Days with an amount that is not in the text that was sent. */
+  doubts: Day[];
+}
+
 export interface ImportBatch {
   id: string;
-  account: string;
+  /** Empty when the file held several accounts. */
+  account: string | null;
   fileName: string;
   createdAt: string;
   by: string;

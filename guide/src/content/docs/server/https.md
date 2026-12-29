@@ -50,6 +50,8 @@ server {
 
   # Large statements are sent in one go.
   client_max_body_size 10m;
+  # Reading a file with AI can take a while.
+  proxy_read_timeout 300s;
 
   location / {
     proxy_pass http://127.0.0.1:7227;

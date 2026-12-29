@@ -120,7 +120,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 ## Statement import
 
 - CSV, Excel and PDF. The columns are guessed, can be corrected, and are remembered per account and layout.
-- The browser opens the file, also a protected PDF, and sends its rows as CSV. So all formats share the same checks, and the file and its password never reach the server.
+- The browser opens the file, also a protected PDF, and sends its rows as CSV. So all formats share the same checks, and the file and its password never reach the server. The one exception is under Reading files with AI.
 - Excel files are read by our own small reader. The usual library is large, and its public version has known weaknesses.
 - Every bank draws its own PDF, so nothing is made for one bank. A row starts with a date and ends with amounts. The printed balance decides between money in and out, and days on which it does not fit are named before the import.
 - A line is identified by account, date, amount, bank text, and how often it appears that day. The same line can never come in twice, even from overlapping files.
@@ -130,6 +130,24 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - The date, amount and account of an imported transaction cannot be edited. Its name and category can.
 - An import can be undone as a whole, unless one of its transactions paid a bill.
 - The file is not stored. The bank's text of each imported row is, so its origin can be checked later.
+
+## Moving from another app
+
+- Wallet by BudgetBakers: its export holds all accounts in one file. Each account goes into a new one, one that is there, or is left out. Categories are matched, or made new.
+- The two rows of moved money become one transaction. A side without its other half is spending or income that waits to be checked.
+- The file does not say what an account started with, so the person enters what is in it today, and the opening balance is worked back from that.
+- What a foreign row was worth is taken from the file when the main currency of Wallet was the rupee.
+- Rows of another app were written by a person, so a later bank statement may differ by up to 3 days and still be the same payment.
+- Undoing also removes accounts and categories that were made for the file, unless something else uses them.
+
+## Reading files with AI
+
+- Off until an admin enters an API key for Claude, or the address of a model that answers like OpenAI, for example on their own computer. The app's own reader always comes first, and works without it.
+- This is the one case in which the content of a file leaves the browser. The person sees the text or picture and the name of the computer it goes to, and sends it with a tap.
+- The browser hides PAN, email addresses and long numbers, and the text can be edited. Neither the file nor its password is sent. The server keeps nothing, and logs only that a file was read and where.
+- The answer is treated like a file from a stranger: checked line by line, compared with the text that was sent, and then goes through the normal import with its preview, duplicates and undo.
+- One setting for the whole server. The key is encrypted with `APP_SECRET`, moves along when that changes, and is never sent to an address other than the one it was entered for.
+- Plain http is only allowed inside the own network.
 
 ## Investments
 

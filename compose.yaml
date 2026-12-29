@@ -37,6 +37,8 @@ services:
       BACKUP_S3_SECRET: ${BACKUP_S3_SECRET:-}
       SMTP_URL: ${SMTP_URL:-}
       SMTP_FROM: ${SMTP_FROM:-}
+    # So the app can ask an AI model that runs on this same computer.
+    extra_hosts: ['host.docker.internal:host-gateway']
     volumes:
       # A Docker volume by default. Set BACKUP_FOLDER to use a folder of your own.
       - ${BACKUP_FOLDER:-backups}:/backups

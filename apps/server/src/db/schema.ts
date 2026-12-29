@@ -373,12 +373,15 @@ export const importBatch = pgTable(
   {
     id: id(),
     spaceId: uuid('space_id').notNull(),
-    accountId: uuid('account_id').notNull(),
+    /** Empty when the file held several accounts. */
+    accountId: uuid('account_id'),
     fileName: text('file_name').notNull(),
     /** How much each account's opening balance was changed, so undoing can change it back. */
     openingShifts: jsonb('opening_shifts').$type<Record<string, number>>().notNull(),
     /** Whether older rows were kept out of the balances. Later changes to those rows follow the same choice. */
     keepBalance: boolean('keep_balance').notNull().default(true),
+    /** Accounts and categories that were made for this file. Undoing removes the ones nothing else uses. */
+    madeAccounts: uuid('made_accounts').array().notNull().default([]),
     createdBy: text('created_by')
       .notNull()
       .references(() => authUser.id),

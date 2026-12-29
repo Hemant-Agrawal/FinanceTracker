@@ -45,11 +45,11 @@ No, a name is enough. See [Splitting](../../together/splitting/).
 
 ## Do I need AI?
 
-No. [Assistants](../../assistants/connect/) are optional, and nothing is sent to one until you connect it.
+No. [Assistants](../../assistants/connect/) are optional, and nothing is sent to one until you connect it. The same goes for [reading files with AI](../../money/read-with-ai/).
 
 ## Can I move from another app?
 
-If it can export transactions as CSV, you can [import](../../money/import-statements/) them account by account. The columns can be matched by hand.
+From Wallet by BudgetBakers, with [all accounts at once](../../money/import-wallet/). For others: if it can export transactions as CSV, you can [import](../../money/import-statements/) them account by account. The columns can be matched by hand.
 
 ## Can I get my data out?
 

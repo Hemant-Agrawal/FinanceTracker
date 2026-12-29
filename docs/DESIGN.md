@@ -130,6 +130,8 @@ Sign in, first setup, invites, password reset and "no connection" share one look
 - One button chooses a file. A password is only asked for when the file has one, in the same place.
 - What could not be read is said before anything is saved, with the days or names it is about.
 
+- Before a file goes to an AI model, the screen shows what is sent and names the computer it goes to. The button says "Send and read".
+
 ## Without a connection
 
 - One quiet bar under the top bar says so, and what still waits. It never covers the page.

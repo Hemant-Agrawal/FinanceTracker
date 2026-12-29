@@ -41,4 +41,4 @@ The two that are off are the only ones that contact an outside service by themse
 
 ## Server
 
-Shows [backups](../../server/backups/), a test email, background work and the version.
+Shows [backups](../../server/backups/), [AI for reading files](../../money/read-with-ai/), a test email, background work and the version.

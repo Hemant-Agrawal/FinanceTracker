@@ -16,7 +16,7 @@ If your bank offers several kinds, take CSV or Excel. A PDF is made for reading,
 3. **Check the rows.** The app shows what is new, what you already had, and what it is not sure about.
 4. **Import.** Afterwards you can still undo the whole file under **Past imports**.
 
-The file is opened in your browser. The file and its password are never sent to the server, only its rows.
+The file is opened in your browser. The file and its password are not sent to the server, only its rows. Coming from another app? See [Move from Wallet by BudgetBakers](../import-wallet/).
 
 ## What the app checks
 
@@ -31,7 +31,7 @@ Open **Columns**. There you can say which column is which, how dates are written
 
 ## What does not work
 
-- Scanned PDFs, because they are only pictures
+- Scanned PDFs and photos, because they are only pictures. [AI can read them](../read-with-ai/), if an admin set it up
 - Excel files with a password. Save them without one first
 
 :::caution

@@ -105,6 +105,42 @@ const mapping = z
     'Choose the column with the amount.'
   );
 const statementText = z.string().min(1, 'The file is empty.').max(5_000_000, 'The file is too large.');
+export const readerInput = z.object({
+  provider: z.enum(['claude', 'compatible']),
+  address: z.string().trim().max(300).default(''),
+  model: z.string().trim().min(1, 'Enter the name of the model.').max(100),
+  key: z.string().trim().max(500).optional(),
+});
+export const readPartInput = z
+  .object({
+    accountId,
+    text: z.string().trim().min(1).max(20_000, 'This part is too long.').optional(),
+    picture: z.base64('This is not a picture.').min(100).max(6_000_000, 'The picture is too large.').optional(),
+  })
+  .refine(value => (value.text === undefined) !== (value.picture === undefined), 'Send either text or a picture.');
+
+const newWalletAccount = z.object({
+  name,
+  kind: z.enum(['bank', 'cash', 'card', 'other']),
+  balance: paise,
+  rate: rate.optional(),
+});
+export const walletFileInput = z.object({ spaceId: z.uuid('Choose a space.'), text: statementText });
+export const walletChoices = walletFileInput.extend({
+  accounts: z
+    .array(
+      z.object({
+        key: z.string().max(100),
+        to: z.union([z.object({ accountId }), z.object({ create: newWalletAccount })]).nullable(),
+      })
+    )
+    .max(200),
+  categories: z.array(z.object({ key: z.string().max(100), name })).max(500),
+});
+export const walletInput = walletChoices.extend({
+  fileName: z.string().trim().min(1).max(200),
+  addAnyway: z.array(z.number().int().min(1)).max(20_000),
+});
 export const previewInput = z.object({ accountId, text: statementText, mapping: mapping.optional() });
 export const importInput = z.object({
   accountId,

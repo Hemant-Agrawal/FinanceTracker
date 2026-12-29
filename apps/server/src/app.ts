@@ -9,6 +9,8 @@ import compression from 'compression';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { CLIENT_IP_HEADER, createAuth } from '@/auth';
+import { askModel as askAiModel } from '@/ai-model';
+import type { AskModel } from '@/core/file-reader';
 import type { BackupService } from '@/backup/service';
 import type { Config } from '@/config';
 import { SetupCode } from '@/core/access';
@@ -32,7 +34,7 @@ import { AccessController, BackupsController, LedgerController, SpacesController
 import { ErrorFilter } from '@/http/errors';
 import { SameOriginGuard, SessionGuard } from '@/http/guards';
 import type { Jobs } from '@/jobs';
-import { AUTH, BACKUPS, CONFIG, DATABASE, JOBS, MAILER, SETUP_CODE } from '@/http/tokens';
+import { ASK_MODEL, AUTH, BACKUPS, CONFIG, DATABASE, JOBS, MAILER, SETUP_CODE } from '@/http/tokens';
 
 @Module({
   controllers: [
@@ -65,11 +67,22 @@ interface AppParts {
   jobs: Jobs;
   /** Empty when email is not set up. */
   sendEmail: SendEmail | null;
+  /** Replaced in tests, so they never ask a real AI model. */
+  askModel?: AskModel;
   /** Holds the built web app. Left out in development. */
   webFolder?: string;
 }
 
-export async function createApp({ config, db, setupCode, backups, jobs, sendEmail, webFolder }: AppParts) {
+export async function createApp({
+  config,
+  db,
+  setupCode,
+  backups,
+  jobs,
+  sendEmail,
+  webFolder,
+  askModel = askAiModel,
+}: AppParts) {
   const auth = createAuth(db, config);
   const app = await NestFactory.create<NestExpressApplication>(
     {
@@ -82,6 +95,7 @@ export async function createApp({ config, db, setupCode, backups, jobs, sendEmai
         { provide: BACKUPS, useValue: backups },
         { provide: JOBS, useValue: jobs },
         { provide: MAILER, useValue: sendEmail },
+        { provide: ASK_MODEL, useValue: askModel },
         SameOriginGuard,
         SessionGuard,
       ],

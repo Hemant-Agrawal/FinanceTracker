@@ -26,6 +26,8 @@ export default defineConfig({
           'accounts',
           'transactions',
           'import-statements',
+          'import-wallet',
+          'read-with-ai',
           'bank-messages',
           'review-and-rules',
           'categories',

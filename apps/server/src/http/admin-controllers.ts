@@ -3,11 +3,14 @@ import type { Feature, Notification, OpenLink, Page, Person, ServerInfo } from '
 import { hashPassword } from 'better-auth/crypto';
 import { eq, sql } from 'drizzle-orm';
 import type { z } from 'zod';
+import type { Config } from '@/config';
 import type { Actor } from '@/core/actor';
 import { createLogin } from '@/core/access';
 import { requireAdmin } from '@/core/admin';
 import { CoreError } from '@/core/errors';
 import * as features from '@/core/features';
+import * as reader from '@/core/file-reader';
+import { FieldCipher } from '@/core/secrets';
 import * as notifications from '@/core/notifications';
 import * as people from '@/core/people';
 import type { Database } from '@/db/client';
@@ -15,7 +18,7 @@ import { authUser } from '@/db/schema';
 import type { SendEmail } from '@/email';
 import { CurrentActor } from '@/http/guards';
 import * as input from '@/http/input';
-import { DATABASE, JOBS, MAILER } from '@/http/tokens';
+import { ASK_MODEL, CONFIG, DATABASE, JOBS, MAILER } from '@/http/tokens';
 import type { Jobs } from '@/jobs';
 import { version } from '../../package.json';
 
@@ -75,8 +78,32 @@ export class AdminController {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     @Inject(JOBS) private readonly jobs: Jobs,
-    @Inject(MAILER) private readonly sendEmail: SendEmail | null
+    @Inject(MAILER) private readonly sendEmail: SendEmail | null,
+    @Inject(CONFIG) private readonly config: Config,
+    @Inject(ASK_MODEL) private readonly askModel: reader.AskModel
   ) {}
+
+  @Get('reader')
+  async reader(
+    @CurrentActor() actor: Actor
+  ): Promise<{ settings: Awaited<ReturnType<typeof reader.getReaderSettings>> }> {
+    return { settings: await reader.getReaderSettings(this.db, actor) };
+  }
+
+  @Put('reader')
+  @HttpCode(204)
+  async setReader(
+    @CurrentActor() actor: Actor,
+    @Body(new input.Check(input.readerInput)) body: z.infer<typeof input.readerInput>
+  ): Promise<void> {
+    await reader.setReader(this.db, new FieldCipher(this.config.APP_SECRET), this.askModel, actor, body);
+  }
+
+  @Delete('reader')
+  @HttpCode(204)
+  async removeReader(@CurrentActor() actor: Actor): Promise<void> {
+    await reader.removeReader(this.db, actor);
+  }
 
   @Get('people')
   people(@CurrentActor() actor: Actor): Promise<Person[]> {

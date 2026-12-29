@@ -25,23 +25,36 @@ import { closingBalance, guessMapping, parseCsv, readRows, StatementError, type 
 import type { Database, Queryable, Transaction } from '@/db/client';
 import { newId } from '@/db/ids';
 import {
+  asset,
   authUser,
+  bill,
   billEvent,
+  budget,
+  goalAccount,
+  holding,
+  holdingImport,
   importBatch,
   importRow,
   ledgerAccount,
   ledgerTransaction,
   MONEY_KINDS,
   posting,
+  rewardPlan,
+  rewardRuleCategory,
+  rule,
   spaceMember,
+  splitAccount,
   splitEntry,
   splitLink,
+  vaultItem,
 } from '@/db/schema';
 
 /** Banks book a payment up to a few days after it was made. */
 const SIMILAR_DAYS = 3;
 const HISTORY = 3000;
 const CHUNK = 500;
+/** Starts the key of rows from another app. Someone wrote those down, so their day may differ from the bank's. */
+export const APP_KEY = 'app:';
 
 export interface StatementFile {
   accountId: string;
@@ -88,7 +101,13 @@ function read(file: StatementFile, isCard: boolean, saved: { columns: string[]; 
  * Existing transactions on this account that could be the same payment: added by hand, by a bill, from another
  * account, or from an earlier file with other wording.
  */
-async function findSimilar(db: Queryable, accountId: string, rows: StatementRow[], keysInFile: Set<string>) {
+export async function findSimilar(
+  db: Queryable,
+  accountId: string,
+  rows: Pick<StatementRow, 'line' | 'date' | 'amount'>[],
+  keysInFile: Set<string>,
+  isBankFile = true
+) {
   const similar = new Map<number, NonNullable<ImportRow['similar']>>();
   if (rows.length === 0) return similar;
   const dates = rows.map(row => row.date).sort();
@@ -117,13 +136,17 @@ async function findSimilar(db: Queryable, accountId: string, rows: StatementRow[
     )
     .orderBy(ledgerTransaction.date, ledgerTransaction.id);
   // Closest dates first, and each transaction can only be the match of one line.
+  const byAmount = Map.groupBy(
+    // One that is itself in this file is a different payment.
+    candidates.filter(item => !item.importedAs.some(key => keysInFile.has(key))),
+    item => item.amount
+  );
+  // An imported one has the bank's own date. It only looks new because the wording or the columns changed.
+  const isExact = (importedAs: string[]) => isBankFile && importedAs.some(key => !key.startsWith(APP_KEY));
   const pairs = rows.flatMap(row =>
-    candidates
-      // One that is itself in this file is a different payment.
-      .filter(item => item.amount === row.amount && !item.importedAs.some(key => keysInFile.has(key)))
+    (byAmount.get(row.amount) ?? [])
       .map(item => ({ row, item, days: Math.abs(daysBetween(row.date, item.date)) }))
-      // An imported one has the bank's own date. It only looks new because the wording or the columns changed.
-      .filter(pair => pair.days <= (pair.item.importedAs.length > 0 ? 0 : SIMILAR_DAYS))
+      .filter(pair => pair.days <= (isExact(pair.item.importedAs) ? 0 : SIMILAR_DAYS))
   );
   pairs.sort((a, b) => a.days - b.days || a.row.line - b.row.line);
   const used = new Set<string>();
@@ -218,18 +241,28 @@ export async function suggestFor(
   };
 }
 
-async function classify(db: Queryable, account: typeof ledgerAccount.$inferSelect, file: StatementFile) {
-  const { rows, ...parsed } = read(file, account.kind === 'card', account.importMapping);
+/** Which of these rows came into this account before. */
+export async function findKnown(db: Queryable, accountId: string, keys: string[]): Promise<Set<string>> {
   const known = new Set<string>();
-  for (let i = 0; i < rows.length; i += CHUNK) {
-    const keys = rows.slice(i, i + CHUNK).map(row => row.key);
+  for (let i = 0; i < keys.length; i += CHUNK) {
     const found = await db
       .select({ key: importRow.key })
       .from(importRow)
-      .where(and(eq(importRow.accountId, account.id), inArray(importRow.key, keys)));
+      .where(and(eq(importRow.accountId, accountId), inArray(importRow.key, keys.slice(i, i + CHUNK))));
     found.forEach(item => known.add(item.key));
   }
+  return known;
+}
+
+/** Writes many rows in parts, because one statement can only hold so many values. */
+export async function insertAll<T>(items: T[], insert: (chunk: T[]) => PromiseLike<unknown>): Promise<void> {
+  for (let i = 0; i < items.length; i += CHUNK) await insert(items.slice(i, i + CHUNK));
+}
+
+async function classify(db: Queryable, account: typeof ledgerAccount.$inferSelect, file: StatementFile) {
+  const { rows, ...parsed } = read(file, account.kind === 'card', account.importMapping);
   const keysInFile = new Set(rows.map(row => row.key));
+  const known = await findKnown(db, account.id, [...keysInFile]);
   const similar = await findSimilar(
     db,
     account.id,
@@ -414,9 +447,6 @@ export async function runImport(db: Database, actor: Actor, input: ImportInput):
     }
     if (done.length === 0) throw new CoreError('invalid', 'Choose at least one row to import.');
 
-    const insertAll = async <T>(items: T[], insert: (chunk: T[]) => PromiseLike<unknown>) => {
-      for (let i = 0; i < items.length; i += CHUNK) await insert(items.slice(i, i + CHUNK));
-    };
     await tx.insert(importBatch).values({
       id: batchId,
       spaceId,
@@ -521,7 +551,7 @@ export async function listImports(db: Queryable, actor: Actor): Promise<ImportBa
       role: spaceMember.role,
     })
     .from(importBatch)
-    .innerJoin(ledgerAccount, eq(ledgerAccount.id, importBatch.accountId))
+    .leftJoin(ledgerAccount, eq(ledgerAccount.id, importBatch.accountId))
     .innerJoin(authUser, eq(authUser.id, importBatch.createdBy))
     .innerJoin(spaceMember, and(eq(spaceMember.spaceId, importBatch.spaceId), eq(spaceMember.userId, actor.userId)))
     .orderBy(desc(importBatch.createdAt), desc(importBatch.id))
@@ -578,8 +608,55 @@ export async function undoImport(db: Database, actor: Actor, batchId: string): P
       await shiftOpening(tx, actor, batch.spaceId, accountId, -amount);
     }
     // Moved money may also be linked to a line of the other account's statement. That line can be imported again too.
+    const gone = batch.madeAccounts.length > 0 ? (await created).map(row => row.id) : [];
     await tx.delete(importRow).where(inArray(importRow.transactionId, created));
     await tx.delete(importBatch).where(eq(importBatch.id, batchId));
+    await removeUnused(tx, batch.madeAccounts, gone);
     await audit(tx, actor, { action: 'import.undo', spaceId: batch.spaceId, subjectId: batchId });
   });
+}
+
+/**
+ * Removes accounts and categories that were made for an import, unless something else uses them by now. Its deleted
+ * transactions go for good then, because they would have no account left.
+ */
+async function removeUnused(tx: Transaction, made: string[], transactionIds: string[]): Promise<void> {
+  if (made.length === 0) return;
+  for (let i = 0; i < transactionIds.length; i += CHUNK) {
+    await tx.delete(ledgerTransaction).where(inArray(ledgerTransaction.id, transactionIds.slice(i, i + CHUNK)));
+  }
+  const uses = [
+    tx
+      .select({ id: posting.accountId })
+      .from(posting)
+      .innerJoin(ledgerTransaction, eq(ledgerTransaction.id, posting.transactionId))
+      .where(and(inArray(posting.accountId, made), ne(ledgerTransaction.type, 'opening'))),
+    tx.select({ id: importRow.accountId }).from(importRow).where(inArray(importRow.accountId, made)),
+    tx.select({ id: bill.accountId }).from(bill).where(inArray(bill.accountId, made)),
+    tx.select({ id: bill.targetId }).from(bill).where(inArray(bill.targetId, made)),
+    tx.select({ id: holding.accountId }).from(holding).where(inArray(holding.accountId, made)),
+    tx.select({ id: holdingImport.accountId }).from(holdingImport).where(inArray(holdingImport.accountId, made)),
+    tx.select({ id: asset.accountId }).from(asset).where(inArray(asset.accountId, made)),
+    tx.select({ id: goalAccount.accountId }).from(goalAccount).where(inArray(goalAccount.accountId, made)),
+    tx.select({ id: splitAccount.accountId }).from(splitAccount).where(inArray(splitAccount.accountId, made)),
+    tx.select({ id: vaultItem.accountId }).from(vaultItem).where(inArray(vaultItem.accountId, made)),
+    tx.select({ id: rewardPlan.accountId }).from(rewardPlan).where(inArray(rewardPlan.accountId, made)),
+    tx
+      .select({ id: rewardRuleCategory.categoryId })
+      .from(rewardRuleCategory)
+      .where(inArray(rewardRuleCategory.categoryId, made)),
+    tx.select({ id: budget.categoryId }).from(budget).where(inArray(budget.categoryId, made)),
+    tx.select({ id: rule.categoryId }).from(rule).where(inArray(rule.categoryId, made)),
+  ];
+  const used = new Set<string | null>();
+  for (const query of uses) for (const { id } of await query) used.add(id);
+  const unused = made.filter(id => !used.has(id));
+  if (unused.length === 0) return;
+  const openings = tx
+    .select({ id: posting.transactionId })
+    .from(posting)
+    .innerJoin(ledgerTransaction, eq(ledgerTransaction.id, posting.transactionId))
+    .where(and(inArray(posting.accountId, unused), eq(ledgerTransaction.type, 'opening')));
+  await tx.delete(ledgerTransaction).where(inArray(ledgerTransaction.id, openings));
+  await tx.delete(ledgerAccount).where(inArray(ledgerAccount.id, unused));
 }

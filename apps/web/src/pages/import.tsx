@@ -9,12 +9,13 @@ import type {
   Minor,
   StatementMapping,
 } from '@richebutler/contract';
-import { CircleCheck, FileUp, TriangleAlert } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronRight, CircleCheck, FileUp, Sparkles, TriangleAlert } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
   useAccounts,
   useCategories,
+  useFileReader,
   useImports,
   usePreviewImport,
   useRunImport,
@@ -24,6 +25,8 @@ import {
 import { useChosenSpace } from '@/data/space';
 import { formatFullDay, formatTime } from '@/lib/date';
 import { openStatement, PasswordNeeded, STATEMENT_FILES } from '@/lib/open-table';
+import { isPicture } from '@/lib/open-for-ai';
+import { AiReading } from '@/pages/ai-reading';
 import { PasswordForm, PickFile } from '@/pages/file-parts';
 import { Amount } from '@/ui/amount';
 import { Button } from '@/ui/button';
@@ -33,14 +36,23 @@ import { PillTabs } from '@/ui/pill-tabs';
 import { Section } from '@/ui/section';
 import { SwitchRow } from '@/ui/switch-row';
 
-const LINK = 'font-semibold text-accent underline underline-offset-4';
+export const LINK = 'font-semibold text-accent underline underline-offset-4';
 const count = new Intl.NumberFormat('en-IN');
-const rowsText = (number: number) => `${count.format(number)} ${number === 1 ? 'row' : 'rows'}`;
+export const rowsText = (number: number) => `${count.format(number)} ${number === 1 ? 'row' : 'rows'}`;
 
 interface OpenFile extends StatementFile {
   name: string;
   /** Days on which the balance printed in a PDF does not fit. */
   doubts: string[];
+  /** The file itself, so it can also be read in the other way. */
+  source: Picked;
+  /** Set when AI read it: how many lines made no sense. */
+  byAi?: { leftOut: number };
+}
+
+interface Picked {
+  file: File;
+  password: string;
 }
 
 export function ImportPage() {
@@ -56,6 +68,11 @@ export function ImportPage() {
   const [locked, setLocked] = useState<File>();
   const [reading, setReading] = useState(false);
   const [result, setResult] = useState<ImportResult>();
+  const reader = useFileReader().data?.reader ?? null;
+  /** A PDF that the app could not read by itself. */
+  const [failed, setFailed] = useState<Picked>();
+  /** A file that waits to be sent to the AI model. */
+  const [forAi, setForAi] = useState<Picked>();
 
   const editable = accounts.data?.filter(item => item.canEdit) ?? [];
   const account =
@@ -77,17 +94,25 @@ export function ImportPage() {
     if (!account || reading) return;
     setResult(undefined);
     setProblem(undefined);
+    setFailed(undefined);
+    if (isPicture(picked)) {
+      if (reader) return setForAi({ file: picked, password: '' });
+      return setProblem('Pictures can only be read with AI, which an admin has to set up first.');
+    }
     setReading(true);
     try {
       const opened = await openStatement(picked, password, account.kind === 'card');
       setLocked(undefined);
-      look({ accountId: account.id, name: picked.name, ...opened });
+      look({ accountId: account.id, name: picked.name, source: { file: picked, password }, ...opened });
     } catch (error) {
       if (error instanceof PasswordNeeded) {
         setLocked(picked);
         // Asking for it the first time is no mistake.
         if (!password) return;
-      } else setLocked(undefined);
+      } else {
+        setLocked(undefined);
+        if (/\.pdf$/i.test(picked.name)) setFailed({ file: picked, password });
+      }
       setProblem((error as Error).message);
     } finally {
       setReading(false);
@@ -100,7 +125,7 @@ export function ImportPage() {
         <h1 className="text-title font-bold">Import a statement</h1>
         <p className="mt-1 max-w-prose text-muted">
           Download the statement from your bank or card as CSV, Excel or PDF, and check it here before anything is
-          saved. The file is opened on this device, and only its rows are sent to the server.
+          saved.{!forAi && ' The file is opened on this device, and only its rows are sent to the server.'}
         </p>
       </div>
       {result && <Result result={result} onUndone={() => setResult(undefined)} />}
@@ -119,7 +144,20 @@ export function ImportPage() {
           </Message>
         </div>
       )}
-      {account && !file && (
+      {account && forAi && reader && (
+        <AiReading
+          {...forAi}
+          reader={reader}
+          account={account}
+          onCancel={() => setForAi(undefined)}
+          onRead={read => {
+            setForAi(undefined);
+            setSeen(undefined);
+            look({ accountId: account.id, name: forAi.file.name, source: forAi, ...read });
+          }}
+        />
+      )}
+      {account && !file && !forAi && (
         <Section title="Choose the account and file">
           <div className="flex flex-col items-start gap-4 px-4 py-4">
             <div className="w-full max-w-96">
@@ -146,21 +184,28 @@ export function ImportPage() {
               <>
                 <PickFile
                   label="Choose file"
-                  accept={STATEMENT_FILES}
+                  accept={reader ? `${STATEMENT_FILES},image/*` : STATEMENT_FILES}
                   busy={reading}
                   onPick={picked => void openFile(picked)}
                 />
                 <p className="text-small text-muted">
                   If your bank offers several kinds, take CSV or Excel. A PDF is made for reading, so check its rows
                   with more care.
+                  {reader && ' A photo of a receipt or statement can be read with AI.'}
                 </p>
                 <Problem error={problem} />
+                {failed && reader && (
+                  <Button onClick={() => setForAi(failed)}>
+                    <Sparkles size={16} aria-hidden="true" />
+                    Read it with AI
+                  </Button>
+                )}
               </>
             )}
           </div>
         </Section>
       )}
-      {account && file && (
+      {account && file && !forAi && (
         <>
           <div className="flex flex-wrap items-center gap-3">
             <p className="min-w-0 truncate">
@@ -169,14 +214,25 @@ export function ImportPage() {
             </p>
             <Button onClick={close}>Choose another file</Button>
           </div>
-          {file.doubts.length > 0 && (
-            <p role="alert" className="flex items-start gap-2 rounded-card border border-line bg-surface px-4 py-3">
-              <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-due" />
-              <span>
+          {file.byAi ? (
+            <Notice>
+              Read by AI, which can miss or misread a line. Compare the number of rows and some amounts with the file.
+              {file.byAi.leftOut > 0 && ` ${rowsText(file.byAi.leftOut)} made no sense and were left out.`}
+              {file.doubts.length > 0 &&
+                ` Look twice at ${describeDays(file.doubts)}: an amount there is not in the text.`}
+            </Notice>
+          ) : (
+            file.doubts.length > 0 && (
+              <Notice>
                 The amounts and the printed balance do not fit on {describeDays(file.doubts)}. A row may be missing, or
                 money in and out may be mixed up. Compare those days with the PDF first.
-              </span>
-            </p>
+                {reader && (
+                  <button className={`ml-1 ${LINK}`} onClick={() => setForAi(file.source)}>
+                    Read it with AI instead
+                  </button>
+                )}
+              </Notice>
+            )
           )}
           <Problem error={preview.error} />
           {preview.isPending && !seen && (
@@ -207,8 +263,30 @@ export function ImportPage() {
           )}
         </>
       )}
-      {!file && <PastImports />}
+      {accounts.data && !file && !locked && !forAi && (
+        <Section title="Coming from another app?">
+          <Link to="/import/wallet" className="flex items-center gap-3 px-4 py-3 hover:bg-hover">
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">Wallet by BudgetBakers</span>
+              <span className="block text-small text-muted">
+                Brings in all accounts, categories and transfers from one file.
+              </span>
+            </span>
+            <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-muted" />
+          </Link>
+        </Section>
+      )}
+      {!file && !forAi && <PastImports />}
     </div>
+  );
+}
+
+function Notice({ children }: { children: ReactNode }) {
+  return (
+    <p role="alert" className="flex items-start gap-2 rounded-card border border-line bg-surface px-4 py-3">
+      <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-due" />
+      <span>{children}</span>
+    </p>
   );
 }
 
@@ -219,7 +297,7 @@ function describeDays(days: string[]): string {
   return days.length > MOST_DAYS ? `${shown} and ${days.length - MOST_DAYS} more days` : shown;
 }
 
-function Result({ result, onUndone }: { result: ImportResult; onUndone: () => void }) {
+export function Result({ result, onUndone }: { result: ImportResult; onUndone: () => void }) {
   const undo = useUndoImport();
   return (
     <div role="status" className="rounded-card border border-line bg-surface">
@@ -270,7 +348,8 @@ function PastImports() {
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold">{item.fileName}</p>
             <p className="text-small text-muted">
-              {rowsText(item.added)} into {item.account}, {formatTime(item.createdAt)}, by {item.by}
+              {rowsText(item.added)} into {item.account ?? 'several accounts'}, {formatTime(item.createdAt)}, by{' '}
+              {item.by}
             </p>
           </div>
           {item.canUndo && (

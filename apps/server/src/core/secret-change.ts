@@ -1,6 +1,7 @@
 import { eq, like, sql } from 'drizzle-orm';
 import { audit } from '@/core/actor';
 import { CoreError } from '@/core/errors';
+import { moveReaderKey } from '@/core/file-reader';
 import { notify } from '@/core/notifications';
 import { FieldCipher } from '@/core/secrets';
 import { vaultPlace } from '@/core/vault';
@@ -140,6 +141,8 @@ export async function changeSecret(
       result.twoFactor++;
     }
 
+    await moveReaderKey(tx, from, to);
+
     const isNothingRead = result.vaultItems + result.twoFactor === 0 && result.unreadable > 0;
     if (!name && isNothingRead) {
       throw new CoreError('invalid', 'APP_SECRET_OLD opens none of the saved details. Nothing was changed.');
@@ -187,6 +190,7 @@ export async function acceptLostSecret(db: Database, codes: CodeCipher, newSecre
         body: 'The server lost the key they were saved with. Set them up again under Settings.',
       });
     }
+    await moveReaderKey(tx, null, cipher);
     await endSessions(tx);
     await remember(tx, cipher);
     await record(
