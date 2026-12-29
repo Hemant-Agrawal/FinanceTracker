@@ -9,6 +9,7 @@ import { post, redirect, writableAccount } from '@/core/ledger';
 import { requireRole } from '@/core/spaces';
 import type { Database, Transaction } from '@/db/client';
 import { billEvent, ledgerAccount, ledgerTransaction, posting } from '@/db/schema';
+import { refuseFarAhead } from '@/core/day';
 
 // Money that comes back for an expense lowers what was spent in its category. It is not income, or a returned phone
 // would look like a good month.
@@ -57,6 +58,7 @@ export async function addRefund(
     }
     if (account.currency !== RUPEE) throw new CoreError('invalid', 'Choose an account in rupees.');
     requireRoom(input.amount, expense.left);
+    refuseFarAhead(input.date);
     if (input.date < expense.date) throw new CoreError('invalid', 'Money cannot come back before it was spent.');
     const { spaceId, description } = expense;
     const details = { spaceId, date: input.date, description, type: 'expense' as const, refundOf: expenseId };

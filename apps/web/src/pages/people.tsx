@@ -34,6 +34,7 @@ import { Section } from '@/ui/section';
 import { rich, t } from '@/lib/i18n';
 import { spaceTitle } from '@/lib/wording';
 import { spaceParam } from '@/data/space';
+import { PageTabs } from '@/layout/page-tabs';
 
 const ROLES: { value: SpaceRole; label: string; hint: string }[] = [
   { value: 'viewer', label: t('Can look'), hint: t('Sees everything, changes nothing') },
@@ -48,6 +49,7 @@ export function PeoplePage() {
   const families = spaces.filter(item => item.kind === 'family');
   return (
     <div className="flex max-w-4xl flex-col gap-4 pb-4">
+      <PageTabs />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-title font-bold">{t('Family and friends')}</h1>

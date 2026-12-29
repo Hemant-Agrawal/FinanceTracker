@@ -7,9 +7,10 @@ import { CoreError } from '@/core/errors';
 import { requireFeature } from '@/core/features';
 import { createAccount, listAccounts, setDeleted, writableAccount, writeEntry } from '@/core/ledger';
 import { requireRole } from '@/core/spaces';
-import { refuseFuture } from '@/core/stock-import';
+import { refuseFuture } from '@/core/day';
 import type { Database, Queryable, Transaction } from '@/db/client';
 import { asset, assetValue, holding, ledgerAccount } from '@/db/schema';
+import { pictureOf } from '@/core/picture';
 
 export interface AssetDetails {
   kind: AssetKind;
@@ -128,11 +129,12 @@ export async function updateAsset(db: Database, actor: Actor, accountId: string,
     if (isLoan(kind) !== isLoan(before)) {
       throw new CoreError('invalid', 'Something you own cannot become a loan. Add it separately.');
     }
+    const old = await pictureOf(tx, 'asset', spaceId, accountId);
     await tx
       .update(asset)
       .set({ kind, maturesOn, maturityValue, provider, rate, monthly })
       .where(eq(asset.accountId, accountId));
-    await audit(tx, actor, { action: 'asset.change', spaceId, subjectId: accountId });
+    await audit(tx, actor, { action: 'asset.change', spaceId, subjectId: accountId, before: old });
   });
 }
 
@@ -152,17 +154,19 @@ export async function setAssetValue(db: Database, actor: Actor, accountId: strin
     const { spaceId, kind } = await lockOpenAsset(tx, actor, accountId);
     const { date, value } = input;
     const invested = isLoan(kind) ? null : input.invested;
+    const before = await pictureOf(tx, 'asset', spaceId, accountId);
     await tx
       .insert(assetValue)
       .values({ accountId, date, value, invested })
       .onConflictDoUpdate({ target: [assetValue.accountId, assetValue.date], set: { value, invested } });
-    await audit(tx, actor, { action: 'asset.value', spaceId, subjectId: accountId });
+    await audit(tx, actor, { action: 'asset.value', spaceId, subjectId: accountId, before });
   });
 }
 
 export async function removeAssetValue(db: Database, actor: Actor, accountId: string, date: Day): Promise<void> {
   await db.transaction(async tx => {
     const { spaceId } = await lockOpenAsset(tx, actor, accountId);
+    const before = await pictureOf(tx, 'asset', spaceId, accountId);
     const [removed] = await tx
       .delete(assetValue)
       .where(and(eq(assetValue.accountId, accountId), eq(assetValue.date, date)))
@@ -171,7 +175,7 @@ export async function removeAssetValue(db: Database, actor: Actor, accountId: st
     if ((await tx.$count(assetValue, eq(assetValue.accountId, accountId))) === 0) {
       throw new CoreError('conflict', 'This is the only value. Change it instead.');
     }
-    await audit(tx, actor, { action: 'asset.value', spaceId, subjectId: accountId });
+    await audit(tx, actor, { action: 'asset.value_remove', spaceId, subjectId: accountId, before });
   });
 }
 

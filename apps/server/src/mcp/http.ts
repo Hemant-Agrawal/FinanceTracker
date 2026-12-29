@@ -1,6 +1,7 @@
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { Request, Response } from 'express';
 import { openConnection } from '@/core/ai';
+import { cleaned } from '@/core/clean-text';
 import type { Database } from '@/db/client';
 import { createMcpServer } from '@/mcp/server';
 
@@ -57,7 +58,7 @@ export function createMcpHandler(db: Database) {
         void server.close();
       });
       await server.connect(transport);
-      await transport.handleRequest(request, response, request.body);
+      await transport.handleRequest(request, response, cleaned(request.body));
     } catch (error) {
       console.error('AI assistant request failed:', error instanceof Error ? error.name : 'unknown reason');
       if (!response.headersSent) refuse(response, 500, 'Something went wrong on the server. Nothing was saved.');

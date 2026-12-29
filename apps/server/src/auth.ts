@@ -36,6 +36,7 @@ export const codeCipher: CodeCipher = {
 /** What people are told after a change to how they log in. */
 const MESSAGES: Record<string, { title: string; body: string; action?: string }> = {
   '/change-password': {
+    action: 'user.password',
     title: 'Your password was changed',
     body: 'Other devices were logged out. If this was not you, ask for a reset link now.',
   },
@@ -64,6 +65,39 @@ const MESSAGES: Record<string, { title: string; body: string; action?: string }>
     body: 'Each code works once. If this was not you, change your password now.',
   },
 };
+
+/** Requests that let someone in. */
+const LOGINS: Record<string, boolean> = {
+  '/sign-in/email': true,
+  '/passkey/verify-authentication': true,
+  '/two-factor/verify-totp': true,
+  '/two-factor/verify-backup-code': true,
+};
+
+/**
+ * What the app itself uses. The library answers many more, such as one that changes a name without any limit, and an
+ * update of it can bring new ones. All of those stay closed.
+ */
+export const OPEN_PATHS = new Set([
+  '/sign-in/email',
+  '/sign-out',
+  '/get-session',
+  '/list-sessions',
+  '/revoke-other-sessions',
+  '/change-password',
+  '/two-factor/enable',
+  '/two-factor/disable',
+  '/two-factor/verify-totp',
+  '/two-factor/verify-backup-code',
+  '/two-factor/generate-backup-codes',
+  '/passkey/check-password',
+  '/passkey/generate-register-options',
+  '/passkey/verify-registration',
+  '/passkey/generate-authenticate-options',
+  '/passkey/verify-authentication',
+  '/passkey/list-user-passkeys',
+  '/passkey/delete-passkey',
+]);
 
 /** A passkey opens everything on its own, so an unlocked phone is not enough to add or remove one. */
 const NEEDS_PASSWORD = ['/passkey/verify-registration', '/passkey/delete-passkey'];
@@ -153,6 +187,12 @@ export function createAuth(db: Database, config: Config) {
         if (context.context.returned instanceof APIError) return;
         const user = (context.context.session ?? context.context.newSession)?.user;
         const message = MESSAGES[context.path];
+        const login = context.context.newSession && LOGINS[context.path];
+        if (user && login && !context.context.session) {
+          // With two-factor codes on, the right password alone does not open anything yet.
+          const isHalf = context.path === '/sign-in/email' && user.twoFactorEnabled;
+          await audit(db, { userId: user.id, via: 'app' }, { action: isHalf ? 'user.password_used' : 'user.login' });
+        }
         if (!user || !message) return;
         // The same request also signs people in. Only the first code, sent while signed in, turns it on.
         if (context.path === '/two-factor/verify-totp' && (!context.context.session || user.twoFactorEnabled)) return;
@@ -188,12 +228,6 @@ export function createAuth(db: Database, config: Config) {
       passwordCheck,
     ],
     // The secret is shown once, when it is set up. Codes by email are not offered.
-    disabledPaths: [
-      '/two-factor/get-totp-uri',
-      '/two-factor/send-otp',
-      '/two-factor/verify-otp',
-      '/passkey/update-passkey',
-    ],
     advanced: {
       cookiePrefix: 'financetracker',
       database: { generateId: () => newId() },

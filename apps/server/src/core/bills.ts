@@ -30,6 +30,8 @@ import {
   space,
   spaceMember,
 } from '@/db/schema';
+import { refuseLongAgo } from '@/core/day';
+import { pictureOf } from '@/core/picture';
 
 /** What each kind pays into. The rest are spending, except expected income. */
 const PAYS_INTO: Partial<Record<BillKind, 'investment' | 'card'>> = { sip: 'investment', card: 'card' };
@@ -105,6 +107,7 @@ async function resolve(tx: Transaction, actor: Actor, input: BillInput) {
 
 export async function createBill(db: Queryable, actor: Actor, input: BillInput): Promise<string> {
   await requireFeature(db, 'bills');
+  refuseLongAgo(input.nextDue);
   return db.transaction(async tx => {
     const values = await resolve(tx, actor, input);
     const [created] = await tx
@@ -133,9 +136,11 @@ export async function updateBill(db: Database, actor: Actor, id: string, input: 
     const current = await lockBill(tx, actor, id);
     const values = await resolve(tx, actor, input);
     if (values.spaceId !== current.spaceId) throw new CoreError('invalid', 'A bill cannot move to another space.');
+    const before = await pictureOf(tx, 'bill', values.spaceId, id);
     // Counting starts again only when the dates change. Otherwise a bill on the 31st would drift to the 28th.
     const rescheduled = input.nextDue !== current.nextDue || input.frequency !== current.frequency;
     if (rescheduled) {
+      refuseLongAgo(input.nextDue);
       const sameDate = and(eq(billEvent.billId, id), eq(billEvent.dueDate, input.nextDue));
       if ((await tx.$count(billEvent, sameDate)) > 0) {
         throw new CoreError('conflict', 'This bill was already paid or skipped for that date. Choose a later one.');
@@ -147,7 +152,7 @@ export async function updateBill(db: Database, actor: Actor, id: string, input: 
       .where(eq(bill.id, id));
     // Reminders start again for the new date.
     if (rescheduled) await tx.delete(billReminder).where(eq(billReminder.billId, id));
-    await audit(tx, actor, { action: 'bill.update', spaceId: current.spaceId, subjectId: id });
+    await audit(tx, actor, { action: 'bill.update', spaceId: current.spaceId, subjectId: id, before });
   });
 }
 

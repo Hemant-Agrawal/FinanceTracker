@@ -5,6 +5,7 @@ import { CoreError } from '@/core/errors';
 import { requireRole, visibleSpaces } from '@/core/spaces';
 import type { Database, Queryable, Transaction } from '@/db/client';
 import { ledgerTransaction, tag, transactionTag } from '@/db/schema';
+import { pictureOf } from '@/core/picture';
 
 const same = (name: string) => name.toLowerCase();
 
@@ -82,8 +83,9 @@ export async function writeTags(tx: Transaction, spaceId: string, transactionId:
 export async function setTags(db: Queryable, actor: Actor, id: string, names: string[]): Promise<void> {
   await db.transaction(async tx => {
     const spaceId = await spaceOf(tx, actor, id, 'editor');
+    const before = await pictureOf(tx, 'transaction', spaceId, id);
     await writeTags(tx, spaceId, id, names);
-    await audit(tx, actor, { action: 'transaction.tag', spaceId, subjectId: id });
+    await audit(tx, actor, { action: 'transaction.tag', spaceId, subjectId: id, before });
   });
 }
 
@@ -147,6 +149,7 @@ export async function renameTag(db: Database, actor: Actor, id: string, name: st
   if (!next) throw new CoreError('invalid', 'Enter a tag.');
   await db.transaction(async tx => {
     const found = await lockTag(tx, actor, id);
+    const before = await pictureOf(tx, 'tag', found.spaceId, id);
     const [twin] = await tx
       .select({ id: tag.id })
       .from(tag)
@@ -162,7 +165,7 @@ export async function renameTag(db: Database, actor: Actor, id: string, name: st
       .update(tag)
       .set({ name: next })
       .where(eq(tag.id, twin?.id ?? id));
-    await audit(tx, actor, { action: 'tag.change', spaceId: found.spaceId, subjectId: id });
+    await audit(tx, actor, { action: 'tag.change', spaceId: found.spaceId, subjectId: twin?.id ?? id, before });
   });
 }
 
@@ -170,7 +173,8 @@ export async function renameTag(db: Database, actor: Actor, id: string, name: st
 export async function removeTag(db: Database, actor: Actor, id: string): Promise<void> {
   await db.transaction(async tx => {
     const found = await lockTag(tx, actor, id);
+    const before = await pictureOf(tx, 'tag', found.spaceId, id);
     await tx.delete(tag).where(eq(tag.id, id));
-    await audit(tx, actor, { action: 'tag.remove', spaceId: found.spaceId, subjectId: id });
+    await audit(tx, actor, { action: 'tag.remove', spaceId: found.spaceId, subjectId: id, before });
   });
 }

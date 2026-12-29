@@ -1,12 +1,22 @@
-import type { CalendarDay, CalendarMonth, Day, ExpectedItem, Paise, SpaceFilter } from '@richebutler/contract';
+import type {
+  CalendarDay,
+  CalendarMonth,
+  Day,
+  ExpectedItem,
+  LoansPage,
+  Paise,
+  PurchaseCheck,
+  SpaceFilter,
+} from '@richebutler/contract';
 import { and, eq, gte, inArray, isNotNull, isNull, lt, lte, notExists, notInArray, sql } from 'drizzle-orm';
 import type { Actor } from '@/core/actor';
 import { LOAN_KINDS } from '@/core/asset-kinds';
 import { valuedAssets } from '@/core/asset-values';
+import { CoreError } from '@/core/errors';
 import { readFeatures } from '@/core/features';
 import { listAccounts } from '@/core/ledger';
 import { report } from '@/core/report';
-import { addDays, daysBetween, endOfMonth, occurrence } from '@/core/schedule';
+import { addDays, addMonths, daysBetween, endOfMonth, occurrence } from '@/core/schedule';
 import { visibleSpaces } from '@/core/spaces';
 import type { Queryable } from '@/db/client';
 import { asset, bill, billEvent, ledgerAccount, ledgerTransaction, posting } from '@/db/schema';
@@ -139,24 +149,25 @@ async function usualSpending(db: Queryable, accountIds: string[], today: Day): P
   );
 }
 
-/** A month with what happened, what is expected, and what bank and cash accounts would hold on each day. */
-export async function getCalendar(
+interface Start {
+  accounts: { id: string; name: string; spaceId: string; balance: Paise }[];
+  /** What usually leaves each account a day. */
+  usual: Map<string, Paise>;
+  items: Expected[];
+}
+
+/** Bank and cash accounts with everything that is known about the time ahead. */
+async function lookAt(
   db: Queryable,
   actor: Actor,
-  query: { space: SpaceFilter; month: string; today: Day; everyday: boolean }
-): Promise<CalendarMonth> {
-  const { space, month, today } = query;
+  { space, today, until, everyday }: { space: SpaceFilter; today: Day; until: Day; everyday: boolean }
+): Promise<Start> {
   const spaceIds = await visibleSpaces(db, actor, space);
-  const [first, last] = [`${month}-01`, endOfMonth(`${month}-01`)];
-  const soonest = addDays(today, AHEAD_DAYS);
-  const until = last > soonest ? last : soonest;
-
   // Cards are paid from a bank account later, and what they pay for is in that payment.
   const accounts = (await listAccounts(db, actor, space)).filter(
     item => (item.kind === 'bank' || item.kind === 'cash') && !item.foreign && !item.holds
   );
-  const balances = new Map(accounts.map(item => [item.id, item.balance]));
-  const usual = query.everyday
+  const usual = everyday
     ? await usualSpending(
         db,
         accounts.map(item => item.id),
@@ -164,30 +175,60 @@ export async function getCalendar(
       )
     : new Map<string, Paise>();
   const items = (await readFeatures(db)).bills ? await expected(db, spaceIds, today, until) : [];
+  return { accounts, usual, items };
+}
 
+type Point = { date: Day; balance: Paise };
+
+/** Goes on day by day. `extra` is money that would leave an account on top. */
+function goOn(
+  { accounts, usual, items }: Start,
+  today: Day,
+  until: Day,
+  extra: { accountId: string; date: Day; amount: Paise }[] = []
+) {
+  const balances = new Map(accounts.map(item => [item.id, item.balance]));
   const short = new Map<string, CalendarMonth['short'][number]>();
-  const ahead: CalendarMonth['ahead'] = [];
+  const lowest = new Map<string, Point>();
+  const ahead: Point[] = [];
+  const take = (id: string, amount: Paise) => balances.set(id, balances.get(id)! - amount);
   for (let date = today; date <= until; date = addDays(date, 1)) {
     const own = items.filter(item => item.date === date && item.isCounted);
     // What was spent today is already in the balance.
-    if (date > today) for (const [id, amount] of usual) balances.set(id, balances.get(id)! - amount);
+    if (date > today) for (const [id, amount] of usual) take(id, amount);
     const lastPaid = new Map<string, string>();
     for (const item of own) {
       if (item.accountId && balances.has(item.accountId)) {
-        balances.set(item.accountId, balances.get(item.accountId)! + item.amount);
+        take(item.accountId, -item.amount);
         if (item.amount < 0) lastPaid.set(item.accountId, item.name);
       }
-      if (item.targetId && balances.has(item.targetId)) {
-        balances.set(item.targetId, balances.get(item.targetId)! - item.amount);
-      }
+      if (item.targetId && balances.has(item.targetId)) take(item.targetId, item.amount);
     }
+    for (const item of extra) if (item.date === date) take(item.accountId, item.amount);
     for (const { id, name } of accounts) {
       const balance = balances.get(id)!;
+      if (!lowest.has(id) || balance < lowest.get(id)!.balance) lowest.set(id, { date, balance });
       if (balance >= 0 || short.has(id)) continue;
       short.set(id, { accountId: id, name, date, by: -balance, because: lastPaid.get(id) ?? null });
     }
     ahead.push({ date, balance: [...balances.values()].reduce((sum, value) => sum + value, 0) });
   }
+  return { ahead, short, lowest };
+}
+
+/** A month with what happened, what is expected, and what bank and cash accounts would hold on each day. */
+export async function getCalendar(
+  db: Queryable,
+  actor: Actor,
+  query: { space: SpaceFilter; month: string; today: Day; everyday: boolean }
+): Promise<CalendarMonth> {
+  const { space, month, today, everyday } = query;
+  const [first, last] = [`${month}-01`, endOfMonth(`${month}-01`)];
+  const soonest = addDays(today, AHEAD_DAYS);
+  const until = last > soonest ? last : soonest;
+  const start = await lookAt(db, actor, { space, today, until, everyday });
+  const { accounts, usual, items } = start;
+  const { ahead, short } = goOn(start, today, until);
 
   const past =
     first <= today
@@ -220,4 +261,62 @@ export async function getCalendar(
     lowest: accounts.length === 0 ? null : ahead.reduce((low, day) => (day.balance < low.balance ? day : low)),
     short: [...short.values()],
   };
+}
+
+const MOST_MONTHS = 12;
+
+/**
+ * Whether one account can take a purchase, paid at once or in equal parts each month, with everything else that is
+ * planned. Usual spending counts too, because without it the answer would be yes too often.
+ */
+export async function checkPurchase(
+  db: Queryable,
+  actor: Actor,
+  query: { accountId: string; amount: Paise; date: Day; months: number; today: Day }
+): Promise<PurchaseCheck> {
+  const { accountId, amount, date, months, today } = query;
+  if (date < today) throw new CoreError('invalid', 'Choose today or a later day.');
+  if (months < 1 || months > MOST_MONTHS) throw new CoreError('invalid', 'Choose up to 12 months.');
+  const last = addMonths(date, months - 1);
+  if (daysBetween(today, date) > 365) throw new CoreError('invalid', 'Choose a day within a year.');
+  const soonest = addDays(today, AHEAD_DAYS);
+  // Two weeks more, so that the bills right after it are seen too.
+  const until = addDays(last, 14) > soonest ? addDays(last, 14) : soonest;
+  const start = await lookAt(db, actor, { space: 'all', today, until, everyday: true });
+  const account = start.accounts.find(item => item.id === accountId);
+  if (!account) throw new CoreError('missing', 'Choose a bank account or cash in rupees.');
+  const part = Math.ceil(amount / months);
+  const lowestWith = (day: Day | null): Point => {
+    const extra = day
+      ? Array.from({ length: months }, (_, index) => ({ accountId, date: addMonths(day, index), amount: part }))
+      : [];
+    return goOn(start, today, until, extra).lowest.get(accountId)!;
+  };
+  const [before, after] = [lowestWith(null), lowestWith(date)];
+  let fitsFrom: Day | null = null;
+  if (after.balance < 0 && before.balance >= 0) {
+    for (let day = addDays(date, 1); day <= addDays(until, -14); day = addDays(day, 1)) {
+      if (lowestWith(day).balance < 0) continue;
+      fitsFrom = day;
+      break;
+    }
+  }
+  return { account: account.name, fits: after.balance >= 0, before, after, fitsFrom, until };
+}
+
+/** What each bank account could give away today: its lowest point ahead, less a month of usual spending. */
+export async function spareMoney(
+  db: Queryable,
+  actor: Actor,
+  space: SpaceFilter,
+  today: Day
+): Promise<LoansPage['spare']> {
+  const until = addDays(today, AHEAD_DAYS);
+  const start = await lookAt(db, actor, { space, today, until, everyday: true });
+  const { lowest } = goOn(start, today, until);
+  return start.accounts.flatMap(({ id, name, spaceId }) => {
+    const room = lowest.get(id)!.balance - 30 * (start.usual.get(id) ?? 0);
+    const amount = Math.floor(room / 1000_00) * 1000_00;
+    return amount > 0 ? [{ accountId: id, account: name, spaceId, amount }] : [];
+  });
 }

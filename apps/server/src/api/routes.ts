@@ -20,6 +20,7 @@ import { listTags, setTags } from '@/core/tags';
 import { getToday } from '@/core/today';
 import type { Database } from '@/db/client';
 import * as input from '@/http/input';
+import { day } from '@/core/day';
 
 export interface Call<Query = unknown, Body = unknown> {
   db: Database;
@@ -56,7 +57,6 @@ function route<Q extends z.ZodType = z.ZodType<object>, B extends z.ZodType = z.
 }
 
 const space = z.object({ space: z.union([z.literal('all'), z.uuid()]).default('all') });
-const day = z.iso.date('Use a date like 2026-12-25.');
 const { shape } = input.entryInput;
 const entry = input.entryInput.extend({
   id: shape.id.describe('Your own UUID. Sending the same one twice adds the transaction once'),

@@ -22,3 +22,9 @@ Below is the month, day by day. Tap a day to see what is planned, and what was s
 A deposit that matures is shown but not counted, because the app does not know where the money goes.
 
 It is an estimate, not a promise.
+
+## Can I afford it?
+
+Choose **Try it** below the forecast, and enter what something costs. You can spread it over up to 12 months, and choose a later day. The app puts it next to your bills, income and usual spending, and says whether the account stays above zero. If not, it names the first day on which it would fit. Nothing is saved.
+
+For a purchase by credit card, choose the bank account the card is paid from.

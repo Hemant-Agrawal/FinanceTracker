@@ -35,7 +35,7 @@ export function BigAmount(props: BigAmountProps) {
   return (
     <div className="flex flex-col items-center">
       {caption && <p className="text-muted">{caption}</p>}
-      <label className="flex max-w-full items-baseline justify-center gap-1 py-1">
+      <label className="flex max-w-full items-baseline justify-center gap-1 overflow-hidden py-1">
         <span className="sr-only">{label}</span>
         <span aria-hidden="true" className="text-[28px] font-semibold text-muted">
           {symbolOf(currency)}
@@ -51,7 +51,8 @@ export function BigAmount(props: BigAmountProps) {
           onChange={event => onChange(event.target.value)}
           // For browsers that cannot size a field to its text yet.
           size={Math.max(1, value.length)}
-          className="field-sizing-content max-w-full min-w-6 bg-transparent text-[40px] leading-[52px] font-semibold outline-none placeholder:text-field-line disabled:text-muted"
+          // Smaller once it gets long, so a zero too many is still seen.
+          className={`field-sizing-content max-w-full min-w-6 bg-transparent leading-[52px] font-semibold outline-none placeholder:text-field-line disabled:text-muted ${value.length > 11 ? 'text-[24px]' : 'text-[40px]'}`}
         />
       </label>
     </div>

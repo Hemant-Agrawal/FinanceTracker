@@ -7,6 +7,7 @@ import { inviteInApp, requireContacts } from '@/core/invitations';
 import { nameOf, notify } from '@/core/notifications';
 import type { Database, Queryable, Transaction } from '@/db/client';
 import { authUser, bill, ledgerAccount, space, spaceMember, splitPerson } from '@/db/schema';
+import { pictureOf } from '@/core/picture';
 
 const RANK: Record<SpaceRole, number> = { viewer: 0, editor: 1, owner: 2 };
 
@@ -170,6 +171,7 @@ export async function changeMember(
       throw new CoreError('forbidden', 'Only owners can do this.');
     }
 
+    const before = await pictureOf(tx, 'member', spaceId, userId);
     const target = and(eq(spaceMember.spaceId, spaceId), eq(spaceMember.userId, userId));
     const changed = role
       ? await tx.update(spaceMember).set({ role }).where(target).returning({ id: spaceMember.userId })
@@ -185,6 +187,7 @@ export async function changeMember(
       spaceId,
       subjectId: userId,
       ...(role && { detail: { role } }),
+      before,
     });
     if (leaving) {
       const title = `${await nameOf(tx, userId)} left ${name}`;

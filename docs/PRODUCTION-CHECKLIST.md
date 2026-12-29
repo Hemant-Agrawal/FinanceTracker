@@ -46,6 +46,11 @@ What a system that holds people's money needs before others rely on it, in this 
 - [x] Nothing is kept on a device unless its owner turns that on. Then it is account names, balances and categories, **not encrypted by the app**, so it is as safe as the phone's own lock. Logging out deletes them.
 - [x] Notifications on a device are off until its owner turns them on. They hold no amounts and are encrypted for that browser. Only the known services of browser makers are called, so nobody can point the server at another computer. Logging out ends them.
 
+- [x] **Nobody reaches the data of someone else by changing a number** in an address or a request. Tests do this at every address there is, as a stranger, as an admin and as a family member who may only look, and compare the whole database before and after. Keys and assistants are held to their spaces the same way.
+- [x] Of the login library, only the addresses the app uses answer.
+- [x] Nonsense in any field gets a clear refusal, never a crash: hidden characters, impossible dates, huge numbers, broken or deeply nested requests, and small ones that unpack to large ones.
+- [x] Who changed what, with old and new values, can be read by everyone in a space and changed by nobody.
+
 ### The server itself
 
 - [x] The app runs without root, without any special rights, and cannot change its own files.

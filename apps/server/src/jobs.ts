@@ -8,6 +8,7 @@ import { updatePrices } from '@/fund-prices';
 import { sendQueued } from '@/outbox';
 import { sendPushes, type SendPush } from '@/push';
 import { sendReminders } from '@/reminders';
+import { runHandovers } from '@/core/handover';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -111,6 +112,13 @@ export function createJobs(db: Database, { checkBackups, sendEmail, sendPush, ap
       every: 'every 5 minutes',
       intervalMs: 5 * MINUTE,
       run: () => sendReminders(db, { appUrl, emailReady }),
+    },
+    {
+      name: 'handover',
+      label: 'Family handover',
+      every: 'every hour',
+      intervalMs: 60 * MINUTE,
+      run: () => runHandovers(db, { appUrl, emailReady }),
     },
     {
       name: 'email',

@@ -97,7 +97,7 @@ function InviteSection() {
         <p className="text-muted">
           {t('They get their own login and a private space that you cannot open. Nobody can sign up on their own.')}
         </p>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label={t('Name')} name="name" required maxLength={80} autoComplete="off" />
           <Field label={t('Email')} name="email" type="email" required maxLength={200} autoComplete="off" />
         </div>

@@ -26,6 +26,28 @@ export function Field({ label, hint, ...props }: Shared & ComponentProps<'input'
   );
 }
 
+export function TextArea({ label, hint, ...props }: Shared & ComponentProps<'textarea'>) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block font-semibold">
+        {label}
+      </label>
+      <textarea
+        id={id}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        className="field-sizing-content min-h-20 w-full rounded-control border border-field-line bg-surface px-3 py-2 placeholder:text-muted max-md:text-base"
+        {...props}
+      />
+      {hint && (
+        <p id={`${id}-hint`} className="mt-1 text-small text-muted">
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function SelectField({ label, hint, children, ...props }: Shared & ComponentProps<'select'>) {
   const id = useId();
   return (

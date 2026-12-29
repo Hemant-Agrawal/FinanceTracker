@@ -56,7 +56,7 @@ All sizes are shared CSS variables. No one-off sizes on single screens.
 - Sidebar and top bar stay still. Only the content area changes or moves.
 - The sidebar folds to icons, remembers the choice, and shows names on hover or keyboard focus.
 - The sidebar has Home, then four short groups: Money for what happened, Plan for what is coming, Wealth for what is owned, and Insights for what it adds up to. Family and friends, AI assistants, Server admin and Settings stand at the bottom, because they are seldom opened.
-- Pages about the same thing share one entry and show as tabs: card details with card rewards, bills with the calendar. What waits to be checked has no entry of its own. It is a count on Transactions, and a line on Home and Transactions.
+- Pages about the same thing share one entry and show as tabs: card details with card rewards, bills with the calendar, people with the family handover. What waits to be checked has no entry of its own. It is a count on Transactions, and a line on Home and Transactions.
 - On phones, a bottom bar plus menu replaces the sidebar. It has Home, Transactions, Add, Accounts and Menu.
 - There is no space picker for the whole app. Four pages have quiet pills for it: transactions, reports, net worth and investments. They are left out for someone with a single space. Elsewhere, what is shared carries a small mark with the name of the family, and private is not marked. On the right of the top bar are Add, hide amounts, notifications and the profile, which shows who is signed in.
 - On phones, a round Add button sits in the middle of the bottom bar.
@@ -74,7 +74,7 @@ The first page shows what needs attention, not a wall of charts:
 3. Bills and SIPs due this week, once that feature is on, with a warning if the paying account looks short
 4. Recent transactions
 
-New payments that wait to be checked show as one line above everything, only when there are any.
+New payments that wait to be checked show as one line above everything, only when there are any. Someone who asks to read the family handover shows there too, in the colour for what is due, because silence would open it.
 
 Charts are one tap away, under Reports. A "hide amounts" button covers every number.
 

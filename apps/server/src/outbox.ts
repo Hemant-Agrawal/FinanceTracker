@@ -1,7 +1,7 @@
-import { asc, eq, lte } from 'drizzle-orm';
+import { and, asc, eq, gte, lte, sql, type SQL } from 'drizzle-orm';
 import type { Database, Queryable } from '@/db/client';
 import { emailOutbox } from '@/db/schema';
-import type { SendEmail } from '@/email';
+import { isServerProblem, type SendEmail } from '@/email';
 
 const MAX_ATTEMPTS = 8;
 
@@ -10,10 +10,24 @@ export async function queueEmail(db: Queryable, email: { to: string; subject: st
   await db.insert(emailOutbox).values(email);
 }
 
+/** Counts a failed try for everything that is due, or only for `which`. After the last try, an email is given up. */
+async function postpone(db: Queryable, now: Date, which?: SQL): Promise<void> {
+  const due = and(lte(emailOutbox.sendAfter, now), which);
+  await db.delete(emailOutbox).where(and(due, gte(emailOutbox.attempts, MAX_ATTEMPTS - 1)));
+  await db
+    .update(emailOutbox)
+    .set({
+      attempts: sql`${emailOutbox.attempts} + 1`,
+      sendAfter: sql`${now.toISOString()}::timestamptz + interval '1 minute' * power(2, ${emailOutbox.attempts} + 1)`,
+    })
+    .where(due);
+}
+
 /** Sends what is waiting. A failed email is tried again later, with longer and longer pauses, for about 4 hours. */
 export async function sendQueued(db: Database, sendEmail: SendEmail | null, now = new Date()): Promise<void> {
   if (!sendEmail) return;
   let failed = 0;
+  let isDown = false;
   for (let i = 0; i < 50; i++) {
     const found = await db.transaction(async tx => {
       const [email] = await tx
@@ -28,18 +42,19 @@ export async function sendQueued(db: Database, sendEmail: SendEmail | null, now 
       try {
         await sendEmail({ to: [email.to], subject: email.subject, text: email.text });
         await tx.delete(emailOutbox).where(own);
-      } catch {
+      } catch (error) {
         failed++;
-        const attempts = email.attempts + 1;
-        if (attempts >= MAX_ATTEMPTS) await tx.delete(emailOutbox).where(own);
-        else {
-          const sendAfter = new Date(now.getTime() + 2 ** attempts * 60_000);
-          await tx.update(emailOutbox).set({ attempts, sendAfter }).where(own);
-        }
+        isDown = isServerProblem(error);
+        await postpone(tx, now, own);
       }
       return true;
     });
     if (!found) break;
+    if (isDown) {
+      // Trying each of the others would only wait again and again. They get their next try together with this one.
+      await postpone(db, now);
+      break;
+    }
   }
   // Shown to admins under background work.
   if (failed > 0) throw new Error(`${failed} emails could not be sent`);

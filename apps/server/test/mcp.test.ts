@@ -14,6 +14,10 @@ import * as access from '@/core/access';
 import type { Actor } from '@/core/actor';
 import * as ai from '@/core/ai';
 import { createBill, listBills } from '@/core/bills';
+import { createAsset } from '@/core/assets';
+import { saveRewardPlan } from '@/core/rewards';
+import { addDays, localTime } from '@/core/schedule';
+import { addShared, createGroup, getGroup } from '@/core/splitting';
 import { getEntry, updateEntry } from '@/core/edit';
 import { setFeature } from '@/core/features';
 import { importCas } from '@/core/cas-import';
@@ -229,6 +233,105 @@ describe('what an assistant sees', () => {
     const hidden = await call('list_accounts', { space: 'Family' });
     expect(hidden).toMatchObject({ failed: true });
     expect(hidden.text).not.toContain('777');
+  });
+});
+
+describe('looking ahead', () => {
+  it('answers from bills, loans, cards and friends, without writing anything down', async () => {
+    const { actor, spaceId, accountId, balance, connect } = await person('planner');
+    const today = localTime(new Date(), 'Asia/Kolkata').day;
+    await createBill(db, actor, {
+      name: 'Rent',
+      kind: 'bill',
+      amount: 6_000_00,
+      accountId,
+      category: 'Home',
+      frequency: 'monthly',
+      nextDue: addDays(today, 5),
+      endDate: null,
+      remindDaysBefore: 3,
+      responsibleId: null,
+    });
+    await createAsset(db, actor, {
+      target: { spaceId, name: 'Home loan', holder: null },
+      kind: 'home_loan',
+      date: '2026-12-01',
+      value: 30_00_000_00,
+      invested: null,
+      maturesOn: null,
+      maturityValue: null,
+      provider: null,
+      rate: 850,
+      monthly: 26_035_00,
+    });
+    const card = { spaceId, name: 'Coral', kind: 'card' as const, holder: null, openingBalance: 0, date: '2026-12-01' };
+    const cardId = await createAccount(db, actor, card);
+    const rule = { categories: [], earn: 500, per: 100_00, cap: null, baseAfterCap: false };
+    await saveRewardPlan(db, actor, cardId, {
+      kind: 'cashback',
+      earn: 100,
+      per: 100_00,
+      statementDay: 1,
+      cap: null,
+      pointValue: 100,
+      validMonths: null,
+      rules: [{ ...rule, label: 'Food apps', texts: ['swiggy'] }],
+    });
+    await addEntry(db, actor, {
+      type: 'expense',
+      accountId,
+      category: 'Other spending',
+      amount: 17_70,
+      date: addDays(today, -1),
+      description: 'SMS charges',
+    });
+    const { call } = await connect('read');
+    const before = await balance();
+
+    const ahead = (await call('get_forecast', { usual_spending: false })).data;
+    expect(ahead.runs_short).toMatchObject([{ account: 'HDFC', because_of: 'Rent' }]);
+    expect(await call('can_i_afford', { amount: 1000, account: 'hdfc' })).toMatchObject({ failed: false });
+    const phone = (await call('can_i_afford', { amount: '60000', account: 'HDFC', months: 12 })).data;
+    expect(phone).toMatchObject({ account: 'HDFC', fits: false });
+    expect((await call('can_i_afford', { amount: 1, account: 'Coral' })).text).toMatch(/bank account or cash/);
+
+    expect((await call('best_card', { amount: 5000, shop: 'Swiggy' })).data).toMatchObject([
+      { card: 'Coral', gives_back: '250.00', rate_used: 'Food apps' },
+    ]);
+    expect((await call('list_card_rewards')).data).toMatchObject([{ card: 'Coral', kind: 'cashback' }]);
+
+    const { loans } = (await call('list_loans')).data;
+    expect(loans).toMatchObject([{ name: 'Home loan', rate_percent: 8.5, payments_left: 240 }]);
+    const tried = (await call('try_prepayment', { loan: 'Home loan', extra_once: 200000 })).data;
+    expect(Number(tried.interest_saved)).toBeGreaterThan(5_00_000);
+    expect(tried.saved_when_paid_later).toHaveLength(5);
+    expect((await call('try_prepayment', { loan: 'Home loan' })).text).toMatch(/above zero/);
+
+    expect((await call('check_bank')).data.findings).toMatchObject([{ name: 'SMS charges', amount: '17.70' }]);
+    expect(await balance()).toBe(before);
+  });
+
+  it('shows only the total with a friend, and only with access to the private space', async () => {
+    const { actor, spaceId, accountId, connect } = await person('sharer');
+    const family = await createFamilySpace(db, actor, 'Family');
+    const group = await createGroup(db, actor, 'Secret trip', ['Meera']);
+    const { people } = await getGroup(db, actor, group.id);
+    const me = people.find(item => item.userId === actor.userId)!.id;
+    await addShared(db, actor, group.id, {
+      description: 'Secret hotel',
+      date: '2026-12-20',
+      amount: 1_000_00,
+      category: 'Travel',
+      paidById: me,
+      split: { type: 'equal', personIds: people.map(item => item.id) },
+      accountId,
+    });
+    const inside = await (await connect('read', [spaceId])).call('who_owes_whom');
+    expect(inside.data).toEqual([{ friend: 'Meera', owes_the_person: '500.00' }]);
+    expect(inside.text).not.toContain('Secret');
+    const outside = await (await connect('read', [family.id])).call('who_owes_whom');
+    expect(outside).toMatchObject({ failed: true });
+    expect(outside.text).not.toContain('Meera');
   });
 });
 

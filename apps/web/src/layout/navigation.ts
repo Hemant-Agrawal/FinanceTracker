@@ -6,10 +6,13 @@ import {
   CreditCard,
   Gauge,
   Goal,
+  HandCoins,
+  History,
   House,
   Landmark,
   LayoutDashboard,
   Scale,
+  SearchCheck,
   Server,
   Settings,
   Sparkles,
@@ -102,6 +105,7 @@ const NAVIGATION: NavGroup<NavEntry>[] = [
     items: [
       { pages: '/net-worth', label: t('Net worth'), icon: Scale, move: 'tip' },
       { pages: '/investments', label: t('Investments'), icon: TrendingUp, move: 'lift', feature: 'investments' },
+      { pages: '/loans', label: t('Loans'), icon: HandCoins, move: 'dip', feature: 'investments' },
     ],
   },
   {
@@ -109,12 +113,22 @@ const NAVIGATION: NavGroup<NavEntry>[] = [
     items: [
       { pages: '/reports', label: t('Reports'), icon: ChartPie, move: 'turn', feature: 'reports' },
       { pages: '/dashboards', label: t('Dashboards'), icon: LayoutDashboard, move: 'dip', feature: 'reports' },
+      { pages: '/checks', label: t('Bank check'), icon: SearchCheck, move: 'tip', feature: 'checks' },
+      { pages: '/history', label: t('History'), icon: History, move: 'turn' },
     ],
   },
   {
     atBottom: true,
     items: [
-      { pages: '/people', label: t('Family and friends'), icon: Users, move: 'lift' },
+      {
+        pages: [
+          { to: '/people', label: t('People') },
+          { to: '/handover', label: t('Family handover'), feature: 'handover' },
+        ],
+        label: t('Family and friends'),
+        icon: Users,
+        move: 'lift',
+      },
       { pages: '/assistants', label: t('AI assistants'), icon: Sparkles, move: 'lift', feature: 'ai' },
       { pages: '/admin', label: t('Server admin'), icon: Server, move: 'dip', adminOnly: true },
       { pages: '/settings', label: t('Settings'), icon: Settings, move: 'turn', within: ['/messages', '/keys'] },

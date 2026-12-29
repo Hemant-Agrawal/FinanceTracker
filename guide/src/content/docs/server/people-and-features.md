@@ -35,6 +35,8 @@ Turn parts of the app on or off for everyone. Turning one off hides it. Nothing 
 | Cards and bank details    | On       |                                                             |
 | Bank messages             | On       | Read on your own server                                     |
 | Card rewards              | On       |                                                             |
+| Family handover           | On       | Requests stand still while it is off                        |
+| Bank check                | On       |                                                             |
 | Access for other programs | On       | Off stops every [API key](../../server/api/)                |
 | Daily exchange rates      | **Off**  | Downloads rates from the European Central Bank              |
 

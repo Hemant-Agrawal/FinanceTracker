@@ -7,6 +7,7 @@ import { ilikeText } from '@/core/ledger';
 import { requireRole, visibleSpaces } from '@/core/spaces';
 import type { Database, Queryable, Transaction } from '@/db/client';
 import { ledgerAccount, ledgerTransaction, posting, rule, splitLink } from '@/db/schema';
+import { pictureOf } from '@/core/picture';
 
 const MAX_RULES = 500;
 
@@ -71,10 +72,11 @@ export async function saveRule(tx: Transaction, actor: Actor, input: RuleInput):
   const values = await resolve(tx, actor, input);
   const all = await listRules(tx, actor, input.spaceId);
   const same = all.find(item => item.kind === input.kind && plain(item.text) === plain(input.text));
+  const before = same ? await pictureOf(tx, 'rule', input.spaceId, same.id) : null;
   if (same) await tx.update(rule).set(values).where(eq(rule.id, same.id));
   else if (all.length >= MAX_RULES) throw new CoreError('invalid', 'There are too many rules. Delete some first.');
   const [saved] = same ? [same] : await tx.insert(rule).values(values).returning({ id: rule.id });
-  await audit(tx, actor, { action: 'rule.save', spaceId: input.spaceId, subjectId: saved!.id });
+  await audit(tx, actor, { action: 'rule.save', spaceId: input.spaceId, subjectId: saved!.id, before });
   return saved!.id;
 }
 
@@ -103,8 +105,9 @@ export async function removeRule(db: Database, actor: Actor, id: string): Promis
     await requireRole(tx, actor, found.spaceId, 'editor').catch(error => {
       throw (error as CoreError).kind === 'missing' ? new CoreError('missing', 'Rule not found.') : error;
     });
+    const before = await pictureOf(tx, 'rule', found.spaceId, id);
     await tx.delete(rule).where(eq(rule.id, id));
-    await audit(tx, actor, { action: 'rule.remove', spaceId: found.spaceId, subjectId: id });
+    await audit(tx, actor, { action: 'rule.remove', spaceId: found.spaceId, subjectId: id, before });
   });
 }
 

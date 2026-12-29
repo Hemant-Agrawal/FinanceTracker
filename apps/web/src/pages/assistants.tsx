@@ -164,7 +164,7 @@ function ConnectForm({ onDone }: { onDone: () => void }) {
       <fieldset>
         <legend className="mb-1 font-semibold">{t('What it may see')}</legend>
         {spaces.map(item => (
-          <label key={item.id} className="flex min-h-8 items-center gap-3">
+          <label key={item.id} className="flex min-h-8 items-center gap-3 wrap-anywhere">
             <input
               type="checkbox"
               checked={chosen.includes(item.id)}

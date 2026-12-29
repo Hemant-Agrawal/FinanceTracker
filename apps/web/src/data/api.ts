@@ -13,17 +13,18 @@ import type {
   Attachment,
   BackupKey,
   BackupStatus,
+  BankCheck,
   Bill,
   BillKind,
   Budget,
   BudgetInput,
   CalendarMonth,
+  CardData,
   CasPreview,
   Category,
   ConnectionRequest,
   Contact,
   CreatedLink,
-  CardData,
   Currency,
   Dashboard,
   DashboardCard,
@@ -37,12 +38,16 @@ import type {
   EntryType,
   Feature,
   FeatureKey,
+  FileReader,
   Frequency,
   Friend,
   Goal,
   GoalEntry,
   GoalInput,
   HandEntry,
+  Handover,
+  HandoverContent,
+  HandoverNoteInput,
   HoldingEntry,
   ImportBatch,
   ImportChoice,
@@ -50,6 +55,7 @@ import type {
   ImportResult,
   Invitation,
   LinkInfo,
+  LoansPage,
   Me,
   Member,
   MessageKey,
@@ -67,7 +73,12 @@ import type {
   PastHoldingImport,
   Person,
   Portfolio,
+  Prepayment,
+  PrepaymentAnswer,
+  PurchaseCheck,
   Rate,
+  ReadResult,
+  ReaderSettings,
   Reconciliation,
   ReminderSettings,
   ReportPeriod,
@@ -78,6 +89,7 @@ import type {
   RewardOffer,
   RewardPlan,
   Rule,
+  ScanPage,
   ServerInfo,
   ServerRole,
   ServerStatus,
@@ -107,10 +119,7 @@ import type {
   WalletCheck,
   WalletChoices,
   WalletFile,
-  FileReader,
-  ReaderSettings,
-  ReadResult,
-  ScanPage,
+  HistoryItem,
 } from '@richebutler/contract';
 import {
   keepPreviousData,
@@ -201,6 +210,10 @@ export async function logIn(email: string, password: string): Promise<{ needsCod
     if (isLoggedOut(error)) throw new RequestError(401, 'Email or password is not right. Check both and try again.');
     if (error instanceof RequestError && error.status === 429) {
       throw new RequestError(429, t('Too many tries. Wait a minute, then try again.'));
+    }
+    // The server is stricter about what an email looks like than the form.
+    if (error instanceof RequestError && error.status === 400) {
+      throw new RequestError(400, t('Enter a full email, such as name@example.com.'));
     }
     throw error;
   }
@@ -505,6 +518,21 @@ export const useNotifications = (unread: boolean, pages: number) =>
       return request<Page<Notification>>('GET', `/notifications?${new URLSearchParams(params)}`);
     },
     placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[1] === unread ? previous : undefined),
+  });
+
+const HISTORY_PER_PAGE = 50;
+
+export const useHistory = (filter: { space?: string; subject?: string; ofServer?: boolean }, pages: number) =>
+  useQuery({
+    queryKey: ['history', filter, pages],
+    queryFn: () => {
+      const { ofServer, space, subject } = filter;
+      const params = new URLSearchParams({ pageSize: String(pages * HISTORY_PER_PAGE) });
+      if (!ofServer && space) params.set('space', space);
+      if (subject) params.set('subject', subject);
+      return request<Page<HistoryItem>>('GET', `${ofServer ? '/admin' : ''}/history?${params}`);
+    },
+    placeholderData: previous => previous,
   });
 
 /** Zero while unknown, so a failed check never shows a wrong number. */
@@ -1299,3 +1327,72 @@ export const useCreateLogin = () =>
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['people'] }),
   });
 export const chooseOwnPassword = (password: string) => request('POST', '/me/password', { password });
+
+export function useHandover() {
+  const { features } = useCurrentUser();
+  return useQuery({
+    queryKey: ['handover'],
+    queryFn: () => request<Handover>('GET', '/handover'),
+    enabled: features.handover,
+  });
+}
+export const useSaveHandoverPlan = () =>
+  useChange((body: Pick<Handover, 'letter' | 'showAmounts'>) => request('PUT', '/handover/plan', body));
+export const useSaveHandoverNote = () =>
+  useChange((body: HandoverNoteInput) => request<{ id: string }>('PUT', '/handover/notes', body));
+export const useRemoveHandoverNote = () => useChange((id: string) => request('DELETE', `/handover/notes/${id}`));
+export const useSaveTrustee = () =>
+  useChange(({ userId, waitDays }: { userId: string; waitDays: number }) =>
+    request('PUT', `/handover/trustees/${userId}`, { waitDays })
+  );
+export const useRemoveTrustee = () => useChange((userId: string) => request('DELETE', `/handover/trustees/${userId}`));
+export const useAnswerHandover = () =>
+  useChange(({ userId, allow }: { userId: string; allow: boolean }) =>
+    request('POST', `/handover/trustees/${userId}/answer`, { allow })
+  );
+export const useAskHandover = () => useChange((ownerId: string) => request('POST', `/handover/from/${ownerId}/ask`));
+export const useTakeBackHandover = () =>
+  useChange((ownerId: string) => request('DELETE', `/handover/from/${ownerId}/ask`));
+/** Never cached. Left out, it is the own one, as others would see it. */
+export const useReadHandover = () =>
+  useMutation({
+    mutationFn: (ownerId: string | null) =>
+      request<HandoverContent>('POST', ownerId ? `/handover/from/${ownerId}/read` : '/handover/preview'),
+    gcTime: 0,
+  });
+
+export function useBankCheck() {
+  const params = { space: 'all', today: today() };
+  return useQuery({
+    queryKey: ['bank-check', params],
+    queryFn: () => request<BankCheck>('GET', `/checks?${new URLSearchParams(params)}`),
+  });
+}
+export const useSetFindingDone = () =>
+  useChange((body: { spaceId: string; key: string; done: boolean }) => request('PUT', '/checks/done', body));
+export const useSetSavingsRate = () =>
+  useChange(({ accountId, rate }: { accountId: string; rate: number | null }) =>
+    request('PUT', `/checks/rates/${accountId}`, { rate })
+  );
+
+export function useLoans() {
+  const params = { space: 'all', today: today() };
+  return useQuery({
+    queryKey: ['loans', params],
+    queryFn: () => request<LoansPage>('GET', `/loans?${new URLSearchParams(params)}`),
+  });
+}
+/** Asked again while someone types, so the last answer stays until the next is there. */
+export const usePrepayment = (loanId: string, input: Prepayment) =>
+  useQuery({
+    queryKey: ['prepayment', loanId, input],
+    queryFn: () => request<PrepaymentAnswer>('POST', `/loans/${loanId}/prepayment`, { ...input, today: today() }),
+    enabled: input.once > 0 || input.monthly > 0,
+    placeholderData: (previous, before) => (before?.queryKey[1] === loanId ? previous : undefined),
+    retry: false,
+  });
+export const useCheckPurchase = () =>
+  useMutation({
+    mutationFn: (body: { accountId: string; amount: Paise; date: Day; months: number }) =>
+      request<PurchaseCheck>('POST', '/calendar/purchase', { ...body, today: today() }),
+  });

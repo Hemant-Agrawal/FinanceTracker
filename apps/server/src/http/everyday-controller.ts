@@ -1,6 +1,10 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Query } from '@nestjs/common';
 import type {
+  BankCheck,
   CalendarMonth,
+  LoansPage,
+  PrepaymentAnswer,
+  PurchaseCheck,
   MessageKey,
   NetWorthPoint,
   NewMessageKey,
@@ -11,7 +15,9 @@ import type {
 import type { z } from 'zod';
 import type { Config } from '@/config';
 import type { Actor } from '@/core/actor';
-import { getCalendar } from '@/core/forecast';
+import * as checks from '@/core/bank-check';
+import { checkPurchase, getCalendar } from '@/core/forecast';
+import { checkPrepayment, listLoans } from '@/core/loans';
 import * as messages from '@/core/messages';
 import { netWorthHistory } from '@/core/net-worth-history';
 import * as reconcile from '@/core/reconcile';
@@ -25,7 +31,7 @@ import { CONFIG, DATABASE } from '@/http/tokens';
 
 const Id = () => Param('id', new input.Check(input.uuid));
 
-/** The calendar, rules, the review list, refunds, checked balances and bank messages. */
+/** The calendar, loans, the bank check, rules, the review list, refunds, checked balances and bank messages. */
 @Controller('api')
 export class EverydayController {
   constructor(
@@ -39,6 +45,61 @@ export class EverydayController {
     @Query(new input.Check(input.calendarQuery)) query: z.infer<typeof input.calendarQuery>
   ): Promise<CalendarMonth> {
     return getCalendar(this.db, actor, query);
+  }
+
+  /** A POST that changes nothing, so that amounts stay out of addresses and logs. */
+  @Post('calendar/purchase')
+  @HttpCode(200)
+  purchase(
+    @CurrentActor() actor: Actor,
+    @Body(new input.Check(input.purchaseInput)) body: z.infer<typeof input.purchaseInput>
+  ): Promise<PurchaseCheck> {
+    return checkPurchase(this.db, actor, body);
+  }
+
+  @Get('loans')
+  loans(
+    @CurrentActor() actor: Actor,
+    @Query(new input.Check(input.todayQuery)) query: z.infer<typeof input.todayQuery>
+  ): Promise<LoansPage> {
+    return listLoans(this.db, actor, query.space, query.today);
+  }
+
+  @Post('loans/:id/prepayment')
+  @HttpCode(200)
+  prepayment(
+    @CurrentActor() actor: Actor,
+    @Id() id: string,
+    @Body(new input.Check(input.prepaymentInput)) { today, ...body }: z.infer<typeof input.prepaymentInput>
+  ): Promise<PrepaymentAnswer> {
+    return checkPrepayment(this.db, actor, id, today, body);
+  }
+
+  @Get('checks')
+  checks(
+    @CurrentActor() actor: Actor,
+    @Query(new input.Check(input.todayQuery)) query: z.infer<typeof input.todayQuery>
+  ): Promise<BankCheck> {
+    return checks.checkBanks(this.db, actor, query.space, query.today);
+  }
+
+  @Put('checks/done')
+  @HttpCode(204)
+  async checkDone(
+    @CurrentActor() actor: Actor,
+    @Body(new input.Check(input.findingInput)) body: z.infer<typeof input.findingInput>
+  ): Promise<void> {
+    await checks.setFindingDone(this.db, actor, body);
+  }
+
+  @Put('checks/rates/:id')
+  @HttpCode(204)
+  async savingsRate(
+    @CurrentActor() actor: Actor,
+    @Id() id: string,
+    @Body(new input.Check(input.savingsRateInput)) body: z.infer<typeof input.savingsRateInput>
+  ): Promise<void> {
+    await checks.setSavingsRate(this.db, actor, id, body.rate);
   }
 
   @Get('net-worth/history')

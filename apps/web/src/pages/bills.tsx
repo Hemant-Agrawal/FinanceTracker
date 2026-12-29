@@ -1,16 +1,5 @@
 import type { Bill, BillKind, Frequency } from '@richebutler/contract';
-import {
-  CalendarClock,
-  Check,
-  Coins,
-  CreditCard,
-  Landmark,
-  Plus,
-  ReceiptText,
-  ShieldCheck,
-  TrendingUp,
-  Tv,
-} from 'lucide-react';
+import { CalendarClock, Check, Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import {
@@ -28,6 +17,7 @@ import {
 } from '@/data/api';
 import { daysBetween, endOfMonth, formatDay, formatFullDay, today } from '@/lib/date';
 import { parseMoney } from '@/lib/money';
+import { KINDS, kindOf } from '@/pages/bill-kinds';
 import { DueText, PayDialog } from '@/pages/bill-parts';
 import { NotFoundPage } from '@/pages/not-found';
 import { Amount, RollingAmount } from '@/ui/amount';
@@ -46,7 +36,6 @@ import {
   TileChoice,
   TODAY_OR_TOMORROW,
   typed,
-  type Tile,
 } from '@/ui/entry-parts';
 import { Field, Problem, SelectField } from '@/ui/field';
 import { Message } from '@/ui/message';
@@ -54,17 +43,6 @@ import { lower, rich, t } from '@/lib/i18n';
 import { spaceTitle, categoryTitle } from '@/lib/wording';
 import { SharedMark } from '@/ui/shared-mark';
 import { PageTabs } from '@/layout/page-tabs';
-
-const KINDS: Tile<BillKind>[] = [
-  { value: 'bill', label: t('Bill'), icon: ReceiptText, tint: 0 },
-  { value: 'subscription', label: t('Subscription'), icon: Tv, tint: 3 },
-  { value: 'sip', label: 'SIP', icon: TrendingUp, tint: 1 },
-  { value: 'emi', label: 'EMI', icon: Landmark, tint: 2 },
-  { value: 'insurance', label: t('Insurance'), icon: ShieldCheck, tint: 5 },
-  { value: 'card', label: t('Card payment'), icon: CreditCard, tint: 4 },
-  { value: 'income', label: t('Income'), icon: Coins, tint: 1 },
-];
-const kindOf = (kind: BillKind) => KINDS.find(item => item.value === kind)!;
 
 const NAME_HINTS: Record<BillKind, string> = {
   bill: t('Which bill? Such as rent'),

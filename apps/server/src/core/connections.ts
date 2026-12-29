@@ -2,6 +2,7 @@ import type { ConnectionRequest } from '@richebutler/contract';
 import { and, desc, eq, or } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
+import { endTrust } from '@/core/handover';
 import { nameOf, notify } from '@/core/notifications';
 import type { Database, Queryable } from '@/db/client';
 import { authUser, connection, connectionRequest } from '@/db/schema';
@@ -113,6 +114,7 @@ export async function disconnect(db: Database, actor: Actor, friendId: string): 
       )
       .returning({ userId: connection.userId });
     if (removed.length === 0) throw new CoreError('missing', 'You are not connected.');
+    await endTrust(tx, actor.userId, friendId);
     await audit(tx, actor, { action: 'connection.end', subjectId: friendId });
   });
 }

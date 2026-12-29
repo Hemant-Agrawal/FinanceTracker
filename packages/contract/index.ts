@@ -28,6 +28,8 @@ export type FeatureKey =
   | 'messages'
   | 'reports'
   | 'rewards'
+  | 'handover'
+  | 'checks'
   | 'api';
 
 export interface Feature {
@@ -790,6 +792,211 @@ export interface VaultAccess {
   person: string | null;
 }
 
+/** What the family needs to know about one thing. Everything can be left out. */
+export interface HandoverFields {
+  nominee?: string;
+  /** Where the papers, the key or the policy are. */
+  papers?: string;
+  /** Whom to call. */
+  contact?: string;
+  note?: string;
+}
+
+export interface HandoverItem {
+  /** The note, once there is one. */
+  noteId: string | null;
+  /** Empty for something that is not in the app, such as a locker. */
+  accountId: string | null;
+  name: string;
+  kind: AccountKind | null;
+  assetKind: AssetKind | null;
+  holder: string | null;
+  /** Set for an account in a family space. */
+  spaceName: string | null;
+  /** Below zero for what is owed. Empty when it is not shown. */
+  amount: Paise | null;
+  provider: string | null;
+  maturesOn: Day | null;
+  /** Funds and stocks in it. */
+  parts: { name: string; amount: Paise | null }[];
+  fields: HandoverFields;
+  /** From the note, or else from the saved bank details. */
+  nominee: string | null;
+  /** Banks and funds ask for one. A car or a loan needs none. */
+  needsNominee: boolean;
+  /** Only when it is opened, and only what the person saved. */
+  bank: Pick<VaultFields, 'accountNumber' | 'ifsc' | 'branch' | 'customerId' | 'phone'> | null;
+}
+
+export interface HandoverContent {
+  ownerName: string;
+  letter: string;
+  items: HandoverItem[];
+  /** Cards to cancel. Never the whole number. */
+  cards: { label: string; ending: string | null; network: string | null }[];
+  /** What goes on by itself, such as premiums, EMIs and subscriptions. */
+  payments: { name: string; kind: BillKind; amount: Paise | null; nextDue: Day; account: string }[];
+}
+
+/** idle: has not asked. waiting: asked, and the owner can still say no. open: can read it. */
+export type HandoverState = 'idle' | 'waiting' | 'open';
+
+export interface HandoverTrustee {
+  userId: string;
+  name: string;
+  waitDays: number;
+  state: HandoverState;
+  askedAt: string | null;
+  opensAt: string | null;
+}
+
+/** Someone who trusts you with theirs. */
+export interface HandoverFrom {
+  ownerId: string;
+  ownerName: string;
+  waitDays: number;
+  state: HandoverState;
+  opensAt: string | null;
+  /** After a no, asking again has to wait until then. */
+  askAgainAt: string | null;
+}
+
+export interface Handover {
+  letter: string;
+  showAmounts: boolean;
+  /** Empty until the first time something is saved. */
+  checkedAt: string | null;
+  items: HandoverItem[];
+  trustees: HandoverTrustee[];
+  from: HandoverFrom[];
+}
+
+export interface HandoverNoteInput {
+  id: string | null;
+  accountId: string | null;
+  /** Only for something that is not in the app. */
+  title: string;
+  fields: HandoverFields;
+}
+
+/**
+ * charge: a fee of the bank. double: the same payment twice. dearer: a regular payment that went up. interest: less
+ * than the rate gives. loan: more is owed than worked out. maturity: a deposit paid out less. reward: less cashback.
+ */
+export type BankFindingKind = 'charge' | 'double' | 'dearer' | 'interest' | 'loan' | 'maturity' | 'reward';
+
+export interface BankFinding {
+  key: string;
+  kind: BankFindingKind;
+  spaceId: string;
+  accountId: string;
+  account: string;
+  /** The payment, card or loan it is about. */
+  name: string;
+  date: Day;
+  /** Start of the time it covers, for interest and loans. */
+  from: Day | null;
+  /** What it is about in rupees: the fee, the second payment, or the difference. */
+  amount: Paise;
+  expected: Paise | null;
+  actual: Paise | null;
+  /** Someone has dealt with it. */
+  done: boolean;
+  canEdit: boolean;
+}
+
+/** What a savings account really paid. */
+export interface SavingsCheck {
+  accountId: string;
+  account: string;
+  spaceName: string;
+  canEdit: boolean;
+  /** In hundredths of a percent, as typed. */
+  rate: number | null;
+  /** Worked out from the last interest and the balance of each day before it. */
+  paid: { from: Day; to: Day; interest: Paise; rate: number } | null;
+}
+
+export interface BankCheck {
+  findings: BankFinding[];
+  savings: SavingsCheck[];
+  /** How many payments were looked at. */
+  looked: number;
+}
+
+/** How a loan goes on with its EMI: how many payments, and all the interest in them. */
+export interface LoanPlan {
+  months: number;
+  interest: Paise;
+}
+
+export interface LoanItem {
+  accountId: string;
+  name: string;
+  spaceId: string;
+  kind: AssetKind;
+  provider: string | null;
+  owed: Paise;
+  valueDate: Day;
+  /** In hundredths of a percent. */
+  rate: number | null;
+  emi: Paise | null;
+  /** Empty when the rate or EMI is missing, or the EMI does not even cover the interest. */
+  plan: LoanPlan | null;
+  endsOn: Day | null;
+}
+
+export interface LoansPage {
+  /** Dearest first, which is also the order in which paying extra saves most. */
+  loans: LoanItem[];
+  /** What could be paid now without any bank account running dry in the time ahead, less a month of usual spending. */
+  spare: { accountId: string; account: string; spaceId: string; amount: Paise }[];
+}
+
+export interface Prepayment {
+  /** One extra payment. */
+  once: Paise;
+  /** 0 for now. */
+  afterMonths: number;
+  /** Extra with every EMI. */
+  monthly: Paise;
+  /** emi: the EMI stays and the loan ends sooner. end: the end stays and the EMI gets smaller. */
+  keep: 'emi' | 'end';
+  /** Fee of the lender on the extra payment, in hundredths of a percent. */
+  feeRate: number;
+}
+
+export interface PrepaymentResult {
+  now: LoanPlan;
+  then: LoanPlan;
+  /** The EMI afterwards. */
+  emi: Paise;
+  fee: Paise;
+  /** Interest saved, less the fee. */
+  saved: Paise;
+  monthsSaved: number;
+}
+
+export interface PrepaymentAnswer {
+  result: PrepaymentResult;
+  /** The same extra payment, made now or later. Shows what waiting costs. */
+  later: { afterMonths: number; saved: Paise }[];
+}
+
+/** What a purchase would do to one account. */
+export interface PurchaseCheck {
+  account: string;
+  /** Whether the account stays above zero. False too when it runs dry anyway. */
+  fits: boolean;
+  /** The lowest it gets, without and with the purchase. */
+  before: { date: Day; balance: Paise };
+  after: { date: Day; balance: Paise };
+  /** The first day on which it would fit. Empty when it fits now, or not at all in this time. */
+  fitsFrom: Day | null;
+  /** Last day that was looked at. */
+  until: Day;
+}
+
 export interface Budget {
   id: string;
   spaceId: string;
@@ -1355,6 +1562,34 @@ export interface CardData {
   total: number;
   /** The same stretch before. Empty when it was not asked for or makes no sense. */
   before: { from: Day; to: Day; total: number } | null;
+}
+
+export type ChangeValue = string | number | boolean | null | (string | number)[];
+
+/** One part of something that was changed. Which kind of value it is follows from the field. */
+export interface Change {
+  field: string;
+  from: ChangeValue;
+  to: ChangeValue;
+  /** Of an amount. Left out for rupees. */
+  currency?: string;
+}
+
+/** One line of the history: who did what, and when. */
+export interface HistoryItem {
+  id: number;
+  at: string;
+  via: 'app' | 'ai' | 'api' | 'cli';
+  /** Empty for what the server did by itself. */
+  who: string | null;
+  /** Such as "bill.update". */
+  action: string;
+  spaceName: string | null;
+  /** What it was called then. Empty for older lines, and for what has no name. */
+  name: string | null;
+  /** How many at once, for an import. */
+  count: number | null;
+  changes: Change[];
 }
 
 export interface Page<T> {

@@ -5,6 +5,7 @@ import { CoreError } from '@/core/errors';
 import { requireRole } from '@/core/spaces';
 import type { Database, Queryable, Transaction } from '@/db/client';
 import { bill, budget, ledgerAccount, posting, space } from '@/db/schema';
+import { pictureOf } from '@/core/picture';
 
 type Kind = Category['kind'];
 
@@ -139,6 +140,7 @@ export async function changeCategory(
 ): Promise<void> {
   await db.transaction(async tx => {
     const found = await lockCategory(tx, actor, spaceId, id);
+    const before = await pictureOf(tx, 'category', spaceId, id);
     if (name !== undefined) await requireFreeName(tx, spaceId, found.kind as Kind, name, id);
     if (hidden) {
       if (isFallback(found)) throw new CoreError('invalid', `${found.name} always stays. You can rename it.`);
@@ -148,7 +150,7 @@ export async function changeCategory(
       .update(ledgerAccount)
       .set({ name, hiddenAt: hidden === undefined ? undefined : hidden ? new Date() : null })
       .where(eq(ledgerAccount.id, id));
-    await audit(tx, actor, { action: 'category.change', spaceId, subjectId: id });
+    await audit(tx, actor, { action: 'category.change', spaceId, subjectId: id, before });
   });
 }
 
@@ -156,6 +158,7 @@ export async function changeCategory(
 export async function removeCategory(db: Database, actor: Actor, spaceId: string, id: string): Promise<void> {
   await db.transaction(async tx => {
     const found = await lockCategory(tx, actor, spaceId, id);
+    const before = await pictureOf(tx, 'category', spaceId, id);
     if (isFallback(found)) throw new CoreError('invalid', `${found.name} always stays. You can rename it.`);
     await requireUnused(tx, id, found.name);
     // Deleted transactions count too, because they can be brought back. So do bills that ended.
@@ -164,6 +167,6 @@ export async function removeCategory(db: Database, actor: Actor, spaceId: string
       throw new CoreError('conflict', `${found.name} already has transactions. Hide it instead, and they keep it.`);
     }
     await tx.delete(ledgerAccount).where(eq(ledgerAccount.id, id));
-    await audit(tx, actor, { action: 'category.remove', spaceId, subjectId: id });
+    await audit(tx, actor, { action: 'category.remove', spaceId, subjectId: id, before });
   });
 }

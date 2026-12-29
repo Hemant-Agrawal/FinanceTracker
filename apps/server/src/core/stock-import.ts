@@ -13,6 +13,8 @@ import { valueOf } from '@/core/units';
 import type { Database, Transaction } from '@/db/client';
 import { newId } from '@/db/ids';
 import { holding, holdingEntry, holdingImport } from '@/db/schema';
+import { refuseFuture } from '@/core/day';
+import { pictureOf } from '@/core/picture';
 
 export interface TradesInput {
   accountId: string;
@@ -70,12 +72,6 @@ function newTrades(trades: Trade[], saved: EntryRow[]): NewEntry[] {
     added.push({ ...trade, units, key, position, text, ratioFrom: null, ratioTo: null });
   }
   return added;
-}
-
-/** A date in the future would hide every price until then. One day of room, because it can be tomorrow elsewhere. */
-export function refuseFuture(day: Day): void {
-  const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
-  if (day > tomorrow) throw new CoreError('invalid', 'This date is in the future.');
 }
 
 function handRow(entry: HandEntry): NewEntry {
@@ -344,7 +340,9 @@ export async function setPrices(
     // Always in the same order, so two people saving at once cannot block each other.
     for (const { holdingId, price } of [...prices].sort((a, b) => a.holdingId.localeCompare(b.holdingId))) {
       const stock = await editableStock(tx, actor, holdingId);
+      const before = await pictureOf(tx, 'holding', stock.spaceId, stock.id);
       await tx.update(holding).set({ typedPrice: price, typedPriceDate: date }).where(eq(holding.id, stock.id));
+      await audit(tx, actor, { action: 'holding.price', spaceId: stock.spaceId, subjectId: stock.id, before });
     }
   });
 }

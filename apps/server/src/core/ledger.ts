@@ -35,6 +35,7 @@ import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { countFiles } from '@/core/file-count';
 import { audit, type Actor } from '@/core/actor';
 import { convert, currencyName, foreignAmount, RUPEE, rateOn, ratesFor, worthOf } from '@/core/currency';
+import { refuseFarAhead } from '@/core/day';
 import { CoreError } from '@/core/errors';
 import { investmentValues } from '@/core/holdings';
 import { refuseSplit } from '@/core/split-guard';
@@ -159,6 +160,7 @@ export async function post(
 export async function createAccount(db: Queryable, actor: Actor, input: NewAccount): Promise<string> {
   return db.transaction(async tx => {
     const { spaceId, name, kind, holder, openingBalance, date, currency = RUPEE } = input;
+    refuseFarAhead(date);
     const { kind: spaceKind } = await requireRole(tx, actor, spaceId, 'editor');
     if (spaceKind === 'group') throw new CoreError('invalid', 'A group holds shared expenses only, never accounts.');
     const rate = currency === RUPEE ? null : (input.rate ?? null);
@@ -402,6 +404,7 @@ function requireParts(parts: EntryPart[], amount: Minor, currency: string): void
 
 /** Checks an entry and finds the accounts it is posted to. */
 export async function resolveEntry(tx: Transaction, actor: Actor, input: NewEntry) {
+  refuseFarAhead(input.date);
   const from = await writableAccount(tx, actor, input.accountId);
   const { spaceId } = from;
 

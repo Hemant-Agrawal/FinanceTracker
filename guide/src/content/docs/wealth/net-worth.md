@@ -26,7 +26,7 @@ Enter the maturity date, and you get a reminder a week before and on the day. Wh
 
 ## Loans
 
-Enter what you still owe. With the EMI and the interest you also see about how long it takes. Add the EMI under [Bills and SIPs](../../plan/bills-and-sips/) for reminders. Record an extra payment as **Moved** from your bank to the loan.
+Enter what you still owe. With the EMI and the interest you also see about how long it takes. Add the EMI under [Bills and SIPs](../../plan/bills-and-sips/) for reminders. Record an extra payment as **Moved** from your bank to the loan. What a loan costs, and what paying extra saves, is under [Loans](../../wealth/loans/).
 
 ## Over time
 

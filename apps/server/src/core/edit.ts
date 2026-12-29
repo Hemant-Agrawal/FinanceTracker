@@ -18,6 +18,7 @@ import {
   posting,
   spaceMember,
 } from '@/db/schema';
+import { pictureOf } from '@/core/picture';
 
 export interface CurrentEntry extends NewEntry {
   id: string;
@@ -92,6 +93,7 @@ export async function updateEntry(db: Queryable, actor: Actor, id: string, input
       .where(eq(ledgerTransaction.id, id))
       .for('update');
     const before = await getEntry(tx, actor, id);
+    const old = await pictureOf(tx, 'transaction', before.spaceId, id);
     const next = await resolveEntry(tx, actor, input);
     if (input.type !== 'expense') await refuseRefunded(tx, id);
     if (next.spaceId !== before.spaceId) {
@@ -141,6 +143,7 @@ export async function updateEntry(db: Queryable, actor: Actor, id: string, input
       spaceId: next.spaceId,
       subjectId: id,
       detail: { changed: changed.join(', ') },
+      before: old,
     });
   });
 }

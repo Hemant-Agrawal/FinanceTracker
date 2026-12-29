@@ -247,7 +247,7 @@ export function LoanPace({ item }: { item: Asset }) {
   );
 }
 
-function describeMonths(months: number): string {
+export function describeMonths(months: number): string {
   const [years, rest] = [Math.floor(months / 12), months % 12];
   const parts = [
     years > 0 && (years === 1 ? t('1 year') : t('{years} years', { years })),
