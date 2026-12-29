@@ -143,7 +143,7 @@ docker compose pull
 docker compose up -d --wait
 ```
 
-If `compose.yaml` still names the image `financetracker`, the install is from when the app was called FinanceTracker. Make a backup, download the new `compose.yaml` as under "Install" into the same folder, and keep `.env` as it is. The project and volume names are the same, so the data stays.
+If `compose.yaml` still names the image `financetracker`, the install is from when the app was called FinanceTracker. Make a backup, download the new `compose.yaml` as in step 3 into the same folder, and keep `.env` as it is. The project and volume names are the same, so the data stays.
 
 The database is updated on start. If that fails, the app does not start and the log says why.
 
