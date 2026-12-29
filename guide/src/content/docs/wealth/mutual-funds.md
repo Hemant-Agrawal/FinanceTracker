@@ -7,7 +7,7 @@ A **Consolidated Account Statement** (CAS) lists all your mutual funds, from eve
 
 ## Get the file
 
-Ask [CAMS](https://www.camsonline.com) or [KFintech](https://mfs.kfintech.com) for a **detailed** CAS. Choose a start date before your first investment, so the full history is in it. It arrives by email as a PDF with a password you chose.
+Ask [CAMS](https://www.camsonline.com) or [KFintech](https://www.kfintech.com) for a **detailed** CAS. Choose a start date before your first investment, so the full history is in it. It arrives by email as a PDF with a password you chose.
 
 Summary statements and scans do not work.
 
