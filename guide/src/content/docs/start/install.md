@@ -101,6 +101,17 @@ curl -fsSLO https://github.com/Hemant-Agrawal/RicheButler/releases/latest/downlo
 
 Change the four lines marked `CHANGE`, and start it. Then [find the setup code](#5-find-the-setup-code) as above. Everything with your secrets is in this file now, so do not share it.
 
+## From Docker Hub
+
+The compose files download the images from GitHub. The same ones are on Docker Hub, from version 0.3.0. To use those, change the names after `image:` in your compose file:
+
+| On GitHub                               | On Docker Hub                                                                         |
+| --------------------------------------- | ------------------------------------------------------------------------------------- |
+| `ghcr.io/hemant-agrawal/richebutler`    | [`masterhemant/richebutler`](https://hub.docker.com/r/masterhemant/richebutler)       |
+| `ghcr.io/hemant-agrawal/richebutler-ml` | [`masterhemant/richebutler-ml`](https://hub.docker.com/r/masterhemant/richebutler-ml) |
+
+Keep what stands after the name, such as `:latest`. The second image reads text in scans, and is not in the single file.
+
 ## Use your own Postgres
 
 Remove `COMPOSE_PROFILES` and `POSTGRES_PASSWORD` from `.env`, and set this instead:
