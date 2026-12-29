@@ -1,4 +1,4 @@
-import type { OpenLink, Person, ServerRole } from '@financetracker/contract';
+import type { OpenLink, Person, ServerRole } from '@richebutler/contract';
 import { and, asc, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { audit, type Actor, refuseAi } from '@/core/actor';

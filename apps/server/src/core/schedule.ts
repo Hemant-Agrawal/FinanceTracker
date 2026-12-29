@@ -1,4 +1,4 @@
-import type { Day, Frequency } from '@financetracker/contract';
+import type { Day, Frequency } from '@richebutler/contract';
 
 const MONTHS: Partial<Record<Frequency, number>> = { monthly: 1, quarterly: 3, half_yearly: 6, yearly: 12 };
 

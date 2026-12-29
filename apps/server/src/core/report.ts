@@ -1,4 +1,4 @@
-import type { Day, Paise, ReportPeriod, SpaceFilter, SpendingReport } from '@financetracker/contract';
+import type { Day, Paise, ReportPeriod, SpaceFilter, SpendingReport } from '@richebutler/contract';
 import { and, asc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Actor } from '@/core/actor';

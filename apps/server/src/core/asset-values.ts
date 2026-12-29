@@ -1,4 +1,4 @@
-import type { Day, Paise } from '@financetracker/contract';
+import type { Day, Paise } from '@richebutler/contract';
 import { and, desc, eq, gt, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { isLoan } from '@/core/asset-kinds';
 import type { Queryable } from '@/db/client';

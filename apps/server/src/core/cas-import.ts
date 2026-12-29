@@ -1,5 +1,5 @@
 import { createHash, createHmac } from 'node:crypto';
-import type { CasPreview, CasScheme, Day, Paise, Price } from '@financetracker/contract';
+import type { CasPreview, CasScheme, Day, Paise, Price } from '@richebutler/contract';
 import { and, eq } from 'drizzle-orm';
 import { audit, type Actor } from '@/core/actor';
 import { parseCas, type CasEntry, type ParsedCas, type ParsedScheme } from '@/core/cas';

@@ -1,4 +1,4 @@
-import type { EntryType, Transaction } from '@financetracker/contract';
+import type { EntryType, Transaction } from '@richebutler/contract';
 import { useState, type FormEvent } from 'react';
 import { useAccounts, useAddCategory, useCategories, useUpdateEntry, type NewEntry } from '@/data/api';
 import { parseMoney, typedMoney } from '@/lib/money';

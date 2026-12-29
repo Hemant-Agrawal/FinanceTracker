@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { EntryType, SortKey, Transaction } from '@financetracker/contract';
+import type { EntryType, SortKey, Transaction } from '@richebutler/contract';
 import { sql } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Actor } from '@/core/actor';

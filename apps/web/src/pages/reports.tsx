@@ -1,4 +1,4 @@
-import type { Day, Paise, ReportPeriod, SpendingReport } from '@financetracker/contract';
+import type { Day, Paise, ReportPeriod, SpendingReport } from '@richebutler/contract';
 import { ChartPie, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';

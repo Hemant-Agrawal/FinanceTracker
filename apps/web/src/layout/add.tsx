@@ -1,5 +1,5 @@
 import { createContext, use, useCallback, useState, type ReactNode } from 'react';
-import type { EntryType } from '@financetracker/contract';
+import type { EntryType } from '@richebutler/contract';
 import { useSearchParams } from 'react-router';
 import { AddSheet } from '@/pages/add-sheet';
 

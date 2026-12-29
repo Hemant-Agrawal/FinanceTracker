@@ -1,4 +1,4 @@
-import type { Goal } from '@financetracker/contract';
+import type { Goal } from '@richebutler/contract';
 import {
   Car,
   Check,

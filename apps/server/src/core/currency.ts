@@ -1,4 +1,4 @@
-import type { Currency, Day, ForeignAmount, Minor, Paise, Rate } from '@financetracker/contract';
+import type { Currency, Day, ForeignAmount, Minor, Paise, Rate } from '@richebutler/contract';
 import { and, desc, eq, inArray, lte } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';

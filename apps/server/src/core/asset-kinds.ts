@@ -1,4 +1,4 @@
-import type { AssetKind, Paise } from '@financetracker/contract';
+import type { AssetKind, Paise } from '@richebutler/contract';
 
 export const ASSET_KIND_NAMES = [
   'fd',

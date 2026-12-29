@@ -1,4 +1,4 @@
-import type { Transaction } from '@financetracker/contract';
+import type { Transaction } from '@richebutler/contract';
 import { Undo2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useAccounts, useAddRefund, useLinkRefund, useTransactions, useUnlinkRefund } from '@/data/api';

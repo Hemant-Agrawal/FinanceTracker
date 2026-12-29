@@ -1,4 +1,4 @@
-import type { Notification } from '@financetracker/contract';
+import type { Notification } from '@richebutler/contract';
 import {
   BellOff,
   Sparkles,

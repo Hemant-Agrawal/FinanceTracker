@@ -38,7 +38,7 @@ export function CodeForm({ onBack }: { onBack: () => void }) {
         spellCheck={false}
         maxLength={20}
         value={code}
-        hint={isBackup ? 'Each one works once.' : 'The 6 digits your authenticator app shows for FinanceTracker.'}
+        hint={isBackup ? 'Each one works once.' : 'The 6 digits your authenticator app shows for RicheButler.'}
         error={problem ?? error?.message}
         onChange={event => {
           clear();

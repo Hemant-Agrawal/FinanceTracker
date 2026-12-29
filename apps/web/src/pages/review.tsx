@@ -1,4 +1,4 @@
-import type { Transaction, WaitingMessage } from '@financetracker/contract';
+import type { Transaction, WaitingMessage } from '@richebutler/contract';
 import { Check, CircleCheck, Settings2, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';

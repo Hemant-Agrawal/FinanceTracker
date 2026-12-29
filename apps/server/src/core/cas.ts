@@ -1,4 +1,4 @@
-import type { Day, HoldingEntryType, Paise, Price, Units } from '@financetracker/contract';
+import type { Day, HoldingEntryType, Paise, Price, Units } from '@richebutler/contract';
 import { StatementError, parseDate } from '@/core/statement';
 import { parseFixed } from '@/core/units';
 

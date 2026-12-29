@@ -1,4 +1,4 @@
-import type { Day, NetWorthPoint, Paise, Price, SpaceFilter } from '@financetracker/contract';
+import type { Day, NetWorthPoint, Paise, Price, SpaceFilter } from '@richebutler/contract';
 import { and, asc, eq, inArray, isNull, lte, sql } from 'drizzle-orm';
 import type { Actor } from '@/core/actor';
 import { isLoan } from '@/core/asset-kinds';

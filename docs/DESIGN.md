@@ -1,4 +1,4 @@
-# FinanceTracker design
+# RicheButler design
 
 Friendly, minimalist and calm. Numbers are the most important thing on every screen. No glass, blur, glows or gradients.
 

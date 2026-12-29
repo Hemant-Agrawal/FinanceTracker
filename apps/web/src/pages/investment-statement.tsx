@@ -1,4 +1,4 @@
-import type { Account, CasPreview, CasScheme } from '@financetracker/contract';
+import type { Account, CasPreview, CasScheme } from '@richebutler/contract';
 import { CircleCheck, FileUp, TriangleAlert } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';

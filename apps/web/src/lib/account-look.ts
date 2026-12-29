@@ -1,4 +1,4 @@
-import type { Account, AccountKind } from '@financetracker/contract';
+import type { Account, AccountKind } from '@richebutler/contract';
 import {
   Banknote,
   ChartCandlestick,

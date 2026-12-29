@@ -10,7 +10,7 @@ import type {
   Paise,
   Rule,
   StatementMapping,
-} from '@financetracker/contract';
+} from '@richebutler/contract';
 import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
 import { audit, type Actor, refuseAi } from '@/core/actor';
 import { FALLBACKS, standardNames } from '@/core/categories';

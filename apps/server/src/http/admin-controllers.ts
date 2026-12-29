@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Put, Query } from '@nestjs/common';
-import type { Feature, Notification, OpenLink, Page, Person, ServerInfo } from '@financetracker/contract';
+import type { Feature, Notification, OpenLink, Page, Person, ServerInfo } from '@richebutler/contract';
 import { hashPassword } from 'better-auth/crypto';
 import { eq, sql } from 'drizzle-orm';
 import type { z } from 'zod';
@@ -162,7 +162,7 @@ export class AdminController {
     try {
       await this.sendEmail({
         to: [me!.email],
-        subject: 'FinanceTracker test',
+        subject: 'RicheButler test',
         text: 'Email from your server works.\n',
       });
     } catch (error) {

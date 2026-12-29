@@ -1,4 +1,4 @@
-import type { Transaction } from '@financetracker/contract';
+import type { Transaction } from '@richebutler/contract';
 
 /** Shared money sits in accounts nobody made by hand, so it gets words that say what happened. */
 export function accountOf(row: Transaction): string {

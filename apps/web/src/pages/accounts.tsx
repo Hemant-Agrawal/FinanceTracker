@@ -1,4 +1,4 @@
-import type { Account, AccountKind } from '@financetracker/contract';
+import type { Account, AccountKind } from '@richebutler/contract';
 import { ChevronRight, Landmark, Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';

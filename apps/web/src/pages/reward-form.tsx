@@ -1,4 +1,4 @@
-import type { RewardCard, RewardKind, RewardPlan, RewardRule } from '@financetracker/contract';
+import type { RewardCard, RewardKind, RewardPlan, RewardRule } from '@richebutler/contract';
 import { BadgePercent, Plus, Star, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useCategories, useRemoveRewardPlan, useSaveRewardPlan } from '@/data/api';

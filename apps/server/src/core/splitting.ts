@@ -8,7 +8,7 @@ import type {
   SplitGroupDetail,
   SplitInput,
   SplitPerson,
-} from '@financetracker/contract';
+} from '@richebutler/contract';
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';

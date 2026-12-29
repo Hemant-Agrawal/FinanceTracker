@@ -1,4 +1,4 @@
-import type { PastHoldingImport } from '@financetracker/contract';
+import type { PastHoldingImport } from '@richebutler/contract';
 import { useUndoHoldings } from '@/data/api';
 import { formatFullDay, formatTime } from '@/lib/date';
 import { Button } from '@/ui/button';

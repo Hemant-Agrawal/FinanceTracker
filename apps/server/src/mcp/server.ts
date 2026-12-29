@@ -1,4 +1,4 @@
-import type { Account, ForeignAmount, Paise, Portfolio, Space } from '@financetracker/contract';
+import type { Account, ForeignAmount, Paise, Portfolio, Space } from '@richebutler/contract';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult, ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
@@ -27,7 +27,7 @@ const ACCESS = {
     'Adding one transaction, or changing a name or category, happens directly in the private space. Everything else waits until the person approves it in the app.',
 };
 
-const INSTRUCTIONS = `FinanceTracker holds one person's own money records: accounts, transactions, bills, SIPs, mutual funds and stocks. It only keeps records. It never moves money, and neither can you.
+const INSTRUCTIONS = `RicheButler holds one person's own money records: accounts, transactions, bills, SIPs, mutual funds and stocks. It only keeps records. It never moves money, and neither can you.
 
 Amounts are in Indian rupees, as text such as "1250.50". Dates are YYYY-MM-DD.
 
@@ -93,7 +93,7 @@ export function createMcpServer(db: Database, connection: Connection): McpServer
   const actor = actorOf(connection);
   const today = () => localTime(new Date(), connection.timezone).day;
   const server = new McpServer(
-    { name: 'financetracker', title: 'FinanceTracker', version },
+    { name: 'richebutler', title: 'RicheButler', version },
     { instructions: `${INSTRUCTIONS}\n\n${ACCESS[connection.access]}` }
   );
 

@@ -1,4 +1,4 @@
-import type { Paise, SplitInput } from '@financetracker/contract';
+import type { Paise, SplitInput } from '@richebutler/contract';
 import { useState } from 'react';
 import { formatMoney, parseMoney } from '@/lib/money';
 import { Avatar } from '@/ui/avatar';

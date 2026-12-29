@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Query } from '@nestjs/common';
-import type { Asset, AssetValue } from '@financetracker/contract';
+import type { Asset, AssetValue } from '@richebutler/contract';
 import type { z } from 'zod';
 import type { Actor } from '@/core/actor';
 import * as assets from '@/core/assets';

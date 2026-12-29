@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Query } from '@nestjs/common';
-import type { Friend, Page, SharedEntry, SplitGroup, SplitGroupDetail } from '@financetracker/contract';
+import type { Friend, Page, SharedEntry, SplitGroup, SplitGroupDetail } from '@richebutler/contract';
 import type { z } from 'zod';
 import type { Actor } from '@/core/actor';
 import * as splitting from '@/core/splitting';

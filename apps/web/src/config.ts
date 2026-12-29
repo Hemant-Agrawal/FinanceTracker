@@ -1,2 +1,2 @@
-/** Working name. Change it here (and in index.html) when the final name is chosen. */
-export const APP_NAME = 'FinanceTracker';
+/** The name people see. Also in index.html and manifest.webmanifest. */
+export const APP_NAME = 'RicheButler';

@@ -1,4 +1,4 @@
-import type { AssetKind } from '@financetracker/contract';
+import type { AssetKind } from '@richebutler/contract';
 import { ChartCandlestick, Layers, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';

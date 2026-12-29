@@ -1,4 +1,4 @@
-import type { Debt, SharedEntry, SplitGroupDetail, SplitPerson } from '@financetracker/contract';
+import type { Debt, SharedEntry, SplitGroupDetail, SplitPerson } from '@richebutler/contract';
 import { ArrowLeft, CircleHelp, HandCoins, Plus, Receipt } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';

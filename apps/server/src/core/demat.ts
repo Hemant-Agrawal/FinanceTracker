@@ -1,4 +1,4 @@
-import type { Day, Paise, Price, Units } from '@financetracker/contract';
+import type { Day, Paise, Price, Units } from '@richebutler/contract';
 import type { ParsedCas } from '@/core/cas';
 import { addDays } from '@/core/schedule';
 import { parseDate, StatementError } from '@/core/statement';

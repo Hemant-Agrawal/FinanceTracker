@@ -1,4 +1,4 @@
-import type { Account, EntryType, Minor, Paise } from '@financetracker/contract';
+import type { Account, EntryType, Minor, Paise } from '@richebutler/contract';
 import { useState, type FormEvent } from 'react';
 import { useSetRate } from '@/data/api';
 import { formatFullDay, today } from '@/lib/date';

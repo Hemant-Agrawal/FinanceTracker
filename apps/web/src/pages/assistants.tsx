@@ -1,4 +1,4 @@
-import type { AiAccess, AiConnection, NewAiConnection } from '@financetracker/contract';
+import type { AiAccess, AiConnection, NewAiConnection } from '@richebutler/contract';
 import { CircleCheck, Plus, Sparkles } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useAiRequests, useAssistants, useConnectAssistant, useCurrentUser, useDisconnectAssistant } from '@/data/api';
@@ -195,7 +195,7 @@ function Connected({ connection, onDone }: { connection: NewAiConnection; onDone
       </div>
       <CopyField
         label="In Claude Code"
-        value={`claude mcp add --transport http financetracker ${connection.url} --header "Authorization: ${header}"`}
+        value={`claude mcp add --transport http richebutler ${connection.url} --header "Authorization: ${header}"`}
         hint="Run this in a terminal."
       />
       <Button look="main" onClick={onDone}>

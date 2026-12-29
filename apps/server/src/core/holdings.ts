@@ -7,7 +7,7 @@ import type {
   Portfolio,
   Price,
   SpaceFilter,
-} from '@financetracker/contract';
+} from '@richebutler/contract';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Actor } from '@/core/actor';
 import { movedAfter, valuedAssets } from '@/core/asset-values';

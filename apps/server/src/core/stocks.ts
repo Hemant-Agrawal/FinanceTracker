@@ -1,4 +1,4 @@
-import type { Day, HoldingEntryType, Paise, Price, Units } from '@financetracker/contract';
+import type { Day, HoldingEntryType, Paise, Price, Units } from '@richebutler/contract';
 
 /** What a stock's history is made of. Splits and bonuses only have a ratio, because the units depend on the day. */
 export interface StockEntry {

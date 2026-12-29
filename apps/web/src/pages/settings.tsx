@@ -1,4 +1,4 @@
-import type { NotificationCategory } from '@financetracker/contract';
+import type { NotificationCategory } from '@richebutler/contract';
 import { Download } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
 import type { FormEvent } from 'react';
@@ -184,7 +184,7 @@ function DataSection() {
       label: 'Everything',
       description: 'A JSON file with accounts, transactions, bills, budgets, investments, goals and splits.',
       href: `/api/export/everything.json?today=${day}`,
-      name: `financetracker-${day}.json`,
+      name: `richebutler-${day}.json`,
     },
   ];
   return (

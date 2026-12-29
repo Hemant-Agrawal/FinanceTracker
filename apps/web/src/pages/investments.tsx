@@ -1,4 +1,4 @@
-import type { AssetKind, Holding, HoldingEntryType, Units } from '@financetracker/contract';
+import type { AssetKind, Holding, HoldingEntryType, Units } from '@richebutler/contract';
 import { Plus, Trash2, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
 import { useAssets, useCurrentUser, useHoldingEntries, usePortfolio, useRemoveHandEntry } from '@/data/api';

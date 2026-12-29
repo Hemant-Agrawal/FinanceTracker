@@ -1,4 +1,4 @@
-import type { Paise, SharedEntry, SplitGroupDetail } from '@financetracker/contract';
+import type { Paise, SharedEntry, SplitGroupDetail } from '@richebutler/contract';
 import { useState, type FormEvent } from 'react';
 import { useAccounts, useCategories, useCurrentUser, useSaveShared } from '@/data/api';
 import { today } from '@/lib/date';

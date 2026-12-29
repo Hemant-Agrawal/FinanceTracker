@@ -1,4 +1,4 @@
-import type { Day, Transaction } from '@financetracker/contract';
+import type { Day, Transaction } from '@richebutler/contract';
 import { eq } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { listAssets, listAssetValues } from '@/core/assets';

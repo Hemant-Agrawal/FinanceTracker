@@ -8,7 +8,7 @@ import type {
   SpaceFilter,
   Transaction as TransactionRow,
   Account,
-} from '@financetracker/contract';
+} from '@richebutler/contract';
 import { and, asc, between, desc, eq, inArray, isNull, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { audit, type Actor } from '@/core/actor';

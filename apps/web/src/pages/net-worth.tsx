@@ -1,4 +1,4 @@
-import type { NetWorthGroup } from '@financetracker/contract';
+import type { NetWorthGroup } from '@richebutler/contract';
 import {
   Banknote,
   Building2,

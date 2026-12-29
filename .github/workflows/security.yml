@@ -29,8 +29,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: docker build --pull --tag financetracker:check .
-      - run: .github/scan-image.sh financetracker:check
+      - run: docker build --pull --tag richebutler:check .
+      - run: .github/scan-image.sh richebutler:check
 
   # The one people install. When only this fails, a new release from the same code is enough to fix it.
   published:

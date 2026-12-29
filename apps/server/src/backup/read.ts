@@ -83,7 +83,7 @@ export async function readBackup(
   };
   try {
     const first = (await next()).toString();
-    if (!first.startsWith(HEADER_PREFIX)) throw new RestoreError('This file is not a FinanceTracker backup.');
+    if (!first.startsWith(HEADER_PREFIX)) throw new RestoreError('This file is not a RicheButler backup.');
     const header = headerSchema.safeParse(JSON.parse(first.slice(HEADER_PREFIX.length)));
     if (!header.success)
       throw new RestoreError('This backup was made by a newer version. Update the app, then try again.');

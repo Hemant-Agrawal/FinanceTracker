@@ -1,4 +1,4 @@
-import type { VaultInput } from '@financetracker/contract';
+import type { VaultInput } from '@richebutler/contract';
 import { eq, sql } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as access from '@/core/access';

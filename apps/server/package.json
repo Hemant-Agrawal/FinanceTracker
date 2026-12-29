@@ -1,5 +1,5 @@
 {
-  "name": "@financetracker/server",
+  "name": "@richebutler/server",
   "version": "0.2.0",
   "private": true,
   "type": "module",
@@ -35,7 +35,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@financetracker/contract": "*",
+    "@richebutler/contract": "*",
     "@types/compression": "^1.8.1",
     "@types/express": "^5.0.0",
     "@types/node": "^25",

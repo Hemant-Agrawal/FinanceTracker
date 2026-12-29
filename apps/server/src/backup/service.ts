@@ -1,4 +1,4 @@
-import type { BackupKey, BackupStatus } from '@financetracker/contract';
+import type { BackupKey, BackupStatus } from '@richebutler/contract';
 import { Encrypter, generateX25519Identity, identityToRecipient } from 'age-encryption';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { Client } from 'pg';
@@ -255,7 +255,7 @@ export class BackupService {
 
     await this.sendEmail({
       to: admins.map(admin => admin.email),
-      subject: 'FinanceTracker backup needs attention',
+      subject: 'RicheButler backup needs attention',
       text: `${warning.message}\n\nSee Server admin in the app: ${new URL(ADMIN_PAGE, this.config.APP_URL).href}\n`,
     });
     // Recorded only once sent, so a failed email is tried again.

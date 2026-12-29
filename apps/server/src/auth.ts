@@ -46,7 +46,7 @@ const MESSAGES: Record<string, { title: string; body: string; action?: string }>
 
 export function createAuth(db: Database, config: Config) {
   return betterAuth({
-    appName: 'FinanceTracker',
+    appName: 'RicheButler',
     baseURL: config.APP_URL,
     basePath: '/api/auth',
     secret: config.APP_SECRET,
@@ -112,7 +112,7 @@ export function createAuth(db: Database, config: Config) {
     },
     plugins: [
       twoFactor({
-        issuer: 'FinanceTracker',
+        issuer: 'RicheButler',
         // Ten wrong codes in a row lock the login for 15 minutes, whichever address they come from.
         accountLockout: { enabled: true, maxFailedAttempts: 10, durationSeconds: 15 * 60 },
       }),

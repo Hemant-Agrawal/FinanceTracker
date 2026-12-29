@@ -1,4 +1,4 @@
-import type { BackupKey, BackupRun, BackupStatus } from '@financetracker/contract';
+import type { BackupKey, BackupRun, BackupStatus } from '@richebutler/contract';
 import { TriangleAlert } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useBackups, useBackUpNow, useCreateBackupKey, useEnableBackups } from '@/data/api';

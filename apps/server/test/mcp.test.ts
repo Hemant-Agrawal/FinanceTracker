@@ -1,5 +1,5 @@
 import type { AddressInfo } from 'node:net';
-import type { AiAccess, AiRequest } from '@financetracker/contract';
+import type { AiAccess, AiRequest } from '@richebutler/contract';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import type { NestExpressApplication } from '@nestjs/platform-express';

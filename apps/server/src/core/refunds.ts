@@ -1,4 +1,4 @@
-import type { Day, Paise } from '@financetracker/contract';
+import type { Day, Paise } from '@richebutler/contract';
 import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { FALLBACKS } from '@/core/categories';

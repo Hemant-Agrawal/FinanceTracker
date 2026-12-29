@@ -40,7 +40,7 @@ npm run dev:seed
 - **Every read and change** checks who is asking. Someone outside gets the same answer as for something that does not exist.
 - **Amounts** are whole numbers in the smallest unit, such as paise. Never use decimals for money.
 - **Secrets, amounts and personal details** never go into logs, errors or notifications.
-- **The database:** never edit a migration that was released. Change `apps/server/src/db/schema.ts`, then add one with `npm run db:generate -w @financetracker/server`.
+- **The database:** never edit a migration that was released. Change `apps/server/src/db/schema.ts`, then add one with `npm run db:generate -w @richebutler/server`.
 - **Imports** from `src/` use the `@/` alias, such as `@/ui/button`.
 - **Libraries:** only add one when it is really needed, and only with a permissive licence such as MIT, Apache-2.0, BSD or ISC. Say in the pull request why it is worth it.
 - **Outside services:** the app calls none unless an admin turns it on. No tracking of any kind.

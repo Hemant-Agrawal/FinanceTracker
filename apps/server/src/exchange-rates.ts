@@ -1,4 +1,4 @@
-import type { Day, Rate } from '@financetracker/contract';
+import type { Day, Rate } from '@richebutler/contract';
 import { eq } from 'drizzle-orm';
 import { CURRENCIES } from '@/core/currency';
 import { readFeatures } from '@/core/features';

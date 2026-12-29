@@ -1,4 +1,4 @@
-import type { Account, Paise } from '@financetracker/contract';
+import type { Account, Paise } from '@richebutler/contract';
 import { CalendarDays, ChevronDown, Plus, type LucideIcon } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { formatDay, formatFullDay, toDay, today } from '@/lib/date';

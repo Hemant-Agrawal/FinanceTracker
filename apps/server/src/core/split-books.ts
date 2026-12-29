@@ -1,4 +1,4 @@
-import type { Paise } from '@financetracker/contract';
+import type { Paise } from '@richebutler/contract';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { audit, type Actor } from '@/core/actor';
 import { RUPEE } from '@/core/currency';

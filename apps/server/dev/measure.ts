@@ -15,7 +15,7 @@ import { getToday } from '@/core/today';
 import { connect, runMigrations, type Database } from '@/db/client';
 
 // Measures the slowest screens with far more data than one family makes, in a throwaway database.
-// Run with: npm run measure -w @financetracker/server
+// Run with: npm run measure -w @richebutler/server
 
 /** One big space, and many others around it that must not slow it down. */
 const HEAVY = 100_000;

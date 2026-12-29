@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
-import type { Page } from '@financetracker/contract';
+import type { Page } from '@richebutler/contract';
 import { PHONE, useMedia } from '@/lib/media';
 import { Button } from '@/ui/button';
 

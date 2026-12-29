@@ -13,7 +13,7 @@ import type {
   SpaceFilter,
   Transaction as TransactionRow,
   TransactionQuery,
-} from '@financetracker/contract';
+} from '@richebutler/contract';
 import {
   and,
   asc,

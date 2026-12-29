@@ -1,4 +1,4 @@
-import type { Bill, Day, Paise } from '@financetracker/contract';
+import type { Bill, Day, Paise } from '@richebutler/contract';
 import { TriangleAlert } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useAccounts, useBillMatches, useBills, usePayBill, type Payment } from '@/data/api';

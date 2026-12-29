@@ -1,4 +1,4 @@
-import type { CalendarDay, CalendarMonth, Day, ExpectedItem, Paise, SpaceFilter } from '@financetracker/contract';
+import type { CalendarDay, CalendarMonth, Day, ExpectedItem, Paise, SpaceFilter } from '@richebutler/contract';
 import { and, eq, gte, inArray, isNotNull, isNull, lt, lte, notExists, notInArray, sql } from 'drizzle-orm';
 import type { Actor } from '@/core/actor';
 import { LOAN_KINDS } from '@/core/asset-kinds';

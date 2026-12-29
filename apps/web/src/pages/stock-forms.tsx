@@ -1,4 +1,4 @@
-import type { HandEntry, Holding } from '@financetracker/contract';
+import type { HandEntry, Holding } from '@richebutler/contract';
 import { useState, type FormEvent } from 'react';
 import { useAddHandEntry, useSetPrices } from '@/data/api';
 import { today } from '@/lib/date';

@@ -1,4 +1,4 @@
-import type { SpaceFilter } from '@financetracker/contract';
+import type { SpaceFilter } from '@richebutler/contract';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { getEntry, updateEntry } from '@/core/edit';

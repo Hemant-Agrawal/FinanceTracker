@@ -1,4 +1,4 @@
-import type { ForeignAmount, Minor, Paise, Rate } from '@financetracker/contract';
+import type { ForeignAmount, Minor, Paise, Rate } from '@richebutler/contract';
 
 const LAKH = 1_00_000;
 const CRORE = 1_00_00_000;

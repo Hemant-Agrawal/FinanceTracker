@@ -1,4 +1,4 @@
-import type { VaultAccess, VaultFields, VaultInput, VaultItem, VaultShare } from '@financetracker/contract';
+import type { VaultAccess, VaultFields, VaultInput, VaultItem, VaultShare } from '@richebutler/contract';
 import { and, desc, eq, gt, inArray, isNull, like, or, sql } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
@@ -291,7 +291,7 @@ export async function revealVaultItem(
       await notify(tx, [item.ownerId], { category: 'security', title, body, link: '/cards' });
       const [owner] = await tx.select().from(authUser).where(eq(authUser.id, item.ownerId));
       if (emailReady && !owner!.blockedAt) {
-        const text = `${title} in FinanceTracker, just now.\n\n${body} If you did not expect this, do it now under Cards and details.`;
+        const text = `${title} in RicheButler, just now.\n\n${body} If you did not expect this, do it now under Cards and details.`;
         await queueEmail(tx, { to: owner!.email, subject: title, text });
       }
     }

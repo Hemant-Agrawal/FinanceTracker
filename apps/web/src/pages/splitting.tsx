@@ -1,4 +1,4 @@
-import type { Friend, Paise } from '@financetracker/contract';
+import type { Friend, Paise } from '@richebutler/contract';
 import { Plus, Split, Users } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';

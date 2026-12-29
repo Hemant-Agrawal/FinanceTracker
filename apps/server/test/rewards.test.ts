@@ -1,4 +1,4 @@
-import type { RewardPlan } from '@financetracker/contract';
+import type { RewardPlan } from '@richebutler/contract';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Actor } from '@/core/actor';
 import { cycleOf, earnedIn, pointsLeft, previousCycle, ruleFor, worthOf, type Spend } from '@/core/reward-math';

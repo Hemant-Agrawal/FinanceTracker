@@ -1,4 +1,4 @@
-import type { Day, Paise, Price, TradeMapping, Units } from '@financetracker/contract';
+import type { Day, Paise, Price, TradeMapping, Units } from '@richebutler/contract';
 import { guessDateOrder, parseDate, StatementError } from '@/core/statement';
 import { valueOf } from '@/core/units';
 

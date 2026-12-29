@@ -1,4 +1,4 @@
-import type { Contact, Invitation, SpaceRole } from '@financetracker/contract';
+import type { Contact, Invitation, SpaceRole } from '@richebutler/contract';
 import { and, desc, eq, gt, isNull, ne, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { audit, refuseAi, type Actor } from '@/core/actor';

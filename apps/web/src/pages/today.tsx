@@ -1,4 +1,4 @@
-import type { DueItem, Paise, TodaySummary, Transaction } from '@financetracker/contract';
+import type { DueItem, Paise, TodaySummary, Transaction } from '@richebutler/contract';
 import {
   CalendarClock,
   ChevronRight,

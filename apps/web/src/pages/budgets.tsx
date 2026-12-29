@@ -1,4 +1,4 @@
-import type { Budget } from '@financetracker/contract';
+import type { Budget } from '@richebutler/contract';
 import { Gauge, House, Plus, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useBudgets, useCategories, useCurrentUser, useRemoveBudget, useSetBudget, useUsualSpending } from '@/data/api';

@@ -1,4 +1,4 @@
-import type { DematItem, DematPreview, DematStatement } from '@financetracker/contract';
+import type { DematItem, DematPreview, DematStatement } from '@richebutler/contract';
 import { and, eq, inArray, isNull, lte, or } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { parseDemat, type DematHolding, type ParsedDemat } from '@/core/demat';

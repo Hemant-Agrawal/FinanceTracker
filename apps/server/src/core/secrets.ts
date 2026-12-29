@@ -15,6 +15,7 @@ export class FieldCipher {
   readonly keyName: string;
 
   constructor(secret: string) {
+    // The app's old name is part of the key. With any other, nothing that was saved can be opened again.
     this.key = Buffer.from(hkdfSync('sha256', secret, 'financetracker', 'field encryption v1', 32));
     this.keyName = createHash('sha256').update('key name').update(this.key).digest('base64url').slice(0, 8);
   }

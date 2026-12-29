@@ -1,5 +1,5 @@
 import { Catch, HttpException, type ArgumentsHost, type ExceptionFilter } from '@nestjs/common';
-import type { ApiError } from '@financetracker/contract';
+import type { ApiError } from '@richebutler/contract';
 import type { Response } from 'express';
 import { CoreError, explained, type ErrorKind } from '@/core/errors';
 

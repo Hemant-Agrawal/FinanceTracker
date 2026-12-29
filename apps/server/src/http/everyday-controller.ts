@@ -7,7 +7,7 @@ import type {
   Reconciliation,
   Rule,
   WaitingMessage,
-} from '@financetracker/contract';
+} from '@richebutler/contract';
 import type { z } from 'zod';
 import type { Config } from '@/config';
 import type { Actor } from '@/core/actor';

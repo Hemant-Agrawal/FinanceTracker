@@ -1,4 +1,4 @@
-import type { Account, DematItem, DematStatement } from '@financetracker/contract';
+import type { Account, DematItem, DematStatement } from '@richebutler/contract';
 import { CircleCheck, FileUp, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';

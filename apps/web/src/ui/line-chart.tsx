@@ -1,4 +1,4 @@
-import type { Paise } from '@financetracker/contract';
+import type { Paise } from '@richebutler/contract';
 import { useState, type PointerEvent, type ReactNode } from 'react';
 import { Amount } from '@/ui/amount';
 

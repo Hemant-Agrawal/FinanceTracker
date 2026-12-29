@@ -70,7 +70,7 @@ What a system that holds people's money needs before others rely on it, in this 
 
 ## 3. Speed
 
-Measured with `npm run measure -w @financetracker/server`: 100,000 transactions in one space, which is about 27 a day for ten years, next to 500,000 in 1,000 other spaces. On an Apple laptop, usual time in milliseconds. A small home server takes several times longer.
+Measured with `npm run measure -w @richebutler/server`: 100,000 transactions in one space, which is about 27 a day for ten years, next to 500,000 in 1,000 other spaces. On an Apple laptop, usual time in milliseconds. A small home server takes several times longer.
 
 | Screen                        | Before | Now   |
 | ----------------------------- | ------ | ----- |

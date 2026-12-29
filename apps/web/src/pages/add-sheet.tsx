@@ -1,4 +1,4 @@
-import type { Account, EntryType } from '@financetracker/contract';
+import type { Account, EntryType } from '@richebutler/contract';
 import { House, Split, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';

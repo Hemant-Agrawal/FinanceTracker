@@ -1,4 +1,4 @@
-import type { Notification, NotificationCategory, Page } from '@financetracker/contract';
+import type { Notification, NotificationCategory, Page } from '@richebutler/contract';
 import { and, desc, eq, inArray, isNull, not, sql } from 'drizzle-orm';
 import { type Actor, refuseAi } from '@/core/actor';
 import { CoreError } from '@/core/errors';

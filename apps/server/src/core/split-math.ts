@@ -1,4 +1,4 @@
-import type { Debt, Paise, SplitInput } from '@financetracker/contract';
+import type { Debt, Paise, SplitInput } from '@richebutler/contract';
 import { CoreError } from '@/core/errors';
 
 export interface Share {

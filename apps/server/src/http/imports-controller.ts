@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
-import type { ImportBatch, ImportPreview, ImportResult } from '@financetracker/contract';
+import type { ImportBatch, ImportPreview, ImportResult } from '@richebutler/contract';
 import type { z } from 'zod';
 import type { Actor } from '@/core/actor';
 import * as imports from '@/core/imports';

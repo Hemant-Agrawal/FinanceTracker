@@ -1,9 +1,9 @@
-# Install FinanceTracker with an AI agent
+# Install RicheButler with an AI agent
 
 **For people:** give this to an AI agent that can run commands on your server, such as Claude Code:
 
 ```text
-Download https://github.com/Hemant-Agrawal/FinanceTracker/releases/latest/download/install-with-ai.md with curl -L, and follow it to install FinanceTracker for me.
+Download https://github.com/Hemant-Agrawal/FinanceTracker/releases/latest/download/install-with-ai.md with curl -L, and follow it to install RicheButler for me.
 ```
 
 It asks a few questions, then sets everything up. Everything below is written for the agent.
@@ -12,7 +12,7 @@ It asks a few questions, then sets everything up. Everything below is written fo
 
 ## Your task
 
-Install FinanceTracker, a self-hosted money manager, with Docker Compose on the computer the user chose. It is a ready-made image, so nothing is built and no source code is needed. You are done when the user can open the app and the checks in step 6 pass.
+Install RicheButler, a self-hosted money manager, with Docker Compose on the computer the user chose. It is a ready-made image, so nothing is built and no source code is needed. You are done when the user can open the app and the checks in step 6 pass.
 
 ## Rules
 
@@ -43,7 +43,7 @@ Otherwise ask these together, and offer the defaults:
 
 | Question                                                       | Default                              | Sets                      |
 | -------------------------------------------------------------- | ------------------------------------ | ------------------------- |
-| Which folder should it live in?                                | `~/financetracker`                   |                           |
+| Which folder should it live in?                                | `~/richebutler`                      |                           |
 | Who opens it: only this computer, your home network, or HTTPS? | Only this computer                   | `APP_URL`, `BIND_ADDRESS` |
 | Which port?                                                    | `7227`                               | `APP_PORT`, `APP_URL`     |
 | The database that comes with it, or your own Postgres?         | The one that comes with it           | `COMPOSE_PROFILES`        |
@@ -67,7 +67,7 @@ What the second answer means:
 ## 3. Get the files
 
 ```bash
-mkdir -p ~/financetracker && cd ~/financetracker
+mkdir -p ~/richebutler && cd ~/richebutler
 curl -fsSLO https://github.com/Hemant-Agrawal/FinanceTracker/releases/latest/download/compose.yaml
 curl -fsSL -o example.env https://github.com/Hemant-Agrawal/FinanceTracker/releases/latest/download/example.env
 ```

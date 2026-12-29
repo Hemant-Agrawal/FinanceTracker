@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
-import type { VaultAccess, VaultFields, VaultItem } from '@financetracker/contract';
+import type { VaultAccess, VaultFields, VaultItem } from '@richebutler/contract';
 import type { z } from 'zod';
 import type { Config } from '@/config';
 import type { Actor } from '@/core/actor';

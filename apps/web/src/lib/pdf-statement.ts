@@ -1,4 +1,4 @@
-import type { Day, Paise } from '@financetracker/contract';
+import type { Day, Paise } from '@richebutler/contract';
 import { GAP, type PdfLine } from '@/lib/pdf-rows';
 import type { Table } from '@/lib/spreadsheet';
 

@@ -1,4 +1,4 @@
-import type { SortKey, Transaction, TransactionQuery } from '@financetracker/contract';
+import type { SortKey, Transaction, TransactionQuery } from '@richebutler/contract';
 import { House, Search, SearchX, Sparkles, Split, Tag, Upload, WalletCards, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';

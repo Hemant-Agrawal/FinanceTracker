@@ -19,6 +19,8 @@ import { closeAsset, createAsset, reopenAsset } from '@/core/assets';
 import { importCas } from '@/core/cas-import';
 import { addEntry, createAccount, listAccounts, setDeleted } from '@/core/ledger';
 import { countUnread, listNotifications } from '@/core/notifications';
+import { FieldCipher } from '@/core/secrets';
+import { listVault, revealVaultItem } from '@/core/vault';
 import { connect, runMigrations, type Database } from '@/db/client';
 import { auditLog, authSession } from '@/db/schema';
 import type { Email } from '@/email';
@@ -214,6 +216,22 @@ describe('backup and restore', () => {
     });
     expect(await countUnread(restored.db, actor)).toBe(0);
     expect(user).toMatchObject({ blockedAt: null, mutedNotifications: [] });
+    await restored.pool.end();
+  });
+
+  it('opens a backup and a saved card from when the app was called FinanceTracker', async () => {
+    // Made-up data. This key opens nothing else.
+    const key = 'AGE-SECRET-KEY-1TKQ3L64AF994XK6L4KS0DLAYRD2SRYFJX4V7VMH5LRE3LSZGZ74SN4KQRM';
+    const target = await emptyDatabase();
+    await restoreTo(target, fileURLToPath(new URL('./fixtures/backup-before-rename.sql.gz.age', import.meta.url)), key);
+    await runMigrations(target);
+    const restored = connect(target);
+    const user = await restored.db.query.authUser.findFirst();
+    const actor: Actor = { userId: user!.id, via: 'app' };
+    const cipher = new FieldCipher('made-up-secret-from-before-the-rename');
+    const [card] = await listVault(restored.db, cipher, actor);
+    expect(card).toMatchObject({ label: 'Old card', ending: '1111', problem: null });
+    expect((await revealVaultItem(restored.db, cipher, actor, card!.id)).number).toBe('4111111111111111');
     await restored.pool.end();
   });
 

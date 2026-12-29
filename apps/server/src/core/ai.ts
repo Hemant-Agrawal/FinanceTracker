@@ -1,13 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type {
-  AiAccess,
-  AiChange,
-  AiConnection,
-  AiRequest,
-  Day,
-  NewAiConnection,
-  Paise,
-} from '@financetracker/contract';
+import type { AiAccess, AiChange, AiConnection, AiRequest, Day, NewAiConnection, Paise } from '@richebutler/contract';
 import { and, count, desc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { audit, refuseAi, type Actor } from '@/core/actor';

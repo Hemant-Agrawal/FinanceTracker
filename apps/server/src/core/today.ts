@@ -1,4 +1,4 @@
-import type { Day, SpaceFilter, TodaySummary } from '@financetracker/contract';
+import type { Day, SpaceFilter, TodaySummary } from '@richebutler/contract';
 import { and, eq, gte, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
 import type { Actor } from '@/core/actor';
 import { upcoming } from '@/core/bills';

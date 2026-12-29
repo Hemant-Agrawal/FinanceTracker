@@ -1,4 +1,4 @@
-import type { VaultItem } from '@financetracker/contract';
+import type { VaultItem } from '@richebutler/contract';
 import { ContactRound, Landmark, LockKeyhole, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useAccounts, useCurrentUser, useVault } from '@/data/api';

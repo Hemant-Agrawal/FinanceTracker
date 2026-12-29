@@ -1,4 +1,4 @@
-import type { Rule } from '@financetracker/contract';
+import type { Rule } from '@richebutler/contract';
 import { Plus, Wand2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useAddRule, useApplyRule, useCategories, useCurrentUser, useRemoveRule, useRules } from '@/data/api';

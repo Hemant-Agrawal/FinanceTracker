@@ -1,4 +1,4 @@
-import type { Day, Paise, RewardPlan, RewardRate, RewardRule } from '@financetracker/contract';
+import type { Day, Paise, RewardPlan, RewardRate, RewardRule } from '@richebutler/contract';
 import { addDays, addMonths, endOfMonth } from '@/core/schedule';
 
 // How a card's rewards are worked out. Nothing of it is stored, so a payment that is added, changed or deleted later

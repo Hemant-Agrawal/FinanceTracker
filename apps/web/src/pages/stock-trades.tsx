@@ -1,4 +1,4 @@
-import type { Account, DateOrder, StockExtra, TradeMapping, TradePreview } from '@financetracker/contract';
+import type { Account, DateOrder, StockExtra, TradeMapping, TradePreview } from '@richebutler/contract';
 import { CircleCheck, FileUp, Plus, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';

@@ -1,4 +1,4 @@
-import type { Budget, BudgetInput, Day, Paise, SpaceFilter, UsualSpending } from '@financetracker/contract';
+import type { Budget, BudgetInput, Day, Paise, SpaceFilter, UsualSpending } from '@richebutler/contract';
 import { and, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';

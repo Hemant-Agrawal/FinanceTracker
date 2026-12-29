@@ -8,6 +8,7 @@ import * as schema from '@/db/schema';
  * A backup is a plain SQL file, compressed with gzip and encrypted with age (https://age-encryption.org).
  * Both are open standards, so the data can be recovered even without this app.
  */
+// The app was called FinanceTracker. Files keep that name, so that every backup ever made is still found and opened.
 export const FILE_NAME = /^financetracker-(\d{4})-(\d{2})-(\d{2})T(\d{2})(\d{2})(\d{2})Z\.sql\.gz\.age$/;
 
 export function fileNameFor(time: Date): string {

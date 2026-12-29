@@ -1,4 +1,4 @@
-import type { Paise, Price, Units } from '@financetracker/contract';
+import type { Paise, Price, Units } from '@richebutler/contract';
 
 /**
  * Reads a printed number such as "1,234.567" or "(100.000)" as a whole number with the given decimals. Works on the

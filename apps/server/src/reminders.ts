@@ -1,4 +1,4 @@
-import type { Day, DueItem, ReminderSettings } from '@financetracker/contract';
+import type { Day, DueItem, ReminderSettings } from '@richebutler/contract';
 import { and, eq, isNull, lte, notInArray, sql } from 'drizzle-orm';
 import { type Actor, refuseAi } from '@/core/actor';
 import { LOAN_KINDS } from '@/core/asset-kinds';

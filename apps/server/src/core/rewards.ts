@@ -8,7 +8,7 @@ import type {
   RewardOffer,
   RewardPlan,
   SpaceFilter,
-} from '@financetracker/contract';
+} from '@richebutler/contract';
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, ne } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { audit, refuseAi, type Actor } from '@/core/actor';

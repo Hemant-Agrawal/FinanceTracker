@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Query } from '@nestjs/common';
-import type { RewardCard, RewardCycle, RewardEntry, RewardOffer } from '@financetracker/contract';
+import type { RewardCard, RewardCycle, RewardEntry, RewardOffer } from '@richebutler/contract';
 import type { z } from 'zod';
 import type { Actor } from '@/core/actor';
 import * as rewards from '@/core/rewards';

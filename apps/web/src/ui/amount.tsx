@@ -1,4 +1,4 @@
-import type { ForeignAmount, Paise } from '@financetracker/contract';
+import type { ForeignAmount, Paise } from '@richebutler/contract';
 import { formatForeign, formatMoney, formatShort, formatSigned } from '@/lib/money';
 import { usePreferences } from '@/lib/preferences';
 

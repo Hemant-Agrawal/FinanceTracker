@@ -31,7 +31,7 @@ import type {
   SpendingReport,
   TodaySummary,
   Transaction,
-} from '@financetracker/contract';
+} from '@richebutler/contract';
 import { eq } from 'drizzle-orm';
 import { hashPassword } from 'better-auth/crypto';
 import type { z } from 'zod';

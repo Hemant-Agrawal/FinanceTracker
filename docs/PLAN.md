@@ -1,6 +1,6 @@
-# FinanceTracker plan
+# RicheButler plan
 
-Self-hosted money manager for India: spending, investments, SIPs and bills in one place, run through your own AI assistant. Built for the owner, their friends and family first. "FinanceTracker" is a working name, kept in one config value.
+Self-hosted money manager for India: spending, investments, SIPs and bills in one place, run through your own AI assistant. Built for the owner, their friends and family first.
 
 Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, reminders and CSV statement import. Transactions can be edited, and AI assistants connect over MCP. That completes the planned parts of Release 1. Release 2 (investments), Release 3 (goals, moving money between spaces) and Release 4 (splitting) are built, but not yet tried with real files and people. Budgets, net worth with loans, encrypted cards and bank details, own categories, spending reports, data export and other currencies came after them. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files, encrypted backups with alerts and restore, admin panel, feature flags, notifications tab. Two-factor codes came after that. Not yet: invite and reset emails, single sign-on. The old Next.js and MongoDB prototype has been removed. It stays in the Git history.
 
@@ -72,6 +72,11 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Shipping: Docker Compose and GitHub Actions.
 - Branches: every change goes to `develop`. The only pull request to `master` is a release, with its version in the title.
 - Business rules and permission checks live in a plain TypeScript core. API, MCP and worker are thin callers.
+
+## Name
+
+- The app is called RicheButler, always written like this. Until version 0.1.0 it was FinanceTracker.
+- Some names nobody sees stay `financetracker` for good: the key that encrypts saved cards, backup files, the Docker project with its volumes, the database and its user, the login cookie, and migrations that already ran. Changing them would lose data or lock people out.
 
 ## Running it
 
@@ -319,4 +324,3 @@ Native mobile app, envelope budgeting, plugins, built-in chat, broker connection
 - Excel files with a password cannot be opened.
 - Bank messages are read by the usual shapes, tested only with made-up ones. Real messages of each bank, with the details removed, still have to be tried.
 - Looked at in Firefly III, not decided: tags.
-- The final name must be chosen before the public release.

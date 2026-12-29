@@ -1,4 +1,4 @@
-import type { SpaceFilter } from '@financetracker/contract';
+import type { SpaceFilter } from '@richebutler/contract';
 import { useCurrentUser } from '@/data/api';
 import { usePreferences } from '@/lib/preferences';
 

@@ -1,4 +1,4 @@
-import type { MessageKey } from '@financetracker/contract';
+import type { MessageKey } from '@richebutler/contract';
 import { MessageSquareText, Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';

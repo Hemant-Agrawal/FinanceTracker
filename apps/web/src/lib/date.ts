@@ -1,4 +1,4 @@
-import type { Day } from '@financetracker/contract';
+import type { Day } from '@richebutler/contract';
 
 const short = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' });
 const full = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });

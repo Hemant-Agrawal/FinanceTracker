@@ -1,4 +1,4 @@
-import type { FeatureKey } from '@financetracker/contract';
+import type { FeatureKey } from '@richebutler/contract';
 import {
   ArrowLeftRight,
   BadgePercent,

@@ -1,4 +1,4 @@
-import type { DateOrder, Day, Paise, StatementMapping } from '@financetracker/contract';
+import type { DateOrder, Day, Paise, StatementMapping } from '@richebutler/contract';
 
 /** A file that cannot be read, worded for the person importing it. */
 export class StatementError extends Error {}

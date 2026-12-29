@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { MessageKey, NewMessageKey, WaitingMessage } from '@financetracker/contract';
+import type { MessageKey, NewMessageKey, WaitingMessage } from '@richebutler/contract';
 import { and, asc, between, desc, eq, inArray, isNull, notExists, sql } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { readMessage, type BankMessage } from '@/core/bank-message';

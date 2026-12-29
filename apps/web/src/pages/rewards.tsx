@@ -1,4 +1,4 @@
-import type { RewardCard, RewardCycle, RewardKind, RewardOffer } from '@financetracker/contract';
+import type { RewardCard, RewardCycle, RewardKind, RewardOffer } from '@richebutler/contract';
 import { BadgePercent, Gift, Star, Trash2, Trophy } from 'lucide-react';
 import { useDeferredValue, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';

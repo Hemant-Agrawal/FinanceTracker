@@ -1,4 +1,4 @@
-import type { Account, NetWorth, NetWorthGroup, SpaceFilter } from '@financetracker/contract';
+import type { Account, NetWorth, NetWorthGroup, SpaceFilter } from '@richebutler/contract';
 import type { Actor } from '@/core/actor';
 import { listAccounts } from '@/core/ledger';
 import type { Queryable } from '@/db/client';

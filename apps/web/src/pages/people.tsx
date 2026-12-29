@@ -1,4 +1,4 @@
-import type { Invitation, Space, SpaceRole } from '@financetracker/contract';
+import type { Invitation, Space, SpaceRole } from '@richebutler/contract';
 import { ChevronDown, HousePlus, Link2, UserPlus, Users } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';

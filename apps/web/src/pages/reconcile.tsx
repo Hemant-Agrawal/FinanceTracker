@@ -1,4 +1,4 @@
-import type { Account } from '@financetracker/contract';
+import type { Account } from '@richebutler/contract';
 import { CircleCheck, Lock, TriangleAlert } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';

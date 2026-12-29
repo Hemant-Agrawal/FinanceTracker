@@ -1,4 +1,4 @@
-import type { EntryPart, Paise } from '@financetracker/contract';
+import type { EntryPart, Paise } from '@richebutler/contract';
 import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { formatMoney, parseMoney, typedMoney } from '@/lib/money';

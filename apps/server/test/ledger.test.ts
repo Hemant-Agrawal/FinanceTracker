@@ -1,4 +1,4 @@
-import type { TransactionQuery } from '@financetracker/contract';
+import type { TransactionQuery } from '@richebutler/contract';
 import { sql } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as access from '@/core/access';

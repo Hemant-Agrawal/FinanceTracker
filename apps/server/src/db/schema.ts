@@ -1,4 +1,4 @@
-import type { AiChange, StatementMapping } from '@financetracker/contract';
+import type { AiChange, StatementMapping } from '@richebutler/contract';
 import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,

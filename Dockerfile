@@ -5,7 +5,7 @@ COPY package.json package-lock.json notices.mjs ./
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
 COPY packages/contract/package.json packages/contract/
-RUN npm ci --workspace @financetracker/web --workspace @financetracker/server --no-audit --no-fund
+RUN npm ci --workspace @richebutler/web --workspace @richebutler/server --no-audit --no-fund
 COPY apps apps
 COPY packages packages
 RUN npm run build

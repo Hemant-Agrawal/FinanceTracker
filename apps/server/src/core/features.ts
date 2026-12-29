@@ -1,4 +1,4 @@
-import type { Feature, FeatureKey } from '@financetracker/contract';
+import type { Feature, FeatureKey } from '@richebutler/contract';
 import { audit, type Actor } from '@/core/actor';
 import { requireAdmin } from '@/core/admin';
 import { CoreError } from '@/core/errors';

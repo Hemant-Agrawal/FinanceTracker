@@ -92,7 +92,7 @@ import type {
   VaultInput,
   VaultItem,
   WaitingMessage,
-} from '@financetracker/contract';
+} from '@richebutler/contract';
 import {
   keepPreviousData,
   QueryCache,

@@ -1,4 +1,4 @@
-import type { Day, Price } from '@financetracker/contract';
+import type { Day, Price } from '@richebutler/contract';
 import { eq, ne } from 'drizzle-orm';
 import { readFeatures } from '@/core/features';
 import { parseDate } from '@/core/statement';

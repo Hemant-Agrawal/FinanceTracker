@@ -1,4 +1,4 @@
-import type { Asset, AssetInput, AssetKind, AssetValue, Day, LoanKind, Paise } from '@financetracker/contract';
+import type { Asset, AssetInput, AssetKind, AssetValue, Day, LoanKind, Paise } from '@richebutler/contract';
 import {
   Banknote,
   Bitcoin,

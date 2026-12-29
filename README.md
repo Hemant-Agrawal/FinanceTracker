@@ -1,6 +1,6 @@
-# FinanceTracker
+# RicheButler
 
-A self-hosted money manager for India. Keep spending, savings and investments in one place on your own server, share a space with family, and keep your private money private.
+A self-hosted money manager for India. Keep spending, savings and investments in one place on your own server, share a space with family, and keep your private money private. Until version 0.1.0 it was called FinanceTracker.
 
 > **Early version.** Accounts, transactions, statement import from CSV, Excel and PDF, bills, budgets, SIP reminders, logins, family spaces and backups work. AI assistants such as Claude can be connected. Categories, spending reports, data export and accounts in other currencies work too. Mutual funds can be imported from a CAS, which has not been tried with many real statements yet. Stocks and ETFs can be imported from a broker's file, and everything in demat from the CAS of NSDL or CDSL. Deposits, PPF, EPF, real estate, gold, loans and more are entered by hand, and add up to your net worth. A calendar shows what is coming and whether it is enough. Payments can come in from your bank's text messages, which has only been tried with made-up messages yet. See [docs/PLAN.md](docs/PLAN.md).
 
@@ -11,7 +11,7 @@ You need Docker with Compose 2.20 or newer, on a normal PC or an ARM computer su
 **With an AI agent:** give this to one that can run commands on your server, such as Claude Code. It asks a few questions, then sets everything up.
 
 ```text
-Download https://github.com/Hemant-Agrawal/FinanceTracker/releases/latest/download/install-with-ai.md with curl -L, and follow it to install FinanceTracker for me.
+Download https://github.com/Hemant-Agrawal/FinanceTracker/releases/latest/download/install-with-ai.md with curl -L, and follow it to install RicheButler for me.
 ```
 
 **By hand:**
@@ -19,7 +19,7 @@ Download https://github.com/Hemant-Agrawal/FinanceTracker/releases/latest/downlo
 1. Get the two files.
 
    ```bash
-   mkdir financetracker && cd financetracker
+   mkdir richebutler && cd richebutler
    ```
 
    ```bash

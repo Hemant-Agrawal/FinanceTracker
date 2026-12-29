@@ -1,4 +1,4 @@
-import type { Day, Minor, Reconciliation } from '@financetracker/contract';
+import type { Day, Minor, Reconciliation } from '@richebutler/contract';
 import { and, eq, isNull, lte, sql } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';

@@ -1,4 +1,4 @@
-import type { OpenLink, Person, ServerRole } from '@financetracker/contract';
+import type { OpenLink, Person, ServerRole } from '@richebutler/contract';
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import {

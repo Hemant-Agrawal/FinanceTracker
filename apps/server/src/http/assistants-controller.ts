@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
-import type { AiConnection, AiRequest, NewAiConnection } from '@financetracker/contract';
+import type { AiConnection, AiRequest, NewAiConnection } from '@richebutler/contract';
 import type { z } from 'zod';
 import type { Config } from '@/config';
 import type { Actor } from '@/core/actor';

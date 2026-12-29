@@ -1,5 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import type { CreatedLink, LinkInfo, SpaceRole } from '@financetracker/contract';
+import type { CreatedLink, LinkInfo, SpaceRole } from '@richebutler/contract';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { isServerAdmin, requireAdmin } from '@/core/admin';

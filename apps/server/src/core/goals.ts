@@ -1,4 +1,4 @@
-import type { Day, Goal, GoalEntry, GoalInput, GoalShare, Paise, SpaceFilter } from '@financetracker/contract';
+import type { Day, Goal, GoalEntry, GoalInput, GoalShare, Paise, SpaceFilter } from '@richebutler/contract';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { RUPEE } from '@/core/currency';

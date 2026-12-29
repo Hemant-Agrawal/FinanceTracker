@@ -1,4 +1,4 @@
-import type { HoldingKind, PastHoldingImport } from '@financetracker/contract';
+import type { HoldingKind, PastHoldingImport } from '@richebutler/contract';
 import { and, desc, eq, inArray, ne, notExists, sql } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';

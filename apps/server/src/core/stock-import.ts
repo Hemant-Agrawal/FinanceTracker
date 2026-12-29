@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import type { Day, HandEntry, Price, StockExtra, TradeMapping, TradePreview } from '@financetracker/contract';
+import type { Day, HandEntry, Price, StockExtra, TradeMapping, TradePreview } from '@richebutler/contract';
 import { and, eq, inArray, like } from 'drizzle-orm';
 import { audit, type Actor } from '@/core/actor';
 import { factsOf, type HoldingBefore } from '@/core/cas-import';

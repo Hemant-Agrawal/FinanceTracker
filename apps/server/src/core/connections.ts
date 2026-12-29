@@ -1,4 +1,4 @@
-import type { ConnectionRequest } from '@financetracker/contract';
+import type { ConnectionRequest } from '@richebutler/contract';
 import { and, desc, eq, or } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';

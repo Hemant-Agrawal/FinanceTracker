@@ -1,4 +1,4 @@
-import type { Job } from '@financetracker/contract';
+import type { Job } from '@richebutler/contract';
 import { and, isNotNull, lt, or, sql } from 'drizzle-orm';
 import type { Database } from '@/db/client';
 import { accessLink, authRateLimit, authSession, jobStatus, notification } from '@/db/schema';

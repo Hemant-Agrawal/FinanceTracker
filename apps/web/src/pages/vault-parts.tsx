@@ -1,4 +1,4 @@
-import type { Account, CardType, VaultFields, VaultInput, VaultItem } from '@financetracker/contract';
+import type { Account, CardType, VaultFields, VaultInput, VaultItem } from '@richebutler/contract';
 import { Check, Copy, Eye, EyeOff, History, Share2 } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import {

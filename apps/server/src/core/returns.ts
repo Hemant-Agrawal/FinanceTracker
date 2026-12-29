@@ -1,4 +1,4 @@
-import type { Day, HoldingEntryType, Paise, Units } from '@financetracker/contract';
+import type { Day, HoldingEntryType, Paise, Units } from '@richebutler/contract';
 import { daysBetween } from '@/core/schedule';
 
 export interface ReturnEntry {

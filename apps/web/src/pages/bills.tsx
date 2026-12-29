@@ -1,4 +1,4 @@
-import type { Bill, BillKind, Frequency } from '@financetracker/contract';
+import type { Bill, BillKind, Frequency } from '@richebutler/contract';
 import {
   CalendarClock,
   CalendarDays,

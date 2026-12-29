@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { HandEntry, StockExtra } from '@financetracker/contract';
+import type { HandEntry, StockExtra } from '@richebutler/contract';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Actor } from '@/core/actor';
 import { importCas } from '@/core/cas-import';

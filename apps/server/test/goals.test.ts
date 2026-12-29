@@ -1,4 +1,4 @@
-import type { GoalInput } from '@financetracker/contract';
+import type { GoalInput } from '@richebutler/contract';
 import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as access from '@/core/access';

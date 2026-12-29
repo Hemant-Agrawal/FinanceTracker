@@ -1,4 +1,4 @@
-import type { Day, Paise } from '@financetracker/contract';
+import type { Day, Paise } from '@richebutler/contract';
 import { readDay } from '@/lib/pdf-statement';
 
 /** What a provident fund or pension statement says it is worth. The person compares it before it is saved. */

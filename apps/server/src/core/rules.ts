@@ -1,4 +1,4 @@
-import type { Rule, SpaceFilter } from '@financetracker/contract';
+import type { Rule, SpaceFilter } from '@richebutler/contract';
 import { and, asc, eq, inArray, isNull, notExists, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { audit, refuseAi, type Actor } from '@/core/actor';

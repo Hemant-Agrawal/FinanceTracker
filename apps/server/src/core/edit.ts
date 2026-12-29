@@ -1,4 +1,4 @@
-import type { Minor } from '@financetracker/contract';
+import type { Minor } from '@richebutler/contract';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { audit, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';

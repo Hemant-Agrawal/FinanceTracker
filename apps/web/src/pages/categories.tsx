@@ -1,4 +1,4 @@
-import type { Category, Space } from '@financetracker/contract';
+import type { Category, Space } from '@richebutler/contract';
 import { ChevronRight, Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';

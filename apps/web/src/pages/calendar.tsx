@@ -1,4 +1,4 @@
-import type { CalendarDay, CalendarMonth, ExpectedItem } from '@financetracker/contract';
+import type { CalendarDay, CalendarMonth, ExpectedItem } from '@richebutler/contract';
 import { CalendarClock, ChevronLeft, ChevronRight, CircleCheck, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';

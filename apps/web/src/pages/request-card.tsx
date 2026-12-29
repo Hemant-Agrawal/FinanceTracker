@@ -1,4 +1,4 @@
-import type { AiRequest, AiValue } from '@financetracker/contract';
+import type { AiRequest, AiValue } from '@richebutler/contract';
 import { Check, X } from 'lucide-react';
 import { useState } from 'react';
 import { useDecide, useUndoRequest } from '@/data/api';

@@ -1,4 +1,4 @@
-import type { CreatedLink } from '@financetracker/contract';
+import type { CreatedLink } from '@richebutler/contract';
 import { formatTime } from '@/lib/date';
 import { CopyField } from '@/ui/copy-field';
 

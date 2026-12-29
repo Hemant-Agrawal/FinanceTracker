@@ -1,4 +1,4 @@
-import type { AssetInput } from '@financetracker/contract';
+import type { AssetInput } from '@richebutler/contract';
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as access from '@/core/access';
 import type { Actor } from '@/core/actor';

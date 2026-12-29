@@ -1,4 +1,4 @@
-import type { Asset, AssetInput, AssetKind, AssetValue, Day, Paise, SpaceFilter } from '@financetracker/contract';
+import type { Asset, AssetInput, AssetKind, AssetValue, Day, Paise, SpaceFilter } from '@richebutler/contract';
 import { and, desc, eq } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { isLoan, monthsLeft } from '@/core/asset-kinds';
