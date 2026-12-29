@@ -31,22 +31,24 @@ import { IconTile } from '@/ui/entry-parts';
 import { Problem } from '@/ui/field';
 import { LineChart } from '@/ui/line-chart';
 import { Message } from '@/ui/message';
+import { rich, t } from '@/lib/i18n';
+import { SpacePills } from '@/ui/space-pills';
 
 const GROUPS: Record<NetWorthGroup['key'], { label: string; icon: LucideIcon; tint: number }> = {
-  cash: { label: 'Cash and bank', icon: Banknote, tint: 0 },
-  funds: { label: 'Mutual funds', icon: TrendingUp, tint: 1 },
-  stocks: { label: 'Stocks', icon: ChartCandlestick, tint: 3 },
-  fixed: { label: 'Deposits and bonds', icon: PiggyBank, tint: 2 },
-  retirement: { label: 'PPF, EPF and NPS', icon: Umbrella, tint: 5 },
-  property: { label: 'Real estate', icon: Building2, tint: 2 },
-  gold: { label: 'Gold', icon: Gem, tint: 4 },
-  vehicles: { label: 'Vehicles', icon: Car, tint: 5 },
-  lent: { label: 'Others owe you', icon: HandCoins, tint: 1 },
-  other: { label: 'Everything else', icon: Shapes, tint: 3 },
-  loans: { label: 'Loans', icon: Landmark, tint: 4 },
-  cards: { label: 'Credit cards', icon: CreditCard, tint: 4 },
-  friends: { label: 'You owe friends', icon: Split, tint: 5 },
-  overdrawn: { label: 'Overdrawn accounts', icon: TriangleAlert, tint: 2 },
+  cash: { label: t('Cash and bank'), icon: Banknote, tint: 0 },
+  funds: { label: t('Mutual funds'), icon: TrendingUp, tint: 1 },
+  stocks: { label: t('Stocks'), icon: ChartCandlestick, tint: 3 },
+  fixed: { label: t('Deposits and bonds'), icon: PiggyBank, tint: 2 },
+  retirement: { label: t('PPF, EPF and NPS'), icon: Umbrella, tint: 5 },
+  property: { label: t('Real estate'), icon: Building2, tint: 2 },
+  gold: { label: t('Gold'), icon: Gem, tint: 4 },
+  vehicles: { label: t('Vehicles'), icon: Car, tint: 5 },
+  lent: { label: t('Others owe you'), icon: HandCoins, tint: 1 },
+  other: { label: t('Everything else'), icon: Shapes, tint: 3 },
+  loans: { label: t('Loans'), icon: Landmark, tint: 4 },
+  cards: { label: t('Credit cards'), icon: CreditCard, tint: 4 },
+  friends: { label: t('You owe friends'), icon: Split, tint: 5 },
+  overdrawn: { label: t('Overdrawn accounts'), icon: TriangleAlert, tint: 2 },
 };
 
 export function NetWorthPage() {
@@ -60,31 +62,32 @@ export function NetWorthPage() {
 
   return (
     <div className="flex max-w-4xl flex-col gap-4 pb-4">
-      <h1 className="sr-only">Net worth</h1>
+      <h1 className="sr-only">{t('Net worth')}</h1>
+      <SpacePills />
       <Problem error={error} />
-      {!data && !error && <div aria-busy="true" aria-label="Loading" className="skeleton h-48 rounded-card" />}
+      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-48 rounded-card" />}
       {data && (
-        <section aria-label="Overall" className="rounded-card border border-line bg-surface p-5">
+        <section aria-label={t('Overall')} className="rounded-card border border-line bg-surface p-5">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-muted">Net worth</p>
+              <p className="text-muted">{t('Net worth')}</p>
               <RollingAmount value={data.net} className="mt-2 block text-hero font-semibold" />
             </div>
             {canAdd && (
               <Button look="main" onClick={() => setAdding(true)}>
                 <Plus size={16} />
-                Add asset or loan
+                {t('Add asset or loan')}
               </Button>
             )}
           </div>
           {!isEmpty && (
             <div className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,150px),1fr))] gap-3">
               <div className="rounded-control bg-hover px-3 py-3">
-                <p className="text-small text-muted">You own</p>
+                <p className="text-small text-muted">{t('You own')}</p>
                 <Amount value={data.totalOwned} className="text-section font-semibold text-gain" />
               </div>
               <div className="rounded-control bg-hover px-3 py-3">
-                <p className="text-small text-muted">You owe</p>
+                <p className="text-small text-muted">{t('You owe')}</p>
                 <Amount
                   value={data.totalOwed}
                   className={`text-section font-semibold ${data.totalOwed > 0 ? 'text-loss' : ''}`}
@@ -97,13 +100,13 @@ export function NetWorthPage() {
       {!isEmpty && <History />}
       {isEmpty && (
         <div className="rounded-card border border-line bg-surface">
-          <Message icon={Scale} title="Everything you own, less what you owe">
-            Add your flat, PPF, gold or home loan. Bank accounts, funds and cards count by themselves.
+          <Message icon={Scale} title={t('Everything you own, less what you owe')}>
+            {t('Add your flat, PPF, gold or home loan. Bank accounts, funds and cards count by themselves.')}
           </Message>
         </div>
       )}
-      {data && data.owned.length > 0 && <Side title="What you own" groups={data.owned} total={data.totalOwned} />}
-      {data && data.owed.length > 0 && <Side title="What you owe" groups={data.owed} total={data.totalOwed} />}
+      {data && data.owned.length > 0 && <Side title={t('What you own')} groups={data.owned} total={data.totalOwned} />}
+      {data && data.owed.length > 0 && <Side title={t('What you owe')} groups={data.owed} total={data.totalOwed} />}
       <AddWorth open={adding} onClose={() => setAdding(false)} />
     </div>
   );
@@ -116,11 +119,14 @@ function History() {
   const net = data.map(point => ({ label: formatFullDay(point.date), value: point.owned - point.owed }));
   const change = net.at(-1)!.value - net[0]!.value;
   return (
-    <section aria-label="Over time" className="rounded-card border border-line bg-surface p-5">
-      <h2 className="mb-1 text-section font-semibold">Over time</h2>
-      <LineChart title={`Net worth since ${net[0]!.label}`} points={net}>
-        <Amount value={Math.abs(change)} className="font-semibold text-ink" /> {change < 0 ? 'less' : 'more'} than on{' '}
-        {net[0]!.label}. Investments count at the prices known by then.
+    <section aria-label={t('Over time')} className="rounded-card border border-line bg-surface p-5">
+      <h2 className="mb-1 text-section font-semibold">{t('Over time')}</h2>
+      <LineChart title={t('Net worth since {label}', { label: net[0]!.label })} points={net}>
+        {rich('{amount} {word} than on {label}. Investments count at the prices known by then.', {
+          amount: <Amount value={Math.abs(change)} className="font-semibold text-ink" />,
+          word: change < 0 ? t('less') : t('more'),
+          label: net[0]!.label,
+        })}
       </LineChart>
     </section>
   );

@@ -15,6 +15,7 @@ import {
   type NewEntry,
 } from '@/core/ledger';
 import { requireRole } from '@/core/spaces';
+import { writeTags } from '@/core/tags';
 import type { Database, Queryable, Transaction } from '@/db/client';
 import { newId } from '@/db/ids';
 import { billEvent, ledgerAccount, ledgerTransaction, posting } from '@/db/schema';
@@ -59,6 +60,7 @@ export async function addTransaction(db: Database, actor: Actor, input: NewEntry
       from: null,
       to: arrived,
     });
+    if (input.tags?.length) await writeTags(tx, from.spaceId, sent, input.tags);
     await audit(tx, actor, { action: 'transaction.add', spaceId: from.spaceId, subjectId: sent });
     await audit(tx, actor, { action: 'transaction.add', spaceId: to.spaceId, subjectId: received });
     return sent;

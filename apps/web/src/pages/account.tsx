@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { useAccounts, useAssets, useCurrentUser, useTransactions, useVault } from '@/data/api';
 import { lookOf } from '@/lib/account-look';
 import { formatDay } from '@/lib/date';
-import { accountOf, categoryOf } from '@/lib/wording';
+import { accountOf, categoryOf, fixedName, spaceTitle } from '@/lib/wording';
 import { AssetDetail, isLoan, LoanPace } from '@/pages/asset-parts';
 import { ForeignWorth } from '@/pages/foreign-parts';
 import { EndingsSection, ReconcileSection } from '@/pages/reconcile';
@@ -17,6 +17,7 @@ import { Dialog } from '@/ui/dialog';
 import { IconTile } from '@/ui/entry-parts';
 import { Problem } from '@/ui/field';
 import { Section } from '@/ui/section';
+import { t } from '@/lib/i18n';
 
 const SHOWN = 10;
 
@@ -36,7 +37,7 @@ export function AccountPage() {
   const back = (
     <Link to="/accounts" className="inline-flex min-h-7 items-center gap-1 self-start text-muted hover:text-ink">
       <ArrowLeft size={14} aria-hidden="true" />
-      Accounts
+      {t('Accounts')}
     </Link>
   );
   if (!account) {
@@ -44,9 +45,11 @@ export function AccountPage() {
       <div className="flex max-w-4xl flex-col gap-3">
         {back}
         <Problem
-          error={accounts.error ?? (accounts.data ? 'This account does not exist, or is not yours to see.' : null)}
+          error={accounts.error ?? (accounts.data ? t('This account does not exist, or is not yours to see.') : null)}
         />
-        {accounts.isPending && <div aria-busy="true" aria-label="Loading" className="skeleton h-40 rounded-card" />}
+        {accounts.isPending && (
+          <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />
+        )}
       </div>
     );
   }
@@ -67,7 +70,7 @@ export function AccountPage() {
             <h1 className="truncate text-title font-bold">{account.name}</h1>
             <p className="text-small text-muted">
               {look.label}
-              {account.holder && `, ${account.holder}`}, {account.spaceName}
+              {account.holder && `, ${account.holder}`}, {spaceTitle(account.spaceName)}
             </p>
           </div>
         </div>
@@ -86,7 +89,7 @@ export function AccountPage() {
       </section>
       <Problem error={vault.error ?? assets.error} />
       {asset && (
-        <Section title={isLoan(asset.kind) ? 'What you owed over time' : 'Value over time'}>
+        <Section title={isLoan(asset.kind) ? t('What you owed over time') : t('Value over time')}>
           <div className="p-4">
             <AssetDetail item={asset} onGone={() => void navigate('/accounts')} />
           </div>
@@ -94,11 +97,11 @@ export function AccountPage() {
       )}
       {canHaveDetails && vault.data && (
         <Section
-          title="Bank details"
+          title={t('Bank details')}
           action={
             details && (
               <Button small onClick={() => setOpened(details.id)}>
-                Manage
+                {t('Manage')}
               </Button>
             )
           }
@@ -110,9 +113,9 @@ export function AccountPage() {
               <div className="flex flex-wrap items-center gap-3">
                 <LockKeyhole size={18} aria-hidden="true" className="shrink-0 text-muted" />
                 <p className="min-w-0 flex-1 basis-60 text-muted">
-                  Keep the account number, IFSC, branch and customer ID here. Encrypted, and only you see them.
+                  {t('Keep the account number, IFSC, branch and customer ID here. Encrypted, and only you see them.')}
                 </p>
-                <Button onClick={() => setForm('account')}>Add details</Button>
+                <Button onClick={() => setForm('account')}>{t('Add details')}</Button>
               </div>
             )}
           </div>
@@ -120,16 +123,16 @@ export function AccountPage() {
       )}
       {canHaveCards && vault.data && (
         <Section
-          title={account.kind === 'card' ? 'The card' : 'Cards on this account'}
+          title={account.kind === 'card' ? t('The card') : t('Cards on this account')}
           action={
             <Button small onClick={() => setForm('card')}>
               <Plus size={14} />
-              Add card
+              {t('Add card')}
             </Button>
           }
         >
           {cards.length === 0 ? (
-            <p className="px-4 py-3 text-muted">No card saved yet.</p>
+            <p className="px-4 py-3 text-muted">{t('No card saved yet.')}</p>
           ) : (
             <ul className="grid gap-3 p-4 sm:grid-cols-2">
               {cards.map(item => (
@@ -148,7 +151,7 @@ export function AccountPage() {
       <Recent accountId={id} name={account.name} />
       <VaultDialog item={mine.find(item => item.id === opened)} onClose={() => setOpened(undefined)} />
       <Dialog
-        title={form === 'card' ? 'Add card' : `Bank details of ${account.name}`}
+        title={form === 'card' ? t('Add card') : t('Bank details of {name}', { name: account.name })}
         open={form !== undefined}
         onOpenChange={next => !next && setForm(undefined)}
       >
@@ -179,10 +182,10 @@ function Recent({ accountId, name }: { accountId: string; name: string }) {
   const rows = data?.rows.filter(row => row.accountId === accountId || row.targetId === accountId).slice(0, SHOWN);
   return (
     <Section
-      title="Latest transactions"
+      title={t('Latest transactions')}
       action={
         <Link to={`/transactions?q=${encodeURIComponent(name)}`} className="px-2 font-semibold text-accent">
-          See all
+          {t('See all')}
         </Link>
       }
     >
@@ -191,12 +194,12 @@ function Recent({ accountId, name }: { accountId: string; name: string }) {
           <Problem error={error} />
         </div>
       )}
-      {rows?.length === 0 && <p className="px-4 py-3 text-muted">Nothing yet.</p>}
+      {rows?.length === 0 && <p className="px-4 py-3 text-muted">{t('Nothing yet.')}</p>}
       {rows?.map(row => (
         <div key={row.id} className="flex items-center gap-3 px-4 py-2">
           <CategoryIcon name={row.type === 'transfer' ? '' : row.category} />
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-semibold">{row.description}</span>
+            <span className="block truncate font-semibold">{fixedName(row.description)}</span>
             <span className="block truncate text-small text-muted">
               {row.type === 'transfer' ? `${accountOf(row)}, ${categoryOf(row)}` : categoryOf(row)}
             </span>

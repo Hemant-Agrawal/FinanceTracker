@@ -7,13 +7,14 @@ import { Button } from '@/ui/button';
 import { CopyField } from '@/ui/copy-field';
 import { Field, Problem } from '@/ui/field';
 import { Section } from '@/ui/section';
+import { t, translated } from '@/lib/i18n';
 
 export function BackupsSection() {
   const { data, error } = useBackups();
   const createKey = useCreateBackupKey();
 
   return (
-    <Section title="Backups">
+    <Section title={t('Backups')}>
       {error && (
         <div className="px-4 py-3">
           <Problem error={error} />
@@ -22,7 +23,7 @@ export function BackupsSection() {
       {data?.warning && (
         <p className="flex items-start gap-2 px-4 py-3">
           <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-due" />
-          {data.warning.message}
+          {translated(data.warning.message)}
         </p>
       )}
       {createKey.data ? (
@@ -51,11 +52,12 @@ function Overview({ status, creating, onCreateKey }: OverviewProps) {
     return (
       <div className="flex flex-col items-start gap-3 px-4 py-3">
         <p className="max-w-prose text-muted">
-          Once on, everything is saved each day in an encrypted file. Only your backup key can open it, so you save that
-          key first.
+          {t(
+            'Once on, everything is saved each day in an encrypted file. Only your backup key can open it, so you save that key first.'
+          )}
         </p>
         <Button look="main" disabled={creating} onClick={onCreateKey}>
-          Create backup key
+          {t('Create backup key')}
         </Button>
       </div>
     );
@@ -64,21 +66,23 @@ function Overview({ status, creating, onCreateKey }: OverviewProps) {
     <>
       <div className="flex flex-col items-start gap-3 px-4 py-3">
         <p className="max-w-prose">
-          {status.lastSuccessAt ? `Last good backup: ${formatTime(status.lastSuccessAt)}. ` : 'No good backup yet. '}
+          {status.lastSuccessAt
+            ? t('Last good backup: {lastSuccessAt}. ', { lastSuccessAt: formatTime(status.lastSuccessAt) })
+            : t('No good backup yet. ')}
           <span className="text-muted">
-            {status.offServer ? 'A copy is kept off this server. ' : ''}
+            {status.offServer ? t('A copy is kept off this server. ') : ''}
             {status.emailsAlerts
-              ? 'Admins get an email if backups stop working.'
-              : 'Email alerts are off until SMTP is set up on the server.'}
+              ? t('Admins get an email if backups stop working.')
+              : t('Email alerts are off until SMTP is set up on the server.')}
           </span>
         </p>
         <Problem error={backUpNow.error} />
         <div className="flex flex-wrap gap-2">
           <Button disabled={backUpNow.isPending} onClick={() => backUpNow.mutate()}>
-            {backUpNow.isPending ? 'Backing up' : 'Back up now'}
+            {backUpNow.isPending ? t('Backing up') : t('Back up now')}
           </Button>
           <Button disabled={creating} onClick={onCreateKey}>
-            Change key
+            {t('Change key')}
           </Button>
         </div>
       </div>
@@ -90,7 +94,7 @@ function Overview({ status, creating, onCreateKey }: OverviewProps) {
 }
 
 function RunRow({ run }: { run: BackupRun }) {
-  const result = run.succeeded === null ? 'Running' : run.succeeded ? 'Saved' : 'Failed';
+  const result = run.succeeded === null ? t('Running') : run.succeeded ? t('Saved') : t('Failed');
   return (
     <div className="flex items-start justify-between gap-4 px-4 py-2">
       <div className="min-w-0">
@@ -108,8 +112,8 @@ function RunRow({ run }: { run: BackupRun }) {
 }
 
 function formatSize(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  if (bytes < 1024 * 1024) return t('{max} KB', { max: Math.max(1, Math.round(bytes / 1024)) });
+  return t('{toFixed} MB', { toFixed: (bytes / 1024 / 1024).toFixed(1) });
 }
 
 interface SaveKeyProps {
@@ -127,7 +131,7 @@ function SaveKey({ backupKey, replacing, onDone }: SaveKeyProps) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const typed = String(new FormData(event.currentTarget).get('ending')).trim().toUpperCase();
-    if (typed !== ending) return setProblem('That does not match the end of the key. Check the copy you saved.');
+    if (typed !== ending) return setProblem(t('That does not match the end of the key. Check the copy you saved.'));
     setProblem(undefined);
     enable.mutate(backupKey.recipient, { onSuccess: onDone });
   };
@@ -135,17 +139,17 @@ function SaveKey({ backupKey, replacing, onDone }: SaveKeyProps) {
   return (
     <form onSubmit={submit} className="flex flex-col items-start gap-4 px-4 py-3">
       <CopyField
-        label="Your backup key"
+        label={t('Your backup key')}
         value={backupKey.key}
-        hint="Shown only now. Save it in a password manager or on paper, not on this server."
+        hint={t('Shown only now. Save it in a password manager or on paper, not on this server.')}
       />
       <p className="max-w-prose">
-        <strong>Without this key, backups cannot be opened by anyone.</strong>{' '}
-        {replacing && 'Backups made until now still need your old key, so keep that one too.'}
+        <strong>{t('Without this key, backups cannot be opened by anyone.')}</strong>{' '}
+        {replacing && t('Backups made until now still need your old key, so keep that one too.')}
       </p>
       <div className="w-full max-w-72">
         <Field
-          label="Last 6 characters, from your saved copy"
+          label={t('Last 6 characters, from your saved copy')}
           name="ending"
           required
           maxLength={6}
@@ -156,10 +160,10 @@ function SaveKey({ backupKey, replacing, onDone }: SaveKeyProps) {
       <Problem error={problem ?? enable.error} />
       <div className="flex gap-2">
         <Button type="submit" look="main" disabled={enable.isPending}>
-          {replacing ? 'Use new key' : 'Turn on backups'}
+          {replacing ? t('Use new key') : t('Turn on backups')}
         </Button>
         <Button disabled={enable.isPending} onClick={onDone}>
-          Cancel
+          {t('Cancel')}
         </Button>
       </div>
     </form>

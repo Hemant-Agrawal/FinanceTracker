@@ -17,7 +17,7 @@ Under more options you can choose who gets the reminder, how many days before, a
 
 ## When it is paid
 
-Choose **Paid**, or **Mark paid** on the Today page. The app writes down the transaction. If your statement already brought it in, it asks **Is it one of these?**, so nothing is counted twice.
+Choose **Paid**, or **Mark paid** on the Home page. The app writes down the transaction. If your statement already brought it in, it asks **Is it one of these?**, so nothing is counted twice.
 
 **Skip next** leaves one out. **Undo last** takes the last step back.
 

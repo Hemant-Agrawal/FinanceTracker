@@ -32,12 +32,14 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { countFiles } from '@/core/file-count';
 import { audit, type Actor } from '@/core/actor';
 import { convert, currencyName, foreignAmount, RUPEE, rateOn, ratesFor, worthOf } from '@/core/currency';
 import { CoreError } from '@/core/errors';
 import { investmentValues } from '@/core/holdings';
 import { refuseSplit } from '@/core/split-guard';
 import { canEdit, OPENING_ACCOUNT, requireRole, visibleSpaces } from '@/core/spaces';
+import { tagsOf, withTag, writeTags } from '@/core/tags';
 import type { Queryable, Transaction } from '@/db/client';
 import {
   authUser,
@@ -88,6 +90,8 @@ export interface NewEntry {
   worth?: Paise;
   date: Day;
   description: string;
+  /** Left out to keep the ones it has. */
+  tags?: string[];
 }
 
 /** Amounts in the accounts' own currencies. Empty for rupees. Both have the sign of their side. */
@@ -452,6 +456,7 @@ export async function writeEntry(
   if (input.id && (await wasSentBefore(tx, actor, input.id))) return input.id;
   const details = { id: input.id, spaceId, date, description, type, ...more };
   const id = await post(tx, actor, details, accountId, targets, amount, foreign);
+  if (input.tags?.length) await writeTags(tx, spaceId, id, input.tags);
   await audit(tx, actor, { action: 'transaction.add', spaceId, subjectId: id });
   return id;
 }
@@ -495,8 +500,8 @@ export async function setDeleted(db: Queryable, actor: Actor, id: string, delete
       await requireRole(tx, { ...actor, spaces: undefined }, other.spaceId, 'editor').catch(() => {
         throw new CoreError('conflict', 'This is linked to a space you cannot change. Ask the person who moved it.');
       });
-      if (actor.via === 'ai')
-        throw new CoreError('forbidden', 'An assistant cannot change money moved between spaces.');
+      if (actor.via !== 'app')
+        throw new CoreError('forbidden', 'Money moved between spaces can only be changed in the app.');
       halves.push(other);
     }
     for (const half of halves) {
@@ -561,7 +566,8 @@ export async function listTransactions(
     query.to ? lte(ledgerTransaction.date, query.to) : undefined,
     query.review ? eq(ledgerTransaction.needsReview, true) : undefined,
     query.category ? await inCategory(db, spaceIds, query.category) : undefined,
-    query.search.trim() ? await containsText(db, spaceIds, query.search.trim()) : undefined
+    query.tag ? withTag(db, [query.tag]) : undefined,
+    query.search.trim() ? await containsText(db, spaceIds, query.search.trim(), query.searchCategories) : undefined
   );
   const total = await db.$count(ledgerTransaction, matches);
   const pageCount = Math.max(1, Math.ceil(total / query.pageSize));
@@ -617,9 +623,21 @@ async function inCategory(db: Queryable, spaceIds: string[], category: string): 
 }
 
 /** In the description, or in the name of an account or category on either side. */
-async function containsText(db: Queryable, spaceIds: string[], text: string): Promise<SQL | undefined> {
+async function containsText(
+  db: Queryable,
+  spaceIds: string[],
+  text: string,
+  categories: string[] = []
+): Promise<SQL | undefined> {
   const described = ilikeText(ledgerTransaction.description, text);
-  const ids = await bookedOn(db, spaceIds, ilikeText(ledgerAccount.name, text));
+  const ids = await bookedOn(
+    db,
+    spaceIds,
+    or(
+      ilikeText(ledgerAccount.name, text),
+      and(inArray(ledgerAccount.kind, ['expense', 'income']), inArray(ledgerAccount.name, categories))
+    )!
+  );
   // Left out when no name fits, because only a search in descriptions alone can use its index.
   if (ids.length === 0) return described;
   const booked = db.select({ id: posting.transactionId }).from(posting).where(inArray(posting.accountId, ids));
@@ -699,6 +717,9 @@ async function readRows(
     rows.map(row => row.id)
   );
   const { parts, refundOf, refunded } = await partsAndRefunds(db, rows);
+  const ids = rows.map(row => row.id);
+  const tags = await tagsOf(db, ids);
+  const files = await countFiles(db, ids);
   return rows.map(({ role, moveId, currency, foreignAmount: ownForeign, toCurrency, toForeignAmount, ...row }) => ({
     ...row,
     foreign:
@@ -710,6 +731,8 @@ async function readRows(
     parts: parts.get(row.id) ?? null,
     refundOf: refundOf.get(row.id) ?? null,
     refunded: refunded.get(row.id) ?? 0,
+    tags: tags.get(row.id) ?? [],
+    files: files.get(row.id) ?? 0,
     amount: row.type === 'transfer' ? Math.abs(row.amount) : row.amount,
     canEdit: canEdit(role),
   }));

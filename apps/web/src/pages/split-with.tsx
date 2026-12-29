@@ -6,6 +6,7 @@ import { Avatar, tintOf } from '@/ui/avatar';
 import { Button } from '@/ui/button';
 import { Chip } from '@/ui/chip';
 import { Problem } from '@/ui/field';
+import { t } from '@/lib/i18n';
 
 export interface Pick {
   key: string;
@@ -83,8 +84,8 @@ export function FriendChips({ chosen, onChange }: FriendChipsProps) {
       })}
       <span className="flex items-center gap-1">
         <input
-          aria-label="Add someone by name"
-          placeholder="Add a name"
+          aria-label={t('Add someone by name')}
+          placeholder={t('Add a name')}
           autoComplete="off"
           maxLength={80}
           value={name}
@@ -98,7 +99,7 @@ export function FriendChips({ chosen, onChange }: FriendChipsProps) {
           className="h-(--control-h) w-32 rounded-full border border-dashed border-field-line bg-surface px-3.5 placeholder:text-muted max-md:text-base"
         />
         {name.trim() && (
-          <Button icon look="quiet" aria-label={`Add ${name.trim()}`} onClick={add}>
+          <Button icon look="quiet" aria-label={t('Add {trim}', { trim: name.trim() })} onClick={add}>
             <Plus size={18} />
           </Button>
         )}
@@ -121,7 +122,7 @@ export function SplitWith({ value, onChange }: SplitWithProps) {
       <Problem error={groups.error} />
       {usable.length > 0 && (
         <div>
-          <p className="mb-1.5 text-small text-muted">A group</p>
+          <p className="mb-1.5 text-small text-muted">{t('A group')}</p>
           <div className="flex flex-wrap gap-2">
             {usable.map(item => (
               <Chip
@@ -139,7 +140,7 @@ export function SplitWith({ value, onChange }: SplitWithProps) {
         </div>
       )}
       <div>
-        <p className="mb-1.5 text-small text-muted">{usable.length > 0 ? 'Or people' : 'People'}</p>
+        <p className="mb-1.5 text-small text-muted">{usable.length > 0 ? t('Or people') : t('People')}</p>
         <FriendChips chosen={value.friends} onChange={friends => onChange({ friends })} />
       </div>
     </div>

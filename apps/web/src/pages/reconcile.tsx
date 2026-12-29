@@ -10,6 +10,7 @@ import { Amount } from '@/ui/amount';
 import { Button } from '@/ui/button';
 import { Field, Problem } from '@/ui/field';
 import { Section } from '@/ui/section';
+import { rich, t } from '@/lib/i18n';
 
 /** Compares the app with a statement. Once both agree, that balance is locked. */
 export function ReconcileSection({ account }: { account: Account }) {
@@ -17,25 +18,27 @@ export function ReconcileSection({ account }: { account: Account }) {
   const unlock = useUnlockAccount(account.id);
   const { lockedUntil } = account;
   const ask = () => {
-    if (window.confirm(`Unlock ${account.name}? Its older transactions can then be changed again.`))
+    if (window.confirm(t('Unlock {name}? Its older transactions can then be changed again.', { name: account.name })))
       unlock.mutate(undefined);
   };
   return (
-    <Section title="Check against your bank">
+    <Section title={t('Check against your bank')}>
       <div className="p-4">
         <div className="flex flex-wrap items-center gap-3">
           <Lock size={18} aria-hidden="true" className={`shrink-0 ${lockedUntil ? 'text-gain' : 'text-muted'}`} />
           <p className="min-w-0 flex-1 basis-60 text-muted">
             {lockedUntil
-              ? `Agreed with your bank on ${formatFullDay(lockedUntil)}. The balance of that day cannot change by accident.`
-              : 'Compare with a statement now and then. When both agree, the balance up to that day is locked.'}
+              ? t('Agreed with your bank on {lockedUntil}. The balance of that day cannot change by accident.', {
+                  lockedUntil: formatFullDay(lockedUntil),
+                })
+              : t('Compare with a statement now and then. When both agree, the balance up to that day is locked.')}
           </p>
           {account.canEdit && !open && (
             <div className="flex gap-2">
-              <Button onClick={() => setOpen(true)}>{lockedUntil ? 'Check again' : 'Check'}</Button>
+              <Button onClick={() => setOpen(true)}>{lockedUntil ? t('Check again') : t('Check')}</Button>
               {lockedUntil && (
                 <Button disabled={unlock.isPending} onClick={ask}>
-                  Unlock
+                  {t('Unlock')}
                 </Button>
               )}
             </div>
@@ -69,7 +72,7 @@ function CheckForm({ account, onDone }: { account: Account; onDone: () => void }
     <form onSubmit={submit} className="mt-4 flex flex-col gap-4 border-t border-line pt-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <Field
-          label="Last day of the statement"
+          label={t('Last day of the statement')}
           type="date"
           required
           max={today()}
@@ -77,7 +80,10 @@ function CheckForm({ account, onDone }: { account: Account; onDone: () => void }
           onChange={event => setDate(event.target.value)}
         />
         <Field
-          label={`${isCard ? 'Owed on it' : 'Balance'} then, in ${currencyName(currency)}`}
+          label={t('{word} then, in {currencyName}', {
+            word: isCard ? t('Owed on it') : t('Balance'),
+            currencyName: currencyName(currency),
+          })}
           inputMode="decimal"
           autoComplete="off"
           required
@@ -93,25 +99,33 @@ function CheckForm({ account, onDone }: { account: Account; onDone: () => void }
             <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-due" />
           )}
           {difference === 0 ? (
-            <span>Both agree.</span>
+            <span>{t('Both agree.')}</span>
           ) : (
             <span>
-              The app has{' '}
-              <Amount
-                value={app.data.balance}
-                foreign={show(app.data.balance)}
-                format="total"
-                className="font-semibold"
-              />
-              , so{' '}
-              <Amount value={Math.abs(difference)} foreign={show(Math.abs(difference))} className="font-semibold" />{' '}
-              {difference > 0 ? 'too little' : 'too much'}. Something may be missing or twice there.{' '}
-              <Link
-                to={`/transactions?${new URLSearchParams({ q: account.name, to: date, from: account.lockedUntil ?? '2000-01-01' })}`}
-                className="font-semibold text-accent underline underline-offset-4"
-              >
-                Look through them
-              </Link>
+              {rich('The app has {amount}', {
+                amount: (
+                  <Amount
+                    value={app.data.balance}
+                    foreign={show(app.data.balance)}
+                    format="total"
+                    className="font-semibold"
+                  />
+                ),
+              })}
+              {rich(', so {amount} {word}. Something may be missing or twice there. {link}', {
+                amount: (
+                  <Amount value={Math.abs(difference)} foreign={show(Math.abs(difference))} className="font-semibold" />
+                ),
+                word: difference > 0 ? t('too little') : t('too much'),
+                link: (
+                  <Link
+                    to={`/transactions?${new URLSearchParams({ q: account.name, to: date, from: account.lockedUntil ?? '2000-01-01' })}`}
+                    className="font-semibold text-accent underline underline-offset-4"
+                  >
+                    {t('Look through them')}
+                  </Link>
+                ),
+              })}
             </span>
           )}
         </p>
@@ -119,9 +133,9 @@ function CheckForm({ account, onDone }: { account: Account; onDone: () => void }
       <Problem error={app.error ?? lock.error} />
       <div className="flex gap-2">
         <Button type="submit" look="main" disabled={difference !== 0 || lock.isPending}>
-          Lock up to this day
+          {t('Lock up to this day')}
         </Button>
-        <Button onClick={onDone}>Cancel</Button>
+        <Button onClick={onDone}>{t('Cancel')}</Button>
       </div>
     </form>
   );
@@ -138,31 +152,33 @@ export function EndingsSection({ account }: { account: Account }) {
     event.preventDefault();
     const endings = text.split(/[\s,]+/).filter(Boolean);
     if (endings.some(item => !/^\d{3,4}$/.test(item))) {
-      return setProblem('Enter only the last 3 or 4 digits, such as 1234.');
+      return setProblem(t('Enter only the last 3 or 4 digits, such as 1234.'));
     }
     setProblem(undefined);
     save.mutate(endings);
   };
   return (
-    <Section title="Bank messages">
+    <Section title={t('Bank messages')}>
       <form onSubmit={submit} className="flex flex-col gap-3 p-4">
         <Field
-          label="Last digits"
+          label={t('Last digits')}
           inputMode="numeric"
           autoComplete="off"
           placeholder="1234"
           value={text}
           onChange={event => setText(event.target.value)}
-          hint="So that a message about “A/c XX1234” lands here. Use a comma between several, for example for its debit card."
+          hint={t(
+            'So that a message about “A/c XX1234” lands here. Use a comma between several, for example for its debit card.'
+          )}
         />
         <Problem error={problem ?? save.error} />
         <div className="flex items-center gap-3">
           <Button type="submit" disabled={save.isPending}>
-            Save
+            {t('Save')}
           </Button>
-          {save.isSuccess && <p role="status">Saved.</p>}
+          {save.isSuccess && <p role="status">{t('Saved.')}</p>}
           <Link to="/messages" className="font-semibold text-accent">
-            Set up your phone
+            {t('Set up your phone')}
           </Link>
         </div>
       </form>

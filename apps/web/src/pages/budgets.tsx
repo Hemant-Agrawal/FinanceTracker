@@ -2,7 +2,6 @@ import type { Budget } from '@richebutler/contract';
 import { Gauge, House, Plus, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useBudgets, useCategories, useCurrentUser, useRemoveBudget, useSetBudget, useUsualSpending } from '@/data/api';
-import { useChosenSpace } from '@/data/space';
 import { daysBetween, endOfMonth, formatMonth, today } from '@/lib/date';
 import { parseMoney } from '@/lib/money';
 import { NotFoundPage } from '@/pages/not-found';
@@ -14,16 +13,18 @@ import { Dialog } from '@/ui/dialog';
 import { BigAmount, FormButtons, IconTile, typed } from '@/ui/entry-parts';
 import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
+import { SwitchRow } from '@/ui/switch-row';
+import { lower, rich, t } from '@/lib/i18n';
+import { spaceTitle, categoryTitle } from '@/lib/wording';
 
-const EVERYTHING = 'Everything';
+const EVERYTHING = t('Everything');
 
 export function BudgetsPage() {
   const { features, spaces } = useCurrentUser();
-  const space = useChosenSpace();
-  const { data, error } = useBudgets(space);
+  const { data, error } = useBudgets('all');
   const [form, setForm] = useState<{ budget?: Budget }>();
   if (!features.budgets) return <NotFoundPage />;
-  const canAdd = spaces.some(item => item.role !== 'viewer' && (space === 'all' || item.id === space));
+  const canAdd = spaces.some(item => item.role !== 'viewer');
   const groups = Map.groupBy(data ?? [], item => item.spaceId);
   // Today counts too, because it can still be spent on.
   const daysLeft = daysBetween(today(), endOfMonth(today())) + 1;
@@ -32,33 +33,39 @@ export function BudgetsPage() {
     <div className="flex max-w-4xl flex-col gap-4 pb-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-title font-bold">Budgets</h1>
+          <h1 className="text-title font-bold">{t('Budgets')}</h1>
           <p className="text-muted">
-            {formatMonth(today().slice(0, 7))}, {daysLeft} {daysLeft === 1 ? 'day' : 'days'} to go
+            {rich('{slice}, {daysLeft} {word} to go', {
+              slice: formatMonth(today().slice(0, 7)),
+              daysLeft,
+              word: daysLeft === 1 ? t('day') : t('days'),
+            })}
           </p>
         </div>
         {canAdd && (
           <Button look="main" onClick={() => setForm({})}>
             <Plus size={16} />
-            Add budget
+            {t('Add budget')}
           </Button>
         )}
       </div>
       <Problem error={error} />
-      {!data && !error && <div aria-busy="true" aria-label="Loading" className="skeleton h-40 rounded-card" />}
+      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
       {data?.length === 0 && (
         <div className="rounded-card border border-line bg-surface">
-          <Message icon={Gauge} title="Decide where your money goes">
+          <Message icon={Gauge} title={t('Decide where your money goes')}>
             {canAdd
-              ? 'Set what you want to spend at most, for one category or for everything. In a family space it counts what all of you spend.'
-              : 'An owner or editor can set budgets for this space.'}
+              ? t(
+                  'Set what you want to spend at most, for one category or for everything. In a family space it counts what all of you spend.'
+                )
+              : t('An owner or editor can set budgets for this space.')}
           </Message>
         </div>
       )}
       {[...groups].map(([id, items]) => (
-        <section key={id} aria-label={items[0]!.spaceName}>
+        <section key={id} aria-label={spaceTitle(items[0]!.spaceName)}>
           <h2 className="px-1 pb-1.5 text-small font-semibold text-muted">
-            {items[0]!.isShared ? `${items[0]!.spaceName}, together` : 'Just you'}
+            {items[0]!.isShared ? t('{spaceName}, together', { spaceName: items[0]!.spaceName }) : t('Just you')}
           </h2>
           <ul className="grid gap-3 sm:grid-cols-2">
             {items.map(item => (
@@ -70,7 +77,11 @@ export function BudgetsPage() {
         </section>
       ))}
       <Dialog
-        title={form?.budget ? `Budget for ${(form.budget.category ?? EVERYTHING).toLowerCase()}` : 'Add budget'}
+        title={
+          form?.budget
+            ? t('Budget for {category}', { category: titleOf(form.budget) ?? lower(EVERYTHING) })
+            : t('Add budget')
+        }
         open={form !== undefined}
         onOpenChange={next => !next && setForm(undefined)}
       >
@@ -80,9 +91,13 @@ export function BudgetsPage() {
   );
 }
 
+const titleOf = ({ category }: Budget) => category && categoryTitle(category);
+
 function BudgetCard({ item, daysLeft, onOpen }: { item: Budget; daysLeft: number; onOpen: () => void }) {
-  const left = item.amount - item.spent;
-  const used = (item.spent / item.amount) * 100;
+  // What came over from last month can be spent too, or is missing now.
+  const room = item.amount + item.carried;
+  const left = room - item.spent;
+  const used = room > 0 ? (item.spent / room) * 100 : 100;
   const tone = left < 0 ? 'bg-loss' : used >= 80 ? 'bg-due-mark' : 'bg-accent';
   return (
     <button
@@ -93,19 +108,22 @@ function BudgetCard({ item, daysLeft, onOpen }: { item: Budget; daysLeft: number
       <span className="flex w-full items-center gap-3">
         {item.category ? <CategoryIcon name={item.category} /> : <IconTile icon={Gauge} tint={0} />}
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-section font-semibold">{item.category ?? EVERYTHING}</span>
+          <span className="block truncate text-section font-semibold">{titleOf(item) ?? EVERYTHING}</span>
           <span className="block text-small text-muted">
-            <Amount value={item.spent} /> of <Amount value={item.amount} />
+            {rich('{amount} of {amount2}', {
+              amount: <Amount value={item.spent} />,
+              amount2: <Amount value={room} format="total" />,
+            })}
           </span>
         </span>
         <span className={`shrink-0 text-right ${left < 0 ? 'text-loss' : ''}`}>
           <Amount value={left} className="block font-semibold" />
-          <span className="block text-small">{left < 0 ? 'over' : 'left'}</span>
+          <span className="block text-small">{left < 0 ? t('over') : t('left')}</span>
         </span>
       </span>
       <span
         role="progressbar"
-        aria-label={`Used of ${item.category ?? 'the whole budget'}`}
+        aria-label={t('Used of {category}', { category: titleOf(item) ?? t('the whole budget') })}
         aria-valuenow={Math.min(100, Math.round(used))}
         aria-valuemin={0}
         aria-valuemax={100}
@@ -119,10 +137,18 @@ function BudgetCard({ item, daysLeft, onOpen }: { item: Budget; daysLeft: number
       <span className="text-small text-muted">
         {left > 0 ? (
           <>
-            About <Amount value={Math.floor(left / daysLeft / 100) * 100} /> a day for the rest of the month
+            {rich('About {amount} a day for the rest of the month', {
+              amount: <Amount value={Math.floor(left / daysLeft / 100) * 100} />,
+            })}
           </>
         ) : (
-          'Nothing left for this month'
+          t('Nothing left for this month')
+        )}
+        {item.carried !== 0 && (
+          <span className="block">
+            <Amount value={Math.abs(item.carried)} />{' '}
+            {item.carried > 0 ? t('came over from before') : t('less, because too much was spent before')}
+          </span>
         )}
       </span>
     </button>
@@ -131,15 +157,13 @@ function BudgetCard({ item, daysLeft, onOpen }: { item: Budget; daysLeft: number
 
 function BudgetForm({ budget, onDone }: { budget?: Budget; onDone: () => void }) {
   const { spaces } = useCurrentUser();
-  const chosen = useChosenSpace();
   const save = useSetBudget();
   const remove = useRemoveBudget();
   const editable = spaces.filter(item => item.role !== 'viewer');
-  const [spaceId, setSpaceId] = useState(
-    budget?.spaceId ?? (editable.some(item => item.id === chosen) ? chosen : (editable[0]?.id ?? ''))
-  );
+  const [spaceId, setSpaceId] = useState(budget?.spaceId ?? editable[0]?.id ?? '');
   const [category, setCategory] = useState<string | null>(budget ? budget.category : null);
   const [amountText, setAmountText] = useState(typed(budget?.amount));
+  const [carry, setCarry] = useState(budget?.carry ?? false);
   const [problem, setProblem] = useState<string>();
   const categories = useCategories(spaceId);
   const usual = useUsualSpending(spaceId);
@@ -151,16 +175,16 @@ function BudgetForm({ budget, onDone }: { budget?: Budget; onDone: () => void })
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const amount = parseMoney(amountText);
-    if (!amount || amount < 0) return setProblem('Enter an amount above zero, such as 10,000.');
+    if (!amount || amount < 0) return setProblem(t('Enter an amount above zero, such as 10,000.'));
     setProblem(undefined);
-    save.mutate({ spaceId, category, amount }, { onSuccess: onDone });
+    save.mutate({ spaceId, category, amount, carry }, { onSuccess: onDone });
   };
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
       {!budget && editable.length > 1 && (
         <fieldset>
-          <legend className="mb-1.5 font-semibold">Whose budget?</legend>
+          <legend className="mb-1.5 font-semibold">{t('Whose budget?')}</legend>
           <div className="flex flex-wrap gap-2">
             {editable.map(item => (
               <Chip
@@ -174,7 +198,7 @@ function BudgetForm({ budget, onDone }: { budget?: Budget; onDone: () => void })
                 }}
               >
                 <IconTile icon={item.kind === 'private' ? UserRound : House} tint={0} small />
-                {item.kind === 'private' ? 'Just me' : item.name}
+                {item.kind === 'private' ? t('Just me') : item.name}
               </Chip>
             ))}
           </div>
@@ -182,7 +206,7 @@ function BudgetForm({ budget, onDone }: { budget?: Budget; onDone: () => void })
       )}
       {!budget && (
         <fieldset>
-          <legend className="mb-1.5 font-semibold">For what?</legend>
+          <legend className="mb-1.5 font-semibold">{t('For what?')}</legend>
           <div className="flex flex-wrap gap-2">
             <Chip type="radio" name="category" checked={category === null} onChange={() => setCategory(null)}>
               <IconTile icon={Gauge} tint={0} small />
@@ -197,7 +221,7 @@ function BudgetForm({ budget, onDone }: { budget?: Budget; onDone: () => void })
                 onChange={() => setCategory(name)}
               >
                 <CategoryIcon name={name} small />
-                {name}
+                {categoryTitle(name)}
               </Chip>
             ))}
           </div>
@@ -207,27 +231,41 @@ function BudgetForm({ budget, onDone }: { budget?: Budget; onDone: () => void })
         <BigAmount
           value={amountText}
           onChange={setAmountText}
-          label="At most each month, in rupees"
-          caption="At most each month"
+          label={t('At most each month, in rupees')}
+          caption={t('At most each month')}
         />
         {known !== undefined && known > 0 && (
           <p className="text-center text-small text-muted">
-            You usually spend <Amount value={known} /> a month.{' '}
-            <button type="button" className="font-semibold text-accent" onClick={() => setAmountText(typed(known))}>
-              Use this
-            </button>
+            {rich('You usually spend {amount} a month. {button}', {
+              amount: <Amount value={known} />,
+              button: (
+                <button type="button" className="font-semibold text-accent" onClick={() => setAmountText(typed(known))}>
+                  {t('Use this')}
+                </button>
+              ),
+            })}
           </p>
         )}
       </div>
+      <div className="-mx-4">
+        <SwitchRow
+          label={t('Carry over to the next month')}
+          description={t(
+            'What is left adds to next month, and what was too much is taken off. It starts with this month.'
+          )}
+          checked={carry}
+          onChange={setCarry}
+        />
+      </div>
       <Problem error={problem ?? categories.error ?? usual.error ?? save.error ?? remove.error} />
-      <FormButtons label={budget ? 'Save changes' : 'Set budget'} busy={save.isPending} />
+      <FormButtons label={budget ? t('Save changes') : t('Set budget')} busy={save.isPending} />
       {budget && (
         <Button
           className="self-start text-loss"
           disabled={remove.isPending}
           onClick={() => remove.mutate(budget.id, { onSuccess: onDone })}
         >
-          Remove budget
+          {t('Remove budget')}
         </Button>
       )}
     </form>

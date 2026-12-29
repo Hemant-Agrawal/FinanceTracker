@@ -6,6 +6,8 @@ import { dropWaiting, saveForLater, useIsOnline, useOfflineOn, useWaitingEntries
 import { Amount } from '@/ui/amount';
 import { Button } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
+import { rich, t, translated } from '@/lib/i18n';
+import { categoryTitle } from '@/lib/wording';
 
 const TRY_AGAIN_MS = 30_000;
 
@@ -33,21 +35,21 @@ export function WaitingBar() {
   }, [id, isOnline, sendable]);
 
   if (waiting.length === 0 && (isOnline || !isOn)) return null;
-  const count = waiting.length === 1 ? '1 entry waits' : `${waiting.length} entries wait`;
+  const count = waiting.length === 1 ? t('1 entry waits') : t('{count} entries wait', { count: waiting.length });
   return (
     <div role="status" className="flex shrink-0 items-center gap-3 border-b border-line bg-accent-soft px-4 py-2">
       <CloudOff size={16} aria-hidden="true" className="shrink-0" />
       <p className="min-w-0 flex-1 text-small">
         {waiting.length > 0
-          ? `${count} on this device until the server can be reached.`
-          : 'No connection. You can still add money, it is sent later.'}
+          ? t('{count} on this device until the server can be reached.', { count })
+          : t('No connection. You can still add money, it is sent later.')}
       </p>
       {waiting.length > 0 && (
         <Button small onClick={() => setOpen(true)}>
-          Show
+          {t('Show')}
         </Button>
       )}
-      <Dialog title="Waiting to be sent" open={open && waiting.length > 0} onOpenChange={setOpen}>
+      <Dialog title={t('Waiting to be sent')} open={open && waiting.length > 0} onOpenChange={setOpen}>
         <ul className="divide-y divide-line">
           {waiting.map(({ entry, problem }) => (
             <li key={entry.id} className="flex items-center gap-3 py-2.5">
@@ -55,26 +57,32 @@ export function WaitingBar() {
                 <p className="truncate font-semibold">{entry.description}</p>
                 <p className="text-small text-muted">
                   {formatDay(entry.date)}
-                  {entry.category && `, ${entry.category}`}
+                  {entry.category && `, ${categoryTitle(entry.category)}`}
                 </p>
-                {problem && <p className="text-small text-loss">Not taken: {problem}</p>}
+                {problem && (
+                  <p className="text-small text-loss">
+                    {rich('Not taken: {problem}', { problem: translated(problem) })}
+                  </p>
+                )}
               </div>
               <Amount value={entry.amount} className="font-semibold" />
               <Button
                 small
-                aria-label={`Delete ${entry.description}`}
+                aria-label={t('Delete {description}', { description: entry.description })}
                 onClick={() =>
-                  window.confirm(`Delete ${entry.description}? It was not saved yet.`) && dropWaiting(entry.id)
+                  window.confirm(
+                    t('Delete {description}? It was not saved yet.', { description: entry.description })
+                  ) && dropWaiting(entry.id)
                 }
               >
-                Delete
+                {t('Delete')}
               </Button>
             </li>
           ))}
         </ul>
         <Button className="mt-4" onClick={() => void sendWaiting(id)}>
           <RefreshCw size={16} />
-          Try now
+          {t('Try now')}
         </Button>
       </Dialog>
     </div>

@@ -7,6 +7,7 @@ import { Shell } from '@/layout/shell';
 import { PreferencesProvider } from '@/lib/preferences';
 import { AccountsPage } from '@/pages/accounts';
 import { AdminPage } from '@/pages/admin';
+import { ApiKeysPage } from '@/pages/api-keys';
 import { AssistantsPage } from '@/pages/assistants';
 import { BillsPage } from '@/pages/bills';
 import { ImportPage } from '@/pages/import';
@@ -16,6 +17,7 @@ import { AccountPage } from '@/pages/account';
 import { BudgetsPage } from '@/pages/budgets';
 import { CalendarPage } from '@/pages/calendar';
 import { CardsPage } from '@/pages/cards';
+import { DashboardPage, DashboardsPage } from '@/pages/dashboards';
 import { DematPage } from '@/pages/demat';
 import { CategoriesPage } from '@/pages/categories';
 import { NetWorthPage } from '@/pages/net-worth';
@@ -88,11 +90,14 @@ createRoot(document.getElementById('root')!).render(
               <Route path="notifications" element={<NotificationsPage />} />
               <Route path="admin" element={<AdminPage />} />
               <Route path="reports" element={<ReportsPage />} />
+              <Route path="dashboards" element={<DashboardsPage />} />
+              <Route path="dashboards/:id" element={<DashboardPage />} />
               <Route path="categories" element={<CategoriesPage />} />
               <Route path="calendar" element={<CalendarPage />} />
               <Route path="review" element={<ReviewPage />} />
               <Route path="rules" element={<RulesPage />} />
               <Route path="rewards" element={<RewardsPage />} />
+              <Route path="keys" element={<ApiKeysPage />} />
               <Route path="messages" element={<MessagesPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>

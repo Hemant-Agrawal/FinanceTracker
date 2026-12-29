@@ -7,7 +7,7 @@ description: 'Find out which card gives the most back, and whether the bank paid
 
 ## Add the rates
 
-Open **Card rewards** and choose **Add rates** for a credit card. Copy them from your bank's page about the card:
+Open **Cards**, then **Card rewards**, and choose **Add rates** for a credit card. Copy them from your bank's page about the card:
 
 - **Cashback or points,** and what it gives on everything
 - **What one point is worth** in rupees, such as 0.25

@@ -8,6 +8,7 @@ import { companyOf, NOBODY, SplitWith, useSharers } from '@/pages/split-with';
 import { Amount } from '@/ui/amount';
 import { Button } from '@/ui/button';
 import { Problem } from '@/ui/field';
+import { rich, t } from '@/lib/i18n';
 
 /** For an expense that is already there: split it, or make it one of the family. Both can be undone. */
 export function ShareActions({ row, onDone }: { row: Transaction; onDone: () => void }) {
@@ -23,14 +24,17 @@ export function ShareActions({ row, onDone }: { row: Transaction; onDone: () => 
       <p className="mt-3 flex items-center gap-2 rounded-control bg-hover px-3 py-2">
         <Split size={16} aria-hidden="true" className="shrink-0 text-muted" />
         <span>
-          Split in{' '}
-          <Link
-            to={`/splitting/${row.split.groupId}`}
-            className="font-semibold text-accent underline underline-offset-4"
-          >
-            {row.split.name}
-          </Link>
-          . Change it there.
+          {rich('Split in {link}', {
+            link: (
+              <Link
+                to={`/splitting/${row.split.groupId}`}
+                className="font-semibold text-accent underline underline-offset-4"
+              >
+                {row.split.name}
+              </Link>
+            ),
+          })}
+          {t('. Change it there.')}
         </span>
       </p>
     );
@@ -40,10 +44,12 @@ export function ShareActions({ row, onDone }: { row: Transaction; onDone: () => 
       <div className="mt-3 flex flex-col gap-2 rounded-control bg-hover px-3 py-2">
         <div className="flex items-center gap-3">
           <House size={16} aria-hidden="true" className="shrink-0 text-muted" />
-          <p className="min-w-0 flex-1">You paid this for {row.family}. It counts as spending there.</p>
+          <p className="min-w-0 flex-1">
+            {rich('You paid this for {family}. It counts as spending there.', { family: row.family })}
+          </p>
           {row.canEdit && (
             <Button small disabled={takeBack.isPending} onClick={() => takeBack.mutate(row.id, { onSuccess: onDone })}>
-              Make it mine again
+              {t('Make it mine again')}
             </Button>
           )}
         </div>
@@ -59,7 +65,7 @@ export function ShareActions({ row, onDone }: { row: Transaction; onDone: () => 
         {features.splitting && (
           <Button onClick={() => setSplitting(true)}>
             <Split size={16} />
-            Split this
+            {t('Split this')}
           </Button>
         )}
         {families.map(item => (
@@ -69,7 +75,7 @@ export function ShareActions({ row, onDone }: { row: Transaction; onDone: () => 
             onClick={() => share.mutate({ id: row.id, familyId: item.id }, { onSuccess: onDone })}
           >
             <House size={16} />
-            It was for {item.name}
+            {rich('It was for {name}', { name: item.name })}
           </Button>
         ))}
       </div>
@@ -88,7 +94,7 @@ function SplitForm({ row, onDone, onCancel }: { row: Transaction; onDone: () => 
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (people.length < 2) return setProblem('Choose who to split with.');
+    if (people.length < 2) return setProblem(t('Choose who to split with.'));
     const parts = readShares(shares, people, amount);
     if (typeof parts === 'string') return setProblem(parts);
     setProblem(undefined);
@@ -109,9 +115,7 @@ function SplitForm({ row, onDone, onCancel }: { row: Transaction; onDone: () => 
   };
   return (
     <form onSubmit={submit} className="mt-3 flex flex-col gap-4 rounded-card border border-line p-3">
-      <p className="font-semibold">
-        Split <Amount value={amount} /> with
-      </p>
+      <p className="font-semibold">{rich('Split {amount} with', { amount: <Amount value={amount} /> })}</p>
       <SplitWith
         value={chosen}
         onChange={next => {
@@ -123,9 +127,9 @@ function SplitForm({ row, onDone, onCancel }: { row: Transaction; onDone: () => 
       <Problem error={problem ?? split.error} />
       <div className="flex gap-2">
         <Button type="submit" look="main" disabled={split.isPending}>
-          Split
+          {t('Split')}
         </Button>
-        <Button onClick={onCancel}>Cancel</Button>
+        <Button onClick={onCancel}>{t('Cancel')}</Button>
       </div>
     </form>
   );

@@ -11,7 +11,6 @@ import {
   useUndoHoldings,
   type CasInput,
 } from '@/data/api';
-import { useChosenSpace } from '@/data/space';
 import { formatFullDay } from '@/lib/date';
 import { isDemat } from '@/lib/demat-rows';
 import { readPdf } from '@/lib/open-pdf';
@@ -23,6 +22,8 @@ import { Button } from '@/ui/button';
 import { Field, Problem, SelectField } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Section } from '@/ui/section';
+import { rich, t } from '@/lib/i18n';
+import { spaceTitle } from '@/lib/wording';
 
 const MAX_BYTES = 15_000_000;
 const LINK = 'font-semibold text-accent underline underline-offset-4';
@@ -43,10 +44,11 @@ export function StatementPage() {
   return (
     <div className="flex max-w-6xl flex-col gap-3 pb-4">
       <div>
-        <h1 className="text-title font-bold">Import a CAS</h1>
+        <h1 className="text-title font-bold">{t('Import a CAS')}</h1>
         <p className="mt-1 max-w-prose text-muted">
-          Ask CAMS or KFintech for a detailed Consolidated Account Statement, from before your first investment until
-          today. It arrives by email as a PDF with a password.
+          {t(
+            'Ask CAMS or KFintech for a detailed Consolidated Account Statement, from before your first investment until today. It arrives by email as a PDF with a password.'
+          )}
         </p>
       </div>
       {result && <Result result={result} onUndone={() => setResult(undefined)} />}
@@ -54,15 +56,16 @@ export function StatementPage() {
         <div className="rounded-card border border-line bg-surface">
           <Message
             icon={FileUp}
-            title="Add an investment account first"
+            title={t('Add an investment account first')}
             action={
               <Link to="/accounts" className={LINK}>
-                Go to Accounts
+                {t('Go to Accounts')}
               </Link>
             }
           >
-            It must not be used for stocks or a deposit. Your funds are kept in it, and its balance then shows what they
-            are worth.
+            {t(
+              'It must not be used for stocks or a deposit. Your funds are kept in it, and its balance then shows what they are worth.'
+            )}
           </Message>
         </div>
       )}
@@ -87,7 +90,7 @@ export function StatementPage() {
           }}
         />
       )}
-      {!seen && <PastHoldingImports title="Past statements" items={past.data} />}
+      {!seen && <PastHoldingImports title={t('Past statements')} items={past.data} />}
     </div>
   );
 }
@@ -98,7 +101,6 @@ interface OpenFileProps {
 }
 
 function OpenFile({ accounts, onRead }: OpenFileProps) {
-  const chosenSpace = useChosenSpace();
   const preview = usePreviewCas();
   const [reading, setReading] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -109,18 +111,18 @@ function OpenFile({ accounts, onRead }: OpenFileProps) {
     if (busy) return;
     const data = new FormData(event.currentTarget);
     const file = data.get('file') as File;
-    if (file.size > MAX_BYTES) return setProblem('This file is larger than 15 MB. Check that it is the CAS.');
+    if (file.size > MAX_BYTES) return setProblem(t('This file is larger than 15 MB. Check that it is the CAS.'));
     setProblem(undefined);
     preview.reset();
     setReading(true);
     try {
       const all = await readPdf(file, String(data.get('password')));
       if (isDemat(all)) {
-        return setProblem('This CAS is from NSDL or CDSL. Go to Net worth, Add asset or loan, Everything in demat.');
+        return setProblem(t('This CAS is from NSDL or CDSL. Go to Net worth, Add asset or loan, Everything in demat.'));
       }
       const rows = withoutPersonalDetails(all);
       if (rows.length === 0) {
-        return setProblem('No funds were found in this PDF. It may be a scan, or saved again with "Print to PDF".');
+        return setProblem(t('No funds were found in this PDF. It may be a scan, or saved again with "Print to PDF".'));
       }
       const input = { accountId: String(data.get('account')), rows };
       preview.mutate(input, { onSuccess: found => onRead({ input, preview: found }) });
@@ -132,24 +134,26 @@ function OpenFile({ accounts, onRead }: OpenFileProps) {
   };
 
   return (
-    <Section title="Choose the account and file">
+    <Section title={t('Choose the account and file')}>
       <form onSubmit={event => void submit(event)} className="flex max-w-104 flex-col items-start gap-4 px-4 py-4">
         <div className="w-full">
           <SelectField
-            label="Investment account"
+            label={t('Investment account')}
             name="account"
-            defaultValue={(accounts.find(item => item.spaceId === chosenSpace) ?? accounts[0]!).id}
-            hint="From now on, its balance shows what the funds in it are worth. Use an account that holds nothing else."
+            defaultValue={accounts[0]!.id}
+            hint={t(
+              'From now on, its balance shows what the funds in it are worth. Use an account that holds nothing else.'
+            )}
           >
             {accounts.map(item => (
               <option key={item.id} value={item.id}>
-                {item.name} ({item.spaceName})
+                {item.name} ({spaceTitle(item.spaceName)})
               </option>
             ))}
           </SelectField>
         </div>
         <label className="w-full font-semibold">
-          CAS file
+          {t('CAS file')}
           <input
             type="file"
             name="file"
@@ -160,18 +164,20 @@ function OpenFile({ accounts, onRead }: OpenFileProps) {
         </label>
         <div className="w-full">
           <Field
-            label="Password of the file"
+            label={t('Password of the file')}
             name="password"
             type="password"
             autoComplete="off"
             data-1p-ignore
             data-lpignore="true"
-            hint="The file is opened on this device. The file, its password and your PAN are not sent to the server."
+            hint={t(
+              'The file is opened on this device. The file, its password and your PAN are not sent to the server.'
+            )}
           />
         </div>
         <Problem error={problem ?? preview.error} />
         <Button type="submit" look="main" disabled={busy}>
-          {busy ? 'Reading…' : 'Read statement'}
+          {busy ? t('Reading…') : t('Read statement')}
         </Button>
       </form>
     </Section>
@@ -202,17 +208,21 @@ function Review({ input, preview, account, onClose, onDone }: ReviewProps) {
   return (
     <>
       <p>
-        <strong>{formatFullDay(preview.from)}</strong> to <strong>{formatFullDay(preview.to)}</strong>, into{' '}
-        <strong>{account?.name}</strong>. Nothing is saved yet.
+        {rich('{strong} to {strong2}, into {strong3}. Nothing is saved yet.', {
+          strong: <strong>{formatFullDay(preview.from)}</strong>,
+          strong2: <strong>{formatFullDay(preview.to)}</strong>,
+          strong3: <strong>{account?.name}</strong>,
+        })}
       </p>
       {account && (
         <p className="max-w-prose text-muted">
-          The balance of this account is now <Amount value={account.balance} format="total" />. After the import it is
-          the value of all funds in it.
+          {rich('The balance of this account is now {amount}. After the import it is the value of all funds in it.', {
+            amount: <Amount value={account.balance} format="total" />,
+          })}
         </p>
       )}
       {stuck.length > 0 && (
-        <Section title="Cannot be imported">
+        <Section title={t('Cannot be imported')}>
           {stuck.map(item => (
             <div key={item.index} className="flex gap-3 px-4 py-2">
               <TriangleAlert size={16} className="mt-0.5 shrink-0 text-due" aria-hidden="true" />
@@ -225,7 +235,7 @@ function Review({ input, preview, account, onClose, onDone }: ReviewProps) {
         </Section>
       )}
       {ready.length > 0 && (
-        <Section title="Funds in this statement">
+        <Section title={t('Funds in this statement')}>
           {ready.map(item => (
             <SchemeRow
               key={item.index}
@@ -243,9 +253,9 @@ function Review({ input, preview, account, onClose, onDone }: ReviewProps) {
           disabled={chosen.size === 0 || run.isPending}
           onClick={() => run.mutate({ ...input, indexes: [...chosen] }, { onSuccess: onDone })}
         >
-          Import {plural(chosen.size, 'fund', 'funds')}
+          {rich('Import {plural}', { plural: plural(chosen.size, t('fund'), t('funds')) })}
         </Button>
-        <Button onClick={onClose}>Choose another file</Button>
+        <Button onClick={onClose}>{t('Choose another file')}</Button>
       </div>
     </>
   );
@@ -258,14 +268,16 @@ function SchemeRow({ item, checked, onChange }: { item: CasScheme; checked: bool
       <span className="min-w-0 flex-1">
         <span className="block font-semibold">{item.name}</span>
         <span className="block text-small text-muted">
-          Folio ending {item.folio},{' '}
-          {item.newEntries > 0 ? plural(item.newEntries, 'new line', 'new lines') : 'nothing new'}
+          {rich('Folio ending {folio}, {word}', {
+            folio: item.folio,
+            word: item.newEntries > 0 ? plural(item.newEntries, t('new line'), t('new lines')) : t('nothing new'),
+          })}
         </span>
       </span>
       {item.units > 0 && item.value !== null ? (
         <Amount value={item.value} className="shrink-0 font-semibold" />
       ) : (
-        <span className="shrink-0 text-muted">Sold</span>
+        <span className="shrink-0 text-muted">{t('Sold')}</span>
       )}
     </label>
   );
@@ -282,25 +294,27 @@ function Result({ result, onUndone }: ResultProps) {
     <div role="status" className="rounded-card border border-line bg-surface">
       <Message
         icon={CircleCheck}
-        title={`Imported ${plural(result.funds, 'fund', 'funds')}`}
+        title={t('Imported {plural}', { plural: plural(result.funds, t('fund'), t('funds')) })}
         action={
           <span className="flex items-center gap-4">
             <Link to="/investments" className={LINK}>
-              See investments
+              {t('See investments')}
             </Link>
             <button
               className={LINK}
               disabled={undo.isPending}
               onClick={() => undo.mutate(result.id, { onSuccess: onUndone })}
             >
-              Undo import
+              {t('Undo import')}
             </button>
           </span>
         }
       >
         {result.entries > 0
-          ? `${plural(result.entries, 'line was', 'lines were')} added. Lines you already had were not added again.`
-          : 'You already had every line of this statement.'}
+          ? t('{plural} added. Lines you already had were not added again.', {
+              plural: plural(result.entries, t('line was'), t('lines were')),
+            })
+          : t('You already had every line of this statement.')}
       </Message>
       {undo.error && (
         <div className="px-4 pb-4">

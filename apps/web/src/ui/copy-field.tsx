@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { copyText } from '@/lib/copy';
 import { Button } from '@/ui/button';
 import { Field } from '@/ui/field';
+import { t } from '@/lib/i18n';
 
 interface CopyFieldProps {
   label: string;
@@ -22,7 +23,7 @@ export function CopyField({ label, value, hint }: CopyFieldProps) {
       <Field label={label} readOnly value={value} onFocus={event => event.target.select()} hint={hint} />
       <Button className="mt-2" onClick={() => void copy()}>
         <Copy size={16} />
-        {copied === value ? 'Copied' : 'Copy'}
+        {copied === value ? t('Copied') : t('Copy')}
       </Button>
     </div>
   );

@@ -8,10 +8,12 @@ import { CategoryIcon } from '@/ui/category-icon';
 import { Chip } from '@/ui/chip';
 import { FormButtons, MoreOptions, TileChoice, type Tile } from '@/ui/entry-parts';
 import { Field, Problem, SelectField } from '@/ui/field';
+import { rich, t } from '@/lib/i18n';
+import { categoryTitle, categoryTitles, categoryNames } from '@/lib/wording';
 
 const KINDS: Tile<RewardKind>[] = [
-  { value: 'cashback', label: 'Cashback', icon: BadgePercent, tint: 1 },
-  { value: 'points', label: 'Points', icon: Star, tint: 3 },
+  { value: 'cashback', label: t('Cashback'), icon: BadgePercent, tint: 1 },
+  { value: 'points', label: t('Points'), icon: Star, tint: 3 },
 ];
 
 const HUNDRED = 100_00;
@@ -78,7 +80,7 @@ export function RewardForm({ card, onDone }: { card: RewardCard; onDone: () => v
     () =>
       plan?.rules.map(rule => ({
         key: ++lastKey,
-        label: rule.label,
+        label: categoryTitles(rule.label),
         categories: rule.categories,
         texts: rule.texts.join(', '),
         earn: earnText(plan.kind, rule.earn),
@@ -96,22 +98,24 @@ export function RewardForm({ card, onDone }: { card: RewardCard; onDone: () => v
     const form = new FormData(event.currentTarget);
     const text = (name: string) => String(form.get(name) ?? '').trim();
     const base = readRate(kind, earn, per);
-    if (!base) return setProblem('Enter the usual rate as a number, or 0 if there is none.');
+    if (!base) return setProblem(t('Enter the usual rate as a number, or 0 if there is none.'));
     const cap = readCap(kind, text('cap'));
-    if (cap === 'wrong') return setProblem('Enter the limit of the card as a number, or leave it empty.');
+    if (cap === 'wrong') return setProblem(t('Enter the limit of the card as a number, or leave it empty.'));
     const value = Number(text('pointValue').replace(/[₹,\s]/g, ''));
-    if (kind === 'points' && !(value > 0)) return setProblem('Enter what one point is worth, such as 0.25.');
+    if (kind === 'points' && !(value > 0)) return setProblem(t('Enter what one point is worth, such as 0.25.'));
     const months = readCount(text('validMonths'));
     const rules: RewardRule[] = [];
     for (const rate of rates) {
-      const name = rate.label.trim() || rate.categories.join(', ').slice(0, 60) || rate.texts.slice(0, 60);
+      const name =
+        rate.label.trim() || rate.categories.map(categoryTitle).join(', ').slice(0, 60) || rate.texts.slice(0, 60);
       const read = readRate(kind, rate.earn, rate.per);
       const limit = readCap(kind, rate.cap);
-      if (!read) return setProblem(`Enter the rate for ${name || 'each special rate'}.`);
-      if (limit === 'wrong') return setProblem(`Enter the limit for ${name} as a number, or leave it empty.`);
+      if (!read) return setProblem(t('Enter the rate for {name}.', { name: name || t('each special rate') }));
+      if (limit === 'wrong')
+        return setProblem(t('Enter the limit for {name} as a number, or leave it empty.', { name }));
       rules.push({
         ...read,
-        label: name,
+        label: categoryNames(name).slice(0, 60),
         categories: rate.categories,
         texts: rate.texts
           .split(',')
@@ -138,17 +142,17 @@ export function RewardForm({ card, onDone }: { card: RewardCard; onDone: () => v
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
       <p className="text-muted">
-        Copy the rates from your bank’s page about the card. Check them now and then, because banks change them.
+        {t('Copy the rates from your bank’s page about the card. Check them now and then, because banks change them.')}
       </p>
-      <TileChoice legend="What does it give?" tiles={KINDS} value={kind} onChange={setKind} />
+      <TileChoice legend={t('What does it give?')} tiles={KINDS} value={kind} onChange={setKind} />
       <fieldset>
-        <legend className="mb-1.5 font-semibold">On everything</legend>
+        <legend className="mb-1.5 font-semibold">{t('On everything')}</legend>
         <Rate kind={kind} name="everything" earn={earn} per={per} onEarn={setEarn} onPer={setPer} />
       </fieldset>
       {kind === 'points' && (
         <div className="grid gap-3 sm:grid-cols-2">
           <Field
-            label="One point is worth, in ₹"
+            label={t('One point is worth, in ₹')}
             name="pointValue"
             inputMode="decimal"
             autoComplete="off"
@@ -156,20 +160,20 @@ export function RewardForm({ card, onDone }: { card: RewardCard; onDone: () => v
             defaultValue={plan?.pointValue ? String(plan.pointValue / VALUE_STEPS) : ''}
           />
           <Field
-            label="Points are valid for, in months"
+            label={t('Points are valid for, in months')}
             name="validMonths"
             inputMode="numeric"
             autoComplete="off"
-            placeholder="No end"
+            placeholder={t('No end')}
             defaultValue={plan?.validMonths ?? ''}
           />
         </div>
       )}
-      <section aria-label="Special rates" className="flex flex-col gap-3">
+      <section aria-label={t('Special rates')} className="flex flex-col gap-3">
         <div>
-          <h3 className="font-semibold">Special rates</h3>
+          <h3 className="font-semibold">{t('Special rates')}</h3>
           <p className="text-small text-muted">
-            Such as 5% on eating out. Enter 0 for what earns nothing, often fuel, rent and wallets.
+            {t('Such as 5% on eating out. Enter 0 for what earns nothing, often fuel, rent and wallets.')}
           </p>
         </div>
         {rates.map((rate, index) => (
@@ -185,17 +189,17 @@ export function RewardForm({ card, onDone }: { card: RewardCard; onDone: () => v
         ))}
         <Button className="self-start" onClick={() => setRates([...rates, emptyRate()])}>
           <Plus size={16} />
-          Add special rate
+          {t('Add special rate')}
         </Button>
       </section>
-      <MoreOptions summary="Statement day, limit of the card">
+      <MoreOptions summary={t('Statement day, limit of the card')}>
         <SelectField
-          label="Statement day"
+          label={t('Statement day')}
           name="statementDay"
           defaultValue={plan?.statementDay ?? ''}
-          hint="Limits start again after it."
+          hint={t('Limits start again after it.')}
         >
-          <option value="">Calendar months</option>
+          <option value="">{t('Calendar months')}</option>
           {Array.from({ length: 31 }, (_, index) => (
             <option key={index} value={index + 1}>
               {index + 1}
@@ -203,27 +207,31 @@ export function RewardForm({ card, onDone }: { card: RewardCard; onDone: () => v
           ))}
         </SelectField>
         <Field
-          label={`Most in one statement, ${kind === 'cashback' ? 'in ₹' : 'in points'}`}
+          label={t('Most in one statement, {word}', { word: kind === 'cashback' ? t('in ₹') : t('in points') })}
           name="cap"
           inputMode="decimal"
           autoComplete="off"
-          placeholder="No limit"
+          placeholder={t('No limit')}
           defaultValue={plan ? capText(plan.kind, plan.cap) : ''}
         />
       </MoreOptions>
       <Problem error={problem ?? categories.error ?? save.error ?? remove.error} />
-      <FormButtons label="Save rates" busy={save.isPending} />
+      <FormButtons label={t('Save rates')} busy={save.isPending} />
       {plan && (
         <Button
           className="self-start text-loss"
           disabled={remove.isPending}
           onClick={() => {
-            if (window.confirm(`Remove the rates of ${card.account}, and what you entered as received or used?`)) {
+            if (
+              window.confirm(
+                t('Remove the rates of {account}, and what you entered as received or used?', { account: card.account })
+              )
+            ) {
               remove.mutate(undefined, { onSuccess: onDone });
             }
           }}
         >
-          Remove rates
+          {t('Remove rates')}
         </Button>
       )}
     </form>
@@ -248,30 +256,30 @@ function Rate({ kind, name, earn, per, onEarn, onPer }: RateProps) {
     return (
       <div className="flex items-center gap-2">
         <input
-          aria-label={`Cashback on ${name}, in percent`}
+          aria-label={t('Cashback on {name}, in percent', { name })}
           inputMode="decimal"
           autoComplete="off"
           value={earn}
           onChange={event => onEarn(event.target.value)}
           className={INPUT}
         />
-        % back
+        {t('% back')}
       </div>
     );
   }
   return (
     <div className="flex flex-wrap items-center gap-2">
       <input
-        aria-label={`Points on ${name}`}
+        aria-label={t('Points on {name}', { name })}
         inputMode="numeric"
         autoComplete="off"
         value={earn}
         onChange={event => onEarn(event.target.value)}
         className={INPUT}
       />
-      points for every ₹
+      {t('points for every ₹')}
       <input
-        aria-label={`Rupees for these points on ${name}`}
+        aria-label={t('Rupees for these points on {name}', { name })}
         inputMode="decimal"
         autoComplete="off"
         value={per}
@@ -300,17 +308,17 @@ function RateCard({ rate, number, kind, names, onChange, onRemove }: RateCardPro
     });
   return (
     <fieldset className="flex flex-col gap-4 rounded-card border border-line p-3">
-      <legend className="sr-only">Special rate {number}</legend>
+      <legend className="sr-only">{rich('Special rate {number}', { number })}</legend>
       <div className="flex items-start justify-between gap-3">
         <Rate
           kind={kind}
-          name={rate.label || `special rate ${number}`}
+          name={rate.label || t('special rate {number}', { number })}
           earn={rate.earn}
           per={rate.per}
           onEarn={earn => onChange({ earn })}
           onPer={per => onChange({ per })}
         />
-        <Button look="quiet" icon aria-label={`Remove special rate ${number}`} onClick={onRemove}>
+        <Button look="quiet" icon aria-label={t('Remove special rate {number}', { number })} onClick={onRemove}>
           <Trash2 size={16} />
         </Button>
       </div>
@@ -324,32 +332,32 @@ function RateCard({ rate, number, kind, names, onChange, onRemove }: RateCardPro
             onChange={() => toggle(name)}
           >
             <CategoryIcon name={name} small />
-            {name}
+            {categoryTitle(name)}
           </Chip>
         ))}
       </div>
       <Field
-        label="Or at these shops"
+        label={t('Or at these shops')}
         autoComplete="off"
-        placeholder="Swiggy, Amazon"
+        placeholder={t('Swiggy, Amazon')}
         value={rate.texts}
         onChange={event => onChange({ texts: event.target.value })}
-        hint="A part of the name is enough. Use commas between them."
+        hint={t('A part of the name is enough. Use commas between them.')}
       />
       <div className="grid gap-3 sm:grid-cols-2">
         <Field
-          label={`Most in one statement, ${kind === 'cashback' ? 'in ₹' : 'in points'}`}
+          label={t('Most in one statement, {word}', { word: kind === 'cashback' ? t('in ₹') : t('in points') })}
           inputMode="decimal"
           autoComplete="off"
-          placeholder="No limit"
+          placeholder={t('No limit')}
           value={rate.cap}
           onChange={event => onChange({ cap: event.target.value })}
         />
         <Field
-          label="Name (optional)"
+          label={t('Name (optional)')}
           maxLength={60}
           autoComplete="off"
-          placeholder="Dining offer"
+          placeholder={t('Dining offer')}
           value={rate.label}
           onChange={event => onChange({ label: event.target.value })}
         />
@@ -362,7 +370,7 @@ function RateCard({ rate, number, kind, names, onChange, onRemove }: RateCardPro
             onChange={event => onChange({ baseAfterCap: event.target.checked })}
             className="size-4 shrink-0 accent-(--accent)"
           />
-          Above that, the usual rate still counts
+          {t('Above that, the usual rate still counts')}
         </label>
       )}
     </fieldset>

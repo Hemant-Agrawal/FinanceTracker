@@ -218,3 +218,44 @@ describe('budgets', () => {
     await setFeature(db, admin, 'budgets', true);
   });
 });
+
+describe('a budget that carries over', () => {
+  const at = (day: string) => new Date(`${day}T06:00:00Z`);
+
+  it('adds what was left, and takes off what was too much', async () => {
+    const { actor, spaceId, bank } = await person('carry');
+    const spend = (date: string, rupees: number, category = 'Fun') =>
+      addEntry(db, actor, {
+        type: 'expense',
+        accountId: bank,
+        category,
+        amount: rupees * 100,
+        date,
+        description: 'x',
+      });
+    // Before it was turned on, so it does not count.
+    await spend('2026-08-10', 900);
+    await budgets.setBudget(db, actor, { spaceId, category: 'Fun', amount: 1000_00, carry: true }, at('2026-09-05'));
+    await spend('2026-09-10', 400);
+    await spend('2026-09-11', 5000, 'Travel');
+    await spend('2026-10-10', 1900);
+    const on = async (day: string) => (await budgets.listBudgets(db, actor, spaceId, day))[0]!;
+    expect(await on('2026-09-20')).toMatchObject({ carry: true, carried: 0, spent: 400_00 });
+    expect(await on('2026-10-20')).toMatchObject({ carried: 600_00, spent: 1900_00 });
+    expect(await on('2026-11-20')).toMatchObject({ carried: -300_00, spent: 0 });
+    expect(await on('2026-12-20')).toMatchObject({ carried: 700_00 });
+
+    // Months that are over keep the amount they had.
+    await budgets.setBudget(db, actor, { spaceId, category: 'Fun', amount: 5000_00 }, at('2026-12-05'));
+    expect(await on('2026-12-20')).toMatchObject({ amount: 5000_00, carry: true, carried: 700_00 });
+    expect(await on('2027-01-20')).toMatchObject({ carried: 5700_00 });
+    // Something added late to an old month still counts in months since the last change.
+    await spend('2026-12-30', 200);
+    expect(await on('2027-01-20')).toMatchObject({ carried: 5500_00 });
+
+    await budgets.setBudget(db, actor, { spaceId, category: 'Fun', amount: 5000_00, carry: false }, at('2027-01-05'));
+    expect(await on('2027-01-20')).toMatchObject({ carry: false, carried: 0 });
+    await budgets.setBudget(db, actor, { spaceId, category: 'Fun', amount: 5000_00, carry: true }, at('2027-02-05'));
+    expect(await on('2027-02-20')).toMatchObject({ carry: true, carried: 0 });
+  });
+});

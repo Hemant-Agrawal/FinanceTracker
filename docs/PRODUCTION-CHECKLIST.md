@@ -27,7 +27,7 @@ What a system that holds people's money needs before others rely on it, in this 
 - [ ] **Should: ask for the password again** before showing card details, when the last sign-in was long ago. Today an unlocked, signed-in phone is enough.
 - [ ] **Should: an admin rule that everyone, or every admin, must use two-factor codes.**
 - [ ] **Should: refuse passwords known from leaks.** Needs a list on the server or an outside service, so it is a choice.
-- [ ] **Later: passkeys.** Safer than codes against fake sign-in pages.
+- [x] **Passkeys**, safer than codes against fake sign-in pages. Each use asks for a finger, face or PIN. Adding or removing one takes the password, the person is told, and a password reset removes them.
 
 ### Who sees what
 
@@ -39,6 +39,8 @@ What a system that holds people's money needs before others rely on it, in this 
 
 - [x] The key a phone uses to pass on bank messages can only add payments. It reads nothing, opens no other address, is stored as a hash, and is limited to 60 messages a minute. The messages themselves are not stored or logged.
 - [x] Statements are opened in the browser. PDFs, their passwords, PAN and address do not reach the server, except for text or a picture that someone chooses to have read by AI. An Excel file made to fill the memory is stopped at 60 MB.
+- [x] Keys for other programs are stored as a hash, work only in the chosen spaces, are limited to 120 requests a minute, and never reach cards, people, logins or settings. They can be removed at once.
+- [x] Attached files are recognised by their content, only pictures and PDFs are taken, and browsers are told to run nothing in them. Pictures lose the place where they were taken before they leave the phone.
 - [x] Text recognition runs in a container without internet, special rights or stored data, and is scanned like the app. It has no login, so only the app can reach it.
 - [x] Reading files with AI is off until an admin sets it up. Then a person can send the text or picture of a file to the model, after seeing it. The key is encrypted, addresses are checked, redirects are refused, and answers are checked like any file.
 - [x] Nothing is kept on a device unless its owner turns that on. Then it is account names, balances and categories, **not encrypted by the app**, so it is as safe as the phone's own lock. Logging out deletes them.

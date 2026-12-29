@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { linesOf, textOf, type PdfLine } from '@/lib/pdf-rows';
@@ -20,10 +21,10 @@ async function withPdf<T>(file: Blob, password: string, read: (pdf: PDFDocumentP
   } catch (error) {
     if ((error as Error).name === 'PasswordException') {
       throw new PasswordNeeded(
-        password ? 'That password does not open this file. Try again.' : 'This file needs its password.'
+        password ? t('That password does not open this file. Try again.') : t('This file needs its password.')
       );
     }
-    throw new Error('This file could not be read. Check that it is the PDF you received, not a picture of it.');
+    throw new Error(t('This file could not be read. Check that it is the PDF you received, not a picture of it.'));
   } finally {
     await task.destroy();
   }

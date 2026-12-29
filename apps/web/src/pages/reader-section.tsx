@@ -4,6 +4,7 @@ import { useFileReader, useReaderSettings, useRemoveReader, useSetReader } from 
 import { Button } from '@/ui/button';
 import { Field, Problem, SelectField } from '@/ui/field';
 import { Section } from '@/ui/section';
+import { t } from '@/lib/i18n';
 
 type Provider = ReaderSettings['provider'];
 type Saved = (ReaderSettings & { hasKey: boolean }) | null;
@@ -13,14 +14,18 @@ const DEFAULT_MODEL = 'claude-opus-5-6';
 export function ScannerSection() {
   const { data, error } = useFileReader();
   return (
-    <Section title="Text recognition">
+    <Section title={t('Text recognition')}>
       <div className="px-4 py-3">
         <Problem error={error} />
         {data && (
           <p className="max-w-prose text-muted">
             {data.canScan
-              ? 'Running. Scans of statements and photos of receipts are read on this server, and nothing is sent out.'
-              : 'Not running. It reads scans of statements and photos of receipts on this server, without AI from outside. To add it, put ml into COMPOSE_PROFILES in the server settings. It needs about 1 GB of memory.'}
+              ? t(
+                  'Running. Scans of statements and photos of receipts are read on this server, and nothing is sent out.'
+                )
+              : t(
+                  'Not running. It reads scans of statements and photos of receipts on this server, without AI from outside. To add it, put ml into COMPOSE_PROFILES in the server settings. It needs about 1 GB of memory.'
+                )}
           </p>
         )}
       </div>
@@ -35,26 +40,32 @@ export function ReaderSection() {
   const [editing, setEditing] = useState(false);
   const saved = data?.settings;
   return (
-    <Section title="AI for reading files">
+    <Section title={t('AI for reading files')}>
       <div className="flex flex-col items-start gap-3 px-4 py-3">
         <Problem error={error} />
         {data && !editing && (
           <>
             <p className="max-w-prose text-muted">
               {saved
-                ? `On. People can send a PDF, photo or receipt to ${saved.model} at ${saved.provider === 'claude' ? 'Anthropic' : saved.address}. They see what is sent first.`
-                : 'Off. The app reads PDFs by itself. A model can help with scans, photos, receipts and unusual layouts. Use your own API key, or a model on your own computer.'}
+                ? t('On. People can send a PDF, photo or receipt to {model} at {word}. They see what is sent first.', {
+                    model: saved.model,
+                    word: saved.provider === 'claude' ? 'Anthropic' : saved.address,
+                  })
+                : t(
+                    'Off. The app reads PDFs by itself. A model can help with scans, photos, receipts and unusual layouts. Use your own API key, or a model on your own computer.'
+                  )}
             </p>
             <div className="flex flex-wrap gap-2">
-              <Button onClick={() => setEditing(true)}>{saved ? 'Change' : 'Set up'}</Button>
+              <Button onClick={() => setEditing(true)}>{saved ? t('Change') : t('Set up')}</Button>
               {saved && (
                 <Button
                   disabled={remove.isPending}
                   onClick={() => {
-                    if (window.confirm('Turn off reading with AI? The saved key is deleted.')) remove.mutate(undefined);
+                    if (window.confirm(t('Turn off reading with AI? The saved key is deleted.')))
+                      remove.mutate(undefined);
                   }}
                 >
-                  Turn off
+                  {t('Turn off')}
                 </Button>
               )}
             </div>
@@ -84,25 +95,31 @@ function ReaderForm({ saved, onDone }: { saved: Saved; onDone: () => void }) {
   };
   return (
     <form onSubmit={submit} className="flex w-full max-w-lg flex-col gap-4">
-      <SelectField label="Model from" value={provider} onChange={event => setProvider(event.target.value as Provider)}>
-        <option value="claude">Claude, by Anthropic</option>
-        <option value="compatible">My own computer, or another service</option>
+      <SelectField
+        label={t('Model from')}
+        value={provider}
+        onChange={event => setProvider(event.target.value as Provider)}
+      >
+        <option value="claude">{t('Claude, by Anthropic')}</option>
+        <option value="compatible">{t('My own computer, or another service')}</option>
       </SelectField>
       {!isClaude && (
         <Field
-          label="Address"
+          label={t('Address')}
           value={address}
           required
           type="url"
           autoComplete="off"
-          placeholder="http://192.168.1.20:11434/v1"
-          hint="Of a program that answers like OpenAI, such as Ollama or LM Studio. It usually ends in /v1. From inside Docker, localhost is not your computer: use its address in your network."
+          placeholder={'http://192.168.1.20:11434/v1'}
+          hint={t(
+            'Of a program that answers like OpenAI, such as Ollama or LM Studio. It usually ends in /v1. From inside Docker, localhost is not your computer: use its address in your network.'
+          )}
           onChange={event => setAddress(event.target.value)}
         />
       )}
       <Field
         key={provider}
-        label="Model"
+        label={t('Model')}
         name="model"
         required
         maxLength={100}
@@ -110,12 +127,12 @@ function ReaderForm({ saved, onDone }: { saved: Saved; onDone: () => void }) {
         defaultValue={saved?.provider === provider ? saved.model : isClaude ? DEFAULT_MODEL : ''}
         hint={
           isClaude
-            ? 'A smaller model costs less, and misses more.'
-            : 'For photos and scans, choose one that can see pictures.'
+            ? t('A smaller model costs less, and misses more.')
+            : t('For photos and scans, choose one that can see pictures.')
         }
       />
       <Field
-        label="API key"
+        label={t('API key')}
         name="key"
         type="password"
         required={isClaude && !keepsKey}
@@ -124,19 +141,21 @@ function ReaderForm({ saved, onDone }: { saved: Saved; onDone: () => void }) {
         data-lpignore="true"
         hint={
           keepsKey
-            ? 'Leave it empty to keep the saved one.'
+            ? t('Leave it empty to keep the saved one.')
             : isClaude
-              ? 'From the Claude Console. Every file that is read costs a little there. It is stored encrypted.'
-              : 'Only if the program asks for one. It is stored encrypted.'
+              ? t('From the Claude Console. Every file that is read costs a little there. It is stored encrypted.')
+              : t('Only if the program asks for one. It is stored encrypted.')
         }
       />
       <Problem error={save.error} />
-      {save.isPending && <p role="status">Trying it with a made-up line. A model at home can take a few minutes.</p>}
+      {save.isPending && (
+        <p role="status">{t('Trying it with a made-up line. A model at home can take a few minutes.')}</p>
+      )}
       <div className="flex gap-2">
         <Button type="submit" look="main" disabled={save.isPending}>
-          {save.isPending ? 'Trying' : 'Try and save'}
+          {save.isPending ? t('Trying') : t('Try and save')}
         </Button>
-        <Button onClick={onDone}>Cancel</Button>
+        <Button onClick={onDone}>{t('Cancel')}</Button>
       </div>
     </form>
   );

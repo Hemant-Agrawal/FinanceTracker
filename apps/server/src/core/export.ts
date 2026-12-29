@@ -70,6 +70,7 @@ const COLUMNS = [
   'Space',
   'Added by',
   'Bank text',
+  'Tags',
 ];
 
 export function exportTransactions(db: Database, actor: Actor): Promise<string> {
@@ -96,6 +97,7 @@ export function exportTransactions(db: Database, actor: Actor): Promise<string> 
         csvText(spaces.get(row.spaceId) ?? ''),
         csvText(row.addedByName),
         csvText(row.bankText ?? ''),
+        csvText(row.tags.join('; ')),
       ].join(',');
     });
     // The mark at the start tells Excel that Hindi and ₹ are UTF-8.
@@ -152,7 +154,7 @@ export function exportEverything(db: Database, actor: Actor, today: Day): Promis
         amounts:
           'Whole paise, so 12550 is 125.50 rupees. Amounts with a currency next to them are in the smallest coin of that currency, with `decimals` telling how many there are.',
         units: 'Units and prices of investments have 4 decimals, as a whole number. Exchange rates have 6.',
-        leftOut: 'Cards and bank details are not in this file.',
+        leftOut: 'Cards, bank details and attached files are not in this file.',
       },
       person,
       spaces,

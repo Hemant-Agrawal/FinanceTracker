@@ -29,6 +29,12 @@ export function addMonths(day: Day, months: number): Day {
   return format(last);
 }
 
+/** How many months after the month of `from` the month of `to` is. */
+export function monthsBetween(from: Day, to: Day): number {
+  const count = (day: Day) => Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7));
+  return count(to) - count(from);
+}
+
 /** The date `step` periods after the start. Empty when a one-time payment is over or the end date has passed. */
 export function occurrence(start: Day, frequency: Frequency, step: number, end: Day | null): Day | null {
   if (frequency === 'once' && step > 0) return null;

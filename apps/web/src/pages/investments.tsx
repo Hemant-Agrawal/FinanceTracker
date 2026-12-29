@@ -17,24 +17,26 @@ import { IconTile } from '@/ui/entry-parts';
 import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Section } from '@/ui/section';
+import { rich, t } from '@/lib/i18n';
+import { SpacePills } from '@/ui/space-pills';
 
 const units = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 3, maximumFractionDigits: 4 });
 const shares = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 4 });
 const price = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
 const TYPES: Record<HoldingEntryType, string> = {
-  opening: 'Earlier units',
-  buy: 'Bought',
+  opening: t('Earlier units'),
+  buy: t('Bought'),
   sip: 'SIP',
-  switch_in: 'Switched in',
-  reinvest: 'Reinvested',
-  bonus: 'Bonus',
-  split: 'Split',
-  sell: 'Sold',
-  switch_out: 'Switched out',
-  reversal: 'Reversed',
-  payout: 'Payout',
-  charge: 'Charge',
+  switch_in: t('Switched in'),
+  reinvest: t('Reinvested'),
+  bonus: t('Bonus'),
+  split: t('Split|shares'),
+  sell: t('Sold'),
+  switch_out: t('Switched out'),
+  reversal: t('Reversed'),
+  payout: t('Payout'),
+  charge: t('Charge'),
 };
 
 export function InvestmentsPage() {
@@ -70,8 +72,8 @@ export function InvestmentsPage() {
     holdings.map(item => <HoldingRow key={item.id} item={item} onOpen={() => setOpenedId(item.id)} />);
   const sum = (items: { value: number }[]) => items.reduce((total, item) => total + item.value, 0);
   const parts = [
-    { label: 'Mutual funds', value: sum(funds), tint: 1 },
-    { label: 'Stocks and ETFs', value: sum(stocks), tint: 3 },
+    { label: t('Mutual funds'), value: sum(funds), tint: 1 },
+    { label: t('Stocks and ETFs'), value: sum(stocks), tint: 3 },
     ...(Object.keys(ASSET_KINDS) as AssetKind[]).map(kind => ({
       label: ASSET_KINDS[kind].label,
       value: sum(open.filter(item => item.kind === kind)),
@@ -81,14 +83,15 @@ export function InvestmentsPage() {
 
   return (
     <div className="flex max-w-4xl flex-col gap-4 pb-4">
-      <h1 className="sr-only">Investments</h1>
+      <h1 className="sr-only">{t('Investments')}</h1>
+      <SpacePills />
       <Problem error={error} />
-      {!data && !error && <div aria-busy="true" aria-label="Loading" className="skeleton h-40 rounded-card" />}
+      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
       {data && (
-        <section aria-label="Overall" className="rounded-card border border-line bg-surface p-5">
+        <section aria-label={t('Overall')} className="rounded-card border border-line bg-surface p-5">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-muted">Everything you invested is worth</p>
+              <p className="text-muted">{t('Everything you invested is worth')}</p>
               <RollingAmount value={data.value} className="mt-2 block text-hero font-semibold" />
               {!isEmpty && (
                 <p className="mt-2">
@@ -96,7 +99,7 @@ export function InvestmentsPage() {
                   {data.invested !== null && (
                     <span className="text-muted">
                       {' '}
-                      on <Amount value={data.invested} /> put in
+                      {rich('on {amount} put in', { amount: <Amount value={data.invested} /> })}
                     </span>
                   )}
                 </p>
@@ -105,7 +108,7 @@ export function InvestmentsPage() {
             {canAdd && (
               <Button look="main" onClick={() => setAdding(true)}>
                 <Plus size={16} />
-                Add investment
+                {t('Add investment')}
               </Button>
             )}
           </div>
@@ -113,10 +116,12 @@ export function InvestmentsPage() {
           {data.holdings.length > 0 && (
             <p className="mt-4 border-t border-line pt-3 text-small text-muted">
               {data.yearlyReturn === null ? (
-                'Your yearly return shows up once your funds and stocks have 90 days and their full history.'
+                t('Your yearly return shows up once your funds and stocks have 90 days and their full history.')
               ) : (
                 <>
-                  Your funds and stocks grew by <Rate value={data.yearlyReturn} /> a year (XIRR).
+                  {rich('Your funds and stocks grew by {rate} a year (XIRR).', {
+                    rate: <Rate value={data.yearlyReturn} />,
+                  })}
                 </>
               )}
             </p>
@@ -125,23 +130,25 @@ export function InvestmentsPage() {
       )}
       {isEmpty && (
         <div className="rounded-card border border-line bg-surface">
-          <Message icon={TrendingUp} title="See everything you own in one place">
+          <Message icon={TrendingUp} title={t('See everything you own in one place')}>
             {canAdd
-              ? 'Mutual funds and stocks come from one file each. Deposits, PPF, property, gold and more take a few seconds by hand.'
-              : 'An owner or editor can add investments to this space.'}
+              ? t(
+                  'Mutual funds and stocks come from one file each. Deposits, PPF, property, gold and more take a few seconds by hand.'
+                )
+              : t('An owner or editor can add investments to this space.')}
           </Message>
         </div>
       )}
       {data && !isEmpty && (
         <>
-          {funds.length > 0 && <Section title="Mutual funds">{rows(funds)}</Section>}
+          {funds.length > 0 && <Section title={t('Mutual funds')}>{rows(funds)}</Section>}
           {stocks.length > 0 && (
             <Section
-              title="Stocks and ETFs"
+              title={t('Stocks and ETFs')}
               action={
                 stocks.some(item => item.canEdit) && (
                   <Button small onClick={() => setPricing(true)}>
-                    Update prices
+                    {t('Update prices')}
                   </Button>
                 )
               }
@@ -149,9 +156,9 @@ export function InvestmentsPage() {
               {rows(stocks)}
             </Section>
           )}
-          {open.length > 0 && <Section title="Everything else you own">{assetRows(open)}</Section>}
+          {open.length > 0 && <Section title={t('Everything else you own')}>{assetRows(open)}</Section>}
           {sold.length + closed.length > 0 && (
-            <Section title="Sold or closed">
+            <Section title={t('Sold or closed')}>
               {rows(sold)}
               {assetRows(closed)}
             </Section>
@@ -159,13 +166,13 @@ export function InvestmentsPage() {
           <p className="max-w-prose px-1 text-small text-muted">
             {funds.length > 0 &&
               (data.dailyPrices
-                ? 'Fund prices are updated once a day from AMFI. '
-                : 'Fund prices come from your last statement. A server admin can turn on daily updates. ')}
-            {stocks.length > 0 && 'Stock prices are the ones you enter, or your last trade. '}
-            {open.length > 0 && 'Everything else is worth what you last entered, plus money moved in since. '}
+                ? t('Fund prices are updated once a day from AMFI. ')
+                : t('Fund prices come from your last statement. A server admin can turn on daily updates. '))}
+            {stocks.length > 0 && t('Stock prices are the ones you enter, or your last trade. ')}
+            {open.length > 0 && t('Everything else is worth what you last entered, plus money moved in since. ')}
             {open.some(item => item.invested === null) &&
-              'The total gain is not known until you enter what was put into each of them. '}
-            The gain leaves out payouts and tax. The yearly return counts payouts.
+              t('The total gain is not known until you enter what was put into each of them. ')}
+            {t('The gain leaves out payouts and tax. The yearly return counts payouts.')}
           </p>
         </>
       )}
@@ -184,7 +191,7 @@ export function InvestmentsPage() {
         {openedAsset && <AssetDetail item={openedAsset} onGone={() => setOpenedAssetId(undefined)} />}
       </Dialog>
       <AddWorth open={adding} onClose={() => setAdding(false)} />
-      <Dialog title="Update prices" open={pricing} onOpenChange={setPricing}>
+      <Dialog title={t('Update prices')} open={pricing} onOpenChange={setPricing}>
         <PricesForm stocks={stocks.filter(item => item.canEdit)} onDone={() => setPricing(false)} />
       </Dialog>
     </div>
@@ -228,12 +235,16 @@ function HoldingRow({ item, onOpen }: { item: Holding; onOpen: () => void }) {
         <span className="block text-small text-muted">
           {item.account}
           {item.holder && `, ${item.holder}`}
-          {item.folio && `, folio ending ${item.folio}`}
+          {item.folio && t(', folio ending {folio}', { folio: item.folio })}
         </span>
         {item.units > 0 && (
           <span className="block text-small text-muted">
-            <UnitCount value={item.units} whole={item.kind === 'stock'} /> {item.kind === 'stock' ? 'shares' : 'units'}{' '}
-            at ₹{price.format(item.price / 10_000)} on {formatFullDay(item.priceDate)}
+            {rich('{unitcount} {word} at ₹{format} on {priceDate}', {
+              unitcount: <UnitCount value={item.units} whole={item.kind === 'stock'} />,
+              word: item.kind === 'stock' ? t('shares') : t('units'),
+              format: price.format(item.price / 10_000),
+              priceDate: formatFullDay(item.priceDate),
+            })}
           </span>
         )}
       </span>
@@ -249,7 +260,7 @@ function HoldingRow({ item, onOpen }: { item: Holding; onOpen: () => void }) {
         )}
         {item.yearlyReturn !== null && (
           <span className="block text-small text-muted">
-            <Rate value={item.yearlyReturn} /> a year
+            {rich('{rate} a year', { rate: <Rate value={item.yearlyReturn} /> })}
           </span>
         )}
       </span>
@@ -258,7 +269,7 @@ function HoldingRow({ item, onOpen }: { item: Holding; onOpen: () => void }) {
 }
 
 function Rate({ value }: { value: number | null }) {
-  if (value === null) return <span className="text-muted">Not known</span>;
+  if (value === null) return <span className="text-muted">{t('Not known')}</span>;
   return <span className={value < 0 ? 'text-loss' : 'text-gain'}>{formatRate(value)}</span>;
 }
 
@@ -276,17 +287,17 @@ function History({ item }: { item: Holding }) {
   return (
     <>
       <p className="mb-2 text-small text-muted">
-        {item.isin && `ISIN ${item.isin}. `}
-        {isStock ? 'Last trade' : 'Known up to'} {formatFullDay(item.statementTo)}.
+        {item.isin && t('ISIN {isin}. ', { isin: item.isin })}
+        {isStock ? t('Last trade') : t('Known up to')} {formatFullDay(item.statementTo)}.
       </p>
       {isStock && item.canEdit && (
         <Button className="mb-2" onClick={() => setAdding(true)}>
           <Plus size={16} />
-          Add trade, split or dividend
+          {t('Add trade, split or dividend')}
         </Button>
       )}
       <Problem error={error ?? remove.error} />
-      {!data && !error && <div aria-busy="true" aria-label="Loading" className="skeleton h-40 rounded-card" />}
+      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
       <ul className="divide-y divide-line">
         {data?.map(entry => (
           <li key={entry.id} className="flex items-center gap-3 py-2">
@@ -302,7 +313,7 @@ function History({ item }: { item: Holding }) {
               {entry.units !== null && (
                 <span className="block text-small text-muted">
                   {entry.units < 0 ? '−' : '+'}
-                  <UnitCount value={Math.abs(entry.units)} whole={isStock} /> {isStock ? 'shares' : 'units'}
+                  <UnitCount value={Math.abs(entry.units)} whole={isStock} /> {isStock ? t('shares') : t('units')}
                 </span>
               )}
             </span>
@@ -311,10 +322,13 @@ function History({ item }: { item: Holding }) {
                 small
                 icon
                 look="quiet"
-                aria-label={`Remove ${TYPES[entry.type]} of ${formatFullDay(entry.date)}`}
+                aria-label={t('Remove {value} of {date}', {
+                  value: TYPES[entry.type],
+                  date: formatFullDay(entry.date),
+                })}
                 disabled={remove.isPending}
                 onClick={() => {
-                  if (window.confirm('Remove this entry?')) remove.mutate(entry.id);
+                  if (window.confirm(t('Remove this entry?'))) remove.mutate(entry.id);
                 }}
               >
                 <Trash2 size={14} />

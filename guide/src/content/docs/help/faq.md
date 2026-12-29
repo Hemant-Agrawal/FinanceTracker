@@ -51,6 +51,14 @@ No. [Assistants](../../assistants/connect/) are optional, and nothing is sent to
 
 From Wallet by BudgetBakers, with [all accounts at once](../../money/import-wallet/). For others: if it can export transactions as CSV, you can [import](../../money/import-statements/) them account by account. The columns can be matched by hand.
 
+## Is there an API?
+
+Yes, see [Use the API](../../server/api/).
+
+## Which languages does it have?
+
+English, हिन्दी, Deutsch, Español and Français. Open the menu behind your picture and choose one, or use the links at the bottom of the sign-in page. Each device can have its own. Emails and notifications on a phone stay in English. The categories you start with are translated, but files you export and AI assistants use their English names. Your own categories keep the name you gave them. The texts are new, so [tell us](https://github.com/Hemant-Agrawal/RicheButler/issues) what sounds wrong.
+
 ## Can I get my data out?
 
 Yes, as CSV or JSON. See [Your data as a file](../../money/export/).

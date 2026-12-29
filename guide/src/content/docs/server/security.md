@@ -6,7 +6,7 @@ description: 'How your data is protected, and what you have to take care of your
 ## What the app does
 
 - **Nobody can sign up alone.** The first admin needs a code from the server's log, everyone else an invite.
-- **Passwords** are stored only as hashes. Two-factor codes are optional and recommended.
+- **Passwords** are stored only as hashes. Two-factor codes are optional and recommended. Passkeys work instead of both.
 - **Sign-in is limited** to 5 tries a minute. Ten wrong two-factor codes lock the login for 15 minutes.
 - **Cards and bank details** are encrypted one by one, with a key made from your `APP_SECRET`.
 - **Backups** are encrypted before they touch the disk.

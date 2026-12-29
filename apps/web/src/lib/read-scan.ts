@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import type { Day, ScanPage } from '@richebutler/contract';
 import { readStatement, type PdfStatement } from '@/lib/pdf-statement';
 import { readReceipt, type Receipt } from '@/lib/receipt';
@@ -6,11 +7,11 @@ import { linesOfScan } from '@/lib/scan-lines';
 /** Someone chose a receipt where a statement belongs. It is read already, so they can go on with it. */
 export class IsReceipt extends Error {
   constructor(readonly receipt: Receipt) {
-    super('This looks like a receipt, not a statement.');
+    super(t('This looks like a receipt, not a statement.'));
   }
 }
 
-const NO_TEXT = 'No text was found in this picture. Take it again, straight and in good light.';
+const NO_TEXT = t('No text was found in this picture. Take it again, straight and in good light.');
 
 /** Reads a statement from what text recognition found on its pages, with the same checks as a PDF. */
 export function readScan(pages: ScanPage[], isCard: boolean, today: Day): PdfStatement {

@@ -5,7 +5,7 @@ description: 'Confirm what the app was not sure about, and teach it to sort the 
 
 ## To check
 
-Payments from statements and bank messages that the app was not sure about wait under **To check**. They already count, only their category or account is a guess.
+Payments from statements and bank messages that the app was not sure about wait under **To check**. A line on **Home** and on **Transactions** takes you there, and the menu shows how many there are. They already count, only their category or account is a guess.
 
 - Choose **Right** when the guess fits, or pick another category.
 - Tick **Always** to make a rule out of your answer.

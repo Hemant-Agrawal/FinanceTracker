@@ -8,11 +8,12 @@ import { Dialog } from '@/ui/dialog';
 import { AccountSelect, BigAmount, CategoryChips, DayChips, FormButtons, LineInput } from '@/ui/entry-parts';
 import { Problem } from '@/ui/field';
 import { PillTabs } from '@/ui/pill-tabs';
+import { t } from '@/lib/i18n';
 
 const TYPES: { value: EntryType; label: string }[] = [
-  { value: 'expense', label: 'Spent' },
-  { value: 'income', label: 'Received' },
-  { value: 'transfer', label: 'Moved' },
+  { value: 'expense', label: t('Spent') },
+  { value: 'income', label: t('Received') },
+  { value: 'transfer', label: t('Moved') },
 ];
 
 /** A saved transaction as it would be typed in, for example to put it back after a change. */
@@ -27,6 +28,7 @@ export function toEntry(row: Transaction): NewEntry {
       (row.foreign ?? row.received) && { toAmount: row.received?.amount ?? Math.abs(row.amount) }),
     date: row.date,
     description: row.description,
+    tags: row.tags,
     ...(type === 'transfer'
       ? { toAccountId: row.targetId }
       : row.parts
@@ -46,7 +48,7 @@ interface EntryDialogProps {
 /** Changes a transaction. New ones are added with the sheet that every page has. */
 export function EntryDialog({ row, onSaved, ...props }: EntryDialogProps) {
   return (
-    <Dialog title={row ? `Change ${row.description}` : ''} {...props}>
+    <Dialog title={row ? t('Change {description}', { description: row.description }) : ''} {...props}>
       {row && (
         <EntryForm
           row={row}
@@ -100,10 +102,10 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (amount <= 0) return setProblem('Enter an amount above zero, such as 450 or 1,250.50.');
+    if (amount <= 0) return setProblem(t('Enter an amount above zero, such as 450 or 1,250.50.'));
     const divided = isDivided ? parts.read(amount) : undefined;
     if (typeof divided === 'string') return setProblem(divided);
-    if (type !== 'transfer' && !category && !divided) return setProblem('Choose a category.');
+    if (type !== 'transfer' && !category && !divided) return setProblem(t('Choose a category.'));
     if (!from) return;
     const more = foreign.read();
     if (typeof more === 'string') return setProblem(more);
@@ -128,7 +130,7 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
     <form onSubmit={submit} className="flex flex-col gap-5">
       <div className="flex flex-col items-center gap-1">
         <PillTabs
-          label="Type"
+          label={t('Type')}
           value={type}
           options={TYPES}
           onChange={next => {
@@ -138,11 +140,13 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
           }}
         />
         <BigAmount value={amountText} onChange={setAmountText} currency={currency} disabled={fromBank} />
-        <LineInput name="description" hint="What was it for?" defaultValue={row.description} />
+        <LineInput name="description" hint={t('What was it for?')} defaultValue={row.description} />
       </div>
       {fromBank && (
         <p className="rounded-control bg-hover px-3 py-2 text-small">
-          The date, amount and account came from your bank, so they stay as they are. To change them, delete this one.
+          {t(
+            'The date, amount and account came from your bank, so they stay as they are. To change them, delete this one.'
+          )}
         </p>
       )}
       {isDivided && (
@@ -173,7 +177,7 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
       )}
       <DayChips value={day} onChange={setDay} disabled={fromBank} />
       <AccountSelect
-        label={type === 'income' ? 'Into' : 'From'}
+        label={type === 'income' ? t('Into') : t('From')}
         accounts={editable}
         value={from?.id ?? ''}
         disabled={isFromFixed}
@@ -181,17 +185,17 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
       />
       {type === 'transfer' && (
         <AccountSelect
-          label="To"
+          label={t('To')}
           accounts={receivers}
           value={receiver?.id ?? ''}
           disabled={noReceiver || isToFixed}
           onChange={setToId}
-          hint={noReceiver && 'You need a second account in this space.'}
+          hint={noReceiver && t('You need a second account in this space.')}
         />
       )}
       {foreign.fields}
       <Problem error={problem ?? accounts.error ?? categories.error ?? addCategory.error ?? save.error} />
-      <FormButtons label="Save changes" busy={save.isPending || !from || noReceiver} />
+      <FormButtons label={t('Save changes')} busy={save.isPending || !from || noReceiver} />
     </form>
   );
 }

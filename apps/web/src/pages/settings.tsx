@@ -16,20 +16,23 @@ import { today } from '@/lib/date';
 import { isInstalled, useInstall } from '@/lib/install';
 import { canWorkOffline, turnOfflineOff, turnOfflineOn, useOfflineOn, useWaitingEntries } from '@/lib/offline';
 import { canPush, isPushOn, turnPushOff, turnPushOn } from '@/lib/push';
+import { PasskeysSection } from '@/pages/passkeys';
 import { TwoFactorSection } from '@/pages/two-factor';
 import { Avatar } from '@/ui/avatar';
 import { Button, LINK_BUTTON } from '@/ui/button';
 import { Field, Problem, SelectField } from '@/ui/field';
 import { Section } from '@/ui/section';
 import { SwitchRow } from '@/ui/switch-row';
+import { rich, t } from '@/lib/i18n';
 
 export function SettingsPage() {
   const me = useCurrentUser();
   return (
     <div className="flex max-w-3xl flex-col gap-3 pb-4">
-      <h1 className="text-title font-bold">Settings</h1>
+      <h1 className="text-title font-bold">{t('Settings')}</h1>
       <LoginSection />
       <TwoFactorSection />
+      <PasskeysSection />
       <NotificationsSection />
       {(me.features.bills || me.features.investments) && <RemindersSection />}
       <CategoriesSection />
@@ -58,10 +61,10 @@ function LoginSection() {
 
   return (
     <Section
-      title="Your login"
+      title={t('Your login')}
       action={
         <Button small onClick={() => void logOut()}>
-          Log out
+          {t('Log out')}
         </Button>
       }
     >
@@ -70,39 +73,45 @@ function LoginSection() {
         <div className="min-w-0">
           <p className="truncate text-section font-semibold">{me.name}</p>
           <p className="truncate text-muted">{me.email}</p>
-          <p className="text-small text-muted">{me.role === 'admin' ? 'Server admin' : 'Member'}</p>
+          <p className="text-small text-muted">{me.role === 'admin' ? t('Server admin') : t('Member')}</p>
         </div>
       </div>
       <div className="flex items-center justify-between gap-3 px-4 py-3">
         <p>
           {others > 0
-            ? `Also logged in on ${others} other ${others === 1 ? 'device' : 'devices'}.`
-            : 'Logged in on this device only.'}
+            ? t('Also logged in on {others} other {word}.', { others, word: others === 1 ? t('device') : t('devices') })
+            : t('Logged in on this device only.')}
         </p>
         {others > 0 && (
           <Button small disabled={logOutOthers.isPending} onClick={() => logOutOthers.mutate()}>
-            Log out others
+            {t('Log out others')}
           </Button>
         )}
       </div>
       <form onSubmit={submit} className="flex flex-col items-start gap-3 px-4 py-3">
         <div className="grid w-full gap-3 md:grid-cols-2">
-          <Field label="Current password" name="current" type="password" required autoComplete="current-password" />
           <Field
-            label="New password"
+            label={t('Current password')}
+            name="current"
+            type="password"
+            required
+            autoComplete="current-password"
+          />
+          <Field
+            label={t('New password')}
             name="new"
             type="password"
             required
             minLength={10}
             maxLength={128}
             autoComplete="new-password"
-            hint="At least 10 characters."
+            hint={t('At least 10 characters.')}
           />
         </div>
         <Problem error={changePassword.error} />
-        {changePassword.isSuccess && <p role="status">Password changed. Other devices were logged out.</p>}
+        {changePassword.isSuccess && <p role="status">{t('Password changed. Other devices were logged out.')}</p>}
         <Button type="submit" disabled={changePassword.isPending}>
-          Change password
+          {t('Change password')}
         </Button>
       </form>
     </Section>
@@ -112,24 +121,24 @@ function LoginSection() {
 function CategoriesSection() {
   const { features } = useCurrentUser();
   return (
-    <Section title="Categories, rules and bank messages">
+    <Section title={t('Categories, rules and bank messages')}>
       <div className="flex items-center justify-between gap-3 px-4 py-3">
-        <p>Add your own categories, rename them, or hide the ones you never use.</p>
+        <p>{t('Add your own categories, rename them, or hide the ones you never use.')}</p>
         <Link to="/categories" className={`${LINK_BUTTON} shrink-0`}>
-          Categories
+          {t('Categories')}
         </Link>
       </div>
       <div className="flex items-center justify-between gap-3 px-4 py-3">
-        <p>Sort the same shop into the same category by itself.</p>
+        <p>{t('Sort the same shop into the same category by itself.')}</p>
         <Link to="/rules" className={`${LINK_BUTTON} shrink-0`}>
-          Rules
+          {t('Rules')}
         </Link>
       </div>
       {features.messages && (
         <div className="flex items-center justify-between gap-3 px-4 py-3">
-          <p>Let your phone pass on the text messages of your bank.</p>
+          <p>{t('Let your phone pass on the text messages of your bank.')}</p>
           <Link to="/messages" className={`${LINK_BUTTON} shrink-0`}>
-            Set up
+            {t('Set up')}
           </Link>
         </div>
       )}
@@ -146,20 +155,24 @@ function DeviceSection() {
     mutationFn: (on: boolean) => (on ? turnOfflineOn() : turnOfflineOff()),
   });
   return (
-    <Section title="On this device">
+    <Section title={t('On this device')}>
       <PushRow />
       <SwitchRow
-        label="Add money without a connection"
+        label={t('Add money without a connection')}
         description={
           canWorkOffline
-            ? 'Keeps your account names, balances and categories on this device. New entries wait here and are sent later. Turn it on only on your own phone.'
-            : 'This needs an address that starts with https.'
+            ? t(
+                'Keeps your account names, balances and categories on this device. New entries wait here and are sent later. Turn it on only on your own phone.'
+              )
+            : t('This needs an address that starts with https.')
         }
         checked={isOn}
         disabled={!canWorkOffline || change.isPending || (isOn && waiting > 0)}
         onChange={on => change.mutate(on)}
       />
-      {isOn && waiting > 0 && <p className="px-4 py-3 text-muted">Entries still wait to be sent, so this stays on.</p>}
+      {isOn && waiting > 0 && (
+        <p className="px-4 py-3 text-muted">{t('Entries still wait to be sent, so this stays on.')}</p>
+      )}
       {change.error && (
         <div className="px-4 py-3">
           <Problem error={change.error} />
@@ -178,14 +191,18 @@ function PushRow() {
     onSuccess: (_, on) => setOn(on),
   });
   const description = canPush
-    ? 'Shows reminders and security messages when the app is closed. They never contain amounts. They travel through the service of your browser’s maker, such as Google or Apple, which cannot read them.'
+    ? t(
+        'Shows reminders and security messages when the app is closed. They never contain amounts. They travel through the service of your browser’s maker, such as Google or Apple, which cannot read them.'
+      )
     : window.isSecureContext
-      ? 'This browser cannot show them. On an iPhone, add the app to your home screen first, open it there, and turn this on.'
-      : 'This needs an address that starts with https.';
+      ? t(
+          'This browser cannot show them. On an iPhone, add the app to your home screen first, open it there, and turn this on.'
+        )
+      : t('This needs an address that starts with https.');
   return (
     <>
       <SwitchRow
-        label="Notifications on this device"
+        label={t('Notifications on this device')}
         description={description}
         checked={isOn}
         disabled={!canPush || change.isPending}
@@ -207,17 +224,19 @@ function InstallRow() {
   return (
     <div className="flex items-center justify-between gap-4 px-4 py-3">
       <div className="min-w-0">
-        <p className="font-semibold">Install as an app</p>
+        <p className="font-semibold">{t('Install as an app')}</p>
         <p className="text-small text-muted">
           {install
-            ? 'Opens from its own icon, without the bars of the browser.'
-            : 'On an iPhone, open the share menu in Safari and choose “Add to Home Screen”. On Android, open the menu of Chrome and choose “Install app”.'}
+            ? t('Opens from its own icon, without the bars of the browser.')
+            : t(
+                'On an iPhone, open the share menu in Safari and choose “Add to Home Screen”. On Android, open the menu of Chrome and choose “Install app”.'
+              )}
         </p>
       </div>
       {install && (
         <Button className="shrink-0" onClick={() => void install()}>
           <Smartphone size={16} aria-hidden="true" />
-          Install
+          {t('Install')}
         </Button>
       )}
     </div>
@@ -226,23 +245,24 @@ function InstallRow() {
 
 /** Plain links, so the browser saves the files itself and nothing large is held in the page. */
 function DataSection() {
+  const { features } = useCurrentUser();
   const day = today();
   const files = [
     {
-      label: 'Transactions',
-      description: 'A CSV table for Excel, Numbers or Google Sheets.',
+      label: t('Transactions'),
+      description: t('A CSV table for Excel, Numbers or Google Sheets.'),
       href: '/api/export/transactions.csv',
       name: `transactions-${day}.csv`,
     },
     {
-      label: 'Everything',
-      description: 'A JSON file with accounts, transactions, bills, budgets, investments, goals and splits.',
+      label: t('Everything'),
+      description: t('A JSON file with accounts, transactions, bills, budgets, investments, goals and splits.'),
       href: `/api/export/everything.json?today=${day}`,
       name: `richebutler-${day}.json`,
     },
   ];
   return (
-    <Section title="Your data">
+    <Section title={t('Your data')}>
       {files.map(file => (
         <div key={file.href} className="flex items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0">
@@ -252,17 +272,26 @@ function DataSection() {
           <a
             href={file.href}
             download={file.name}
-            aria-label={`Download ${file.label}`}
+            aria-label={t('Download {label}', { label: file.label })}
             className={`${LINK_BUTTON} shrink-0`}
           >
             <Download size={16} aria-hidden="true" />
-            Download
+            {t('Download')}
           </a>
         </div>
       ))}
+      {features.api && (
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <p>{t('Let your own scripts and tools read your data, or write down transactions.')}</p>
+          <Link to="/keys" className={`${LINK_BUTTON} shrink-0`}>
+            {t('API keys')}
+          </Link>
+        </div>
+      )}
       <p className="px-4 py-3 text-muted">
-        Family spaces you belong to are included. Cards and bank details are left out, because these files are not
-        encrypted. Keep them somewhere safe.
+        {t(
+          'In the files, family spaces you belong to are included. Cards and bank details are left out, because these files are not encrypted. Keep them somewhere safe.'
+        )}
       </p>
     </Section>
   );
@@ -271,18 +300,18 @@ function DataSection() {
 const MUTABLE: { category: NotificationCategory; label: string; description: string }[] = [
   {
     category: 'bills',
-    label: 'Bills, SIPs and deposits',
-    description: 'Payments that need you, and deposits that mature.',
+    label: t('Bills, SIPs and deposits'),
+    description: t('Payments that need you, and deposits that mature.'),
   },
-  { category: 'approvals', label: 'AI assistants', description: 'An assistant is waiting for your approval.' },
-  { category: 'people', label: 'People', description: 'Someone joins or leaves, or your role changes.' },
+  { category: 'approvals', label: t('AI assistants'), description: t('An assistant is waiting for your approval.') },
+  { category: 'people', label: t('People'), description: t('Someone joins or leaves, or your role changes.') },
 ];
 
 function NotificationsSection() {
   const { muted } = useCurrentUser();
   const mute = useMuteNotifications();
   return (
-    <Section title="Notifications">
+    <Section title={t('Notifications')}>
       {MUTABLE.map(({ category, label, description }) => (
         <SwitchRow
           key={category}
@@ -293,7 +322,7 @@ function NotificationsSection() {
           onChange={on => mute.mutate(on ? muted.filter(item => item !== category) : [...muted, category])}
         />
       ))}
-      <p className="px-4 py-3 text-muted">Security messages about your login are always on.</p>
+      <p className="px-4 py-3 text-muted">{t('Security messages about your login are always on.')}</p>
       {mute.error && (
         <div className="px-4 py-3">
           <Problem error={mute.error} />
@@ -315,18 +344,18 @@ function RemindersSection() {
   const off = muted.includes('bills');
   const device = zoneName();
   return (
-    <Section title="Payment reminders">
+    <Section title={t('Payment reminders')}>
       <div className="flex flex-col items-start gap-3 px-4 py-3">
         <div className="w-full max-w-72">
           <SelectField
-            label="Send my daily summary at"
+            label={t('Send my daily summary at')}
             value={reminders.hour}
             disabled={off || save.isPending}
             onChange={event => save.mutate({ ...reminders, hour: Number(event.target.value) })}
             hint={
               off
-                ? 'Turned off under Notifications above.'
-                : `${reminders.timezone} time. No message when nothing is due.`
+                ? t('Turned off under Notifications above.')
+                : t('{timezone} time. No message when nothing is due.', { timezone: reminders.timezone })
             }
           >
             {HOURS.map(hour => (
@@ -338,21 +367,21 @@ function RemindersSection() {
         </div>
         {device !== zoneName(reminders.timezone) && (
           <Button disabled={save.isPending} onClick={() => save.mutate({ ...reminders, timezone: device })}>
-            Use this device’s timezone, {device}
+            {rich('Use this device’s timezone, {device}', { device })}
           </Button>
         )}
         <Problem error={save.error} />
       </div>
       <SwitchRow
-        label="Also by email"
-        description={`To ${email}, if email is set up on this server.`}
+        label={t('Also by email')}
+        description={t('To {email}, if email is set up on this server.', { email })}
         checked={reminders.email}
         disabled={off || save.isPending}
         onChange={on => save.mutate({ ...reminders, email: on })}
       />
       <SwitchRow
-        label="Show amounts in emails"
-        description="Off keeps them out of inboxes and lock screens."
+        label={t('Show amounts in emails')}
+        description={t('Off keeps them out of inboxes and lock screens.')}
         checked={reminders.showAmounts}
         disabled={off || !reminders.email || save.isPending}
         onChange={on => save.mutate({ ...reminders, showAmounts: on })}

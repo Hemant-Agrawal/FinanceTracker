@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { formatMoney, parseMoney } from '@/lib/money';
 import { Avatar } from '@/ui/avatar';
 import { PillTabs } from '@/ui/pill-tabs';
+import { rich, t } from '@/lib/i18n';
 
 export interface Sharer {
   key: string;
@@ -12,9 +13,9 @@ export interface Sharer {
 type Way = SplitInput['type'];
 
 const WAYS: { value: Way; label: string }[] = [
-  { value: 'equal', label: 'Equally' },
-  { value: 'parts', label: 'By parts' },
-  { value: 'exact', label: 'By amount' },
+  { value: 'equal', label: t('Equally') },
+  { value: 'parts', label: t('By parts') },
+  { value: 'exact', label: t('By amount') },
 ];
 
 export interface Shares {
@@ -31,19 +32,23 @@ export const EQUAL: Shares = { way: 'equal', out: [], parts: {}, amounts: {} };
 export function readShares({ way, out, parts, amounts }: Shares, people: Sharer[], amount: Paise): SplitInput | string {
   if (way === 'equal') {
     const personIds = people.map(person => person.key).filter(key => !out.includes(key));
-    return personIds.length > 0 ? { type: way, personIds } : 'Choose who shares this.';
+    return personIds.length > 0 ? { type: way, personIds } : t('Choose who shares this.');
   }
   if (way === 'parts') {
     const values = people.map(({ key }) => ({ personId: key, value: Number(parts[key] || '1') }));
     if (values.some(({ value }) => !Number.isInteger(value) || value < 0 || value > 1000)) {
-      return 'Use whole numbers for the parts.';
+      return t('Use whole numbers for the parts.');
     }
-    return values.some(({ value }) => value > 0) ? { type: way, parts: values } : 'Give at least one person a part.';
+    return values.some(({ value }) => value > 0) ? { type: way, parts: values } : t('Give at least one person a part.');
   }
   const values = people.map(({ key }) => ({ personId: key, value: parseMoney(amounts[key] || '0') }));
-  if (values.some(({ value }) => value === null || value < 0)) return 'Enter each amount as a number.';
+  if (values.some(({ value }) => value === null || value < 0)) return t('Enter each amount as a number.');
   const left = amount - values.reduce((sum, { value }) => sum + value!, 0);
-  if (left !== 0) return `The shares do not add up yet: ${formatMoney(left)} ${left > 0 ? 'is left' : 'too much'}.`;
+  if (left !== 0)
+    return t('The shares do not add up yet: {left} {word}.', {
+      left: formatMoney(left),
+      word: left > 0 ? t('is left') : t('too much'),
+    });
   return { type: way, parts: values.map(({ personId, value }) => ({ personId, value: value! })) };
 }
 
@@ -74,22 +79,29 @@ export function ShareEditor({ people, amount, value, onChange }: ShareEditorProp
     return (
       <div className="flex items-center justify-between gap-3 rounded-control bg-hover px-3 py-2">
         <p>
-          Split equally
+          {t('Split equally')}
           {amount > 0 && (
             <>
-              , about <strong>{formatMoney(Math.floor(amount / Math.max(1, included.length)))}</strong> each
+              {rich(', about {strong} each', {
+                strong: <strong>{formatMoney(Math.floor(amount / Math.max(1, included.length)))}</strong>,
+              })}
             </>
           )}
         </p>
         <button type="button" className="font-semibold text-accent" onClick={() => setOpen(true)}>
-          Change
+          {t('Change')}
         </button>
       </div>
     );
   }
   return (
     <div className="rounded-control bg-hover p-3">
-      <PillTabs label="How to split" value={value.way} options={WAYS} onChange={way => onChange({ ...value, way })} />
+      <PillTabs
+        label={t('How to split')}
+        value={value.way}
+        options={WAYS}
+        onChange={way => onChange({ ...value, way })}
+      />
       <ul className="mt-2 flex flex-col">
         {people.map(({ key, name }) => {
           const share = each.get(key);
@@ -101,7 +113,7 @@ export function ShareEditor({ people, amount, value, onChange }: ShareEditorProp
           const person = (
             <>
               <Avatar name={name} size="small" />
-              <span className="min-w-0 flex-1 truncate">{key === 'me' ? 'You' : name}</span>
+              <span className="min-w-0 flex-1 truncate">{key === 'me' ? t('You') : name}</span>
             </>
           );
           if (value.way === 'equal') {
@@ -131,7 +143,13 @@ export function ShareEditor({ people, amount, value, onChange }: ShareEditorProp
                 <input
                   inputMode={field === 'parts' ? 'numeric' : 'decimal'}
                   autoComplete="off"
-                  aria-label={`${field === 'parts' ? 'Parts' : 'Amount'} of ${key === 'me' ? 'you' : name}`}
+                  aria-label={
+                    key === 'me'
+                      ? field === 'parts'
+                        ? t('Your parts')
+                        : t('Your amount')
+                      : t(field === 'parts' ? 'Parts of {name}' : 'Amount of {name}', { name })
+                  }
                   placeholder={field === 'parts' ? '1' : '0'}
                   value={value[field][key] ?? ''}
                   onChange={event => onChange({ ...value, [field]: { ...value[field], [key]: event.target.value } })}

@@ -1,121 +1,147 @@
 import type { FeatureKey } from '@richebutler/contract';
 import {
   ArrowLeftRight,
-  BadgePercent,
   CalendarClock,
-  CalendarDays,
   ChartPie,
   CreditCard,
   Gauge,
   Goal,
+  House,
   Landmark,
-  ListChecks,
+  LayoutDashboard,
   Scale,
   Server,
+  Settings,
   Sparkles,
   Split,
-  Sun,
   TrendingUp,
   Users,
   type LucideIcon,
 } from 'lucide-react';
 import { useCurrentUser } from '@/data/api';
+import { t } from '@/lib/i18n';
 
-export interface NavItem {
-  /** Hidden while this feature is turned off. */
-  feature?: FeatureKey;
-  adminOnly?: boolean;
+interface NavTab {
   to: string;
   label: string;
+  /** Hidden while this feature is turned off. */
+  feature?: FeatureKey;
+}
+
+interface NavEntry extends Omit<NavTab, 'to'> {
   icon: LucideIcon;
   /** Small hover movement that suits the object. */
   move: 'tip' | 'dip' | 'lift' | 'slide' | 'turn';
+  adminOnly?: boolean;
+  /** The page, or several that share this entry and show as tabs on each of them. */
+  pages: [NavTab, ...NavTab[]] | string;
+  /** Pages that are opened from this one. The entry stays marked there, so people see where they are. */
+  within?: string[];
 }
 
-export interface NavGroup {
+export interface NavItem extends Omit<NavEntry, 'pages' | 'within'> {
+  to: string;
+  tabs: NavTab[];
+  /** Every address for which this entry is marked. */
+  covers: string[];
+}
+
+export interface NavGroup<Item = NavItem> {
   label?: string;
-  items: NavItem[];
+  /** Stands at the bottom of the menu, for what is set up once and seldom opened. */
+  atBottom?: boolean;
+  items: Item[];
 }
 
-export const NAVIGATION: NavGroup[] = [
+// Home comes first and settings come last, as in most money apps. In between: what happened, what is planned, what is
+// owned, and what it adds up to.
+const NAVIGATION: NavGroup<NavEntry>[] = [
+  { items: [{ pages: '/', label: t('Home|page'), icon: House, move: 'lift' }] },
   {
+    label: t('Money'),
     items: [
-      { to: '/', label: 'Today', icon: Sun, move: 'turn' },
-      { to: '/people', label: 'Family and friends', icon: Users, move: 'lift' },
+      {
+        pages: '/transactions',
+        label: t('Transactions'),
+        icon: ArrowLeftRight,
+        move: 'slide',
+        within: ['/review', '/rules', '/categories', '/import'],
+      },
+      { pages: '/accounts', label: t('Accounts'), icon: Landmark, move: 'dip' },
+      {
+        pages: [
+          { to: '/cards', label: t('Cards and details'), feature: 'vault' },
+          { to: '/rewards', label: t('Card rewards'), feature: 'rewards' },
+        ],
+        label: t('Cards'),
+        icon: CreditCard,
+        move: 'tip',
+      },
+      { pages: '/splitting', label: t('Splitting'), icon: Split, move: 'turn', feature: 'splitting' },
     ],
   },
   {
-    label: 'Money',
+    label: t('Plan'),
     items: [
-      { to: '/transactions', label: 'Transactions', icon: ArrowLeftRight, move: 'slide' },
-      { to: '/review', label: 'To check', icon: ListChecks, move: 'tip' },
+      { pages: '/budgets', label: t('Budgets'), icon: Gauge, move: 'turn', feature: 'budgets' },
       {
-        to: '/accounts',
-        label: 'Accounts',
-        icon: Landmark,
-        move: 'dip',
-      },
-      { to: '/cards', label: 'Cards and details', icon: CreditCard, move: 'tip', feature: 'vault' },
-      { to: '/rewards', label: 'Card rewards', icon: BadgePercent, move: 'turn', feature: 'rewards' },
-      {
-        to: '/bills',
-        label: 'Bills and SIPs',
+        pages: [
+          { to: '/bills', label: t('Bills and SIPs') },
+          { to: '/calendar', label: t('Calendar') },
+        ],
+        label: t('Bills and SIPs'),
         icon: CalendarClock,
         move: 'tip',
         feature: 'bills',
       },
-      { to: '/calendar', label: 'Calendar', icon: CalendarDays, move: 'dip', feature: 'bills' },
-      { to: '/budgets', label: 'Budgets', icon: Gauge, move: 'turn', feature: 'budgets' },
-      { to: '/reports', label: 'Reports', icon: ChartPie, move: 'turn', feature: 'reports' },
-      { to: '/splitting', label: 'Splitting', icon: Split, move: 'turn', feature: 'splitting' },
+      { pages: '/goals', label: t('Goals'), icon: Goal, move: 'lift', feature: 'goals' },
     ],
   },
   {
-    label: 'Growth',
+    label: t('Wealth'),
     items: [
-      { to: '/net-worth', label: 'Net worth', icon: Scale, move: 'tip' },
-      {
-        to: '/investments',
-        label: 'Investments',
-        icon: TrendingUp,
-        move: 'lift',
-        feature: 'investments',
-      },
-      {
-        to: '/goals',
-        label: 'Goals',
-        icon: Goal,
-        move: 'lift',
-        feature: 'goals',
-      },
+      { pages: '/net-worth', label: t('Net worth'), icon: Scale, move: 'tip' },
+      { pages: '/investments', label: t('Investments'), icon: TrendingUp, move: 'lift', feature: 'investments' },
     ],
   },
   {
-    label: 'Manage',
+    label: t('Insights'),
     items: [
-      { to: '/assistants', label: 'AI assistants', icon: Sparkles, move: 'lift', feature: 'ai' },
-      { to: '/admin', label: 'Server admin', icon: Server, move: 'dip', adminOnly: true },
+      { pages: '/reports', label: t('Reports'), icon: ChartPie, move: 'turn', feature: 'reports' },
+      { pages: '/dashboards', label: t('Dashboards'), icon: LayoutDashboard, move: 'dip', feature: 'reports' },
+    ],
+  },
+  {
+    atBottom: true,
+    items: [
+      { pages: '/people', label: t('Family and friends'), icon: Users, move: 'lift' },
+      { pages: '/assistants', label: t('AI assistants'), icon: Sparkles, move: 'lift', feature: 'ai' },
+      { pages: '/admin', label: t('Server admin'), icon: Server, move: 'dip', adminOnly: true },
+      { pages: '/settings', label: t('Settings'), icon: Settings, move: 'turn', within: ['/messages', '/keys'] },
     ],
   },
 ];
 
-export const NAV_ITEMS = NAVIGATION.flatMap(group => group.items);
-
 /** The menu for this person: without features that are off, and without groups that end up empty. */
 export function useNavigation(): NavGroup[] {
   const { role, features } = useCurrentUser();
+  const isOn = ({ feature }: { feature?: FeatureKey }) => !feature || features[feature];
   return NAVIGATION.map(group => ({
     ...group,
-    items: group.items.filter(
-      item => (!item.feature || features[item.feature]) && (!item.adminOnly || role === 'admin')
-    ),
+    items: group.items.flatMap(({ pages, within = [], ...item }): NavItem[] => {
+      const tabs = typeof pages === 'string' ? [{ to: pages, label: item.label }] : pages.filter(isOn);
+      if (!tabs[0] || !isOn(item) || (item.adminOnly && role !== 'admin')) return [];
+      return [{ ...item, to: tabs[0].to, tabs, covers: [...tabs.map(tab => tab.to), ...within] }];
+    }),
   })).filter(group => group.items.length > 0);
 }
+
+/** Also for pages below, such as one account. */
+export const isWithin = ({ covers }: NavItem, pathname: string) =>
+  covers.some(to => pathname === to || (to !== '/' && pathname.startsWith(`${to}/`)));
 
 /** The three items kept within thumb reach on phones. The rest sit under Menu. */
 export function usePhoneItems(): NavItem[] {
   const items = useNavigation().flatMap(group => group.items);
-  return ['/', '/transactions', '/splitting', '/accounts']
-    .flatMap(to => items.find(item => item.to === to) ?? [])
-    .slice(0, 3);
+  return ['/', '/transactions', '/accounts'].flatMap(to => items.find(item => item.to === to) ?? []);
 }

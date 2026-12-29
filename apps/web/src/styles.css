@@ -25,6 +25,16 @@
   --due-mark: #d9a441;
   --float-shadow: 0 8px 24px rgb(27 33 48 / 0.14);
 
+  /* Parts of a chart, in this order. Checked for colour blindness, so no swapping. */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+
   --row-h: 36px;
   --control-h: 36px;
   --control-h-small: 28px;
@@ -53,6 +63,15 @@
   --due: #f0b866;
   --due-mark: #f0b866;
   --float-shadow: 0 12px 32px rgb(0 0 0 / 0.6);
+
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
 }
 
 /* Touch screens get larger targets everywhere at once. */
@@ -339,4 +358,30 @@
 }
 .card-face:hover {
   transform: translateY(-2px);
+}
+
+/* Dashboards while they are edited. The library brings its own colours, which fit neither theme. */
+.dashboard-grid .react-grid-item {
+  user-select: none;
+}
+/* Only the title moves a card, so a finger anywhere else still scrolls the page. */
+.dashboard-grid .card-handle {
+  cursor: grab;
+  touch-action: none;
+}
+.dashboard-grid .react-draggable-dragging {
+  opacity: 0.9;
+}
+.dashboard-grid .react-draggable-dragging .card-handle {
+  cursor: grabbing;
+}
+.dashboard-grid .react-grid-item.react-grid-placeholder {
+  border-radius: var(--radius-card);
+  background: var(--accent);
+}
+.dashboard-grid .react-grid-item > .react-resizable-handle {
+  opacity: 1;
+}
+.dashboard-grid .react-grid-item > .react-resizable-handle::after {
+  border-color: var(--field-line);
 }

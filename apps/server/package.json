@@ -1,6 +1,6 @@
 {
   "name": "@richebutler/server",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.24.0",
+    "@better-auth/passkey": "^1.7.32",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@nestjs/common": "^12.7.6",
     "@nestjs/core": "^12.7.6",

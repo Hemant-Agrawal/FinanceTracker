@@ -13,6 +13,7 @@ import { newId } from '@/db/ids';
 import {
   accessLink,
   authAccount,
+  authPasskey,
   authSession,
   authTwoFactor,
   authUser,
@@ -356,11 +357,13 @@ export async function resetPassword(
     // Devices that were trusted to skip the two-factor code have to enter one again.
     await tx.delete(authVerification).where(eq(authVerification.value, userId));
     await tx.delete(authSession).where(eq(authSession.userId, userId));
+    // One could have been added by whoever is being locked out.
+    await tx.delete(authPasskey).where(eq(authPasskey.userId, userId));
     await audit(tx, { userId, via: 'app' }, { action: 'user.reset', subjectId: userId });
     await notify(tx, [userId], {
       category: 'security',
       title: 'Your password was reset',
-      body: 'You were logged out on every device.',
+      body: 'You were logged out on every device, and passkeys were removed.',
     });
   });
 }

@@ -1,3 +1,5 @@
+import { getDashboard, listDashboards } from '@/core/dashboards';
+import { addAttachment } from '@/core/attachments';
 import type { AddressInfo } from 'node:net';
 import type { AiAccess, AiRequest } from '@richebutler/contract';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -477,4 +479,106 @@ it('does not undo over a change a person made afterwards', async () => {
   const edit = (await requests()).find(item => item.title.startsWith('Change'))!;
   await expect(ai.undoRequest(db, actor, edit.id)).rejects.toMatchObject({ kind: 'conflict' });
   expect(await getEntry(db, actor, id)).toMatchObject({ amount: 99_00, category: 'Fun' });
+});
+
+describe('charts, dashboards, tags and files', () => {
+  it('answers with the same numbers as the screens', async () => {
+    const { connect } = await person('charts');
+    const { call } = await connect('mixed');
+    await call('add_transaction', { ...LUNCH, tags: ['Goa trip'] });
+    await call('add_transaction', { ...LUNCH, amount: '99.50', description: 'Tea' });
+    const period = { period: 'this_year' };
+    const total = await call('chart_data', { by: 'none', ...period });
+    // Around New Year the two fall into another year than today.
+    const isSameYear = total.data.from.startsWith('2026');
+    expect(total.data.total).toBe(isSameYear ? '550.00' : '0.00');
+    if (isSameYear) {
+      expect((await call('chart_data', { by: 'tag', ...period })).data.groups).toEqual([
+        { name: 'Goa trip', value: '450.50' },
+      ]);
+      expect((await call('chart_data', { by: 'none', only_accounts: ['hdfc'], ...period })).data.total).toBe('550.00');
+    }
+    expect((await call('list_tags')).data).toEqual([{ name: 'Goa trip', transactions: 1, space: 'Private' }]);
+    expect((await call('search_transactions', { tag: 'goa trip' })).data.total).toBe(1);
+    expect((await call('chart_data', { by: 'none', split_by: 'account' })).failed).toBe(true);
+  });
+
+  it('changes tags directly, and puts them back', async () => {
+    const { actor, connect, requests } = await person('tagger');
+    const { call } = await connect('mixed');
+    await call('add_transaction', { ...LUNCH, tags: ['Old'] });
+    const id = (await call('search_transactions', { search: 'lunch' })).data.transactions[0].id;
+    expect((await call('change_transaction', { id, tags: ['new', 'Work'] })).data.result).toBe('done');
+    const tagsNow = async () => (await call('search_transactions', { search: 'lunch' })).data.transactions[0].tags;
+    expect(await tagsNow()).toEqual(['new', 'Work']);
+    const change = (await requests()).find(item => item.title.startsWith('Change'))!;
+    expect(change.changes).toEqual([{ label: 'Tags', before: { text: 'Old' }, after: { text: 'new, Work' } }]);
+    await ai.undoRequest(db, actor, change.id);
+    expect(await tagsNow()).toEqual(['Old']);
+  });
+
+  it('builds dashboards, waits when it has to, and can be undone', async () => {
+    const { actor, connect, requests } = await person('builder');
+    const cards = [
+      { show: 'spent', by: 'none', compare: true },
+      { show: 'spent', by: 'month', split_by: 'category', period: 'last_6_months', size: 'wide' },
+      { show: 'note', text: 'Hello' },
+    ];
+    const careful = await connect('propose');
+    expect((await careful.call('create_dashboard', { name: 'Later', cards })).data.result).toBe('waiting');
+    expect(await listDashboards(db, actor)).toEqual([]);
+    const [waiting] = await requests();
+    await ai.decide(db, actor, waiting!.id, true);
+    expect((await listDashboards(db, actor)).map(item => item.name)).toEqual(['Later']);
+
+    const direct = await connect('mixed');
+    expect((await direct.call('create_dashboard', { name: 'Now', cards })).data.result).toBe('done');
+    const made = (await direct.call('list_dashboards')).data.find((item: { name: string }) => item.name === 'Now');
+    expect(made.cards.map((item: { look: string }) => item.look)).toEqual(['number', 'columns', 'bars']);
+    await direct.call('add_dashboard_card', { dashboard_id: made.id, show: 'net_worth' });
+    const saved = await getDashboard(db, actor, made.id);
+    expect(saved.cards).toHaveLength(4);
+    const overlaps = saved.cards.some((a, index) =>
+      saved.cards.some(
+        (b, other) => index < other && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+      )
+    );
+    expect(overlaps).toBe(false);
+    const undo = async (title: string) =>
+      ai.undoRequest(db, actor, (await requests()).find(item => item.title === title && item.status === 'done')!.id);
+    await undo('Add a card to Now');
+    expect((await getDashboard(db, actor, made.id)).cards).toHaveLength(3);
+    await undo('Add dashboard Now');
+    expect((await listDashboards(db, actor)).map(item => item.name)).toEqual(['Later']);
+    const reader = await connect('read');
+    expect((await reader.client.listTools()).tools.map(tool => tool.name)).not.toContain('create_dashboard');
+  });
+
+  it('shows a file as a picture, and only within its spaces', async () => {
+    const { actor, accountId, connect } = await person('viewer');
+    const id = await addEntry(db, actor, {
+      type: 'expense',
+      accountId,
+      category: 'Fun',
+      amount: 100,
+      date: '2026-12-20',
+      description: 'Poster',
+    });
+    const data = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.alloc(20, 7)]);
+    const file = await addAttachment(db, actor, id, { name: 'bill.png', data });
+    const { client, call } = await connect('read');
+    expect((await call('list_files', { transaction_id: id })).data).toMatchObject([{ id: file.id, name: 'bill.png' }]);
+    const shown = await client.callTool({ name: 'view_file', arguments: { id: file.id } });
+    expect((shown.content as object[])[1]).toEqual({
+      type: 'image',
+      data: data.toString('base64'),
+      mimeType: 'image/png',
+    });
+    // One that only sees the family gets neither the file nor the person's dashboards.
+    const family = await createFamilySpace(db, actor, 'Home');
+    const other = await connect('mixed', [family.id]);
+    expect((await other.call('view_file', { id: file.id })).failed).toBe(true);
+    expect((await other.call('list_dashboards')).failed).toBe(true);
+    expect((await other.call('create_dashboard', { name: 'x', cards: [{}] })).failed).toBe(true);
+  });
 });

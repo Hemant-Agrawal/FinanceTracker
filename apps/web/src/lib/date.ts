@@ -1,8 +1,9 @@
 import type { Day } from '@richebutler/contract';
+import { LOCALE, t } from '@/lib/i18n';
 
-const short = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' });
-const full = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-const long = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+const short = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short' });
+const full = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
+const long = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
 
 /** Reads a calendar day as local midnight, so it never slips to the day before. */
 function toDate(day: Day): Date {
@@ -15,11 +16,11 @@ export function toDay(date: Date): Day {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-const month = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' });
+const month = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
 /** `value` is a year and month, such as 2026-12. */
 export const formatMonth = (value: string) => month.format(toDate(`${value}-01`));
 
-const shortMonth = new Intl.DateTimeFormat('en-IN', { month: 'short' });
+const shortMonth = new Intl.DateTimeFormat(LOCALE, { month: 'short' });
 export const formatShortMonth = (value: string) => shortMonth.format(toDate(`${value}-01`));
 
 /** For first days of a month, which every month has. */
@@ -43,7 +44,7 @@ export function endOfMonth(day: Day): Day {
   return toDay(new Date(date.getFullYear(), date.getMonth() + 1, 0));
 }
 
-const time = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+const time = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium', timeStyle: 'short' });
 
 /** For moments, such as when a backup ran. Calendar days use formatDay. */
 export const formatTime = (moment: string) => time.format(new Date(moment));
@@ -55,8 +56,8 @@ export function daysBetween(from: Day, to: Day): number {
 
 export function describeDue(due: Day): string {
   const days = daysBetween(today(), due);
-  if (days < 0) return days === -1 ? '1 day late' : `${-days} days late`;
-  if (days === 0) return 'Due today';
-  if (days === 1) return 'Due tomorrow';
-  return days <= 14 ? `Due in ${days} days` : `Due ${formatFullDay(due)}`;
+  if (days < 0) return days === -1 ? t('1 day late') : t('{value} days late', { value: -days });
+  if (days === 0) return t('Due today');
+  if (days === 1) return t('Due tomorrow');
+  return days <= 14 ? t('Due in {days} days', { days }) : t('Due {due}', { due: formatFullDay(due) });
 }

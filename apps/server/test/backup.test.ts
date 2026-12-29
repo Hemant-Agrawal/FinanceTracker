@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
@@ -16,6 +16,7 @@ import { RemoteStorage } from '@/backup/storage';
 import { readConfig } from '@/config';
 import type { Actor } from '@/core/actor';
 import { closeAsset, createAsset, reopenAsset } from '@/core/assets';
+import { addAttachment } from '@/core/attachments';
 import { importCas } from '@/core/cas-import';
 import { addEntry, createAccount, listAccounts, setDeleted } from '@/core/ledger';
 import { countUnread, listNotifications } from '@/core/notifications';
@@ -75,6 +76,18 @@ beforeAll(async () => {
     description: 'deleted',
   });
   await setDeleted(db, admin, gone, true);
+  const kept = await addEntry(db, admin, {
+    type: 'expense',
+    accountId,
+    category: 'Fuel',
+    amount: 500,
+    date: '2026-12-20',
+    description: 'with a photo',
+    tags: ['Goa'],
+  });
+  // Every kind of byte, and as large as a file can be, because it becomes one very long line.
+  const photo = Buffer.concat([Buffer.from('ffd8ff', 'hex'), randomBytes(5 * 1024 * 1024 - 3)]);
+  await addAttachment(db, admin, kept, { name: 'bill.jpg', data: photo });
   // Its tables point at each other, so the order they are restored in matters.
   const { spaceId } = (await listAccounts(db, admin, 'all'))[0]!;
   const funds = await createAccount(db, admin, {
@@ -184,7 +197,7 @@ describe('backup and restore', () => {
     const accounts = await listAccounts(restored.db, admin, 'all');
     const account = accounts.find(item => item.name === 'HDFC');
     expect(accounts.find(item => item.name === 'Funds')!.balance).toBe(1_100_00);
-    expect(account!.balance).toBe(1_00_000_00 - 7 * 101);
+    expect(account!.balance).toBe(1_00_000_00 - 7 * 101 - 500);
     const entry = {
       type: 'expense' as const,
       accountId: account!.id,

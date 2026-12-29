@@ -8,6 +8,7 @@ import { Amount } from '@/ui/amount';
 import { Button } from '@/ui/button';
 import { AccountSelect, DayChips, FormButtons } from '@/ui/entry-parts';
 import { Field, Problem } from '@/ui/field';
+import { rich, t } from '@/lib/i18n';
 
 /** Money that comes back lowers what was spent, instead of looking like income. */
 export function RefundActions({ row, onDone }: { row: Transaction; onDone: () => void }) {
@@ -19,11 +20,14 @@ export function RefundActions({ row, onDone }: { row: Transaction; onDone: () =>
         <div className="flex items-center gap-3">
           <Undo2 size={16} aria-hidden="true" className="shrink-0 text-muted" />
           <p className="min-w-0 flex-1">
-            Came back for {row.refundOf.description}, {formatFullDay(row.refundOf.date)}. It counts as less spent.
+            {rich('Came back for {description}, {date}. It counts as less spent.', {
+              description: row.refundOf.description,
+              date: formatFullDay(row.refundOf.date),
+            })}
           </p>
           {row.canEdit && (
             <Button small disabled={unlink.isPending} onClick={() => unlink.mutate(row.id, { onSuccess: onDone })}>
-              Not a refund
+              {t('Not a refund')}
             </Button>
           )}
         </div>
@@ -39,13 +43,13 @@ export function RefundActions({ row, onDone }: { row: Transaction; onDone: () =>
     <>
       {row.refunded > 0 && (
         <p className="mt-3 rounded-control bg-hover px-3 py-2">
-          <Amount value={row.refunded} className="font-semibold" /> of this came back.
+          {rich('{amount} of this came back.', { amount: <Amount value={row.refunded} className="font-semibold" /> })}
         </p>
       )}
       {canStart && !open && (
         <Button className="mt-3" onClick={() => setOpen(true)}>
           <Undo2 size={16} />
-          {spent ? 'Money came back' : 'It is a refund'}
+          {spent ? t('Money came back') : t('It is a refund')}
         </Button>
       )}
       {open && spent && <CameBack row={row} left={left} onDone={onDone} onCancel={() => setOpen(false)} />}
@@ -77,7 +81,7 @@ function CameBack({ row, left, onDone, onCancel }: FormProps & { left: number })
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const amount = parseMoney(text);
-    if (!amount || amount < 0) return setProblem('Enter an amount above zero.');
+    if (!amount || amount < 0) return setProblem(t('Enter an amount above zero.'));
     if (!account) return;
     setProblem(undefined);
     add.mutate({ amount, date: day, accountId: account.id }, { onSuccess: onDone });
@@ -85,7 +89,7 @@ function CameBack({ row, left, onDone, onCancel }: FormProps & { left: number })
   return (
     <form onSubmit={submit} className={CARD}>
       <Field
-        label="How much came back?"
+        label={t('How much came back?')}
         inputMode="decimal"
         autoComplete="off"
         required
@@ -94,10 +98,10 @@ function CameBack({ row, left, onDone, onCancel }: FormProps & { left: number })
       />
       <DayChips value={day} onChange={setDay} />
       {usable && usable.length > 0 && (
-        <AccountSelect label="Into" accounts={usable} value={account?.id ?? ''} onChange={setAccountId} />
+        <AccountSelect label={t('Into')} accounts={usable} value={account?.id ?? ''} onChange={setAccountId} />
       )}
       <Problem error={problem ?? accounts.error ?? add.error} />
-      <FormButtons label="Save refund" busy={add.isPending || !account} onCancel={onCancel} />
+      <FormButtons label={t('Save refund')} busy={add.isPending || !account} onCancel={onCancel} />
     </form>
   );
 }
@@ -128,9 +132,9 @@ function ChooseExpense({ row, onDone, onCancel }: FormProps) {
   return (
     <div className={CARD}>
       <Field
-        label="What did it come back for?"
+        label={t('What did it come back for?')}
         type="search"
-        placeholder="Search your expenses"
+        placeholder={t('Search your expenses')}
         value={search}
         onChange={event => setSearch(event.target.value)}
       />
@@ -154,10 +158,12 @@ function ChooseExpense({ row, onDone, onCancel }: FormProps) {
           </li>
         ))}
       </ul>
-      {fits?.length === 0 && <p className="text-muted">No expense of at least this amount in the last six months.</p>}
+      {fits?.length === 0 && (
+        <p className="text-muted">{t('No expense of at least this amount in the last six months.')}</p>
+      )}
       <Problem error={error ?? link.error} />
       <Button className="self-start" onClick={onCancel}>
-        Cancel
+        {t('Cancel')}
       </Button>
     </div>
   );

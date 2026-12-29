@@ -3,6 +3,7 @@ import { LogIn } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { sendCode } from '@/data/api';
 import { ActionButton, NightField, TEXT_LINK } from '@/signin/parts';
+import { t, translated } from '@/lib/i18n';
 
 /** The second step for people who use an authenticator app. */
 export function CodeForm({ onBack }: { onBack: () => void }) {
@@ -17,8 +18,8 @@ export function CodeForm({ onBack }: { onBack: () => void }) {
     if (isPending) return;
     // Apps show the code with a space in the middle.
     const typed = code.replace(/\s/g, '');
-    if (!isBackup && !/^\d{6}$/.test(typed)) return setProblem('Enter the 6 digits from your authenticator app.');
-    if (!typed) return setProblem('Enter one of your backup codes.');
+    if (!isBackup && !/^\d{6}$/.test(typed)) return setProblem(t('Enter the 6 digits from your authenticator app.'));
+    if (!typed) return setProblem(t('Enter one of your backup codes.'));
     setProblem(undefined);
     mutate({ code: typed, isBackup, trustDevice }, { onError: () => setCode('') });
   };
@@ -30,7 +31,7 @@ export function CodeForm({ onBack }: { onBack: () => void }) {
     <form onSubmit={submit} noValidate className="mt-7 flex flex-col gap-4">
       <NightField
         key={String(isBackup)}
-        label={isBackup ? 'Backup code' : 'Code'}
+        label={isBackup ? t('Backup code') : t('Code')}
         name="code"
         autoFocus
         inputMode={isBackup ? 'text' : 'numeric'}
@@ -38,8 +39,8 @@ export function CodeForm({ onBack }: { onBack: () => void }) {
         spellCheck={false}
         maxLength={20}
         value={code}
-        hint={isBackup ? 'Each one works once.' : 'The 6 digits your authenticator app shows for RicheButler.'}
-        error={problem ?? error?.message}
+        hint={isBackup ? t('Each one works once.') : t('The 6 digits your authenticator app shows for RicheButler.')}
+        error={problem ?? (error ? translated(error.message) : undefined)}
         onChange={event => {
           clear();
           setCode(event.target.value);
@@ -52,14 +53,14 @@ export function CodeForm({ onBack }: { onBack: () => void }) {
           onChange={event => setTrustDevice(event.target.checked)}
           className="size-4 accent-(--accent)"
         />
-        Do not ask on this device for 30 days
+        {t('Do not ask on this device for 30 days')}
       </label>
       <ActionButton type="submit" icon={LogIn} busy={isPending}>
-        Sign in
+        {t('Sign in')}
       </ActionButton>
       <div className="flex justify-between text-[14px]">
         <button type="button" className={TEXT_LINK} onClick={onBack}>
-          Back
+          {t('Back')}
         </button>
         <button
           type="button"
@@ -70,7 +71,7 @@ export function CodeForm({ onBack }: { onBack: () => void }) {
             setIsBackup(!isBackup);
           }}
         >
-          {isBackup ? 'Use my authenticator app' : 'Use a backup code'}
+          {isBackup ? t('Use my authenticator app') : t('Use a backup code')}
         </button>
       </div>
     </form>

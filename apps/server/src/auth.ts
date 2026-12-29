@@ -1,15 +1,26 @@
 import { APIError, betterAuth } from 'better-auth';
-import { createAuthMiddleware } from 'better-auth/api';
+import { createAuthEndpoint, createAuthMiddleware, getSessionFromCtx, sessionMiddleware } from 'better-auth/api';
+import type { AuthContext, BetterAuthPlugin } from 'better-auth';
 import { symmetricDecrypt, symmetricEncrypt } from 'better-auth/crypto';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { twoFactor } from 'better-auth/plugins/two-factor';
+import { passkey } from '@better-auth/passkey';
+import { z } from 'zod';
 import type { Config } from '@/config';
 import { notify } from '@/core/notifications';
 import { audit } from '@/core/actor';
 import type { CodeCipher } from '@/core/secret-change';
 import type { Database } from '@/db/client';
 import { newId } from '@/db/ids';
-import { authAccount, authRateLimit, authSession, authTwoFactor, authUser, authVerification } from '@/db/schema';
+import {
+  authAccount,
+  authPasskey,
+  authRateLimit,
+  authSession,
+  authTwoFactor,
+  authUser,
+  authVerification,
+} from '@/db/schema';
 
 /** Set by our own server on every request, so a visitor cannot choose it. */
 export const CLIENT_IP_HEADER = 'x-financetracker-client-ip';
@@ -38,11 +49,49 @@ const MESSAGES: Record<string, { title: string; body: string; action?: string }>
     title: 'Two-factor codes are off',
     body: 'Your password alone is enough to log in again. If this was not you, change your password now.',
   },
+  '/passkey/verify-registration': {
+    action: 'passkey.add',
+    title: 'A passkey was added',
+    body: 'It can log in without your password. If this was not you, remove it under Settings and change your password now.',
+  },
+  '/passkey/delete-passkey': {
+    action: 'passkey.remove',
+    title: 'A passkey was removed',
+    body: 'It can no longer log in. If this was not you, change your password now.',
+  },
   '/two-factor/verify-backup-code': {
     title: 'A backup code was used to log in',
     body: 'Each code works once. If this was not you, change your password now.',
   },
 };
+
+/** A passkey opens everything on its own, so an unlocked phone is not enough to add or remove one. */
+const NEEDS_PASSWORD = ['/passkey/verify-registration', '/passkey/delete-passkey'];
+
+async function requirePassword(context: AuthContext, userId: string, password: unknown): Promise<void> {
+  const account = await context.internalAdapter.findCredentialAccount(userId);
+  const isRight =
+    typeof password === 'string' &&
+    password.length <= PASSWORD_MAX &&
+    !!account?.password &&
+    (await context.password.verify({ hash: account.password, password }));
+  if (!isRight) throw new APIError('BAD_REQUEST', { message: 'That password is not right.' });
+}
+
+/** Asked before the device makes a passkey, so a typing mistake leaves none behind that the server does not know. */
+const passwordCheck = {
+  id: 'password-check',
+  endpoints: {
+    checkPassword: createAuthEndpoint(
+      '/passkey/check-password',
+      { method: 'POST', body: z.object({ password: z.string() }), use: [sessionMiddleware] },
+      async context => {
+        await requirePassword(context.context, context.context.session.user.id, context.body.password);
+        return context.json({ status: true });
+      }
+    ),
+  },
+} satisfies BetterAuthPlugin;
 
 export function createAuth(db: Database, config: Config) {
   return betterAuth({
@@ -59,6 +108,7 @@ export function createAuth(db: Database, config: Config) {
         verification: authVerification,
         rateLimit: authRateLimit,
         twoFactor: authTwoFactor,
+        passkey: authPasskey,
       },
     }),
     user: {
@@ -92,6 +142,13 @@ export function createAuth(db: Database, config: Config) {
       },
     },
     hooks: {
+      before: createAuthMiddleware(async context => {
+        if (!NEEDS_PASSWORD.includes(context.path)) return;
+        const session = await getSessionFromCtx(context);
+        if (!session) throw new APIError('UNAUTHORIZED', { message: 'Log in first.' });
+        const { password } = (context.body ?? {}) as { password?: unknown };
+        await requirePassword(context.context, session.user.id, password);
+      }),
       after: createAuthMiddleware(async context => {
         if (context.context.returned instanceof APIError) return;
         const user = (context.context.session ?? context.context.newSession)?.user;
@@ -108,7 +165,14 @@ export function createAuth(db: Database, config: Config) {
       storage: 'database',
       window: 60,
       max: 120,
-      customRules: { '/sign-in/email': { window: 60, max: 5 }, '/change-password': { window: 60, max: 5 } },
+      customRules: {
+        '/sign-in/email': { window: 60, max: 5 },
+        '/change-password': { window: 60, max: 5 },
+        '/passkey/check-password': { window: 60, max: 5 },
+        '/passkey/verify-registration': { window: 60, max: 5 },
+        '/passkey/delete-passkey': { window: 60, max: 5 },
+        '/passkey/verify-authentication': { window: 60, max: 10 },
+      },
     },
     plugins: [
       twoFactor({
@@ -116,9 +180,20 @@ export function createAuth(db: Database, config: Config) {
         // Ten wrong codes in a row lock the login for 15 minutes, whichever address they come from.
         accountLockout: { enabled: true, maxFailedAttempts: 10, durationSeconds: 15 * 60 },
       }),
+      passkey({
+        rpName: 'RicheButler',
+        // The device asks for a finger, face or PIN each time. So a passkey is two steps in one, and needs no code.
+        authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
+      }),
+      passwordCheck,
     ],
     // The secret is shown once, when it is set up. Codes by email are not offered.
-    disabledPaths: ['/two-factor/get-totp-uri', '/two-factor/send-otp', '/two-factor/verify-otp'],
+    disabledPaths: [
+      '/two-factor/get-totp-uri',
+      '/two-factor/send-otp',
+      '/two-factor/verify-otp',
+      '/passkey/update-passkey',
+    ],
     advanced: {
       cookiePrefix: 'financetracker',
       database: { generateId: () => newId() },

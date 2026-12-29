@@ -13,7 +13,7 @@ A space decides who sees something. Every account, bill, budget and goal lives i
 | **Family**  | People you invite           | Every account and transaction in that space         |
 | **Group**   | Friends, for a trip or flat | Only shared expenses and who owes whom. No accounts |
 
-The picker at the top left chooses what you look at. **All my money** adds up every space you belong to.
+The app adds up every space you belong to. **Transactions**, **Reports**, **Net worth** and **Investments** can be narrowed down to one space with the buttons at the top. They show everything again when you come back. In lists, what is shared has the name of the family next to it.
 
 An account cannot be half shared. If your family should see it, it belongs in the family space. If not, it stays private.
 

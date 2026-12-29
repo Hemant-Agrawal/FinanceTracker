@@ -9,6 +9,8 @@ You have [installed the app](../../start/install/) and created the admin login. 
 
 Open **Settings**, then turn on **Two-factor codes**. Logging in then also needs a code from an app on your phone, such as Aegis, 2FAS or Google Authenticator. Save the backup codes away from your phone.
 
+Or add a **passkey** there: then your finger, face or screen lock is enough to log in, without password and code. It needs an address with a name that starts with `https`.
+
 ## 2. Turn on backups
 
 Open **Server admin**, then the **Server** tab, and choose **Create backup key**. Save the key in a password manager. Without it, nobody can open your backups. More under [Backups](../../server/backups/).

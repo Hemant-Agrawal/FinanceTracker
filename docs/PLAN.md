@@ -14,7 +14,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 - An account lives in Private or Family, never both. There are no hidden or balance-only accounts.
 - Space roles are owner, editor and viewer. Server roles are admin and member. They are separate.
-- A person's "All my money" view combines the spaces they belong to.
+- The app combines the spaces a person belongs to. Transactions, reports, net worth and investments can be narrowed down to one. That is part of the address of the page, and the next page starts with everything again, so nobody reads a smaller total by mistake.
 - Accounts and holdings carry a holder label, such as Self, Spouse or Papa, which does not need a login.
 - Splitting works in Group and Family. A person's share lands in their own books.
 - Friends can be added by name without a login and claim that identity later by invite.
@@ -57,6 +57,38 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Compared with the period before. One that is still running is compared up to the same day.
 - Money that was only moved is left out.
 
+## Dashboards
+
+- People put pages of cards together: a number, bars, columns, a line, an area, a ring, a table, or a note. Up to 20 pages with 40 cards.
+- A card asks one question: what to add up, by what, split by what, with filters for categories, tags, accounts and names, over a time of its own or of the page.
+- The grid has 12 columns. Cards are dragged and resized with the mouse, or placed by numbers. Phones show them in one row after the other and move them with buttons.
+- The page has a time, a space, a width, and more or less room between cards.
+- A dashboard belongs to one person and holds questions, never amounts. Each card is worked out with the permissions of whoever looks.
+- Every change is saved at once and can be undone. Two open windows cannot overwrite each other.
+
+## Tags and files
+
+- Tags are a person's own marks across categories, up to 10 for a transaction. They belong to a space, appear by using them, and go when nothing uses them. Renaming one to the name of another joins the two.
+- A transaction with two tags counts for both, so tags can add up to more than the total. Rings do not offer them for that reason.
+- Up to 10 pictures or PDFs can be kept with a transaction, 5 MB each and 2 GB in a space. Pictures are made smaller on the device, which also drops where they were taken. The photo of a receipt that was read is kept, unless it is left out.
+- Files are in the database, so every backup has them. What a file is, is told by its content. The browser is never allowed to run anything in one.
+- Tags and files can change on transactions that are otherwise fixed.
+
+## Access for other programs
+
+- `/api/v1` is for people's own scripts and tools, with a key of its own, not a login. A key reads, or also changes transactions, in the chosen spaces. It never reaches cards, people, logins or settings.
+- Its changes happen at once, unlike those of AI assistants, and are marked in the log.
+- `/api/v1/openapi.json` describes it. That is made from the same checks that every request goes through, so the two always agree.
+
+## Languages
+
+- English, Hindi, German, Spanish and French, chosen on each device. English is written in the code and is also the key, so a missing translation shows in English.
+- Messages of the server are found again by their shape and translated on the screen. Emails and notifications on a device stay in English.
+- The categories a space starts with are saved in English and only shown in the chosen language, so rules, imports, files and assistants work the same in each. Typing or searching the shown name finds the saved one. Names people choose themselves are never translated.
+- Amounts stay in rupees, grouped and shortened in lakh and crore, in every language. Only words and dates change.
+- A test fails when a text of the app is missing in one of the languages, or loses a place for a value.
+- Texts are whole sentences. One about "you" and one about someone else are two texts, because the verb differs in most languages.
+
 ## Data export
 
 - Everyone can download their transactions as CSV, or everything as JSON, with the spaces they belong to.
@@ -91,6 +123,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - SMTP and single sign-on are optional.
 - Two-factor codes from an authenticator app are optional, and suggested to admins. Turning them on needs the password and one right code. Ten backup codes work once each. Ten wrong codes in a row lock the login for 15 minutes.
 - A device can be trusted for 30 days. A password reset ends that. Someone who lost everything is let back in by a server command only, never by an admin in the app.
+- Passkeys are optional. The device asks for a finger, face or PIN each time, so a passkey counts as both steps and needs no code. Adding or removing one takes the password. A password reset removes all of them, because one could have been added by whoever is being locked out. They need https and a name, so they do not work at a bare IP address, and stop working when the address of the server changes.
 - The first admin needs a one-time setup code printed in the server logs.
 - Nobody can sign up alone. An admin makes the login and hands over a first password, or sends an invite link. Without SMTP, the admin copies the invite or reset link.
 - A login made by an admin can do nothing before its person chooses their own password. The first one then stops working, on every device.
@@ -99,12 +132,13 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 ## AI access through MCP
 
-| Action                                                         | Default               |
-| -------------------------------------------------------------- | --------------------- |
-| Search, summaries, reports                                     | Allowed               |
-| Add one transaction, change a category or note, in Private     | Direct, with undo     |
-| Bulk import, amount edits, deletes, any change in Family/Group | Waits for approval    |
-| Members, roles, login, tokens, server settings                 | Never available to AI |
+| Action                                                          | Default               |
+| --------------------------------------------------------------- | --------------------- |
+| Search, summaries, reports                                      | Allowed               |
+| Add one transaction, change a category, tag or note, in Private | Direct, with undo     |
+| Make a dashboard or add a card to one                           | Direct, with undo     |
+| Bulk import, amount edits, deletes, any change in Family/Group  | Waits for approval    |
+| Members, roles, login, tokens, server settings                  | Never available to AI |
 
 - Each connection has its own access key, sent in the `Authorization` header. Claude supports this on every plan, so there is no OAuth server. Only a hash of the key is stored.
 - The assistant acts as its person, limited to the chosen spaces. Every rule is checked again when a request is approved.
@@ -233,7 +267,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 ## Budgets
 
-- A budget is the most to spend in a month, for one category or for everything, in a private or family space. It starts again each month, and nothing is carried over.
+- A budget is the most to spend in a month, for one category or for everything, in a private or family space. It starts again each month. Each budget can carry over what was left, or what was too much, from the month it is turned on. Months that are over keep the amount they had.
 - In a family space it counts what everyone spends for the family. Owners and editors set it.
 - People are told once at 80% and once when it is over, without amounts.
 
@@ -365,4 +399,4 @@ Native mobile app, envelope budgeting, plugins, built-in chat, broker connection
 - Statements in PDF, the CAS of NSDL and CDSL, the EPF passbook and the NPS statement are tested only with made-up files in the usual layouts. Real ones, with the details removed, still have to be tried.
 - Excel files with a password cannot be opened.
 - Bank messages are read by the usual shapes, tested only with made-up ones. Real messages of each bank, with the details removed, still have to be tried.
-- Looked at in Firefly III, not decided: tags.
+- The Hindi, German, Spanish and French texts were written by an AI and have not been read by native speakers yet.

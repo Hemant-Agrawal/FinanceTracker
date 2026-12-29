@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import type { Day, Paise } from '@richebutler/contract';
 import { readDay } from '@/lib/pdf-statement';
 
@@ -15,7 +16,7 @@ export type PassbookKind = (typeof PASSBOOK_KINDS)[number];
 const DAY = /\d{1,2}[-/ ](?:\d{1,2}|[A-Za-z]{3,9})[-/, ]+\d{4}|[A-Za-z]{3,9} \d{1,2},? \d{4}/g;
 const lastDay = (row: string): Day | null =>
   (row.match(DAY) ?? []).map(text => readDay(text)).findLast(Boolean) ?? null;
-const UNKNOWN = 'The value could not be read from this PDF. Enter it by hand.';
+const UNKNOWN = t('The value could not be read from this PDF. Enter it by hand.');
 
 export function readPassbook(rows: string[], kind: PassbookKind): PassbookValue {
   const found = kind === 'epf' ? readEpf(rows) : readNps(rows);

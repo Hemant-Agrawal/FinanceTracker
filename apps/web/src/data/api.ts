@@ -1,12 +1,16 @@
+import { t } from '@/lib/i18n';
 import type {
   Account,
   AccountKind,
   AiAccess,
   AiConnection,
   AiRequest,
+  ApiAccess,
+  ApiKey,
   Asset,
   AssetInput,
   AssetValue,
+  Attachment,
   BackupKey,
   BackupStatus,
   Bill,
@@ -19,7 +23,13 @@ import type {
   ConnectionRequest,
   Contact,
   CreatedLink,
+  CardData,
   Currency,
+  Dashboard,
+  DashboardCard,
+  DashboardInput,
+  DashboardName,
+  DashboardPeriod,
   Day,
   DematPreview,
   DematStatement,
@@ -47,6 +57,7 @@ import type {
   NetWorth,
   NetWorthPoint,
   NewAiConnection,
+  NewApiKey,
   NewMessageKey,
   Notification,
   NotificationCategory,
@@ -81,6 +92,7 @@ import type {
   SplitInput,
   StatementMapping,
   StockExtra,
+  Tag,
   TodaySummary,
   TradeMapping,
   TradePreview,
@@ -106,12 +118,16 @@ import {
   QueryClient,
   useMutation,
   useQuery,
+  useQueries,
   useQueryClient,
 } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { today } from '@/lib/date';
 import { request, RequestError } from '@/lib/http';
+import { smaller } from '@/lib/picture';
+import { addPasskey, askForPasskey, type Passkey } from '@/lib/passkey';
 import { dropWaiting, forgetSaved, isOfflineOn, keepForLater, markProblem, readQueue } from '@/lib/offline';
+import { byTitle, categoriesWith } from '@/lib/wording';
 
 /** No answer at all, or a proxy that says the server is gone. */
 const isUnreachable = (error: unknown) => error instanceof RequestError && (error.status === 0 || error.status > 501);
@@ -184,12 +200,23 @@ export async function logIn(email: string, password: string): Promise<{ needsCod
   } catch (error) {
     if (isLoggedOut(error)) throw new RequestError(401, 'Email or password is not right. Check both and try again.');
     if (error instanceof RequestError && error.status === 429) {
-      throw new RequestError(429, 'Too many tries. Wait a minute, then try again.');
+      throw new RequestError(429, t('Too many tries. Wait a minute, then try again.'));
     }
     throw error;
   }
   await startSession();
   return { needsCode: false };
+}
+
+/** Needs no email, password or code. The device already asked for a finger, face or PIN. */
+export async function logInWithPasskey(): Promise<void> {
+  await askForPasskey().catch((error: unknown) => {
+    if (isLoggedOut(error)) {
+      throw new RequestError(401, 'This server does not know that passkey. Sign in with your password.');
+    }
+    throw error;
+  });
+  await startSession();
 }
 
 /** The second step of signing in. Backup codes work once, for someone without their phone. */
@@ -204,11 +231,11 @@ function explainCode(error: unknown): never {
   if (!(error instanceof RequestError)) throw error;
   const say = (message: string) => new RequestError(error.status, message);
   if (/cookie|attempts. please request/i.test(error.message))
-    throw say('That took too long or too many tries. Go back and sign in again.');
-  if (/locked/i.test(error.message)) throw say('Too many wrong codes. Wait 15 minutes, then try again.');
-  if (error.status === 429) throw say('Too many tries. Wait 10 seconds, then try again.');
-  if (/code/i.test(error.message)) throw say('That code is not right. Check that it is the newest one.');
-  if (/password/i.test(error.message)) throw say('That password is not right.');
+    throw say(t('That took too long or too many tries. Go back and sign in again.'));
+  if (/locked/i.test(error.message)) throw say(t('Too many wrong codes. Wait 15 minutes, then try again.'));
+  if (error.status === 429) throw say(t('Too many tries. Wait 10 seconds, then try again.'));
+  if (/code/i.test(error.message)) throw say(t('That code is not right. Check that it is the newest one.'));
+  if (/password/i.test(error.message)) throw say(t('That password is not right.'));
   throw error;
 }
 
@@ -243,10 +270,22 @@ export const useAccounts = (space: SpaceFilter) =>
     queryFn: () => request<Account[]>('GET', `/accounts?${new URLSearchParams({ space })}`),
   });
 
+interface CategoryNames {
+  expense: string[];
+  income: string[];
+}
+
+const inOrder = ({ expense, income }: CategoryNames): CategoryNames => ({
+  expense: [...expense].sort(byTitle),
+  income: [...income].sort(byTitle),
+});
+const allInOrder = (list: Category[]) => [...list].sort((a, b) => byTitle(a.name, b.name));
+
 export const useCategories = (spaceId: string | undefined) =>
   useQuery({
     queryKey: ['categories', spaceId],
-    queryFn: () => request<{ expense: string[]; income: string[] }>('GET', `/spaces/${spaceId}/categories`),
+    queryFn: () => request<CategoryNames>('GET', `/spaces/${spaceId}/categories`),
+    select: inOrder,
     enabled: spaceId !== undefined,
   });
 
@@ -255,6 +294,7 @@ export const useAllCategories = (spaceId: string) =>
   useQuery({
     queryKey: ['categories', spaceId, 'all'],
     queryFn: () => request<Category[]>('GET', `/spaces/${spaceId}/categories/all`),
+    select: allInOrder,
   });
 
 export const useCalendar = (space: SpaceFilter, month: string, everyday: boolean) => {
@@ -309,6 +349,46 @@ export const useBalanceAt = (accountId: string, date: Day) =>
 export const useCurrencies = () =>
   useQuery({ queryKey: ['currencies'], queryFn: () => request<Currency[]>('GET', '/currencies') });
 
+/** Categories of every space a filter covers. The same name in two spaces is there twice. */
+export function useCategoriesIn(space: SpaceFilter): Category[] {
+  const { spaces } = useCurrentUser();
+  const ids = space === 'all' ? spaces.map(item => item.id) : [space];
+  return useQueries({
+    queries: ids.map(id => ({
+      queryKey: ['categories', id, 'all'],
+      queryFn: () => request<Category[]>('GET', `/spaces/${id}/categories/all`),
+    })),
+  }).flatMap(result => result.data ?? []);
+}
+
+export const useDashboards = () =>
+  useQuery({ queryKey: ['dashboards'], queryFn: () => request<DashboardName[]>('GET', '/dashboards') });
+export const useDashboard = (id: string) =>
+  useQuery({ queryKey: ['dashboards', id], queryFn: () => request<Dashboard>('GET', `/dashboards/${id}`) });
+
+/** Only the question decides what is asked, so moving a card or giving it another look loads nothing. */
+export function useCardData(card: DashboardCard, page: { period: DashboardPeriod; space: SpaceFilter }) {
+  const { source, measure, group, split, categories, tags, accounts, search, limit } = card;
+  const body = {
+    card: { source, measure, group, split, categories, tags, accounts, search, limit },
+    period: card.period ?? page.period,
+    space: page.space,
+    today: today(),
+    compare: card.compare,
+  };
+  return useQuery({
+    queryKey: ['card', body],
+    queryFn: () => request<CardData>('POST', '/dashboards/card', body),
+    enabled: source !== 'text',
+  });
+}
+
+export const useCreateDashboard = () =>
+  useChange((body: DashboardInput) => request<{ id: string }>('POST', '/dashboards', body));
+export const useRemoveDashboard = () => useChange((id: string) => request('DELETE', `/dashboards/${id}`));
+export const saveDashboard = ({ id, ...body }: Dashboard) =>
+  request<{ version: number }>('PUT', `/dashboards/${id}`, body);
+
 export function useReport(space: SpaceFilter, period: ReportPeriod, day: Day) {
   const params = { space, period, day, today: today() };
   return useQuery({
@@ -330,7 +410,9 @@ export function useToday(space: SpaceFilter) {
 }
 
 export function useTransactions(query: TransactionQuery) {
-  const params = Object.entries(query).flatMap(([name, value]) => (value === undefined ? [] : [[name, String(value)]]));
+  const also = categoriesWith(query.search);
+  const asked: TransactionQuery = also.length > 0 ? { ...query, searchCategories: also } : query;
+  const params = Object.entries(asked).flatMap(([name, value]) => (value === undefined ? [] : [[name, String(value)]]));
   return useQuery({
     queryKey: ['transactions', query],
     queryFn: () => request<Page<Transaction>>('GET', `/transactions?${new URLSearchParams(params)}`),
@@ -502,6 +584,8 @@ export interface NewEntry {
   worth?: Paise;
   date: Day;
   description: string;
+  /** Left out to keep the ones it has. */
+  tags?: string[];
 }
 
 export const useAddAccount = () => useChange((body: NewAccount) => request<{ id: string }>('POST', '/accounts', body));
@@ -658,6 +742,47 @@ export const useNewBackupCodes = () =>
   });
 export const useStopTwoFactor = () =>
   useChange((password: string) => request('POST', '/auth/two-factor/disable', { password }).catch(explainCode));
+
+export const useTags = (space: SpaceFilter) =>
+  useQuery({
+    queryKey: ['tags', space],
+    queryFn: () => request<Tag[]>('GET', `/tags?${new URLSearchParams({ space })}`),
+  });
+export const useSetTags = () =>
+  useChange(({ id, tags }: { id: string; tags: string[] }) => request('PUT', `/transactions/${id}/tags`, { tags }));
+export const useRenameTag = () =>
+  useChange(({ id, name }: { id: string; name: string }) => request('PATCH', `/tags/${id}`, { name }));
+export const useRemoveTag = () => useChange((id: string) => request('DELETE', `/tags/${id}`));
+
+export const useAttachments = (transactionId: string) =>
+  useQuery({
+    queryKey: ['files', transactionId],
+    queryFn: () => request<Attachment[]>('GET', `/transactions/${transactionId}/files`),
+  });
+/** One after the other, so that a phone with little signal does not start them all and finish none. */
+export async function uploadFiles(transactionId: string, files: File[]): Promise<void> {
+  for (const file of files) {
+    const ready = await smaller(file);
+    const name = new URLSearchParams({ name: file.name });
+    await request('POST', `/transactions/${transactionId}/files?${name}`, ready);
+  }
+}
+export const useAddFiles = (transactionId: string) => useChange((files: File[]) => uploadFiles(transactionId, files));
+export const useRemoveFile = () => useChange((id: string) => request('DELETE', `/files/${id}`));
+
+export const useApiKeys = () =>
+  useQuery({ queryKey: ['api-keys'], queryFn: () => request<ApiKey[]>('GET', '/api-keys') });
+export const useAddApiKey = () =>
+  useChange((body: { name: string; access: ApiAccess; spaceIds: string[] }) =>
+    request<NewApiKey>('POST', '/api-keys', body)
+  );
+export const useRemoveApiKey = () => useChange((id: string) => request('DELETE', `/api-keys/${id}`));
+
+export const usePasskeys = () =>
+  useQuery({ queryKey: ['passkeys'], queryFn: () => request<Passkey[]>('GET', '/auth/passkey/list-user-passkeys') });
+export const useAddPasskey = () => useChange(addPasskey);
+export const useRemovePasskey = () =>
+  useChange((body: { id: string; password: string }) => request('POST', '/auth/passkey/delete-passkey', body));
 
 export const useLogOutOthers = () => useChange(() => request('POST', '/auth/revoke-other-sessions', {}));
 

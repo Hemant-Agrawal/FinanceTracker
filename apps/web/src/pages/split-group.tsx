@@ -29,6 +29,8 @@ import { CategoryIcon } from '@/ui/category-icon';
 import { Dialog } from '@/ui/dialog';
 import { Field, Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
+import { rich, t } from '@/lib/i18n';
+import { categoryTitle } from '@/lib/wording';
 
 const PER_PAGE = 25;
 
@@ -49,7 +51,7 @@ export function SplitGroupPage() {
   const back = (
     <Link to="/splitting" className="inline-flex min-h-7 items-center gap-1 self-start text-muted hover:text-ink">
       <ArrowLeft size={14} aria-hidden="true" />
-      Splitting
+      {t('Splitting')}
     </Link>
   );
   if (!group.data) {
@@ -57,14 +59,14 @@ export function SplitGroupPage() {
       <div className="flex max-w-4xl flex-col gap-3">
         {back}
         <Problem error={group.error} />
-        {!group.error && <div aria-busy="true" aria-label="Loading" className="skeleton h-40 rounded-card" />}
+        {!group.error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
       </div>
     );
   }
 
   const data = group.data;
   const nameOf = (personId: string) =>
-    personId === data.me ? 'You' : (data.people.find(person => person.id === personId)?.name ?? 'Someone');
+    personId === data.me ? t('You') : (data.people.find(person => person.id === personId)?.name ?? t('Someone'));
   const mine = data.people.find(person => person.id === data.me)?.balance ?? 0;
   const entry = open && 'entryId' in open ? shared.data?.rows.find(item => item.id === open.entryId) : undefined;
   const todo = shared.data?.rows.filter(item => item.money === 'todo') ?? [];
@@ -80,21 +82,21 @@ export function SplitGroupPage() {
           <GroupTile name={data.name} />
           <h1 className="line-clamp-2 min-w-0 flex-1 text-title font-bold break-words">{data.name}</h1>
           <button
-            aria-label={`People in ${data.name}`}
+            aria-label={t('People in {name}', { name: data.name })}
             onClick={() => setOpen({ form: 'people' })}
             className="flex items-center gap-2 rounded-full p-1.5 pr-3 font-semibold hover:bg-hover"
           >
             <AvatarStack names={data.people.map(person => person.name)} />
-            {isAlone ? 'Add people' : data.people.length}
+            {isAlone ? t('Add people') : data.people.length}
           </button>
         </div>
         <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-muted">
-              {mine === 0 ? 'Between you and the others' : mine > 0 ? 'You are owed' : 'You owe'}
+              {mine === 0 ? t('Between you and the others') : mine > 0 ? t('You are owed') : t('You owe')}
             </p>
             {mine === 0 ? (
-              <p className="mt-1 text-[28px] leading-9 font-semibold">All settled</p>
+              <p className="mt-1 text-[28px] leading-9 font-semibold">{t('All settled')}</p>
             ) : (
               <RollingAmount
                 value={Math.abs(mine)}
@@ -106,11 +108,11 @@ export function SplitGroupPage() {
             <div className="flex flex-wrap gap-2">
               <Button disabled={isAlone} onClick={() => setOpen({ form: 'payment' })}>
                 <HandCoins size={16} />
-                Settle up
+                {t('Settle up')}
               </Button>
               <Button look="main" disabled={isAlone} onClick={() => add({ split: { groupId: id } })}>
                 <Plus size={16} />
-                Add expense
+                {t('Add expense')}
               </Button>
             </div>
           )}
@@ -121,20 +123,31 @@ export function SplitGroupPage() {
               <li key={`${debt.from}${debt.to}`} className="flex items-center gap-2.5 py-1">
                 <Avatar name={data.people.find(person => person.id === debt.from)?.name ?? ''} size="small" />
                 <p className="min-w-0 flex-1">
-                  <strong>{nameOf(debt.from)}</strong> {debt.from === data.me ? 'owe' : 'owes'}{' '}
-                  <strong>{debt.to === data.me ? 'you' : nameOf(debt.to)}</strong>{' '}
-                  <Amount
-                    value={debt.amount}
-                    className={`font-semibold ${debt.to === data.me ? 'text-gain' : debt.from === data.me ? 'text-loss' : ''}`}
-                  />
+                  {rich(
+                    debt.from === data.me
+                      ? 'You owe {to} {amount}'
+                      : debt.to === data.me
+                        ? '{from} owes you {amount}'
+                        : '{from} owes {to} {amount}',
+                    {
+                      from: <strong>{nameOf(debt.from)}</strong>,
+                      to: <strong>{nameOf(debt.to)}</strong>,
+                      amount: (
+                        <Amount
+                          value={debt.amount}
+                          className={`font-semibold ${debt.to === data.me ? 'text-gain' : debt.from === data.me ? 'text-loss' : ''}`}
+                        />
+                      ),
+                    }
+                  )}
                 </p>
                 {data.canEdit && (
                   <Button
                     small
-                    aria-label={`Note payment from ${nameOf(debt.from)} to ${nameOf(debt.to)}`}
+                    aria-label={t('Note payment from {from} to {to}', { from: nameOf(debt.from), to: nameOf(debt.to) })}
                     onClick={() => setOpen({ form: 'payment', start: debt })}
                   >
-                    Paid
+                    {t('Paid')}
                   </Button>
                 )}
               </li>
@@ -144,16 +157,20 @@ export function SplitGroupPage() {
       </section>
       {deleted && (
         <p role="status" className="text-muted">
-          Deleted {deleted.description}.{' '}
-          <button
-            className="font-semibold text-accent underline underline-offset-4"
-            disabled={change.isPending}
-            onClick={() =>
-              change.mutate({ id: deleted.id, deleted: false }, { onSuccess: () => setDeleted(undefined) })
-            }
-          >
-            Undo
-          </button>
+          {rich('Deleted {description}. {button}', {
+            description: deleted.description,
+            button: (
+              <button
+                className="font-semibold text-accent underline underline-offset-4"
+                disabled={change.isPending}
+                onClick={() =>
+                  change.mutate({ id: deleted.id, deleted: false }, { onSuccess: () => setDeleted(undefined) })
+                }
+              >
+                {t('Undo')}
+              </button>
+            ),
+          })}
         </p>
       )}
       <Problem error={group.error ?? shared.error ?? change.error} />
@@ -161,19 +178,21 @@ export function SplitGroupPage() {
         <div className="flex flex-wrap items-center gap-3 rounded-card border border-line bg-surface px-4 py-3">
           <CircleHelp size={18} aria-hidden="true" className="shrink-0 text-due" />
           <p className="min-w-0 flex-1 basis-60">
-            Which account was it? <span className="text-muted">{describeTodo(todo, nameOf)}</span>
+            {rich('Which account was it? {part}', {
+              part: <span className="text-muted">{describeTodo(todo, data.me, nameOf)}</span>,
+            })}
           </p>
           <Button small onClick={() => setOpen({ entryId: todo[0]!.id })}>
-            Choose account
+            {t('Choose account')}
           </Button>
         </div>
       )}
       {shared.data?.total === 0 && (
         <div className="rounded-card border border-line bg-surface">
-          <Message icon={Receipt} title="No expenses yet">
+          <Message icon={Receipt} title={t('No expenses yet')}>
             {isAlone
-              ? 'Add the others first, then the first expense.'
-              : 'Add what someone paid. Everyone’s share goes to their own spending.'}
+              ? t('Add the others first, then the first expense.')
+              : t('Add what someone paid. Everyone’s share goes to their own spending.')}
           </Message>
         </div>
       )}
@@ -191,11 +210,11 @@ export function SplitGroupPage() {
       ))}
       {shared.data && shared.data.rows.length < shared.data.total && (
         <Button className="self-start" disabled={shared.isPlaceholderData} onClick={() => setPages(pages + 1)}>
-          Load more
+          {t('Load more')}
         </Button>
       )}
       <Dialog
-        title="Settle up"
+        title={t('Settle up')}
         open={open !== undefined && 'form' in open && open.form === 'payment'}
         onOpenChange={next => !next && close()}
       >
@@ -204,7 +223,7 @@ export function SplitGroupPage() {
         )}
       </Dialog>
       <Dialog
-        title={`People in ${data.name}`}
+        title={t('People in {name}', { name: data.name })}
         open={open !== undefined && 'form' in open && open.form === 'people'}
         onOpenChange={next => !next && close()}
       >
@@ -229,15 +248,20 @@ export function SplitGroupPage() {
   );
 }
 
-function describeTodo(items: SharedEntry[], nameOf: (id: string) => string): string {
+function describeTodo(items: SharedEntry[], me: string | null, nameOf: (id: string) => string): string {
   const [first] = items;
-  const text = first!.kind === 'payment' ? describePayment(first!, nameOf) : `You paid for ${first!.description}`;
-  return items.length === 1 ? `${text}.` : `${text}, and ${items.length - 1} more.`;
+  const text =
+    first!.kind === 'payment'
+      ? describePayment(first!, me, nameOf)
+      : t('You paid for {description}', { description: first!.description });
+  return items.length === 1 ? `${text}.` : t('{text}, and {count} more.', { text, count: items.length - 1 });
 }
 
-function describePayment(item: SharedEntry, nameOf: (id: string) => string): string {
-  const to = nameOf(item.shares[0]?.personId ?? '');
-  return `${nameOf(item.paidById)} paid ${to === 'You' ? 'you' : to}`;
+function describePayment({ paidById, shares }: SharedEntry, me: string | null, nameOf: (id: string) => string): string {
+  const toId = shares[0]?.personId ?? '';
+  const names = { from: nameOf(paidById), to: nameOf(toId) };
+  if (paidById === me) return t('You paid {to}', names);
+  return toId === me ? t('{from} paid you', names) : t('{from} paid {to}', names);
 }
 
 interface EntryRowProps {
@@ -263,7 +287,7 @@ function EntryRow({ item, me, nameOf, onOpen }: EntryRowProps) {
           <HandCoins size={18} aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1 text-muted">
-          {describePayment(item, nameOf)} <Amount value={item.amount} className="font-semibold text-ink" />
+          {describePayment(item, me, nameOf)} <Amount value={item.amount} className="font-semibold text-ink" />
         </span>
       </button>
     );
@@ -279,14 +303,17 @@ function EntryRow({ item, me, nameOf, onOpen }: EntryRowProps) {
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold">{item.description}</span>
         <span className="block text-small text-muted">
-          {nameOf(item.paidById)} paid <Amount value={item.amount} />
+          {rich(paidByMe ? 'You paid {amount}' : '{name} paid {amount}', {
+            name: nameOf(item.paidById),
+            amount: <Amount value={item.amount} />,
+          })}
         </span>
       </span>
       {effect === 0 ? (
-        <span className="shrink-0 text-small text-muted">{own > 0 ? 'only yours' : 'not for you'}</span>
+        <span className="shrink-0 text-small text-muted">{own > 0 ? t('only yours') : t('not for you')}</span>
       ) : (
         <span className={`shrink-0 text-right ${effect > 0 ? 'text-gain' : 'text-loss'}`}>
-          <span className="block text-small">{effect > 0 ? 'you lent' : 'you borrowed'}</span>
+          <span className="block text-small">{effect > 0 ? t('you lent') : t('you borrowed')}</span>
           <Amount value={effect} className="block font-semibold" />
         </span>
       )}
@@ -312,13 +339,13 @@ function EntryDetail({ entry, group, nameOf, onDeleted }: EntryDetailProps) {
     <div className="flex flex-col gap-3">
       <Amount value={entry.amount} className="text-title font-semibold" />
       <dl className="divide-y divide-line">
-        <Line label="Date">{formatFullDay(entry.date)}</Line>
-        <Line label="Paid by">{nameOf(entry.paidById)}</Line>
-        {entry.category && <Line label="Category">{entry.category}</Line>}
-        <Line label="Added by">{entry.addedBy}</Line>
+        <Line label={t('Date')}>{formatFullDay(entry.date)}</Line>
+        <Line label={t('Paid by')}>{nameOf(entry.paidById)}</Line>
+        {entry.category && <Line label={t('Category')}>{categoryTitle(entry.category)}</Line>}
+        <Line label={t('Added by')}>{entry.addedBy}</Line>
       </dl>
       <div>
-        <h3 className="font-semibold">{entry.kind === 'payment' ? 'Received by' : 'Shares'}</h3>
+        <h3 className="font-semibold">{entry.kind === 'payment' ? t('Received by') : t('Shares')}</h3>
         <dl className="divide-y divide-line">
           {entry.shares.map(share => (
             <Line key={share.personId} label={nameOf(share.personId)}>
@@ -331,13 +358,13 @@ function EntryDetail({ entry, group, nameOf, onDeleted }: EntryDetailProps) {
       <Problem error={remove.error} />
       {group.canEdit && (
         <div className="flex gap-2">
-          <Button onClick={() => setChanging(true)}>Change</Button>
+          <Button onClick={() => setChanging(true)}>{t('Change')}</Button>
           <Button
             className="text-loss"
             disabled={remove.isPending}
             onClick={() => remove.mutate({ id: entry.id, deleted: true }, { onSuccess: onDeleted })}
           >
-            Delete
+            {t('Delete')}
           </Button>
         </div>
       )}
@@ -361,9 +388,9 @@ function OwnMoney({ entry, groupName }: { entry: SharedEntry; groupName: string 
   if (entry.money === 'done') {
     return (
       <div className="flex items-center justify-between gap-3 rounded-control bg-hover px-3 py-2">
-        <p>Your own account is up to date with this.</p>
+        <p>{t('Your own account is up to date with this.')}</p>
         <Button small disabled={forget.isPending} onClick={() => forget.mutate(undefined)}>
-          Undo
+          {t('Undo')}
         </Button>
       </div>
     );
@@ -371,27 +398,29 @@ function OwnMoney({ entry, groupName }: { entry: SharedEntry; groupName: string 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const accountId = String(new FormData(event.currentTarget).get('account') ?? '');
-    if (!accountId) return setProblem('Choose an account.');
+    if (!accountId) return setProblem(t('Choose an account.'));
     setProblem(undefined);
     record.mutate(accountId);
   };
   return (
     <form onSubmit={submit} className="flex flex-col items-start gap-3 rounded-control bg-hover p-3">
       <div className="w-full">
-        <OwnAccountField label="Which of your accounts was it?" hint="Only you see this." />
+        <OwnAccountField label={t('Which of your accounts was it?')} hint={t('Only you see this.')} />
       </div>
       <Problem error={problem ?? record.error ?? forget.error} />
       <div className="flex flex-wrap gap-2">
         <Button type="submit" look="main" disabled={record.isPending}>
-          Save
+          {t('Save')}
         </Button>
         <Button disabled={record.isPending} onClick={() => record.mutate(null)}>
-          Already in my accounts
+          {t('Already in my accounts')}
         </Button>
       </div>
       <p className="text-small text-muted">
-        If it came with a bank statement, change that transaction to Moved, with “Splitting: {groupName}” as the other
-        account. As spending or income, it would count twice.
+        {rich(
+          'If it came with a bank statement, change that transaction to Moved, with “Splitting: {groupName}” as the other account. As spending or income, it would count twice.',
+          { groupName }
+        )}
       </p>
     </form>
   );
@@ -425,15 +454,18 @@ function People({ group }: { group: SplitGroupDetail }) {
   };
   const drop = (person: SplitPerson) => {
     if (!person.userId) return remove.mutate(person.id);
-    const question = person.id === group.me ? `Leave ${group.name}?` : `Remove ${person.name} from ${group.name}?`;
+    const question =
+      person.id === group.me
+        ? t('Leave {name}?', { name: group.name })
+        : t('Remove {name} from {name2}?', { name: person.name, name2: group.name });
     if (!window.confirm(question)) return;
     const leaving = person.id === group.me;
     member.mutate({ userId: person.userId, role: null }, { onSuccess: () => leaving && void navigate('/splitting') });
   };
   const label = (person: SplitPerson) => {
-    if (person.isMember) return 'Joined';
-    if (person.userId) return 'Left';
-    return person.invited ? 'Invited, no answer yet' : 'No login needed';
+    if (person.isMember) return t('Joined');
+    if (person.userId) return t('Left');
+    return person.invited ? t('Invited, no answer yet') : t('No login needed');
   };
 
   return (
@@ -445,7 +477,7 @@ function People({ group }: { group: SplitGroupDetail }) {
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold">
                 {person.name}
-                {person.id === group.me && ' (you)'}
+                {person.id === group.me && t(' (you)')}
               </span>
               <span className="block text-small text-muted">{label(person)}</span>
             </span>
@@ -453,10 +485,10 @@ function People({ group }: { group: SplitGroupDetail }) {
               <Button
                 small
                 disabled={invite.isPending || ask.isPending}
-                aria-label={`Invite ${person.name}`}
+                aria-label={t('Invite {name}', { name: person.name })}
                 onClick={() => inviteAs(person)}
               >
-                Invite
+                {t('Invite')}
               </Button>
             )}
             {/* Members of a family are managed under Settings, where their money access is explained. */}
@@ -465,10 +497,10 @@ function People({ group }: { group: SplitGroupDetail }) {
               <Button
                 small
                 disabled={remove.isPending || member.isPending}
-                aria-label={person.id === group.me ? undefined : `Remove ${person.name}`}
+                aria-label={person.id === group.me ? undefined : t('Remove {name}', { name: person.name })}
                 onClick={() => drop(person)}
               >
-                {person.id === group.me ? 'Leave' : 'Remove'}
+                {person.id === group.me ? t('Leave') : t('Remove')}
               </Button>
             )}
           </li>
@@ -479,19 +511,19 @@ function People({ group }: { group: SplitGroupDetail }) {
         <div>
           <SharedLink link={invite.data} />
           <p className="mt-1 text-small text-muted">
-            Whoever opens it takes over that name and its history.
-            {!isGroup && ' They also see every account in this family space.'}
-            {me.role !== 'admin' && ' It works for people who already have a login here.'}
+            {t('Whoever opens it takes over that name and its history.')}
+            {!isGroup && t(' They also see every account in this family space.')}
+            {me.role !== 'admin' && t(' It works for people who already have a login here.')}
           </p>
         </div>
       )}
       {group.canEdit && (
         <form onSubmit={submit} className="flex items-end gap-2">
           <div className="min-w-0 flex-1">
-            <Field label="Add a friend by name" name="name" required maxLength={80} autoComplete="off" />
+            <Field label={t('Add a friend by name')} name="name" required maxLength={80} autoComplete="off" />
           </div>
           <Button type="submit" disabled={add.isPending}>
-            Add
+            {t('Add')}
           </Button>
         </form>
       )}
@@ -502,15 +534,15 @@ function People({ group }: { group: SplitGroupDetail }) {
             className="text-loss"
             disabled={removeGroup.isPending}
             onClick={() => {
-              if (window.confirm(`Delete ${group.name} for everyone? This cannot be undone.`)) {
+              if (window.confirm(t('Delete {name} for everyone? This cannot be undone.', { name: group.name }))) {
                 removeGroup.mutate(group.id, { onSuccess: () => void navigate('/splitting') });
               }
             }}
           >
-            Delete group
+            {t('Delete group')}
           </Button>
           <p className="mt-1 text-small text-muted">
-            Possible once everyone is settled. What is in people’s own accounts stays there.
+            {t('Possible once everyone is settled. What is in people’s own accounts stays there.')}
           </p>
         </div>
       )}

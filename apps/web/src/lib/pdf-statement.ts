@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import type { Day, Paise } from '@richebutler/contract';
 import { GAP, type PdfLine } from '@/lib/pdf-rows';
 import type { Table } from '@/lib/spreadsheet';
@@ -323,7 +324,7 @@ function byLooks(money: Money, columns: Columns, isCard: boolean): { amount: Pai
 export function readStatement(lines: PdfLine[], isCard: boolean): PdfStatement {
   if (lines.length === 0) {
     throw new NoTransactions(
-      'This PDF has no text, so it is probably a scan. Download the statement from your bank instead.'
+      t('This PDF has no text, so it is probably a scan. Download the statement from your bank instead.')
     );
   }
   const { rows: found, columns, opening } = findRows(lines);
@@ -346,7 +347,7 @@ export function readStatement(lines: PdfLine[], isCard: boolean): PdfStatement {
         });
   if (read.length === 0) {
     throw new NoTransactions(
-      'No transactions were found in this PDF. Try the CSV or Excel file of the same statement.'
+      t('No transactions were found in this PDF. Try the CSV or Excel file of the same statement.')
     );
   }
   const rupees = (paise: Paise) => (paise / 100).toFixed(2);

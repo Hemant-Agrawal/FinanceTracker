@@ -77,7 +77,10 @@ export async function turnOfflineOn(): Promise<void> {
 /** Asks for what the form for adding money needs, so the worker has it newly saved. */
 export async function saveForLater(spaceIds: string[]): Promise<void> {
   const paths = ['/me', '/accounts?space=all', ...spaceIds.map(id => `/spaces/${id}/categories`)];
-  await Promise.all(paths.map(path => fetch(`/api${path}`).catch(() => undefined)));
+  // Also parts of the app that the page does not name itself, such as the texts of another language.
+  const parts = performance.getEntriesByType('resource').map(({ name }) => new URL(name).pathname);
+  const files = [...new Set(parts.filter(path => path.startsWith('/assets/')))];
+  await Promise.all([...paths.map(path => `/api${path}`), ...files].map(path => fetch(path).catch(() => undefined)));
 }
 
 export async function turnOfflineOff(): Promise<void> {

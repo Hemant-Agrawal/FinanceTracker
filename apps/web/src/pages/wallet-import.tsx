@@ -10,7 +10,6 @@ import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useAccounts, useCategories, useCheckWallet, useCurrentUser, useImportWallet, useReadWallet } from '@/data/api';
-import { useChosenSpace } from '@/data/space';
 import { formatFullDay } from '@/lib/date';
 import { currencyName, parseMoney, parseRate, typedMoney, typedRate } from '@/lib/money';
 import { openTable, TABLE_FILES } from '@/lib/open-table';
@@ -20,18 +19,21 @@ import { Amount } from '@/ui/amount';
 import { Button } from '@/ui/button';
 import { Field, Problem, SelectField } from '@/ui/field';
 import { Section } from '@/ui/section';
+import { rich, t } from '@/lib/i18n';
+import { categoryTitle } from '@/lib/wording';
 
 type NewKind = 'bank' | 'cash' | 'card' | 'other';
 const KINDS: { value: NewKind; label: string }[] = [
-  { value: 'bank', label: 'Bank account' },
-  { value: 'cash', label: 'Cash' },
-  { value: 'card', label: 'Credit card' },
-  { value: 'other', label: 'Other' },
+  { value: 'bank', label: t('Bank account') },
+  { value: 'cash', label: t('Cash') },
+  { value: 'card', label: t('Credit card') },
+  { value: 'other', label: t('Other') },
 ];
 
 const count = new Intl.NumberFormat('en-IN');
 /** Moved money is two rows in the file, but one transaction. */
-const entriesText = (number: number) => `${count.format(number)} ${number === 1 ? 'transaction' : 'transactions'}`;
+const entriesText = (number: number) =>
+  number === 1 ? t('1 transaction') : t('{count} transactions', { count: count.format(number) });
 
 const NEW = 'new';
 const SKIP = 'skip';
@@ -54,9 +56,8 @@ interface OpenFile {
 
 export function WalletImportPage() {
   const { spaces } = useCurrentUser();
-  const chosen = useChosenSpace();
   const editable = spaces.filter(item => item.role !== 'viewer');
-  const [spaceId, setSpaceId] = useState(editable.find(item => item.id === chosen)?.id ?? editable[0]?.id ?? '');
+  const [spaceId, setSpaceId] = useState(editable[0]?.id ?? '');
   const [file, setFile] = useState<OpenFile>();
   const [result, setResult] = useState<ImportResult>();
   const [problem, setProblem] = useState<string>();
@@ -82,24 +83,25 @@ export function WalletImportPage() {
       <div>
         <Link to="/import" className="inline-flex items-center gap-1 font-semibold text-accent">
           <ArrowLeft size={16} aria-hidden="true" />
-          Import
+          {t('Import')}
         </Link>
-        <h1 className="mt-1 text-title font-bold">Import from Wallet by BudgetBakers</h1>
+        <h1 className="mt-1 text-title font-bold">{t('Import from Wallet by BudgetBakers')}</h1>
         <p className="mt-1 max-w-prose text-muted">
-          In Wallet, open the list of records and export all of them as CSV or Excel. Here you choose where each account
-          and category goes, before anything is saved.
+          {t(
+            'In Wallet, open the list of records and export all of them as CSV or Excel. Here you choose where each account and category goes, before anything is saved.'
+          )}
         </p>
       </div>
       {result && <Result result={result} onUndone={() => setResult(undefined)} />}
       {!file && (
-        <Section title="Choose the file">
+        <Section title={t('Choose the file')}>
           <div className="flex flex-col items-start gap-4 px-4 py-4">
             {editable.length > 1 && (
               <div className="w-full max-w-96">
                 <SelectField
-                  label="Space"
+                  label={t('Space')}
                   value={spaceId}
-                  hint="Everyone in a shared space sees everything that is imported."
+                  hint={t('Everyone in a shared space sees everything that is imported.')}
                   onChange={event => setSpaceId(event.target.value)}
                 >
                   {editable.map(item => (
@@ -110,7 +112,12 @@ export function WalletImportPage() {
                 </SelectField>
               </div>
             )}
-            <PickFile label="Choose file" accept={TABLE_FILES} busy={opening} onPick={picked => void open(picked)} />
+            <PickFile
+              label={t('Choose file')}
+              accept={TABLE_FILES}
+              busy={opening}
+              onPick={picked => void open(picked)}
+            />
             <Problem error={problem} />
           </div>
         </Section>
@@ -180,10 +187,14 @@ function Choices({ file: { name, text, spaceId, data }, onCancel, onDone }: Choi
       else if (draft.to !== NEW) picked.push({ key: item.key, to: { accountId: draft.to } });
       else {
         const balance = parseMoney(draft.balance || '0', item.decimals);
-        if (!draft.name.trim()) return `Enter a name for ${item.name}.`;
-        if (balance === null) return `Enter the balance of ${draft.name} as a number, such as 25,000.`;
+        if (!draft.name.trim()) return t('Enter a name for {name}.', { name: item.name });
+        if (balance === null)
+          return t('Enter the balance of {name} as a number, such as 25,000.', { name: draft.name });
         const rate = item.currency === 'INR' ? undefined : parseRate(draft.rate);
-        if (rate === null) return `Enter how many rupees 1 ${currencyName(item.currency, 1)} is, such as 92.85.`;
+        if (rate === null)
+          return t('Enter how many rupees 1 {currencyName} is, such as 92.85.', {
+            currencyName: currencyName(item.currency, 1),
+          });
         picked.push({
           key: item.key,
           to: {
@@ -197,7 +208,7 @@ function Choices({ file: { name, text, spaceId, data }, onCancel, onDone }: Choi
         });
       }
     }
-    if (picked.every(item => item.to === null)) return 'Choose at least one account.';
+    if (picked.every(item => item.to === null)) return t('Choose at least one account.');
     return {
       spaceId,
       text,
@@ -217,18 +228,27 @@ function Choices({ file: { name, text, spaceId, data }, onCancel, onDone }: Choi
     <>
       <div className="flex flex-wrap items-center gap-3">
         <p className="min-w-0">
-          <strong>{name}</strong>, {rowsText(data.rows)} from {formatFullDay(data.from)} to {formatFullDay(data.to)}
+          {rich('{strong}, {rowsText} from {from} to {to}', {
+            strong: <strong>{name}</strong>,
+            rowsText: rowsText(data.rows),
+            from: formatFullDay(data.from),
+            to: formatFullDay(data.to),
+          })}
         </p>
-        <Button onClick={onCancel}>Choose another file</Button>
+        <Button onClick={onCancel}>{t('Choose another file')}</Button>
       </div>
       {(data.leftOut > 0 || data.labelled > 0) && (
         <p className="text-muted">
-          {data.leftOut > 0 && `${rowsText(data.leftOut)} without a usable date or amount left out. `}
+          {data.leftOut > 0 &&
+            t('{rowsText} without a usable date or amount left out. ', { rowsText: rowsText(data.leftOut) })}
           {data.labelled > 0 &&
-            `${rowsText(data.labelled)} ${data.labelled === 1 ? 'has' : 'have'} labels. This app has none, so they are not kept.`}
+            t('{rowsText} {word} labels. They are not brought over as tags.', {
+              rowsText: rowsText(data.labelled),
+              word: data.labelled === 1 ? t('has') : t('have'),
+            })}
         </p>
       )}
-      <Section title="Accounts">
+      <Section title={t('Accounts')}>
         <ul className="divide-y divide-line">
           {data.accounts.map(item => (
             <li key={item.key}>
@@ -268,11 +288,11 @@ function Choices({ file: { name, text, spaceId, data }, onCancel, onDone }: Choi
               )
             }
           >
-            {run.isPending ? 'Importing' : `Import ${entriesText(total)}`}
+            {run.isPending ? t('Importing') : t('Import {entriesText}', { entriesText: entriesText(total) })}
           </Button>
         ) : (
           <Button look="main" disabled={check.isPending} onClick={() => withChoices(choices => check.mutate(choices))}>
-            {check.isPending ? 'Looking' : 'Check what is new'}
+            {check.isPending ? t('Looking') : t('Check what is new')}
           </Button>
         )}
         <Problem error={problem ?? check.error ?? run.error} />
@@ -302,17 +322,17 @@ function AccountChoice({ item, spaceId, draft, onChange }: AccountChoiceProps) {
           <p className="truncate font-semibold">{item.name}</p>
           <p className="text-small text-muted">
             {rowsText(item.rows)}
-            {item.currency !== 'INR' && `, in ${currencyName(item.currency)}`}
+            {item.currency !== 'INR' && t(', in {currencyName}', { currencyName: currencyName(item.currency) })}
           </p>
         </div>
         <SelectField
-          label={`Where ${item.name} goes`}
+          label={t('Where {name} goes', { name: item.name })}
           value={draft.to}
           onChange={event => set({ to: event.target.value })}
         >
-          <option value={NEW}>New account</option>
+          <option value={NEW}>{t('New account')}</option>
           {here.length > 0 && (
-            <optgroup label="An account you have">
+            <optgroup label={t('An account you have')}>
               {here.map(account => (
                 <option key={account.id} value={account.id}>
                   {account.name}
@@ -320,20 +340,20 @@ function AccountChoice({ item, spaceId, draft, onChange }: AccountChoiceProps) {
               ))}
             </optgroup>
           )}
-          <option value={SKIP}>Leave out</option>
+          <option value={SKIP}>{t('Leave out')}</option>
         </SelectField>
       </div>
       {draft.to === NEW && (
         <div className="grid items-start gap-3 rounded-card border border-line p-3 sm:grid-cols-2 lg:grid-cols-4">
           <Field
-            label="Name"
+            label={t('Name')}
             value={draft.name}
             maxLength={80}
             autoComplete="off"
             onChange={event => set({ name: event.target.value })}
           />
           <SelectField
-            label="Kind"
+            label={t('Kind')}
             value={draft.kind}
             onChange={event => {
               const kind = event.target.value as NewKind;
@@ -350,16 +370,19 @@ function AccountChoice({ item, spaceId, draft, onChange }: AccountChoiceProps) {
             ))}
           </SelectField>
           <Field
-            label={`${draft.kind === 'card' ? 'Owed on it' : 'Balance'} today, in ${currencyName(item.currency)}`}
+            label={t('{word} today, in {currencyName}', {
+              word: draft.kind === 'card' ? t('Owed on it') : t('Balance'),
+              currencyName: currencyName(item.currency),
+            })}
             value={draft.balance}
             inputMode="text"
             autoComplete="off"
-            hint="All rows added up. Correct it, because Wallet leaves out what the account started with."
+            hint={t('All rows added up. Correct it, because Wallet leaves out what the account started with.')}
             onChange={event => set({ balance: event.target.value })}
           />
           {item.currency !== 'INR' && (
             <Field
-              label={`Rupees for 1 ${currencyName(item.currency, 1)}`}
+              label={t('Rupees for 1 {currencyName}', { currencyName: currencyName(item.currency, 1) })}
               value={draft.rate}
               inputMode="decimal"
               autoComplete="off"
@@ -382,7 +405,7 @@ interface CategoryChoicesProps {
 function CategoryChoices({ items, spaceId, chosen, onChange }: CategoryChoicesProps) {
   const { data } = useCategories(spaceId);
   return (
-    <Section title="Categories">
+    <Section title={t('Categories')}>
       <ul className="divide-y divide-line">
         {items.map(item => {
           const here = data?.[item.kind] ?? [];
@@ -390,22 +413,29 @@ function CategoryChoices({ items, spaceId, chosen, onChange }: CategoryChoicesPr
           return (
             <li key={item.key} className="grid items-center gap-x-3 gap-y-2 px-4 py-2 sm:grid-cols-2">
               <div className="min-w-0">
-                <p className="truncate font-semibold">{item.isMoved ? 'Moved, without the other side' : item.name}</p>
+                <p className="truncate font-semibold">
+                  {item.isMoved ? t('Moved, without the other side') : item.name}
+                </p>
                 <p className="text-small text-muted">
-                  {rowsText(item.rows)}, {item.kind === 'income' ? 'received' : 'spent'}
-                  {item.isMoved && '. They go to your list to check'}
+                  {rowsText(item.rows)}, {item.kind === 'income' ? t('received') : t('spent')}
+                  {item.isMoved && t('. They go to your list to check')}
                 </p>
               </div>
               <select
-                aria-label={`Category for ${item.name}, ${item.kind === 'income' ? 'received' : 'spent'}`}
+                aria-label={t('Category for {name}, {word}', {
+                  name: item.name,
+                  word: item.kind === 'income' ? t('received') : t('spent'),
+                })}
                 value={chosen.get(item.key)}
                 onChange={event => onChange(item.key, event.target.value)}
                 className="h-(--control-h) w-full rounded-control border border-field-line bg-surface px-2 max-md:text-base"
               >
-                {!isThere && !item.isMoved && <option value={item.name}>New: {item.name}</option>}
+                {!isThere && !item.isMoved && (
+                  <option value={item.name}>{rich('New: {name}', { name: categoryTitle(item.name) })}</option>
+                )}
                 {here.map(name => (
                   <option key={name} value={name}>
-                    {name}
+                    {categoryTitle(name)}
                   </option>
                 ))}
               </select>
@@ -428,13 +458,18 @@ interface CheckedProps {
 function Checked({ check: { added, imported, similar }, anyway, onChange }: CheckedProps) {
   const [shown, setShown] = useState(SHOWN);
   return (
-    <Section title="What will happen">
+    <Section title={t('What will happen')}>
       <p role="status" className="px-4 py-3">
-        <strong>{added === 0 ? 'Nothing is new.' : `${entriesText(added)} will be added.`}</strong>{' '}
+        <strong>
+          {added === 0 ? t('Nothing is new.') : t('{entriesText} will be added.', { entriesText: entriesText(added) })}
+        </strong>{' '}
         <span className="text-muted">
-          {imported > 0 && `${entriesText(imported)} came in before. `}
+          {imported > 0 && t('{entriesText} came in before. ', { entriesText: entriesText(imported) })}
           {similar.length > 0 &&
-            `${entriesText(similar.length)} look like something you already have, so they are left out. Tick the ones that are different.`}
+            t(
+              '{entriesText} look like something you already have, so they are left out. Tick the ones that are different.',
+              { entriesText: entriesText(similar.length) }
+            )}
         </span>
       </p>
       {similar.length > 0 && (
@@ -453,8 +488,12 @@ function Checked({ check: { added, imported, similar }, anyway, onChange }: Chec
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{item.description}</span>
                   <span className="block text-small text-muted">
-                    {formatFullDay(item.date)}, {item.account}. Like {item.like.description},{' '}
-                    {formatFullDay(item.like.date)}
+                    {rich('{date}, {account}. Like {description}, {date2}', {
+                      date: formatFullDay(item.date),
+                      account: item.account,
+                      description: item.like.description,
+                      date2: formatFullDay(item.like.date),
+                    })}
                   </span>
                 </span>
                 <Amount
@@ -474,7 +513,7 @@ function Checked({ check: { added, imported, similar }, anyway, onChange }: Chec
       )}
       {similar.length > shown && (
         <div className="border-t border-line p-3">
-          <Button onClick={() => setShown(shown + SHOWN * 4)}>Show more</Button>
+          <Button onClick={() => setShown(shown + SHOWN * 4)}>{t('Show more')}</Button>
         </div>
       )}
     </Section>

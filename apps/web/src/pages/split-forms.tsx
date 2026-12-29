@@ -6,6 +6,7 @@ import { parseMoney } from '@/lib/money';
 import { readShares, ShareEditor, type Sharer, type Shares } from '@/pages/share-editor';
 import { BigAmount, CategoryChips, DayChips, FormButtons, LineInput, typed } from '@/ui/entry-parts';
 import { Problem, SelectField } from '@/ui/field';
+import { t } from '@/lib/i18n';
 
 const toText = (amount: Paise) => String(amount / 100);
 
@@ -27,7 +28,7 @@ export function OwnAccountField({ label, hint }: { label: string; hint: string }
   if (!accounts?.length) return null;
   return (
     <SelectField label={label} name="account" hint={hint}>
-      <option value="">Say later</option>
+      <option value="">{t('Say later')}</option>
       {accounts.map(item => (
         <option key={item.id} value={item.id}>
           {item.name}
@@ -60,7 +61,10 @@ export function ExpenseForm({ group, entry, onDone }: FormProps & { entry: Share
   const { spaces } = useCurrentUser();
   const categories = useCategories(spaces.find(item => item.kind === 'private')?.id);
   const save = useSaveShared(group.id, entry.id);
-  const people = group.people.map(person => ({ key: person.id, name: person.id === group.me ? 'You' : person.name }));
+  const people = group.people.map(person => ({
+    key: person.id,
+    name: person.id === group.me ? t('You') : person.name,
+  }));
   const [paidById, setPaidById] = useState(entry.paidById);
   const [amountText, setAmountText] = useState(toText(entry.amount));
   const [category, setCategory] = useState(entry.category);
@@ -72,7 +76,7 @@ export function ExpenseForm({ group, entry, onDone }: FormProps & { entry: Share
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const description = String(new FormData(event.currentTarget).get('description'));
-    if (amount <= 0) return setProblem('Enter an amount above zero, such as 450 or 1,250.50.');
+    if (amount <= 0) return setProblem(t('Enter an amount above zero, such as 450 or 1,250.50.'));
     const split = readShares(shares, people, amount);
     if (typeof split === 'string') return setProblem(split);
     setProblem(undefined);
@@ -83,10 +87,10 @@ export function ExpenseForm({ group, entry, onDone }: FormProps & { entry: Share
     <form onSubmit={submit} className="flex flex-col gap-5">
       <div>
         <BigAmount value={amountText} onChange={setAmountText} />
-        <LineInput name="description" hint="What was it for?" defaultValue={entry.description} />
+        <LineInput name="description" hint={t('What was it for?')} defaultValue={entry.description} />
       </div>
       <CategoryChips names={categories.data?.expense} value={category} onChange={setCategory} />
-      <SelectField label="Paid by" value={paidById} onChange={event => setPaidById(event.target.value)}>
+      <SelectField label={t('Paid by')} value={paidById} onChange={event => setPaidById(event.target.value)}>
         {people.map(person => (
           <option key={person.key} value={person.key}>
             {person.name}
@@ -96,7 +100,7 @@ export function ExpenseForm({ group, entry, onDone }: FormProps & { entry: Share
       <ShareEditor people={people} amount={amount} value={shares} onChange={setShares} />
       <DayChips value={day} onChange={setDay} />
       <Problem error={problem ?? categories.error ?? save.error} />
-      <FormButtons label="Save changes" busy={save.isPending} onCancel={onDone} />
+      <FormButtons label={t('Save changes')} busy={save.isPending} onCancel={onDone} />
     </form>
   );
 }
@@ -119,7 +123,7 @@ export function PaymentForm({ group, entry, start, onDone }: PaymentFormProps) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const amount = parseMoney(amountText);
-    if (!amount || amount < 0) return setProblem('Enter an amount above zero, such as 450.');
+    if (!amount || amount < 0) return setProblem(t('Enter an amount above zero, such as 450.'));
     setProblem(undefined);
     const accountId = String(form.get('account') ?? '') || null;
     save.mutate({ date: day, amount, fromId, toId, accountId }, { onSuccess: onDone });
@@ -128,7 +132,7 @@ export function PaymentForm({ group, entry, start, onDone }: PaymentFormProps) {
     <SelectField label={label} value={value} onChange={event => onPick(event.target.value)}>
       {group.people.map(person => (
         <option key={person.id} value={person.id}>
-          {person.id === group.me ? 'You' : person.name}
+          {person.id === group.me ? t('You') : person.name}
         </option>
       ))}
     </SelectField>
@@ -138,19 +142,19 @@ export function PaymentForm({ group, entry, start, onDone }: PaymentFormProps) {
     <form onSubmit={submit} className="flex flex-col gap-4">
       <BigAmount value={amountText} onChange={setAmountText} />
       <div className="grid grid-cols-2 gap-3">
-        {pick('Who paid', fromId, setFromId)}
-        {pick('Who received', toId, setToId)}
+        {pick(t('Who paid'), fromId, setFromId)}
+        {pick(t('Who received'), toId, setToId)}
       </div>
       <DayChips value={day} onChange={setDay} />
       {!entry && (fromId === group.me || toId === group.me) && (
         <OwnAccountField
-          label={fromId === group.me ? 'From your account' : 'Into your account'}
-          hint="Only you see this. Choose “Say later” if it will come with a bank statement."
+          label={fromId === group.me ? t('From your account') : t('Into your account')}
+          hint={t('Only you see this. Choose “Say later” if it will come with a bank statement.')}
         />
       )}
       <Problem error={problem ?? save.error} />
-      <p className="text-small text-muted">Pay with UPI, cash or a transfer as usual. The app only notes it.</p>
-      <FormButtons label={entry ? 'Save changes' : 'Note payment'} busy={save.isPending} onCancel={onDone} />
+      <p className="text-small text-muted">{t('Pay with UPI, cash or a transfer as usual. The app only notes it.')}</p>
+      <FormButtons label={entry ? t('Save changes') : t('Note payment')} busy={save.isPending} onCancel={onDone} />
     </form>
   );
 }

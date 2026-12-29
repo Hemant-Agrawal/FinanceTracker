@@ -24,10 +24,10 @@ import {
   scanPicture,
   type StatementFile,
 } from '@/data/api';
-import { useChosenSpace } from '@/data/space';
 import { formatFullDay, formatTime, today } from '@/lib/date';
 import { openStatement, PasswordNeeded, STATEMENT_FILES } from '@/lib/open-table';
-import { isPicture, openForAi } from '@/lib/open-for-ai';
+import { openForAi } from '@/lib/open-for-ai';
+import { isPicture } from '@/lib/picture';
 import { NoTransactions } from '@/lib/pdf-statement';
 import { useAdd } from '@/layout/add';
 import { bareData } from '@/lib/open-receipt';
@@ -43,10 +43,13 @@ import { Message } from '@/ui/message';
 import { PillTabs } from '@/ui/pill-tabs';
 import { Section } from '@/ui/section';
 import { SwitchRow } from '@/ui/switch-row';
+import { rich, t } from '@/lib/i18n';
+import { spaceTitle, categoryTitle } from '@/lib/wording';
 
 export const LINK = 'font-semibold text-accent underline underline-offset-4';
 const count = new Intl.NumberFormat('en-IN');
-export const rowsText = (number: number) => `${count.format(number)} ${number === 1 ? 'row' : 'rows'}`;
+export const rowsText = (number: number) =>
+  number === 1 ? t('1 row') : t('{count} rows', { count: count.format(number) });
 
 interface OpenFile extends StatementFile {
   name: string;
@@ -67,7 +70,6 @@ interface Picked {
 
 export function ImportPage() {
   const accounts = useAccounts('all');
-  const chosenSpace = useChosenSpace();
   const preview = usePreviewImport();
   const [accountId, setAccountId] = useState('');
   const [file, setFile] = useState<OpenFile>();
@@ -89,8 +91,7 @@ export function ImportPage() {
   const [forAi, setForAi] = useState<Picked>();
 
   const editable = accounts.data?.filter(item => item.canEdit) ?? [];
-  const account =
-    editable.find(item => item.id === accountId) ?? editable.find(item => item.spaceId === chosenSpace) ?? editable[0];
+  const account = editable.find(item => item.id === accountId) ?? editable[0];
 
   const look = (next: OpenFile) => {
     setFile(next);
@@ -128,7 +129,7 @@ export function ImportPage() {
       setScanned(undefined);
     }
     const { table, doubts } = readScan(pages, isCard, today());
-    return { text: toCsv(table), doubts, scanned: { hasBalance: table[0]!.includes('Balance') } };
+    return { text: toCsv(table), doubts, scanned: { hasBalance: table[0]!.includes(t('Balance')) } };
   };
   const openFile = async (picked: File, password = '') => {
     if (!account || reading) return;
@@ -138,7 +139,7 @@ export function ImportPage() {
     setReceipt(undefined);
     if (isPicture(picked) && !canScan) {
       if (reader) return setForAi({ file: picked, password: '' });
-      return setProblem('This server cannot read pictures. An admin can add text recognition or AI for that.');
+      return setProblem(t('This server cannot read pictures. An admin can add text recognition or AI for that.'));
     }
     setReading(true);
     try {
@@ -164,12 +165,13 @@ export function ImportPage() {
   return (
     <div className="flex max-w-6xl flex-col gap-3 pb-4">
       <div>
-        <h1 className="text-title font-bold">Import a statement</h1>
+        <h1 className="text-title font-bold">{t('Import a statement')}</h1>
         <p className="mt-1 max-w-prose text-muted">
-          Download the statement from your bank or card as CSV, Excel or PDF, and check it here before anything is
-          saved.
-          {!forAi &&
-            ` The file is opened on this device, and only its rows are sent to the server.${canScan ? ' Of a scan or photo, your server gets the picture, and does not keep it.' : ''}`}
+          {t(
+            'Download the statement from your bank or card as CSV, Excel or PDF, and check it here before anything is saved.'
+          )}
+          {!forAi && ` ${t('The file is opened on this device, and only its rows are sent to the server.')}`}
+          {!forAi && canScan && ` ${t('Of a scan or photo, your server gets the picture, and does not keep it.')}`}
         </p>
       </div>
       {result && <Result result={result} onUndone={() => setResult(undefined)} />}
@@ -177,14 +179,14 @@ export function ImportPage() {
         <div className="rounded-card border border-line bg-surface">
           <Message
             icon={FileUp}
-            title="Add an account first"
+            title={t('Add an account first')}
             action={
               <Link to="/accounts" className={LINK}>
-                Go to Accounts
+                {t('Go to Accounts')}
               </Link>
             }
           >
-            Every statement belongs to one account.
+            {t('Every statement belongs to one account.')}
           </Message>
         </div>
       )}
@@ -202,13 +204,13 @@ export function ImportPage() {
         />
       )}
       {account && !file && !forAi && (
-        <Section title="Choose the account and file">
+        <Section title={t('Choose the account and file')}>
           <div className="flex flex-col items-start gap-4 px-4 py-4">
             <div className="w-full max-w-96">
-              <SelectField label="Account" value={account.id} onChange={event => setAccountId(event.target.value)}>
+              <SelectField label={t('Account')} value={account.id} onChange={event => setAccountId(event.target.value)}>
                 {editable.map(item => (
                   <option key={item.id} value={item.id}>
-                    {item.name} ({item.spaceName})
+                    {item.name} ({spaceTitle(item.spaceName)})
                   </option>
                 ))}
               </SelectField>
@@ -227,34 +229,38 @@ export function ImportPage() {
             ) : (
               <>
                 <PickFile
-                  label="Choose file"
+                  label={t('Choose file')}
                   accept={reader || canScan ? `${STATEMENT_FILES},image/*` : STATEMENT_FILES}
                   busy={reading}
                   onPick={picked => void openFile(picked)}
                 />
                 <p className="text-small text-muted">
-                  If your bank offers several kinds, take CSV or Excel. A PDF is made for reading, so check its rows
-                  with more care.
-                  {canScan && ' A scan or a photo of a statement works too: hold it straight, in good light.'}
+                  {t(
+                    'If your bank offers several kinds, take CSV or Excel. A PDF is made for reading, so check its rows with more care.'
+                  )}
+                  {canScan && t(' A scan or a photo of a statement works too: hold it straight, in good light.')}
                 </p>
                 {scanned && (
                   <p role="status">
                     {scanned.all === 1
-                      ? 'Finding the text. This can take a minute.'
-                      : `Finding the text on page ${scanned.done + 1} of ${scanned.all}. This can take a few minutes.`}
+                      ? t('Finding the text. This can take a minute.')
+                      : t('Finding the text on page {done} of {all}. This can take a few minutes.', {
+                          done: scanned.done + 1,
+                          all: scanned.all,
+                        })}
                   </p>
                 )}
                 <Problem error={problem} />
                 {receipt && (
                   <Button onClick={() => add({ type: 'expense', receipt })}>
                     <ReceiptText size={16} aria-hidden="true" />
-                    Add it as an expense
+                    {t('Add it as an expense')}
                   </Button>
                 )}
                 {failed && reader && (
                   <Button onClick={() => setForAi(failed)}>
                     <Sparkles size={16} aria-hidden="true" />
-                    Read it with AI
+                    {t('Read it with AI')}
                   </Button>
                 )}
               </>
@@ -266,40 +272,53 @@ export function ImportPage() {
         <>
           <div className="flex flex-wrap items-center gap-3">
             <p className="min-w-0 truncate">
-              <strong>{file.name}</strong> into{' '}
-              <strong>{editable.find(item => item.id === file.accountId)?.name}</strong>
+              {rich('{strong} into {strong2}', {
+                strong: <strong>{file.name}</strong>,
+                strong2: <strong>{editable.find(item => item.id === file.accountId)?.name}</strong>,
+              })}
             </p>
-            <Button onClick={close}>Choose another file</Button>
+            <Button onClick={close}>{t('Choose another file')}</Button>
           </div>
           {file.byAi ? (
             <Notice>
-              Read by AI, which can miss or misread a line. Compare the number of rows and some amounts with the file.
-              {file.byAi.leftOut > 0 && ` ${rowsText(file.byAi.leftOut)} made no sense and were left out.`}
+              {t(
+                'Read by AI, which can miss or misread a line. Compare the number of rows and some amounts with the file.'
+              )}
+              {file.byAi.leftOut > 0 &&
+                t(' {rowsText} made no sense and were left out.', { rowsText: rowsText(file.byAi.leftOut) })}
               {file.doubts.length > 0 &&
-                ` Look twice at ${describeDays(file.doubts)}: an amount there is not in the text.`}
+                t(' Look twice at {doubts}: an amount there is not in the text.', {
+                  doubts: describeDays(file.doubts),
+                })}
             </Notice>
           ) : file.scanned ? (
             <Notice>
-              Read from a picture, so names can be misspelled.{' '}
-              {file.scanned.hasBalance
-                ? file.doubts.length > 0
-                  ? `The amounts and the printed balance do not fit on ${describeDays(file.doubts)}. Compare those days first: a row may be missing or misread.`
-                  : 'The amounts fit the printed balance. Compare the number of rows with the paper.'
-                : 'There is no balance to check it against, so compare every amount.'}
+              {rich('Read from a picture, so names can be misspelled. {word}', {
+                word: file.scanned.hasBalance
+                  ? file.doubts.length > 0
+                    ? t(
+                        'The amounts and the printed balance do not fit on {doubts}. Compare those days first: a row may be missing or misread.',
+                        { doubts: describeDays(file.doubts) }
+                      )
+                    : t('The amounts fit the printed balance. Compare the number of rows with the paper.')
+                  : t('There is no balance to check it against, so compare every amount.'),
+              })}
               {reader && (
                 <button className={`ml-1 ${LINK}`} onClick={() => setForAi(file.source)}>
-                  Read it with AI instead
+                  {t('Read it with AI instead')}
                 </button>
               )}
             </Notice>
           ) : (
             file.doubts.length > 0 && (
               <Notice>
-                The amounts and the printed balance do not fit on {describeDays(file.doubts)}. A row may be missing, or
-                money in and out may be mixed up. Compare those days with the PDF first.
+                {rich(
+                  'The amounts and the printed balance do not fit on {doubts}. A row may be missing, or money in and out may be mixed up. Compare those days with the PDF first.',
+                  { doubts: describeDays(file.doubts) }
+                )}
                 {reader && (
                   <button className={`ml-1 ${LINK}`} onClick={() => setForAi(file.source)}>
-                    Read it with AI instead
+                    {t('Read it with AI instead')}
                   </button>
                 )}
               </Notice>
@@ -307,7 +326,7 @@ export function ImportPage() {
           )}
           <Problem error={preview.error} />
           {preview.isPending && !seen && (
-            <div aria-busy="true" aria-label="Reading the file" className="skeleton h-60 rounded-card" />
+            <div aria-busy="true" aria-label={t('Reading the file')} className="skeleton h-60 rounded-card" />
           )}
           {seen && (
             <>
@@ -335,12 +354,12 @@ export function ImportPage() {
         </>
       )}
       {accounts.data && !file && !locked && !forAi && (
-        <Section title="Coming from another app?">
+        <Section title={t('Coming from another app?')}>
           <Link to="/import/wallet" className="flex items-center gap-3 px-4 py-3 hover:bg-hover">
             <span className="min-w-0 flex-1">
-              <span className="block font-semibold">Wallet by BudgetBakers</span>
+              <span className="block font-semibold">{t('Wallet by BudgetBakers')}</span>
               <span className="block text-small text-muted">
-                Brings in all accounts, categories and transfers from one file.
+                {t('Brings in all accounts, categories and transfers from one file.')}
               </span>
             </span>
             <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-muted" />
@@ -365,7 +384,9 @@ const MOST_DAYS = 5;
 
 function describeDays(days: string[]): string {
   const shown = days.slice(0, MOST_DAYS).map(formatFullDay).join(', ');
-  return days.length > MOST_DAYS ? `${shown} and ${days.length - MOST_DAYS} more days` : shown;
+  return days.length > MOST_DAYS
+    ? t('{shown} and {count} more days', { shown, count: days.length - MOST_DAYS })
+    : shown;
 }
 
 export function Result({ result, onUndone }: { result: ImportResult; onUndone: () => void }) {
@@ -374,25 +395,27 @@ export function Result({ result, onUndone }: { result: ImportResult; onUndone: (
     <div role="status" className="rounded-card border border-line bg-surface">
       <Message
         icon={CircleCheck}
-        title={`Added ${rowsText(result.added)}`}
+        title={t('Added {rowsText}', { rowsText: rowsText(result.added) })}
         action={
           <span className="flex items-center gap-4">
             <Link to="/transactions" className={LINK}>
-              See transactions
+              {t('See transactions')}
             </Link>
             <button
               className={LINK}
               disabled={undo.isPending}
               onClick={() => undo.mutate(result.batchId, { onSuccess: onUndone })}
             >
-              Undo import
+              {t('Undo import')}
             </button>
           </span>
         }
       >
         {result.linked > 0
-          ? `${rowsText(result.linked)} matched transactions you already had, so they were not added again.`
-          : 'You can undo the whole import at any time below.'}
+          ? t('{rowsText} matched transactions you already had, so they were not added again.', {
+              rowsText: rowsText(result.linked),
+            })
+          : t('You can undo the whole import at any time below.')}
       </Message>
       {undo.error && (
         <div className="px-4 pb-4">
@@ -408,7 +431,7 @@ function PastImports() {
   const undo = useUndoImport();
   if (!data?.length) return null;
   return (
-    <Section title="Past imports">
+    <Section title={t('Past imports')}>
       {undo.error && (
         <div className="px-4 py-3">
           <Problem error={undo.error} />
@@ -419,21 +442,32 @@ function PastImports() {
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold">{item.fileName}</p>
             <p className="text-small text-muted">
-              {rowsText(item.added)} into {item.account ?? 'several accounts'}, {formatTime(item.createdAt)}, by{' '}
-              {item.by}
+              {rich('{rowsText} into {account}, {createdAt}, by {by}', {
+                rowsText: rowsText(item.added),
+                account: item.account ?? t('several accounts'),
+                createdAt: formatTime(item.createdAt),
+                by: item.by,
+              })}
             </p>
           </div>
           {item.canUndo && (
             <Button
               small
               disabled={undo.isPending}
-              aria-label={`Undo import of ${item.fileName}`}
+              aria-label={t('Undo import of {fileName}', { fileName: item.fileName })}
               onClick={() => {
-                if (window.confirm(`Remove the ${rowsText(item.added)} added from ${item.fileName}?`))
+                if (
+                  window.confirm(
+                    t('Remove the {rowsText} added from {fileName}?', {
+                      rowsText: rowsText(item.added),
+                      fileName: item.fileName,
+                    })
+                  )
+                )
                   undo.mutate(item.id);
               }}
             >
-              Undo
+              {t('Undo')}
             </Button>
           )}
         </div>
@@ -443,9 +477,9 @@ function PastImports() {
 }
 
 const DATE_ORDERS: { value: DateOrder; label: string }[] = [
-  { value: 'dmy', label: 'Day first, 25/12/2026' },
-  { value: 'mdy', label: 'Month first, 12/25/2026' },
-  { value: 'ymd', label: 'Year first, 2026-12-25' },
+  { value: 'dmy', label: t('Day first, 25/12/2026') },
+  { value: 'mdy', label: t('Month first, 12/25/2026') },
+  { value: 'ymd', label: t('Year first, 2026-12-25') },
 ];
 
 interface ColumnsProps {
@@ -468,10 +502,10 @@ function Columns({ preview: { columns, rows }, mapping, busy, onChange }: Column
         onChange({ ...mapping, [field]: event.target.value === '' ? null : Number(event.target.value) })
       }
     >
-      {optional && <option value="">None</option>}
+      {optional && <option value="">{t('None')}</option>}
       {columns.map((name, index) => (
         <option key={index} value={index}>
-          {name || `Column ${index + 1}`}
+          {name || t('Column {index}', { index: index + 1 })}
         </option>
       ))}
     </SelectField>
@@ -498,13 +532,13 @@ function Columns({ preview: { columns, rows }, mapping, busy, onChange }: Column
       className="rounded-card border border-line bg-surface"
     >
       <summary className="cursor-pointer px-4 py-3 font-semibold">
-        Columns
-        <span className="ml-2 font-normal text-muted">Open this if dates, names or amounts look wrong.</span>
+        {t('Columns')}
+        <span className="ml-2 font-normal text-muted">{t('Open this if dates, names or amounts look wrong.')}</span>
       </summary>
       <div className="grid gap-3 border-t border-line px-4 py-4 sm:grid-cols-2 lg:grid-cols-4">
-        {pick('Date', 'date')}
+        {pick(t('Date'), 'date')}
         <SelectField
-          label="How dates are written"
+          label={t('How dates are written')}
           value={mapping.dateOrder}
           disabled={busy}
           onChange={event => onChange({ ...mapping, dateOrder: event.target.value as DateOrder })}
@@ -515,39 +549,39 @@ function Columns({ preview: { columns, rows }, mapping, busy, onChange }: Column
             </option>
           ))}
         </SelectField>
-        {pick('Description', 'description')}
+        {pick(t('Description'), 'description')}
         <SelectField
-          label="Amounts are in"
+          label={t('Amounts are in')}
           value={isSplit ? 'split' : 'one'}
           disabled={busy}
           onChange={event => setSplit(event.target.value === 'split')}
         >
-          <option value="split">Two columns, out and in</option>
-          <option value="one">One column</option>
+          <option value="split">{t('Two columns, out and in')}</option>
+          <option value="one">{t('One column')}</option>
         </SelectField>
         {isSplit ? (
           <>
-            {pick('Money out', 'moneyOut', true)}
-            {pick('Money in', 'moneyIn', true)}
+            {pick(t('Money out'), 'moneyOut', true)}
+            {pick(t('Money in'), 'moneyIn', true)}
           </>
         ) : (
           <>
-            {pick('Amount', 'amount')}
-            {pick('Dr or Cr', 'direction', true)}
+            {pick(t('Amount'), 'amount')}
+            {pick(t('Dr or Cr'), 'direction', true)}
             {mapping.direction === null && (
               <SelectField
-                label="Spending is written"
+                label={t('Spending is written')}
                 value={mapping.spendingIsPositive ? 'plain' : 'minus'}
                 disabled={busy}
                 onChange={event => onChange({ ...mapping, spendingIsPositive: event.target.value === 'plain' })}
               >
-                <option value="minus">With a minus or Dr</option>
-                <option value="plain">Without a sign</option>
+                <option value="minus">{t('With a minus or Dr')}</option>
+                <option value="plain">{t('Without a sign')}</option>
               </SelectField>
             )}
           </>
         )}
-        {pick('Balance', 'balance', true)}
+        {pick(t('Balance'), 'balance', true)}
       </div>
     </details>
   );
@@ -653,8 +687,8 @@ function Review({ file, busy, account, accounts, preview, onDone }: ReviewProps)
   if (preview.rows.length === 0) {
     return (
       <div className="rounded-card border border-line bg-surface">
-        <Message icon={TriangleAlert} title="No transactions found">
-          Check the columns above. Each row needs a date and an amount.
+        <Message icon={TriangleAlert} title={t('No transactions found')}>
+          {t('Check the columns above. Each row needs a date and an amount.')}
         </Message>
       </div>
     );
@@ -665,18 +699,30 @@ function Review({ file, busy, account, accounts, preview, onDone }: ReviewProps)
     <>
       <div className="rounded-card border border-line bg-surface">
         <p className="px-4 py-3">
-          <strong>{rowsText(open.length)} to check.</strong>{' '}
+          <strong>{rich('{rowsText} to check.', { rowsText: rowsText(open.length) })}</strong>{' '}
           <span className="text-muted">
-            {imported > 0 && `${rowsText(imported)} came in before and will not be added again. `}
+            {imported > 0 &&
+              t('{rowsText} came in before and will not be added again. ', { rowsText: rowsText(imported) })}
             {preview.leftOut > 0 &&
-              `${count.format(preview.leftOut)} ${preview.leftOut === 1 ? 'line' : 'lines'} without a date or amount left out.`}
+              t('{format} {word} without a date or amount left out.', {
+                format: count.format(preview.leftOut),
+                word: preview.leftOut === 1 ? t('line') : t('lines'),
+              })}
           </span>
         </p>
         {older.length > 0 && (
           <div className="border-t border-line">
             <SwitchRow
-              label="Keep the balance as it is"
-              description={`You entered the balance of ${account.name} on ${formatFullDay(preview.balanceDate)}. ${rowsText(older.length)} up to that day ${older.length === 1 ? 'is' : 'are'} already part of it.`}
+              label={t('Keep the balance as it is')}
+              description={t(
+                'You entered the balance of {name} on {balanceDate}. {rowsText} up to that day {word} already part of it.',
+                {
+                  name: account.name,
+                  balanceDate: formatFullDay(preview.balanceDate),
+                  rowsText: rowsText(older.length),
+                  word: older.length === 1 ? t('is') : t('are'),
+                }
+              )}
               checked={keepBalance}
               onChange={setKeepBalance}
             />
@@ -689,16 +735,16 @@ function Review({ file, busy, account, accounts, preview, onDone }: ReviewProps)
       </div>
       {open.length === 0 && (
         <p role="status" className="font-semibold">
-          You already have everything in this file.
+          {t('You already have everything in this file.')}
         </p>
       )}
       {imported > 0 && open.length > 0 && (
         <PillTabs
-          label="Show"
+          label={t('Show')}
           value={tab}
           options={[
-            { value: 'open', label: 'To check' },
-            { value: 'imported', label: 'Came in before' },
+            { value: 'open', label: t('To check') },
+            { value: 'imported', label: t('Came in before') },
           ]}
           onChange={next => {
             setTab(next);
@@ -721,7 +767,7 @@ function Review({ file, busy, account, accounts, preview, onDone }: ReviewProps)
                 }
                 className="size-4 accent-(--accent)"
               />
-              All rows
+              {t('All rows')}
             </label>
           )}
           <ul className="divide-y divide-line">
@@ -741,8 +787,8 @@ function Review({ file, busy, account, accounts, preview, onDone }: ReviewProps)
           </ul>
           {visible.length > shown && (
             <div className="flex items-center justify-between border-t border-line p-3 text-muted">
-              {count.format(shown)} of {count.format(visible.length)}
-              <Button onClick={() => setShown(shown + SHOWN * 4)}>Show more</Button>
+              {rich('{format} of {format2}', { format: count.format(shown), format2: count.format(visible.length) })}
+              <Button onClick={() => setShown(shown + SHOWN * 4)}>{t('Show more')}</Button>
             </div>
           )}
         </div>
@@ -750,7 +796,7 @@ function Review({ file, busy, account, accounts, preview, onDone }: ReviewProps)
       {open.length > 0 && (
         <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 border-t border-line bg-page px-4 py-3">
           <Button look="main" disabled={run.isPending || busy || included.length === 0} onClick={submit}>
-            {run.isPending ? 'Importing' : `Import ${rowsText(included.length)}`}
+            {run.isPending ? t('Importing') : t('Import {rowsText}', { rowsText: rowsText(included.length) })}
           </Button>
           <Problem error={run.error} />
         </div>
@@ -780,15 +826,20 @@ function BalanceCheck({ check, foreignOf, added, keepBalance }: BalanceCheckProp
         <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-due" />
       )}
       <span>
-        {isSame ? 'Matches your bank: ' : 'Differs from your bank: '}
-        on {formatFullDay(check.date)} the statement says{' '}
-        <Amount value={check.bank} foreign={foreignOf(check.bank)} format="total" className="font-semibold" />
+        {isSame ? t('Matches your bank: ') : t('Differs from your bank: ')}
+        {rich('on {date} the statement says {amount}', {
+          date: formatFullDay(check.date),
+          amount: (
+            <Amount value={check.bank} foreign={foreignOf(check.bank)} format="total" className="font-semibold" />
+          ),
+        })}
         {!isSame && (
           <>
             {' '}
-            and the app would have{' '}
-            <Amount value={app} foreign={foreignOf(app)} format="total" className="font-semibold" />. Some transactions
-            may be missing, or the balance you started with was different
+            {rich(
+              'and the app would have {amount}. Some transactions may be missing, or the balance you started with was different',
+              { amount: <Amount value={app} foreign={foreignOf(app)} format="total" className="font-semibold" /> }
+            )}
           </>
         )}
         .
@@ -817,7 +868,10 @@ function Row({ row, foreign, choice, categories, accounts, onInclude, onTarget }
       {choice && (
         <input
           type="checkbox"
-          aria-label={`Import ${row.description}, ${formatFullDay(row.date)}`}
+          aria-label={t('Import {description}, {date}', {
+            description: row.description,
+            date: formatFullDay(row.date),
+          })}
           checked={choice.include}
           onChange={event => onInclude(event.target.checked)}
           className="size-4 shrink-0 accent-(--accent)"
@@ -833,25 +887,31 @@ function Row({ row, foreign, choice, categories, accounts, onInclude, onTarget }
       {choice && (
         <div className="w-full md:w-60">
           <select
-            aria-label={`Category for ${row.description}, ${formatFullDay(row.date)}`}
+            aria-label={t('Category for {description}, {date}', {
+              description: row.description,
+              date: formatFullDay(row.date),
+            })}
             value={choice.target}
             onChange={event => onTarget(event.target.value)}
             className={`h-(--control-h) w-full rounded-control border bg-surface px-2 max-md:text-base ${needsLook ? 'border-due' : 'border-field-line'}`}
           >
             {row.similar && (
               <option value="same">
-                Same as {row.similar.description}, {formatFullDay(row.similar.date)}
+                {rich('Same as {description}, {date}', {
+                  description: row.similar.description,
+                  date: formatFullDay(row.similar.date),
+                })}
               </option>
             )}
-            <optgroup label={row.similar ? 'Add as new' : 'Category'}>
+            <optgroup label={row.similar ? t('Add as new') : t('Category')}>
               {categories.map(name => (
                 <option key={name} value={`c:${name}`}>
-                  {name}
+                  {categoryTitle(name)}
                 </option>
               ))}
             </optgroup>
             {accounts.length > 0 && (
-              <optgroup label={row.amount > 0 ? 'Moved from' : 'Moved to'}>
+              <optgroup label={row.amount > 0 ? t('Moved from') : t('Moved to')}>
                 {accounts.map(item => (
                   <option key={item.id} value={`a:${item.id}`}>
                     {item.name}
@@ -860,7 +920,7 @@ function Row({ row, foreign, choice, categories, accounts, onInclude, onTarget }
               </optgroup>
             )}
           </select>
-          {needsLook && <p className="mt-0.5 text-small text-due">Not sure. Goes to your review list</p>}
+          {needsLook && <p className="mt-0.5 text-small text-due">{t('Not sure. Goes to your review list')}</p>}
         </div>
       )}
     </div>

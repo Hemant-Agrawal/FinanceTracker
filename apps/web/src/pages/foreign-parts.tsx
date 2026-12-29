@@ -8,6 +8,7 @@ import { Button } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
 import { FormButtons } from '@/ui/entry-parts';
 import { Field, Problem } from '@/ui/field';
+import { rich, t } from '@/lib/i18n';
 
 const RUPEE = { currency: 'INR', decimals: 2 };
 export const moneyOf = (account: Account | undefined) => account?.foreign ?? RUPEE;
@@ -36,9 +37,9 @@ export function useForeign({ type, from, to, amount }: Sides, before?: { arrived
   /** The amounts to send along, or what is wrong with them. */
   const read = (): { toAmount?: Minor; worth?: Paise } | string => {
     const toAmount = crosses ? parseMoney(arrived, received.decimals) : undefined;
-    if (crosses && (!toAmount || toAmount < 0)) return `Enter how much arrived in ${to.name}.`;
+    if (crosses && (!toAmount || toAmount < 0)) return t('Enter how much arrived in {name}.', { name: to.name });
     const own = hasWorth && worth.trim() ? parseMoney(worth) : undefined;
-    if (own === null || own! <= 0) return 'Enter what it was worth in rupees, or leave that empty.';
+    if (own === null || own! <= 0) return t('Enter what it was worth in rupees, or leave that empty.');
     return { toAmount: toAmount ?? undefined, worth: own ?? (hasWorth ? before?.worth : undefined) };
   };
 
@@ -46,7 +47,10 @@ export function useForeign({ type, from, to, amount }: Sides, before?: { arrived
     <div className="flex flex-col gap-3">
       {crosses && (
         <Field
-          label={`Arrived in ${to.name}, in ${currencyName(received.currency)}`}
+          label={t('Arrived in {name}, in {currencyName}', {
+            name: to.name,
+            currencyName: currencyName(received.currency),
+          })}
           inputMode="decimal"
           autoComplete="off"
           required
@@ -56,7 +60,7 @@ export function useForeign({ type, from, to, amount }: Sides, before?: { arrived
       )}
       {hasWorth && (
         <Field
-          label="Worth in rupees, if you know it"
+          label={t('Worth in rupees, if you know it')}
           inputMode="decimal"
           autoComplete="off"
           value={worth}
@@ -64,11 +68,11 @@ export function useForeign({ type, from, to, amount }: Sides, before?: { arrived
           hint={
             counted > 0 ? (
               <>
-                Left empty, it counts as {!before?.worth && 'about '}
+                {rich('Left empty, it counts as {value}', { value: !before?.worth && t('about ') })}
                 <Amount value={counted} />.
               </>
             ) : (
-              'Left empty, it is worked out from the rate of the account.'
+              t('Left empty, it is worked out from the rate of the account.')
             )
           }
         />
@@ -81,7 +85,7 @@ export function useForeign({ type, from, to, amount }: Sides, before?: { arrived
 export function RateField({ currency, value, onChange, hint }: RateFieldProps) {
   return (
     <Field
-      label={`Rupees for 1 ${currencyName(currency, 1)}`}
+      label={t('Rupees for 1 {currencyName}', { currencyName: currencyName(currency, 1) })}
       inputMode="decimal"
       autoComplete="off"
       required
@@ -107,16 +111,20 @@ export function ForeignWorth({ account }: { account: Account }) {
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
       <p className="text-muted">
-        Worth <Amount value={account.balance} format="total" className="font-semibold text-ink" />. {one} is{' '}
-        {rate % 10_000 ? `₹${typedRate(rate)}` : formatMoney(rate / 10_000)}, {byHand ? 'typed' : 'daily rate'} on{' '}
-        {formatFullDay(rateDate)}.
+        {rich('Worth {amount}. {one} is {word}, {word2} on {rateDate}.', {
+          amount: <Amount value={account.balance} format="total" className="font-semibold text-ink" />,
+          one,
+          word: rate % 10_000 ? `₹${typedRate(rate)}` : formatMoney(rate / 10_000),
+          word2: byHand ? t('typed') : t('daily rate'),
+          rateDate: formatFullDay(rateDate),
+        })}
       </p>
       {account.canEdit && (
         <Button small onClick={() => setChanging(true)}>
-          Change rate
+          {t('Change rate')}
         </Button>
       )}
-      <Dialog title="Change rate" open={changing} onOpenChange={setChanging}>
+      <Dialog title={t('Change rate')} open={changing} onOpenChange={setChanging}>
         <RateForm account={account} onDone={() => setChanging(false)} />
       </Dialog>
     </div>
@@ -131,7 +139,7 @@ function RateForm({ account, onDone }: { account: Account; onDone: () => void })
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const next = parseRate(text);
-    if (!next) return setProblem('Enter the rate as a number above zero, such as 92.85.');
+    if (!next) return setProblem(t('Enter the rate as a number above zero, such as 92.85.'));
     setProblem(undefined);
     save.mutate({ rate: next, date: today() }, { onSuccess: onDone });
   };
@@ -141,10 +149,10 @@ function RateForm({ account, onDone }: { account: Account; onDone: () => void })
         currency={currency}
         value={text}
         onChange={setText}
-        hint="Changes what the balance is worth from today. Older transactions keep what they were worth."
+        hint={t('Changes what the balance is worth from today. Older transactions keep what they were worth.')}
       />
       <Problem error={problem ?? save.error} />
-      <FormButtons label="Save rate" busy={save.isPending} />
+      <FormButtons label={t('Save rate')} busy={save.isPending} />
     </form>
   );
 }

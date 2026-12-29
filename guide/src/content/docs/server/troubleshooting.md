@@ -34,6 +34,8 @@ docker compose logs app --tail 50
 docker compose exec app node apps/server/dist/cli.js reset-password you@example.com
 ```
 
+**Passkeys stopped working.** They belong to the address of the server. After a new address, log in with your password and add them again.
+
 **Someone lost their phone and backup codes.** This turns off their two-factor codes. They still need their password:
 
 ```bash
@@ -44,7 +46,7 @@ docker compose exec app node apps/server/dist/cli.js two-factor-off you@example.
 
 **Spending is twice as high.** A credit card bill was added as spent. Change it to **moved**, from the bank to the card.
 
-**A total is too low.** Look at the space picker at the top left. It may show only one space.
+**A total is too low.** Look at the buttons for the space above it. The page may show only one space.
 
 **A balance does not match the bank.** See [Check your balance](../../money/check-balance/).
 

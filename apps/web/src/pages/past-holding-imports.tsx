@@ -4,6 +4,7 @@ import { formatFullDay, formatTime } from '@/lib/date';
 import { Button } from '@/ui/button';
 import { Problem } from '@/ui/field';
 import { Section } from '@/ui/section';
+import { rich, t } from '@/lib/i18n';
 
 /** Earlier imports of funds or stocks. Only the newest of each account can be taken back. */
 export function PastHoldingImports({ title, items }: { title: string; items: PastHoldingImport[] | undefined }) {
@@ -19,21 +20,21 @@ export function PastHoldingImports({ title, items }: { title: string; items: Pas
       {items.map(item => (
         <div key={item.id} className="flex items-center gap-3 px-4 py-2">
           <div className="min-w-0 flex-1">
-            <p className="font-semibold">Until {formatFullDay(item.to)}</p>
+            <p className="font-semibold">{rich('Until {to}', { to: formatFullDay(item.to) })}</p>
             <p className="text-small text-muted">
-              Into {item.account}, {formatTime(item.createdAt)}
+              {rich('Into {account}, {createdAt}', { account: item.account, createdAt: formatTime(item.createdAt) })}
             </p>
           </div>
           {item.canUndo && (
             <Button
               small
               disabled={undo.isPending}
-              aria-label={`Undo import until ${formatFullDay(item.to)}`}
+              aria-label={t('Undo import until {to}', { to: formatFullDay(item.to) })}
               onClick={() => {
-                if (window.confirm('Take back everything this import added?')) undo.mutate(item.id);
+                if (window.confirm(t('Take back everything this import added?'))) undo.mutate(item.id);
               }}
             >
-              Undo
+              {t('Undo')}
             </Button>
           )}
         </div>

@@ -5,7 +5,7 @@ description: 'How to install RicheButler, look after your server, and use every 
 
 RicheButler is a free, open-source money manager for India that runs on your own server. It keeps spending, bills, investments and family money in one place.
 
-![The Today page with money left this month, payments due soon and quick buttons to add money](../../assets/today.webp)
+![The Home page with money left this month, payments due soon and quick buttons to add money](../../assets/today.webp)
 
 ## Start here
 

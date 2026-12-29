@@ -10,6 +10,8 @@ import { IconTile } from '@/ui/entry-parts';
 import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Section } from '@/ui/section';
+import { t } from '@/lib/i18n';
+import { PageTabs } from '@/layout/page-tabs';
 
 export function CardsPage() {
   const { features } = useCurrentUser();
@@ -44,7 +46,7 @@ export function CardsPage() {
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{item.label}</span>
           <span className="block truncate text-small text-muted">
-            {item.isMine ? (item.ifsc ?? 'Bank details') : `From ${item.ownerName}`}
+            {item.isMine ? (item.ifsc ?? t('Bank details')) : t('From {ownerName}', { ownerName: item.ownerName })}
           </span>
         </span>
         {item.ending && <span className="shrink-0 text-muted">•••• {item.ending}</span>}
@@ -53,34 +55,36 @@ export function CardsPage() {
 
   return (
     <div className="flex max-w-4xl flex-col gap-4 pb-4">
+      <PageTabs />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-title font-bold">Cards and bank details</h1>
+          <h1 className="text-title font-bold">{t('Cards and bank details')}</h1>
           <p className="flex items-center gap-1.5 text-muted">
             <LockKeyhole size={14} aria-hidden="true" />
-            Stored encrypted, and shown only when you ask.
+            {t('Stored encrypted, and shown only when you ask.')}
           </p>
         </div>
         <Button look="main" onClick={() => setAdding(true)}>
           <Plus size={16} />
-          Add card
+          {t('Add card')}
         </Button>
       </div>
       <Problem error={error ?? accounts.error} />
-      {!data && !error && <div aria-busy="true" aria-label="Loading" className="skeleton h-40 rounded-card" />}
+      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
       {data && mine.length === 0 && (
         <div className="rounded-card border border-line bg-surface">
-          <Message icon={ContactRound} title="Never search for a card number again">
-            Save your cards here, and bank details such as IFSC under each account. Share one with family when they need
-            it, and see every time someone looks.
+          <Message icon={ContactRound} title={t('Never search for a card number again')}>
+            {t(
+              'Save your cards here, and bank details such as IFSC under each account. Share one with family when they need it, and see every time someone looks.'
+            )}
           </Message>
         </div>
       )}
       {cards(mine).length > 0 && faces(cards(mine))}
-      {details(mine).length > 0 && <Section title="Bank details">{rows(details(mine))}</Section>}
+      {details(mine).length > 0 && <Section title={t('Bank details')}>{rows(details(mine))}</Section>}
       {shared.length > 0 && (
-        <section aria-label="Shared with you" className="flex flex-col gap-3">
-          <h2 className="text-section font-semibold">Shared with you</h2>
+        <section aria-label={t('Shared with you')} className="flex flex-col gap-3">
+          <h2 className="text-section font-semibold">{t('Shared with you')}</h2>
           {cards(shared).length > 0 && faces(cards(shared))}
           {details(shared).length > 0 && (
             <div className="divide-y divide-line rounded-card border border-line bg-surface">
@@ -90,7 +94,7 @@ export function CardsPage() {
         </section>
       )}
       <VaultDialog item={data?.find(item => item.id === openedId)} onClose={() => setOpenedId(undefined)} />
-      <Dialog title="Add card" open={adding} onOpenChange={setAdding}>
+      <Dialog title={t('Add card')} open={adding} onOpenChange={setAdding}>
         <VaultForm kind="card" accountId={null} onDone={() => setAdding(false)} />
       </Dialog>
     </div>

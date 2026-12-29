@@ -3,7 +3,7 @@ import type { ApiError } from '@richebutler/contract';
 import type { Response } from 'express';
 import { CoreError, explained, type ErrorKind } from '@/core/errors';
 
-const STATUS: Record<ErrorKind, number> = { invalid: 400, forbidden: 403, missing: 404, conflict: 409 };
+export const STATUS: Record<ErrorKind, number> = { invalid: 400, forbidden: 403, missing: 404, conflict: 409 };
 
 @Catch()
 export class ErrorFilter implements ExceptionFilter {

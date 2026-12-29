@@ -1,6 +1,7 @@
 import type { ForeignAmount, Paise } from '@richebutler/contract';
 import { formatForeign, formatMoney, formatShort, formatSigned } from '@/lib/money';
 import { usePreferences } from '@/lib/preferences';
+import { t } from '@/lib/i18n';
 
 /** A total or balance: shows a minus when below zero, but no plus above it. */
 const formatTotal = (value: Paise) => (value < 0 ? formatSigned(value) : formatMoney(value));
@@ -33,16 +34,20 @@ function HiddenAmount({ className }: { className?: string }) {
   return (
     <span className={className}>
       <span aria-hidden="true">₹••••</span>
-      <span className="sr-only">Amount hidden</span>
+      <span className="sr-only">{t('Amount hidden')}</span>
     </span>
   );
 }
+
+/** As a reader counts them. A Hindi letter and its signs are several characters that must stay together. */
+const segmenter = new Intl.Segmenter();
+const lettersOf = (text: string) => Array.from(segmenter.segment(text), part => part.segment);
 
 /** For the few large totals only. Digits roll once on load and again when the value changes. */
 export function RollingAmount({ value, foreign, format = 'total', className }: AmountProps) {
   const { amountsHidden } = usePreferences();
   if (amountsHidden) return <HiddenAmount className={className} />;
-  const characters = [...textOf(value, format, foreign)];
+  const characters = lettersOf(textOf(value, format, foreign));
   return (
     <span className={className}>
       <span className="sr-only">{characters.join('')}</span>
@@ -76,7 +81,7 @@ export const formatRate = (value: number) => `${value < 0 ? '−' : '+'}${Math.a
 
 /** A gain or loss, with its share of the cost. */
 export function Gain({ gain, invested }: { gain: Paise | null; invested: Paise | null }) {
-  if (gain === null) return <span className="text-muted">Not known</span>;
+  if (gain === null) return <span className="text-muted">{t('Not known')}</span>;
   const share = invested ? (gain / invested) * 100 : null;
   return (
     <span className={gain < 0 ? 'text-loss' : 'text-gain'}>

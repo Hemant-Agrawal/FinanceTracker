@@ -47,18 +47,20 @@ async function* linesOf(path: string, key: string): AsyncGenerator<Buffer> {
   const decrypting = pipeline(Readable.fromWeb(plain), unzipped);
   decrypting.catch(() => {});
   try {
-    let rest: Buffer = Buffer.alloc(0);
+    // A line with a file in it is spread over hundreds of chunks, so they are only put together at its end.
+    let rest: Buffer[] = [];
     for await (const chunk of unzipped as AsyncIterable<Buffer>) {
-      const data = rest.length > 0 ? Buffer.concat([rest, chunk]) : chunk;
       let start = 0;
-      for (let end = data.indexOf(10); end !== -1; end = data.indexOf(10, start)) {
-        yield data.subarray(start, end + 1);
+      for (let end = chunk.indexOf(10); end !== -1; end = chunk.indexOf(10, start)) {
+        const last = chunk.subarray(start, end + 1);
+        yield rest.length > 0 ? Buffer.concat([...rest, last]) : last;
+        rest = [];
         start = end + 1;
       }
-      rest = data.subarray(start);
+      if (start < chunk.length) rest.push(chunk.subarray(start));
     }
     await decrypting;
-    if (rest.length > 0) yield rest;
+    if (rest.length > 0) yield Buffer.concat(rest);
   } catch {
     throw new RestoreError('The backup is damaged. Use another one.');
   }

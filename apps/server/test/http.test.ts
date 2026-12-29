@@ -8,7 +8,7 @@ import { readConfig } from '@/config';
 import { SetupCode } from '@/core/access';
 import { listNotifications } from '@/core/notifications';
 import { resetPassword, createResetLink, turnOffTwoFactor } from '@/core/access';
-import { authRateLimit, authTwoFactor, pushDevice } from '@/db/schema';
+import { authPasskey, authRateLimit, authTwoFactor, pushDevice } from '@/db/schema';
 import type { Database } from '@/db/client';
 import type { Email } from '@/email';
 import { createJobs } from '@/jobs';
@@ -359,6 +359,36 @@ describe('over HTTP', () => {
     );
   });
 
+  it('adds and removes passkeys only with the password', async () => {
+    const own = await login(admin);
+    const post = (path: string, body: unknown, cookies = own.cookie) =>
+      call(`/api/auth/passkey/${path}`, { cookie: cookies, body });
+    expect((await call('/api/auth/passkey/generate-register-options')).status).toBe(401);
+    expect((await post('check-password', { password: admin.password }, '')).status).toBe(401);
+    expect((await post('check-password', { password: 'not the password' })).status).toBe(400);
+    expect((await post('check-password', { password: admin.password })).status).toBe(200);
+    const options = await call('/api/auth/passkey/generate-register-options', { cookie: own.cookie });
+    expect(options.body).toMatchObject({
+      rp: { id: 'localhost' },
+      authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
+    });
+    const refused = await post('verify-registration', { response: {}, name: 'x' });
+    expect(refused.body.message).toBe('That password is not right.');
+
+    const me = await call('/api/me', { cookie: own.cookie });
+    const row = { userId: me.body.id, publicKey: 'x', counter: 0, deviceType: 'singleDevice', backedUp: false };
+    await database.insert(authPasskey).values({ ...row, id: 'key-1', credentialID: 'credential-1', name: 'Mac' });
+    expect((await call('/api/auth/passkey/list-user-passkeys', { cookie: own.cookie })).body).toHaveLength(1);
+    expect((await post('update-passkey', { id: 'key-1', name: 'y' })).status).toBe(404);
+    await database.delete(authRateLimit);
+    expect((await post('delete-passkey', { id: 'key-1' })).status).toBe(400);
+    expect(await database.$count(authPasskey)).toBe(1);
+    expect((await post('delete-passkey', { id: 'key-1', password: admin.password })).status).toBe(200);
+    expect(await database.$count(authPasskey)).toBe(0);
+    // Taken away by a password reset, which comes further down.
+    await database.insert(authPasskey).values({ ...row, id: 'key-2', credentialID: 'credential-2', name: 'Phone' });
+  });
+
   it('sends notifications to a device until the person logs out on it', async () => {
     const own = await login(admin);
     const path = '/api/notifications/push';
@@ -400,6 +430,7 @@ describe('over HTTP', () => {
     const password = 'a completely new password';
     expect((await call('/api/reset', { body: { token: tokenOf(link.body.url), password } })).status).toBe(204);
     expect((await call('/api/me', { cookie })).status).toBe(401);
+    expect(await database.$count(authPasskey)).toBe(0);
   });
 
   it('slows down password guessing, and a faked address does not help', async () => {

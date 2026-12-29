@@ -162,7 +162,8 @@ async function remind(
 async function warnOfBudgets(tx: Transaction, userId: string, today: Day): Promise<void> {
   const month = today.slice(0, 7);
   for (const item of await listBudgets(tx, { userId, via: 'app' }, 'all', today)) {
-    const used = item.spent / item.amount;
+    const room = item.amount + item.carried;
+    const used = room > 0 ? item.spent / room : item.spent > 0 ? Infinity : 0;
     if (used < 0.8) continue;
     const what = `${item.category ?? 'Spending'}${item.isShared ? ` in ${item.spaceName}` : ''}`;
     await notify(tx, [userId], {
