@@ -250,6 +250,16 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Maturing deposits are shown but not counted, because it is not known where the money goes.
 - Expected income is a bill in the other direction. It is never "due", and the app does not remind of it as something to pay.
 
+- "Can I afford it?" puts a purchase into the same forecast, at once or in up to 12 monthly parts, always with everyday spending. When it does not fit, it names the first day on which it would. Nothing is saved.
+
+## Bank check
+
+- Looks for what a bank did differently from what it should: its fees, the same payment twice within a day, monthly payments that went up, too little savings interest, loans of which more is owed than the EMIs and the rate explain, fixed deposits that paid out too little, and missing cashback.
+- Everything is worked out from what is written down here, each time, and nothing is sent anywhere. These are hints. Records can be incomplete, banks round, and tax is taken off some interest. So small differences are left out.
+- Refunded payments do not count. Paying the same shop twice in a day three times or more is a habit, not a mistake.
+- Savings interest is compared with a rate that a person types. Without it, the page still says what the account really paid.
+- A finding can be marked as done, for everyone in the space. AI assistants can read the list, but not change it.
+
 ## On a phone
 
 - The web app can be installed from the browser, with a button under Settings where the browser allows it. There is no app store version.
@@ -262,6 +272,9 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - A loan is an account below zero with its lender, rate and EMI. It is no investment, and never counts in returns.
 - What is still owed is typed from the lender's statement. Money moved into the loan lowers it until then. The time left is worked out from rate and EMI, as an estimate.
 - An EMI bill stays an expense. The app does not split it into interest and repayment.
+- Loans have a page of their own, with the interest still to come for each and the dearest first.
+- A prepayment can be tried out: once, with every EMI, now or later, to finish sooner or for a smaller EMI, less the fee of the lender. It shows what waiting costs. Interest is worked out with a monthly rest, as banks in India do.
+- What could be spared is the lowest point of each bank account in the next 60 days, less another month of everyday spending. The app says what a payment saves and what it compares to, and gives no advice on investing instead.
 - Net worth is the sum of all accounts, shown by class: what is owned, and what is owed.
 - Net worth over time is worked out from the ledger for the last day of each month. Investments count at the newest price known by then, so months before the first price are less exact.
 
@@ -275,12 +288,23 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 - Details such as account number, IFSC, branch, customer ID and card number belong to the person who saved them, also when the account is in a family space.
 - They are encrypted with a key made from `APP_SECRET` (AES-256-GCM), each tied to its own row. Lists show only the last four digits.
-- `APP_SECRET` can be changed by a server command, all at once or not at all. The database keeps a fingerprint of the one in use, and the app does not start with another.
+- `APP_SECRET` can be changed by a server command, all at once or not at all, together with what is in the family handover. The database keeps a fingerprint of the one in use, and the app does not start with another.
 - There are no fields for CVV or PIN, on purpose. With them, one look would be enough to spend.
 - They can be shared with people one is connected to, for a day, a week or until stopped. Sharing ends when the two are no longer connected.
 - Opening the details takes a tap, hides again after 30 seconds, and is limited to 60 an hour. Each look is written to the log that cannot be changed. When someone else looks, the owner is told in the app, and by email within minutes if the server can send email.
 - The owner sees the whole log. Whoever it is shared with sees their own part, but not who else has it.
 - AI assistants and admins cannot reach them.
+
+## Family handover
+
+- One person writes down what the family needs to know: a letter, and for each account the nominee, the papers and whom to call. Things that are not in the app, such as a locker or a will, can be added. All of it is encrypted like bank details.
+- Up to 5 people one knows can be trusted with it. They see nothing until they ask and the owner agrees, or does not answer for the chosen time, from 7 to 180 days.
+- The owner is warned at once, every week, and 3 days before, in the app and by email. These cannot be turned off. One tap says no, and the other person can ask again after 7 days.
+- It never opens by the clock alone. The last warning must have been sent 3 days before, also when the server was off for weeks. While the login of the owner is blocked, nobody can ask, and the time starts again afterwards, so an admin cannot use it to get in.
+- What opens: the private space with its accounts, funds, bills and bank details, and family accounts the owner wrote something about, without their sums. Cards show only their last digits, to have them cancelled. The owner decides whether amounts are shown.
+- Every look is written to the log, and the owner is told once a day. The owner can close it again at any time. It also ends when the two do not know each other any more.
+- Whoever runs the server could read the database anyway, see Cards and bank details. AI assistants, API keys and exports never reach it.
+- Once a year the owner is asked whether it is still right.
 
 ## Card rewards
 
@@ -296,7 +320,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 ## Splitting
 
-- Groups are for friends and hold only shared expenses. Accounts, bills and goals cannot be put in one, and AI assistants cannot see them. Family spaces can be split in too.
+- Groups are for friends and hold only shared expenses. Accounts, bills and goals cannot be put in one, and AI assistants cannot see them. They only see the total with each friend, when they may read the private space. Family spaces can be split in too.
 - An expense is split equally, by parts or by exact amounts. Paise that cannot be split go to the first people, so nothing is lost.
 - Everyone with a login has one account per group in their private space. Their share is spent from it, and money they really paid is moved into it, so its balance is what they are owed or owe.
 - Only the person themself says which of their accounts money left or reached. Others never see it. They can also say it is already in their accounts, for example from a bank statement.
@@ -354,6 +378,23 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Unfinished features start off, which also hides them from the menu.
 - It never shows anyone's private money data.
 - Feature flags are simple switches in Postgres. They hide features. Permissions protect data.
+
+## History
+
+- Every change writes a line to `audit_log` in the same database transaction. That log is permanent and holds no amounts.
+- `history_detail` holds the name of the thing and its old and new values, in names instead of ids (`core/picture.ts`). It cannot be changed or deleted either, but goes with its space.
+- To record a new kind of change: take a picture before it, and pass it to `audit()`. The picture after it is taken there.
+- Everyone in a space sees its lines. Lines without a space are for the person they are about. Admins see what was done to the server, never money or when others log in.
+
+## What people type
+
+- Input is checked in one place, `http/input.ts`, for the app, and with the same rules for the API and assistants.
+- Hidden characters are taken out of every text (`core/clean-text.ts`), so no name looks empty or reads differently than it is. Passwords stay as typed.
+- Years go from 1900 to 2199. What happened may be up to a year ahead. A bill may start up to ten years ago.
+- A refusal says what to do in plain words, and is translated. Texts of a library never reach a person.
+- `test/misuse.test.ts` puts nonsense into every field of every address, and `test/privacy.test.ts` the ids of other people. New addresses are part of both by themselves. Ones that take a body need an example in `test/household.ts`.
+- Only the login addresses in `OPEN_PATHS` (`auth.ts`) answer. The library behind them has many more.
+- When the mail server cannot be reached, one try is enough: everything that is due waits for the next round.
 
 ## Security and privacy
 

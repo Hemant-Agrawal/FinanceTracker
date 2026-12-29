@@ -8,7 +8,7 @@ import { toNodeHandler } from 'better-auth/node';
 import compression from 'compression';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
-import { CLIENT_IP_HEADER, createAuth } from '@/auth';
+import { CLIENT_IP_HEADER, createAuth, OPEN_PATHS } from '@/auth';
 import { Scanner } from '@/scanner';
 import { askModel as askAiModel } from '@/ai-model';
 import type { AskModel } from '@/core/file-reader';
@@ -28,6 +28,7 @@ import { BudgetsController } from '@/http/budgets-controller';
 import { DashboardsController } from '@/http/dashboards-controller';
 import { RewardsController } from '@/http/rewards-controller';
 import { VaultController } from '@/http/vault-controller';
+import { HandoverController } from '@/http/handover-controller';
 import { InvestmentsController } from '@/http/investments-controller';
 import { ImportsController } from '@/http/imports-controller';
 import { ApiKeysController } from '@/http/api-keys-controller';
@@ -38,6 +39,7 @@ import { createMcpHandler } from '@/mcp/http';
 import { AccessController, BackupsController, LedgerController, SpacesController } from '@/http/controllers';
 import { ErrorFilter } from '@/http/errors';
 import { TagsController } from '@/http/tags-controller';
+import { HistoryController } from '@/http/history-controller';
 import { SameOriginGuard, SessionGuard } from '@/http/guards';
 import type { Jobs } from '@/jobs';
 import { ASK_MODEL, AUTH, BACKUPS, CONFIG, DATABASE, JOBS, MAILER, SETUP_CODE, SCANNER } from '@/http/tokens';
@@ -60,10 +62,12 @@ import { ASK_MODEL, AUTH, BACKUPS, CONFIG, DATABASE, JOBS, MAILER, SETUP_CODE, S
     DashboardsController,
     RewardsController,
     VaultController,
+    HandoverController,
     AssistantsController,
     EverydayController,
     ApiKeysController,
     TagsController,
+    HistoryController,
   ],
 })
 class AppModule {}
@@ -141,7 +145,11 @@ export async function createApp({
     next();
   });
   // The login library reads the raw body, so it goes before the JSON parser.
-  app.use('/api/auth', toNodeHandler(auth));
+  const answerLogin = toNodeHandler(auth);
+  app.use('/api/auth', (request: Request, response: Response) => {
+    if (OPEN_PATHS.has(request.path)) return void answerLogin(request, response);
+    response.status(404).json({ message: 'There is no such address.' });
+  });
   // Statements are larger than anything else that is sent.
   app.use(['/api/imports', '/api/investments/statements', '/api/investments/trades'], express.json({ limit: '8mb' }));
   app.use('/api/transactions/:id/files', express.raw({ type: () => true, limit: MOST_BYTES }));

@@ -7,6 +7,7 @@ import { addDays, endOfMonth, localTime, monthsBetween } from '@/core/schedule';
 import { canEdit, listSpaces, requireRole, visibleSpaces } from '@/core/spaces';
 import type { Database, Queryable, Transaction } from '@/db/client';
 import { authUser, budget, ledgerAccount, ledgerTransaction, posting, space } from '@/db/schema';
+import { pictureOf } from '@/core/picture';
 
 interface Spent {
   spaceId: string;
@@ -167,6 +168,7 @@ export async function setBudget(
       .where(eq(authUser.id, actor.userId));
     const month = startOfMonth(localTime(now, person!.timezone).day);
     const [old] = await tx.select().from(budget).where(same).for('update');
+    const picture = old ? await pictureOf(tx, 'budget', spaceId, old.id) : null;
     const wasOn = old?.carryFrom != null;
     const isOn = carry ?? wasOn;
     // Months that are over keep the amount they had, so a new amount starts counting from this month.
@@ -178,7 +180,7 @@ export async function setBudget(
           .insert(budget)
           .values({ spaceId, categoryId, ...values })
           .returning({ id: budget.id });
-    await audit(tx, actor, { action: 'budget.set', spaceId, subjectId: saved!.id });
+    await audit(tx, actor, { action: 'budget.set', spaceId, subjectId: saved!.id, before: picture });
     return saved!;
   });
 }
@@ -192,7 +194,8 @@ export async function removeBudget(db: Database, actor: Actor, id: string): Prom
       throw missing();
     });
     await lockSpace(tx, actor, found.spaceId);
+    const before = await pictureOf(tx, 'budget', found.spaceId, id);
     await tx.delete(budget).where(eq(budget.id, id));
-    await audit(tx, actor, { action: 'budget.remove', spaceId: found.spaceId, subjectId: id });
+    await audit(tx, actor, { action: 'budget.remove', spaceId: found.spaceId, subjectId: id, before });
   });
 }

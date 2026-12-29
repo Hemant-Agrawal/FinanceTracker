@@ -17,6 +17,7 @@ import { SwitchRow } from '@/ui/switch-row';
 import { rich, t } from '@/lib/i18n';
 import { SharedMark } from '@/ui/shared-mark';
 import { PageTabs } from '@/layout/page-tabs';
+import { Afford } from '@/pages/afford';
 
 const WEEKDAYS = [t('Mon'), t('Tue'), t('Wed'), t('Thu'), t('Fri'), t('Sat'), t('Sun')];
 /** 0 for Monday. */
@@ -45,6 +46,7 @@ export function CalendarPage() {
       {data && (
         <div aria-busy={isPlaceholderData} className={`flex flex-col gap-4 ${isPlaceholderData ? 'opacity-60' : ''}`}>
           <Outlook data={data} everyday={everyday} onEveryday={setEveryday} />
+          {data.lowest && <Afford />}
           <section aria-label={formatMonth(month)} className="rounded-card border border-line bg-surface">
             <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
               <div className="flex items-center gap-1">

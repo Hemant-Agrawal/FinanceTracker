@@ -184,7 +184,15 @@ describe('over HTTP', () => {
     expect(made.status).toBe(201);
     const first = await login({ ...person, password: made.body.password });
     expect((await call('/api/me', { cookie: first.cookie })).body.mustChangePassword).toBe(true);
-    for (const path of ['/api/accounts', '/api/vault', '/api/today?today=2026-12-26', '/api/contacts']) {
+    for (const path of [
+      '/api/accounts',
+      '/api/vault',
+      '/api/handover',
+      '/api/loans?today=2026-12-26',
+      '/api/checks?today=2026-12-26',
+      '/api/today?today=2026-12-26',
+      '/api/contacts',
+    ]) {
       expect((await call(path, { cookie: first.cookie })).status).toBe(403);
     }
     const password = 'my very own words';
@@ -343,6 +351,7 @@ describe('over HTTP', () => {
       emailReady: true,
       jobs: [
         { name: 'reminders' },
+        { name: 'handover' },
         { name: 'email' },
         { name: 'push' },
         { name: 'backups' },

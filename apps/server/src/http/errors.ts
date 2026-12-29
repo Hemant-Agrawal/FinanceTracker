@@ -5,6 +5,15 @@ import { CoreError, explained, type ErrorKind } from '@/core/errors';
 
 export const STATUS: Record<ErrorKind, number> = { invalid: 400, forbidden: 403, missing: 404, conflict: 409 };
 
+/** What the web framework itself says about a broken request is meant for programmers. */
+function readable(error: HttpException): string {
+  if (error.getStatus() === 413) return 'This is too large to send.';
+  const isBroken =
+    error.getStatus() === 415 ||
+    (error.getStatus() === 400 && /JSON|request (size|aborted)|header check|decode/i.test(error.message));
+  return isBroken ? 'This request could not be read. Load the page again.' : error.message;
+}
+
 @Catch()
 export class ErrorFilter implements ExceptionFilter {
   catch(raised: unknown, host: ArgumentsHost): void {
@@ -13,7 +22,7 @@ export class ErrorFilter implements ExceptionFilter {
     const send = (status: number, message: string) => response.status(status).json({ message } satisfies ApiError);
 
     if (error instanceof CoreError) send(STATUS[error.kind], error.message);
-    else if (error instanceof HttpException) send(error.getStatus(), error.message);
+    else if (error instanceof HttpException) send(error.getStatus(), readable(error));
     else {
       // Database errors carry the values being saved, so only the outline is logged.
       const code = (error as { cause?: { code?: string } })?.cause?.code;

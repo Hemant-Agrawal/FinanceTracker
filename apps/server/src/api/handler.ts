@@ -9,6 +9,8 @@ import type { Database } from '@/db/client';
 import { STATUS } from '@/http/errors';
 import { sendFile } from '@/http/tags-controller';
 import { Limiter } from '@/mcp/http';
+import { cleaned } from '@/core/clean-text';
+import { explain, plainWords } from '@/http/plain-words';
 
 const PER_MINUTE = 120;
 
@@ -23,10 +25,11 @@ class Refused extends Error {
 
 function check(schema: z.ZodType | undefined, value: unknown): unknown {
   if (!schema) return undefined;
-  const result = schema.safeParse(value ?? {});
+  const result = schema.safeParse(cleaned(value ?? {}), { error: plainWords });
   if (result.success) return result.data;
-  const issue = result.error.issues[0]!;
-  throw new Refused(400, `${issue.path.join('.') || 'Request'}: ${issue.message}`);
+  const { path, message } = explain(result.error);
+  // A program needs to know which field it was.
+  throw new Refused(400, `${path || 'Request'}: ${message}`);
 }
 
 /** The address for people's own scripts and tools. Only a key opens it, never a login cookie. */

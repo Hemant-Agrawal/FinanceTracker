@@ -50,7 +50,7 @@ export function PillTabs<T extends string>({ label, value, options, onChange, lo
           <ToggleGroup.Item
             key={option.value}
             value={option.value}
-            className={`relative h-(--control-h-small) rounded-full px-3.5 font-semibold whitespace-nowrap text-muted transition-colors hover:text-ink focus-visible:-outline-offset-2 ${look === 'main' ? 'data-[state=on]:text-on-accent' : 'data-[state=on]:text-ink'}`}
+            className={`relative h-(--control-h-small) max-w-64 truncate rounded-full px-3.5 font-semibold text-muted transition-colors hover:text-ink focus-visible:-outline-offset-2 ${look === 'main' ? 'data-[state=on]:text-on-accent' : 'data-[state=on]:text-ink'}`}
           >
             {option.label}
           </ToggleGroup.Item>

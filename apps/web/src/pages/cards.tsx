@@ -27,7 +27,7 @@ export function CardsPage() {
   const cards = (items: VaultItem[]) => items.filter(item => item.kind === 'card');
   const details = (items: VaultItem[]) => items.filter(item => item.kind === 'account');
   const faces = (items: VaultItem[]) => (
-    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {items.map(item => (
         <li key={item.id}>
           <CardFace item={item} linkedTo={nameOf(item.accountId)} onOpen={() => setOpenedId(item.id)} />

@@ -87,6 +87,19 @@ const FEATURES: Record<FeatureKey, Definition> = {
     on: true,
     built: true,
   },
+  handover: {
+    label: 'Family handover',
+    description:
+      'People write down what their family needs to know, and whom they trust with it. Those can ask to read it, and get in when no answer comes for the chosen time.',
+    on: true,
+    built: true,
+  },
+  checks: {
+    label: 'Bank check',
+    description: 'Looks for fees, double payments, dearer subscriptions and missing interest in what is written down.',
+    on: true,
+    built: true,
+  },
   api: {
     label: 'Access for other programs',
     description:

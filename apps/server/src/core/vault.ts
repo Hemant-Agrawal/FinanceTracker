@@ -21,6 +21,9 @@ const missing = () => new CoreError('missing', 'Details not found.');
 
 const read = (cipher: FieldCipher, row: Row) => JSON.parse(cipher.decrypt(row.data, vaultPlace(row.id))) as VaultFields;
 
+/** From anywhere in the world, with spaces, dashes and a plus sign as people write them. */
+const isPhone = (text: string) => /^\+?[\d ()-]+$/.test(text) && /^\d{7,15}$/.test(text.replace(/\D/g, ''));
+
 /** Catches a mistyped card number. Every real one passes this check. */
 function isCardNumber(digits: string): boolean {
   if (!/^\d{12,19}$/.test(digits)) return false;
@@ -32,7 +35,7 @@ function isCardNumber(digits: string): boolean {
   return sum % 10 === 0;
 }
 
-function networkOf(digits: string): string | null {
+export function networkOf(digits: string): string | null {
   if (/^4/.test(digits)) return 'Visa';
   if (/^(5[1-5]|2[2-7])/.test(digits)) return 'Mastercard';
   if (/^3[47]/.test(digits)) return 'American Express';
@@ -58,6 +61,15 @@ function clean(input: VaultInput): VaultFields {
     if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(fields.ifsc)) {
       throw new CoreError('invalid', 'An IFSC has 11 characters, such as HDFC0001234.');
     }
+  }
+  if (fields.phone && !isPhone(fields.phone)) {
+    throw new CoreError('invalid', 'Enter the mobile number with digits only, such as 98765 43210.');
+  }
+  if (fields.accountNumber && !/^(?=(.*\d){3})[\dA-Z /-]{4,40}$/i.test(fields.accountNumber)) {
+    throw new CoreError('invalid', 'This account number has a typing mistake.');
+  }
+  if (fields.upiId && !/^[\w.-]+@[\w.-]+$/.test(fields.upiId)) {
+    throw new CoreError('invalid', 'Enter the UPI ID in full, such as name@bank.');
   }
   if (Object.keys(fields).length === 0) throw new CoreError('invalid', 'Enter at least one detail.');
   return fields;

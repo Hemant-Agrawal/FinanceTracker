@@ -1,4 +1,4 @@
-import type { AiChange, DashboardCard, DashboardInput, StatementMapping } from '@richebutler/contract';
+import type { Change, AiChange, DashboardCard, DashboardInput, StatementMapping } from '@richebutler/contract';
 import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
@@ -991,6 +991,25 @@ export const auditLog = pgTable(
   table => [index().on(table.spaceId, table.at), index().on(table.subjectId), index().on(table.userId, table.at)]
 );
 
+/**
+ * What a line of the audit log was about, with the old and new values. Kept apart because it holds amounts: it goes when
+ * its space goes, while the log stays. Otherwise the database refuses to change or delete it too.
+ */
+export const historyDetail = pgTable(
+  'history_detail',
+  {
+    auditId: bigint('audit_id', { mode: 'number' })
+      .primaryKey()
+      .references(() => auditLog.id),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => space.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    changes: jsonb('changes').$type<Change[]>().notNull().default([]),
+  },
+  table => [index().on(table.spaceId)]
+);
+
 // People who know each other, without sharing a space
 
 /** Always two rows, one for each side. */
@@ -1058,6 +1077,88 @@ export const vaultShare = pgTable(
     createdAt: createdAt(),
   },
   table => [primaryKey({ columns: [table.itemId, table.userId] }), index().on(table.userId)]
+);
+
+// What the family finds when something happens to someone
+
+/** One person's letter to those they trust. `data` is only ever stored encrypted. */
+export const handoverPlan = pgTable('handover_plan', {
+  ownerId: text('owner_id')
+    .primaryKey()
+    .references(() => authUser.id, { onDelete: 'cascade' }),
+  data: text('data').notNull(),
+  /** Whether the others also see what everything is worth. */
+  showAmounts: boolean('show_amounts').notNull().default(true),
+  /** When the person last said that all of it is still right. */
+  checkedAt: timestamp('checked_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Nominee, papers and contacts for one account, or for something that is not in the app. `data` is encrypted. */
+export const handoverNote = pgTable(
+  'handover_note',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id').references(() => ledgerAccount.id, { onDelete: 'cascade' }),
+    data: text('data').notNull(),
+    updatedAt: updatedAt(),
+  },
+  table => [unique().on(table.ownerId, table.accountId)]
+);
+
+/** Who may ask to read it. It opens when the owner agrees, or stays silent for `waitDays` in spite of every warning. */
+export const handoverTrustee = pgTable(
+  'handover_trustee',
+  {
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    waitDays: integer('wait_days').notNull(),
+    askedAt: timestamp('asked_at', { withTimezone: true }),
+    opensAt: timestamp('opens_at', { withTimezone: true }),
+    remindedAt: timestamp('reminded_at', { withTimezone: true }),
+    /** The last warning. Nothing opens before it was sent, also when the server was off for weeks. */
+    finalWarningAt: timestamp('final_warning_at', { withTimezone: true }),
+    openedAt: timestamp('opened_at', { withTimezone: true }),
+    refusedAt: timestamp('refused_at', { withTimezone: true }),
+    /** When the owner was last told that it was read. */
+    readNoticeAt: timestamp('read_notice_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  table => [
+    primaryKey({ columns: [table.ownerId, table.userId] }),
+    index().on(table.userId),
+    check('handover_trustee_wait', sql`${table.waitDays} between 7 and 180`),
+  ]
+);
+
+// Comparing what the bank did with what it should have done
+
+/** Yearly interest of a savings account in hundredths of a percent, typed by a person. */
+export const savingsRate = pgTable('savings_rate', {
+  accountId: uuid('account_id')
+    .primaryKey()
+    .references(() => ledgerAccount.id, { onDelete: 'cascade' }),
+  rate: integer('rate').notNull(),
+});
+
+/** A finding someone has dealt with. The key names the transactions or days it is about. */
+export const bankCheckDone = pgTable(
+  'bank_check_done',
+  {
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => space.id, { onDelete: 'cascade' }),
+    key: text('key').notNull(),
+    userId: text('user_id').references(() => authUser.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  table => [primaryKey({ columns: [table.spaceId, table.key] })]
 );
 
 /** What a space wants to spend at most each month. Without a category it covers everything. */

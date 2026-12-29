@@ -16,7 +16,7 @@ import { requireFeature } from '@/core/features';
 import { invitedPeople, inviteInApp, requireContacts } from '@/core/invitations';
 import { ownExpense } from '@/core/moves';
 import { nameOf, notify } from '@/core/notifications';
-import { canEdit, openSpace, requireRole } from '@/core/spaces';
+import { canEdit, listSpaces, openSpace, requireRole } from '@/core/spaces';
 import {
   activePeople,
   adoptMoney,
@@ -30,6 +30,8 @@ import {
 import { settle, splitAmount } from '@/core/split-math';
 import type { Database, Queryable, Transaction } from '@/db/client';
 import { authUser, space, spaceMember, splitEntry, splitLink, splitPerson, splitShare } from '@/db/schema';
+import { refuseFarAhead } from '@/core/day';
+import { pictureOf } from '@/core/picture';
 
 const missing = () => new CoreError('missing', 'Group not found.');
 
@@ -215,6 +217,18 @@ export async function listFriends(db: Queryable, actor: Actor): Promise<Friend[]
   return [...friends.values()].sort((a, b) => b.balance - a.balance || a.name.localeCompare(b.name));
 }
 
+/**
+ * Only the total with each friend, for an assistant. Groups, and what was shared in them, belong to other people too and
+ * stay closed. What someone owes is part of the private space, so without that one there is nothing to see.
+ */
+export async function listStandings(db: Queryable, actor: Actor): Promise<Pick<Friend, 'name' | 'balance'>[]> {
+  await requireFeature(db, 'splitting');
+  const own = (await listSpaces(db, actor)).find(item => item.kind === 'private');
+  if (!own) throw new CoreError('forbidden', 'This needs access to the private space.');
+  const friends = await listFriends(db, { userId: actor.userId, via: 'app' });
+  return friends.filter(friend => friend.balance !== 0).map(({ name, balance }) => ({ name, balance }));
+}
+
 /** Only once nobody owes anything. What landed in people's own books stays there. */
 export async function deleteGroup(db: Database, actor: Actor, spaceId: string): Promise<void> {
   await db.transaction(async tx => {
@@ -261,8 +275,9 @@ export async function removePerson(db: Database, actor: Actor, spaceId: string, 
     const paid = await tx.$count(splitEntry, eq(splitEntry.paidById, personId));
     const shared = await tx.$count(splitShare, eq(splitShare.personId, personId));
     if (paid + shared > 0) throw new CoreError('conflict', `${person.name} is part of an expense here.`);
+    const before = await pictureOf(tx, 'split.person', spaceId, personId);
     await tx.delete(splitPerson).where(eq(splitPerson.id, personId));
-    await audit(tx, actor, { action: 'split.person', spaceId, subjectId: personId });
+    await audit(tx, actor, { action: 'split.person_remove', spaceId, subjectId: personId, before });
   });
 }
 
@@ -331,6 +346,7 @@ type Details = Pick<
 
 /** Checks an expense or payment, and works out who it was for. */
 async function prepare(tx: Transaction, spaceId: string, input: EntryInput | PaymentInput) {
+  refuseFarAhead(input.date);
   if (!Number.isSafeInteger(input.amount) || input.amount <= 0) {
     throw new CoreError('invalid', 'Enter an amount above zero.');
   }
@@ -401,12 +417,13 @@ export async function updateShared(
     const before = await lockEntry(tx, actor, id, 'editor');
     if (before.voidedAt) throw new CoreError('missing', 'Shared expense not found.');
     const { details, shares } = await prepare(tx, before.spaceId, input);
+    const old = await pictureOf(tx, 'split', before.spaceId, id);
     if (details.kind !== before.kind) throw new CoreError('invalid', 'An expense cannot become a payment.');
     const [entry] = await tx.update(splitEntry).set(details).where(eq(splitEntry.id, id)).returning();
     await tx.delete(splitShare).where(eq(splitShare.entryId, id));
     await tx.insert(splitShare).values(shares.map(share => ({ ...share, entryId: id })));
     await landEntry(tx, actor, entry!);
-    await audit(tx, actor, { action: 'split.change', spaceId: before.spaceId, subjectId: id });
+    await audit(tx, actor, { action: 'split.change', spaceId: before.spaceId, subjectId: id, before: old });
   });
 }
 

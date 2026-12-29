@@ -6,6 +6,7 @@ import type { Actor } from '@/core/actor';
 import { listNotifications } from '@/core/notifications';
 import { acceptLostSecret, changeSecret, countLost, requireSameSecret } from '@/core/secret-change';
 import { FieldCipher } from '@/core/secrets';
+import { getHandover, saveNote, savePlan } from '@/core/handover';
 import { listVault, revealVaultItem, saveVaultItem } from '@/core/vault';
 import type { Database } from '@/db/client';
 import { authSession, authTwoFactor, authUser, serverSetting, vaultItem } from '@/db/schema';
@@ -42,6 +43,18 @@ beforeEach(async () => {
   });
   await db.update(authUser).set({ twoFactorEnabled: true });
   await db.insert(authSession).values({ id: 's', userId: actor.userId, token: 't', expiresAt: new Date('2030-01-01') });
+});
+
+describe('what people wrote down for their family', () => {
+  it('moves along with a new secret', async () => {
+    const old = new FieldCipher(OLD);
+    await savePlan(db, old, actor, { letter: 'Call Meera', showAmounts: true });
+    await saveNote(db, old, actor, { id: null, accountId: null, title: 'Locker', fields: { papers: 'Drawer' } });
+    expect(await changeSecret(db, codeCipher, OLD, NEW)).toEqual({ vaultItems: 3, twoFactor: 1, unreadable: 0 });
+    const now = await getHandover(db, new FieldCipher(NEW), actor);
+    expect(now).toMatchObject({ letter: 'Call Meera', items: [{ name: 'Locker', fields: { papers: 'Drawer' } }] });
+    expect(await countLost(db, codeCipher, OLD)).toMatchObject({ vaultItems: 3 });
+  });
 });
 
 describe('the check at start', () => {

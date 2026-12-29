@@ -7,6 +7,7 @@ import { ownAmount } from '@/core/ledger';
 import { requireRole } from '@/core/spaces';
 import type { Database, Queryable, Transaction } from '@/db/client';
 import { ledgerAccount, ledgerTransaction, posting, splitAccount } from '@/db/schema';
+import { pictureOf } from '@/core/picture';
 
 // Once a statement and the app agree, that balance is locked. The database itself then refuses anything that would
 // change it, whichever way it comes. Names and categories can still be changed.
@@ -63,15 +64,17 @@ export async function lockAccount(
     if ((await balanceOn(tx, id, date)) !== balance) {
       throw new CoreError('conflict', 'The app and the bank do not agree yet. Find the difference first.');
     }
+    const before = await pictureOf(tx, 'account', spaceId, id);
     await tx.update(ledgerAccount).set({ lockedUntil: date, lockedBalance: balance }).where(eq(ledgerAccount.id, id));
-    await audit(tx, actor, { action: 'account.lock', spaceId, subjectId: id, detail: { until: date } });
+    await audit(tx, actor, { action: 'account.lock', spaceId, subjectId: id, detail: { until: date }, before });
   });
 }
 
 export async function unlockAccount(db: Database, actor: Actor, id: string): Promise<void> {
   await db.transaction(async tx => {
     const { spaceId } = await lockRow(tx, actor, id);
+    const before = await pictureOf(tx, 'account', spaceId, id);
     await tx.update(ledgerAccount).set({ lockedUntil: null, lockedBalance: null }).where(eq(ledgerAccount.id, id));
-    await audit(tx, actor, { action: 'account.unlock', spaceId, subjectId: id });
+    await audit(tx, actor, { action: 'account.unlock', spaceId, subjectId: id, before });
   });
 }

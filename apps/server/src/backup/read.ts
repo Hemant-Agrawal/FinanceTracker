@@ -130,7 +130,13 @@ export async function readBackup(
 }
 
 /** Created by the migrations, and removed together with the tables before a restore. */
-const OUR_FUNCTIONS = ['check_transaction_balances', 'refuse_audit_change', 'keep_account_locks', 'check_account_lock'];
+const OUR_FUNCTIONS = [
+  'check_transaction_balances',
+  'refuse_audit_change',
+  'refuse_history_change',
+  'keep_account_locks',
+  'check_account_lock',
+];
 
 export async function describeDatabase(client: Client): Promise<{ people: number; transactions: number } | null> {
   const { rows } = await client.query<{ exists: boolean }>(

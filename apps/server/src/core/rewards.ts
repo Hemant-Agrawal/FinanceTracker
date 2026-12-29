@@ -18,7 +18,7 @@ import { requireFeature } from '@/core/features';
 import { cycleOf, earnedIn, pointsLeft, previousCycle, worthOf, type Spend } from '@/core/reward-math';
 import { addMonths } from '@/core/schedule';
 import { canEdit, listSpaces, requireRole, visibleSpaces } from '@/core/spaces';
-import { refuseFuture } from '@/core/stock-import';
+import { refuseFuture } from '@/core/day';
 import type { Database, Queryable, Transaction } from '@/db/client';
 import {
   ledgerAccount,
@@ -31,6 +31,7 @@ import {
   splitEntry,
   splitLink,
 } from '@/db/schema';
+import { pictureOf } from '@/core/picture';
 
 const CYCLES = 12;
 const missing = () => new CoreError('missing', 'Card not found.');
@@ -352,6 +353,7 @@ export async function saveRewardPlan(
       pointValue: isPoints ? input.pointValue : null,
       validMonths: isPoints ? input.validMonths : null,
     };
+    const old = await pictureOf(tx, 'reward', spaceId, accountId);
     await tx
       .insert(rewardPlan)
       .values({ accountId, ...values })
@@ -385,7 +387,7 @@ export async function saveRewardPlan(
         }))
       );
     }
-    await audit(tx, actor, { action: 'reward.save', spaceId, subjectId: accountId });
+    await audit(tx, actor, { action: 'reward.save', spaceId, subjectId: accountId, before: old });
   });
 }
 

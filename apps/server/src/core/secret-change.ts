@@ -4,9 +4,19 @@ import { CoreError } from '@/core/errors';
 import { moveReaderKey } from '@/core/file-reader';
 import { notify } from '@/core/notifications';
 import { FieldCipher } from '@/core/secrets';
+import { notePlace, planPlace } from '@/core/handover';
 import { vaultPlace } from '@/core/vault';
 import type { Database, Queryable, Transaction } from '@/db/client';
-import { authSession, authTwoFactor, authUser, authVerification, serverSetting, vaultItem } from '@/db/schema';
+import {
+  authSession,
+  authTwoFactor,
+  authUser,
+  authVerification,
+  handoverNote,
+  handoverPlan,
+  serverSetting,
+  vaultItem,
+} from '@/db/schema';
 
 // Saved cards, bank details and two-factor codes can only be read with APP_SECRET. The database remembers a fingerprint
 // of the one in use, which says nothing about the secret itself. With another one the app does not start, because it
@@ -56,7 +66,28 @@ export async function requireSameSecret(db: Database, secret: string): Promise<v
   );
 }
 
+/** Everything the app encrypts by itself: cards, bank details, and what people wrote down for their family. */
+async function encrypted(db: Queryable) {
+  const items = (await db.select().from(vaultItem)).map(({ id, data }) => ({
+    data,
+    place: vaultPlace(id),
+    save: (again: string) => db.update(vaultItem).set({ data: again }).where(eq(vaultItem.id, id)),
+  }));
+  const plans = (await db.select().from(handoverPlan)).map(({ ownerId, data }) => ({
+    data,
+    place: planPlace(ownerId),
+    save: (again: string) => db.update(handoverPlan).set({ data: again }).where(eq(handoverPlan.ownerId, ownerId)),
+  }));
+  const notes = (await db.select().from(handoverNote)).map(({ id, data }) => ({
+    data,
+    place: notePlace(id),
+    save: (again: string) => db.update(handoverNote).set({ data: again }).where(eq(handoverNote.id, id)),
+  }));
+  return [...items, ...plans, ...notes];
+}
+
 export interface SecretChange {
+  /** Cards, bank details and handover notes. */
   vaultItems: number;
   twoFactor: number;
   /** Could not be read with either secret, so they were left as they are. */
@@ -101,23 +132,25 @@ export async function changeSecret(
   const [from, to] = [new FieldCipher(oldSecret), new FieldCipher(newSecret)];
   return db.transaction(async tx => {
     // Nobody may add a card or turn on two-factor codes with the old secret meanwhile.
-    await tx.execute(sql`LOCK TABLE ${vaultItem}, ${authTwoFactor} IN ACCESS EXCLUSIVE MODE`);
+    await tx.execute(
+      sql`LOCK TABLE ${vaultItem}, ${handoverPlan}, ${handoverNote}, ${authTwoFactor} IN ACCESS EXCLUSIVE MODE`
+    );
     const name = await knownName(tx);
     if (name && name !== from.keyName && name !== to.keyName) {
       throw new CoreError('invalid', 'APP_SECRET_OLD is not the one this data was saved with. Nothing was changed.');
     }
     const result: SecretChange = { vaultItems: 0, twoFactor: 0, unreadable: 0 };
 
-    for (const { id, data } of await tx.select().from(vaultItem)) {
-      if (to.canRead(data, vaultPlace(id))) continue;
-      if (!from.canRead(data, vaultPlace(id))) {
+    for (const { data, place, save } of await encrypted(tx)) {
+      if (to.canRead(data, place)) continue;
+      if (!from.canRead(data, place)) {
         result.unreadable++;
         continue;
       }
-      const text = from.decrypt(data, vaultPlace(id));
-      const again = to.encrypt(text, vaultPlace(id));
-      if (to.decrypt(again, vaultPlace(id)) !== text) throw new Error('A saved card or account could not be verified');
-      await tx.update(vaultItem).set({ data: again }).where(eq(vaultItem.id, id));
+      const text = from.decrypt(data, place);
+      const again = to.encrypt(text, place);
+      if (to.decrypt(again, place) !== text) throw new Error('A saved detail could not be verified');
+      await save(again);
       result.vaultItems++;
     }
 
@@ -161,12 +194,12 @@ export async function changeSecret(
 /** What would be lost without the old secret. */
 export async function countLost(db: Queryable, codes: CodeCipher, newSecret: string) {
   const cipher = new FieldCipher(newSecret);
-  const items = await db.select().from(vaultItem);
+  const items = await encrypted(db);
   let twoFactor = 0;
   for (const row of await db.select().from(authTwoFactor)) {
     if ((await readCode(codes, newSecret, row.secret)) === null) twoFactor++;
   }
-  return { vaultItems: items.filter(item => !cipher.canRead(item.data, vaultPlace(item.id))).length, twoFactor };
+  return { vaultItems: items.filter(item => !cipher.canRead(item.data, item.place)).length, twoFactor };
 }
 
 /**
@@ -176,7 +209,9 @@ export async function countLost(db: Queryable, codes: CodeCipher, newSecret: str
 export async function acceptLostSecret(db: Database, codes: CodeCipher, newSecret: string): Promise<void> {
   const cipher = new FieldCipher(newSecret);
   await db.transaction(async tx => {
-    await tx.execute(sql`LOCK TABLE ${vaultItem}, ${authTwoFactor} IN ACCESS EXCLUSIVE MODE`);
+    await tx.execute(
+      sql`LOCK TABLE ${vaultItem}, ${handoverPlan}, ${handoverNote}, ${authTwoFactor} IN ACCESS EXCLUSIVE MODE`
+    );
     if ((await knownName(tx)) === cipher.keyName) {
       throw new CoreError('conflict', 'APP_SECRET fits this data. Nothing is lost, and nothing was changed.');
     }

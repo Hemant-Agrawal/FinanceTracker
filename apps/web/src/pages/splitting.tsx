@@ -92,7 +92,7 @@ export function SplittingPage() {
         </div>
       )}
       {tab === 'groups' && groups.data && groups.data.length > 0 && (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {groups.data.map(item => (
             <li key={item.id}>
               <Link

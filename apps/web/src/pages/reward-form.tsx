@@ -150,7 +150,7 @@ export function RewardForm({ card, onDone }: { card: RewardCard; onDone: () => v
         <Rate kind={kind} name="everything" earn={earn} per={per} onEarn={setEarn} onPer={setPer} />
       </fieldset>
       {kind === 'points' && (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field
             label={t('One point is worth, in ₹')}
             name="pointValue"
@@ -344,7 +344,7 @@ function RateCard({ rate, number, kind, names, onChange, onRemove }: RateCardPro
         onChange={event => onChange({ texts: event.target.value })}
         hint={t('A part of the name is enough. Use commas between them.')}
       />
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field
           label={t('Most in one statement, {word}', { word: kind === 'cashback' ? t('in ₹') : t('in points') })}
           inputMode="decimal"

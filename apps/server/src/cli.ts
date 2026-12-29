@@ -90,7 +90,8 @@ async function restore(config: Config, path: string): Promise<void> {
   console.log('If it does not start because of APP_SECRET, the backup was made with another one. See the readme.');
 }
 
-const entries = (count: number) => `${count} saved ${count === 1 ? 'card or account' : 'cards and accounts'}`;
+const entries = (count: number) =>
+  `${count} saved ${count === 1 ? 'detail' : 'details'} (cards, bank details and handover notes)`;
 const logins = (count: number) => `two-factor codes of ${count} ${count === 1 ? 'person' : 'people'}`;
 
 async function moveSecret(db: Database, config: Config): Promise<void> {

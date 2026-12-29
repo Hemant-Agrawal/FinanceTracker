@@ -12,7 +12,7 @@ export function NotFoundPage() {
         title={t('Nothing lives at this address')}
         action={
           <Link to="/" className="font-semibold text-accent underline underline-offset-4">
-            {t('Go to Today')}
+            {t('Go to the home page')}
           </Link>
         }
       >

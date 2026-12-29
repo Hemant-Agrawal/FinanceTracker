@@ -8,9 +8,10 @@ description: 'How your data is protected, and what you have to take care of your
 - **Nobody can sign up alone.** The first admin needs a code from the server's log, everyone else an invite.
 - **Passwords** are stored only as hashes. Two-factor codes are optional and recommended. Passkeys work instead of both.
 - **Sign-in is limited** to 5 tries a minute. Ten wrong two-factor codes lock the login for 15 minutes.
-- **Cards and bank details** are encrypted one by one, with a key made from your `APP_SECRET`.
+- **Cards, bank details and the [family handover](../../together/handover/)** are encrypted one by one, with a key made from your `APP_SECRET`.
 - **Backups** are encrypted before they touch the disk.
-- **Every change is logged,** in a log the database refuses to change. It holds no amounts.
+- **Every change is logged,** in a log the database refuses to change. It holds no amounts. Old and new values are kept next to it, and go when their space is deleted. See [History](../../together/history/).
+- **Everyone reaches only their own.** Tests take the place of a stranger, of an admin and of a family member who may only look, and put the numbers of someone else into every address and every request there is.
 - **No tracking.** The app contacts no outside service unless an admin turns one on, you set up email, S3 or [AI for reading files](../../money/read-with-ai/), or someone turns on [notifications on their phone](../../phone/install-on-phone/). Those are encrypted, so the service that delivers them cannot read them.
 - **In Docker,** the app runs without special rights and cannot change its own files. The optional [text recognition](../../money/read-scans/) cannot reach the internet either.
 

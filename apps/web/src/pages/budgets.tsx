@@ -67,7 +67,7 @@ export function BudgetsPage() {
           <h2 className="px-1 pb-1.5 text-small font-semibold text-muted">
             {items[0]!.isShared ? t('{spaceName}, together', { spaceName: items[0]!.spaceName }) : t('Just you')}
           </h2>
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {items.map(item => (
               <li key={item.id}>
                 <BudgetCard item={item} daysLeft={daysLeft} onOpen={() => setForm({ budget: item })} />

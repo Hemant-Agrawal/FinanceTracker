@@ -2,6 +2,7 @@ import type { Attachment, Transaction } from '@richebutler/contract';
 import { FileText, Paperclip, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useAddFiles, useAttachments, useRemoveFile, useSetTags, useTags } from '@/data/api';
+import { HistoryList } from '@/pages/history-list';
 import { Button } from '@/ui/button';
 import { Problem } from '@/ui/field';
 import { TagInput, TagMark } from '@/ui/tag-input';
@@ -15,7 +16,19 @@ export function EntryExtras({ row }: { row: Transaction }) {
     <div className="mt-3 flex flex-col gap-4 border-t border-line pt-3">
       <Tags row={row} />
       <Files row={row} />
+      <EntryHistory id={row.id} />
     </div>
+  );
+}
+
+/** Loaded only when someone looks, because most never do. */
+function EntryHistory({ id }: { id: string }) {
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <details onToggle={event => setOpen(event.currentTarget.open)}>
+      <summary className="cursor-pointer font-semibold">{t('History')}</summary>
+      <div className="mt-2">{isOpen && <HistoryList subject={id} />}</div>
+    </details>
   );
 }
 

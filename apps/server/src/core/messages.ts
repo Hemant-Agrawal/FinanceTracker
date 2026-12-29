@@ -13,6 +13,7 @@ import { addDays, localTime } from '@/core/schedule';
 import { listSpaces } from '@/core/spaces';
 import type { Database, Queryable, Transaction } from '@/db/client';
 import { authUser, bankMessage, ledgerAccount, ledgerTransaction, messageKey, posting } from '@/db/schema';
+import { pictureOf } from '@/core/picture';
 
 const MAX_KEYS = 10;
 const ACCOUNT_KINDS = ['bank', 'cash', 'card', 'other'] as const;
@@ -253,10 +254,11 @@ export async function setEndings(db: Database, actor: Actor, accountId: string, 
   refuseAi(actor);
   await db.transaction(async tx => {
     const { spaceId } = await writableAccount(tx, actor, accountId);
+    const before = await pictureOf(tx, 'account', spaceId, accountId);
     await tx
       .update(ledgerAccount)
       .set({ endings: [...new Set(endings)] })
       .where(eq(ledgerAccount.id, accountId));
-    await audit(tx, actor, { action: 'account.endings', spaceId, subjectId: accountId });
+    await audit(tx, actor, { action: 'account.endings', spaceId, subjectId: accountId, before });
   });
 }

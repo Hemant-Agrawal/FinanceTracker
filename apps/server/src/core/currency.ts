@@ -5,6 +5,8 @@ import { CoreError } from '@/core/errors';
 import { requireRole } from '@/core/spaces';
 import type { Database, Queryable } from '@/db/client';
 import { exchangeRate, ledgerAccount } from '@/db/schema';
+import { refuseFuture } from '@/core/day';
+import { pictureOf } from '@/core/picture';
 
 // Everything is added up in rupees. An account in another currency also keeps its own amounts, and its balance is
 // turned into rupees with its newest rate: the last one typed by hand or the daily one, whichever is newer.
@@ -129,10 +131,12 @@ export async function setRate(
     });
     await requireRole(tx, actor, found.spaceId, 'editor');
     if (found.currency === RUPEE) throw new CoreError('invalid', 'This account is in rupees.');
+    refuseFuture(input.date);
+    const before = await pictureOf(tx, 'account', found.spaceId, accountId);
     await tx
       .update(ledgerAccount)
       .set({ rate: input.rate, rateDate: input.date })
       .where(eq(ledgerAccount.id, accountId));
-    await audit(tx, actor, { action: 'account.rate', spaceId: found.spaceId, subjectId: accountId });
+    await audit(tx, actor, { action: 'account.rate', spaceId: found.spaceId, subjectId: accountId, before });
   });
 }

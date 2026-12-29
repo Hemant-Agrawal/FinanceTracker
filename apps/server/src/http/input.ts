@@ -1,11 +1,14 @@
 import { BadRequestException, Injectable, type PipeTransform } from '@nestjs/common';
 import { z } from 'zod';
 import { PASSWORD_MAX, PASSWORD_MIN } from '@/auth';
+import { cleaned } from '@/core/clean-text';
+import { day } from '@/core/day';
 import { isFeature } from '@/core/features';
 import { CURRENCIES, RUPEE } from '@/core/currency';
 import { ASSET_KIND_NAMES } from '@/core/asset-kinds';
 import { cardQuery, dashboardInput, period } from '@/core/dashboard-input';
 import { MONEY_KINDS } from '@/db/schema';
+import { explain, plainWords } from '@/http/plain-words';
 
 /** Checks a body or query against a schema. Anything not listed in the schema is dropped. */
 @Injectable()
@@ -13,17 +16,15 @@ export class Check<T> implements PipeTransform<unknown, T> {
   constructor(private readonly schema: z.ZodType<T>) {}
 
   transform(value: unknown): T {
-    const result = this.schema.safeParse(value);
+    const result = this.schema.safeParse(cleaned(value), { error: plainWords });
     if (result.success) return result.data;
-    const issue = result.error.issues[0]!;
-    throw new BadRequestException(`${issue.path.join('.') || 'Request'}: ${issue.message}`);
+    throw new BadRequestException(explain(result.error).message);
   }
 }
 
 const name = z.string().trim().min(1, 'Enter a name.').max(80);
 const password = z.string().min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters.`).max(PASSWORD_MAX);
 const token = z.string().min(1).max(200);
-const day = z.iso.date('Use a date like 2026-12-25.');
 /** Up to ₹1,000 crore. Far below the point where whole numbers stop being exact. */
 const paise = z.number().int().min(-1e12).max(1e12);
 /** Rupees for one unit, times a million. Up to ₹1,00,000. */
@@ -351,6 +352,34 @@ export const vaultSharesInput = z.object({
   shares: z.array(z.object({ userId, expiresAt: z.iso.datetime().nullable() })).max(50),
 });
 
+const note = z.string().max(1000).optional();
+export const handoverPlanInput = z.object({ letter: z.string().max(10_000), showAmounts: z.boolean() });
+export const handoverNoteInput = z.object({
+  id: z.uuid().nullable(),
+  accountId: accountId.nullable(),
+  title: z.string().trim().max(120),
+  fields: z.object({ nominee: detail, papers: note, contact: note, note }),
+});
+export const findingInput = z.object({ spaceId: z.uuid(), key: z.string().min(1).max(200), done: z.boolean() });
+export const savingsRateInput = z.object({ rate: z.number().int().min(1).max(2000).nullable() });
+export const purchaseInput = z.object({
+  accountId,
+  amount: paise.positive('Enter an amount above zero.'),
+  date: day,
+  months: z.number().int().min(1).max(12).default(1),
+  today: day,
+});
+export const prepaymentInput = z.object({
+  today: day,
+  once: paise.min(0),
+  afterMonths: z.number().int().min(0).max(599),
+  monthly: paise.min(0),
+  keep: z.enum(['emi', 'end']),
+  feeRate: z.number().int().min(0).max(1000),
+});
+export const handoverTrusteeInput = z.object({ waitDays: z.number().int().min(7).max(180) });
+export const handoverAnswerInput = z.object({ allow: z.boolean() });
+
 export const budgetInput = z.object({
   spaceId: z.uuid('Choose a space.'),
   category: z.string().max(80).nullable(),
@@ -369,7 +398,9 @@ export const decisionInput = z.object({ approve: z.boolean() });
 export const rateInput = z.object({ rate, date: day });
 const categoryKind = z.enum(['expense', 'income']);
 export const categoryInput = z.object({ kind: categoryKind, name });
-export const categoryChange = z.object({ name: name.optional(), hidden: z.boolean().optional() });
+export const categoryChange = z
+  .object({ name: name.optional(), hidden: z.boolean().optional() })
+  .refine(value => value.name !== undefined || value.hidden !== undefined, 'There is nothing to change.');
 export const reportQuery = z.object({
   space: spaceFilter.default('all'),
   period: z.enum(['month', 'fy', 'year']).default('month'),
@@ -434,6 +465,7 @@ export const familyInput = z.object({ familyId: z.uuid('Choose a family space.')
 export const roleInput = z.object({ role: spaceRole });
 
 export const spaceQuery = z.object({ space: spaceFilter.default('all') });
+export const changesQuery = pageQuery.extend({ space: spaceFilter.default('all'), subject: z.uuid().optional() });
 export const todayQuery = z.object({ space: spaceFilter.default('all'), today: day });
 export const transactionQuery = z.object({
   space: spaceFilter.default('all'),

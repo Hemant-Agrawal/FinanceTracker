@@ -6,6 +6,7 @@ import { actorOf, listRequests, MAX_ENTRIES, requestAction, type AiAction, type 
 import { listBills } from '@/core/bills';
 import { listBudgets } from '@/core/budgets';
 import { getNetWorth } from '@/core/net-worth';
+import { day } from '@/core/day';
 import { CoreError, explained } from '@/core/errors';
 import { decimal } from '@/core/export';
 import { listAssets } from '@/core/assets';
@@ -21,6 +22,7 @@ import { listTags } from '@/core/tags';
 import { getToday } from '@/core/today';
 import type { Database } from '@/db/client';
 import { registerDashboardTools } from '@/mcp/dashboards';
+import { registerPlanningTools } from '@/mcp/planning';
 import { version } from '../../package.json';
 
 const ACCESS = {
@@ -52,7 +54,6 @@ function toPaise(value: string | number): Paise {
   return amount.paise;
 }
 
-const day = z.iso.date();
 const amount = z.union([z.string(), z.number()]).describe('Rupees above zero, such as "1250.50"');
 const spaceName = z.string().max(100).optional().describe('Name of a space. Leave out for all spaces you can see');
 const accountName = z.string().max(100).describe('Name of the account, as given by list_accounts');
@@ -507,6 +508,19 @@ export function createMcpServer(db: Database, connection: Connection): McpServer
     toRupees,
     spaceName,
     reason,
+  });
+
+  registerPlanningTools(server, {
+    db,
+    actor,
+    today,
+    read: READ,
+    answer,
+    spaceFilter,
+    findAccount,
+    toRupees,
+    toPaise,
+    inputs: { space: spaceName, account: accountName, amount },
   });
 
   if (connection.access === 'read') return server;

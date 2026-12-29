@@ -8,6 +8,8 @@ import { listAccounts } from '@/core/ledger';
 import { canEdit, listSpaces, requireRole, visibleSpaces } from '@/core/spaces';
 import type { Database, Queryable, Transaction } from '@/db/client';
 import { authUser, goal, goalAccount, goalEntry, ledgerAccount, ledgerTransaction, posting } from '@/db/schema';
+import { refuseFarAhead } from '@/core/day';
+import { pictureOf } from '@/core/picture';
 
 /** Money in a goal's account that nobody moved there from their own space, such as interest. */
 const TOGETHER = 'Shared money';
@@ -178,10 +180,11 @@ export async function createGoal(
 export async function updateGoal(db: Database, actor: Actor, id: string, input: GoalInput): Promise<void> {
   await db.transaction(async tx => {
     const { spaceId } = await lockGoal(tx, actor, id);
+    const before = await pictureOf(tx, 'goal', spaceId, id);
     const { name, target, targetDate, accountIds } = input;
     await tx.update(goal).set({ name, target, targetDate }).where(eq(goal.id, id));
     await linkAccounts(tx, spaceId, id, accountIds);
-    await audit(tx, actor, { action: 'goal.change', spaceId, subjectId: id });
+    await audit(tx, actor, { action: 'goal.change', spaceId, subjectId: id, before });
   });
 }
 
@@ -201,8 +204,9 @@ export async function finishGoal(db: Database, actor: Actor, id: string, finishe
 export async function deleteGoal(db: Database, actor: Actor, id: string): Promise<void> {
   await db.transaction(async tx => {
     const { spaceId } = await lockGoal(tx, actor, id);
+    const before = await pictureOf(tx, 'goal', spaceId, id);
     await tx.delete(goal).where(eq(goal.id, id));
-    await audit(tx, actor, { action: 'goal.delete', spaceId, subjectId: id });
+    await audit(tx, actor, { action: 'goal.delete', spaceId, subjectId: id, before });
   });
 }
 
@@ -229,6 +233,7 @@ export async function addGoalEntry(
   await db.transaction(async tx => {
     const { spaceId, finishedAt } = await lockGoal(tx, actor, id);
     if (finishedAt) throw new CoreError('conflict', 'This goal is finished. Open it again first.');
+    refuseFarAhead(entry.date);
     await tx.insert(goalEntry).values({ ...entry, goalId: id, createdBy: actor.userId });
     await checkEntries(tx, id);
     await audit(tx, actor, { action: 'goal.entry', spaceId, subjectId: id });
@@ -244,7 +249,7 @@ export async function removeGoalEntry(db: Database, actor: Actor, id: string, en
       .returning({ id: goalEntry.id });
     if (removed.length === 0) throw new CoreError('missing', 'This entry is already gone.');
     await checkEntries(tx, id);
-    await audit(tx, actor, { action: 'goal.entry', spaceId, subjectId: id });
+    await audit(tx, actor, { action: 'goal.entry_remove', spaceId, subjectId: id });
   });
 }
 

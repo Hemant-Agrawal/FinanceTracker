@@ -27,6 +27,7 @@ import { InvestmentsPage } from '@/pages/investments';
 import { StatementPage } from '@/pages/investment-statement';
 import { NotFoundPage } from '@/pages/not-found';
 import { PeoplePage } from '@/pages/people';
+import { HistoryPage } from '@/pages/history';
 import { NotificationsPage } from '@/pages/notifications';
 import { ReportsPage } from '@/pages/reports';
 import { ReviewPage } from '@/pages/review';
@@ -39,6 +40,9 @@ import { TransactionsPage } from '@/pages/transactions';
 import { WalletImportPage } from '@/pages/wallet-import';
 import { JoinPage, LoginPage, OwnPasswordPage, ResetPage, ServerProblemPage, SetupPage } from '@/pages/welcome';
 import '@/styles.css';
+import { HandoverPage } from '@/pages/handover';
+import { LoansPage } from '@/pages/loans';
+import { BankCheckPage } from '@/pages/bank-check';
 
 /** Shows the app to people who are logged in, and login or first setup to everyone else. */
 function Gate() {
@@ -88,6 +92,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="people" element={<PeoplePage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="notifications" element={<NotificationsPage />} />
+              <Route path="history" element={<HistoryPage />} />
               <Route path="admin" element={<AdminPage />} />
               <Route path="reports" element={<ReportsPage />} />
               <Route path="dashboards" element={<DashboardsPage />} />
@@ -97,6 +102,9 @@ createRoot(document.getElementById('root')!).render(
               <Route path="review" element={<ReviewPage />} />
               <Route path="rules" element={<RulesPage />} />
               <Route path="rewards" element={<RewardsPage />} />
+              <Route path="handover" element={<HandoverPage />} />
+              <Route path="loans" element={<LoansPage />} />
+              <Route path="checks" element={<BankCheckPage />} />
               <Route path="keys" element={<ApiKeysPage />} />
               <Route path="messages" element={<MessagesPage />} />
               <Route path="*" element={<NotFoundPage />} />

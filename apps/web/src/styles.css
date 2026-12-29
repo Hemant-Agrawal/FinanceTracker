@@ -126,6 +126,12 @@
     font-size: 14px;
     line-height: 20px;
     font-variant-numeric: tabular-nums;
+    /* A name can be 80 letters without a space. */
+    overflow-wrap: break-word;
+  }
+  /* Browsers make these as wide as their widest content otherwise, also when that is wider than the screen. */
+  fieldset {
+    min-width: 0;
   }
   button:not(:disabled),
   [role='menuitem'],
@@ -384,4 +390,29 @@
 }
 .dashboard-grid .react-grid-item > .react-resizable-handle::after {
   border-color: var(--field-line);
+}
+
+/* A handover is worth having on paper. Only the page itself is printed, dark on white. */
+@media print {
+  :root,
+  [data-theme='dark'] {
+    color-scheme: light;
+    --page: #ffffff;
+    --surface: #ffffff;
+    --line: #c8ccd4;
+    --ink: #000000;
+    --muted: #444444;
+    --hover: #ffffff;
+    --accent: #000000;
+  }
+  body * {
+    overflow: visible !important;
+  }
+  body :is(aside, header, nav, .no-print) {
+    display: none !important;
+  }
+  body .h-dvh {
+    display: block;
+    height: auto;
+  }
 }

@@ -18,6 +18,7 @@ import { Section } from '@/ui/section';
 import { rich, t, translated } from '@/lib/i18n';
 import { SharedMark } from '@/ui/shared-mark';
 import { ToCheck } from '@/ui/to-check';
+import { HandoverRequests } from '@/pages/handover-parts';
 
 const LINK = 'font-semibold text-accent underline-offset-4 hover:underline';
 
@@ -34,6 +35,7 @@ export function TodayPage() {
       <p className="flex min-h-7 items-center text-muted">{formatToday()}</p>
       <QuickActions />
       <Invitations />
+      <HandoverRequests />
       <Problem error={error} />
       <BackupWarning />
       <div className="mt-2 empty:hidden">
