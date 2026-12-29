@@ -2,6 +2,11 @@
 
 Friendly, minimalist and calm. Numbers are the most important thing on every screen. No glass, blur, glows or gradients.
 
+## Icon
+
+- A butler's dinner jacket in the colours of the night scene: a bow tie in the accent colour, and a ₹ coin for a button.
+- The drawing is `apps/web/public/icon.svg`. The PNG files next to it are made from it. The ones for Android's own shapes and for Apple have no round corners, because the device cuts them.
+
 ## Colours
 
 Dark is the default, in the same blacks, text and lit-window yellow as the sign-in page, so signing in does not change the look. Light is a choice in the profile menu. One accent colour. Green and red only mean gain and loss, or owed and owing, always with a sign or words.
