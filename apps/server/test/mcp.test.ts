@@ -138,7 +138,8 @@ describe('getting in', () => {
     const { connect } = await person('circles');
     const { token } = await connect('read');
     const statuses: number[] = [];
-    for (let batch = 0; batch < 14; batch++) {
+    // More than two minutes' worth, because a new minute can begin in between and start the count again.
+    for (let batch = 0; batch < 25; batch++) {
       const some = Array.from({ length: 10 }, async () => (await raw({ Authorization: `Bearer ${token}` })).status);
       statuses.push(...(await Promise.all(some)));
     }
