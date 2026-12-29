@@ -1,11 +1,11 @@
-FROM python:3.13-slim AS build
+FROM python:3.15-slim AS build
 RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev
 COPY requirements.txt drop_video.py ./
 # Only files with a known fingerprint, and no code of a package runs while installing.
 RUN pip install --no-cache-dir --no-compile --require-hashes --only-binary :all: --target /libraries -r requirements.txt \
   && python drop_video.py /libraries
 
-FROM python:3.13-slim
+FROM python:3.15-slim
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
   # Not needed to run, and one thing less to keep safe.
   && pip uninstall -y pip && useradd --uid 1000 --no-create-home app
