@@ -6,7 +6,7 @@ on:
     - cron: '30 3 * * 1'
   workflow_dispatch:
   pull_request:
-    paths: [Dockerfile, package-lock.json, '**/package.json', '.github/**']
+    paths: [Dockerfile, 'machine-learning/**', package-lock.json, '**/package.json', '.github/**']
   # A release must pass too.
   workflow_call:
 
@@ -31,6 +31,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker build --pull --tag richebutler:check .
       - run: .github/scan-image.sh richebutler:check
+      - run: docker build --pull --tag richebutler-ml:check machine-learning
+      - run: .github/scan-image.sh richebutler-ml:check
 
   # The one people install. When only this fails, a new release from the same code is enough to fix it.
   published:
@@ -39,4 +41,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: .github/scan-image.sh "registry:ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]'):latest"
+      - name: Scan both images
+        run: |
+          image="ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          .github/scan-image.sh "registry:$image:latest"
+          # The one for text recognition comes with the release after 0.2.0.
+          if docker manifest inspect "$image-ml:latest" > /dev/null 2>&1; then
+            .github/scan-image.sh "registry:$image-ml:latest"
+          fi

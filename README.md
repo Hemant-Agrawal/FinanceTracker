@@ -10,7 +10,7 @@ A self-hosted money manager for India. Keep spending, savings and investments in
 
 ## What it does
 
-- **Everyday money:** [statements](https://hemant-agrawal.github.io/RicheButler/docs/money/import-statements/) from CSV, Excel and PDF, [bank messages](https://hemant-agrawal.github.io/RicheButler/docs/money/bank-messages/), [Wallet by BudgetBakers](https://hemant-agrawal.github.io/RicheButler/docs/money/import-wallet/), rules, refunds and [reports](https://hemant-agrawal.github.io/RicheButler/docs/money/reports/)
+- **Everyday money:** [statements](https://hemant-agrawal.github.io/RicheButler/docs/money/import-statements/) from CSV, Excel, PDF and [scans](https://hemant-agrawal.github.io/RicheButler/docs/money/read-scans/), [bank messages](https://hemant-agrawal.github.io/RicheButler/docs/money/bank-messages/), [Wallet by BudgetBakers](https://hemant-agrawal.github.io/RicheButler/docs/money/import-wallet/), rules, refunds and [reports](https://hemant-agrawal.github.io/RicheButler/docs/money/reports/)
 - **Planning:** [bills and SIPs](https://hemant-agrawal.github.io/RicheButler/docs/plan/bills-and-sips/), [budgets](https://hemant-agrawal.github.io/RicheButler/docs/plan/budgets/), [goals](https://hemant-agrawal.github.io/RicheButler/docs/plan/goals/), and a [calendar](https://hemant-agrawal.github.io/RicheButler/docs/plan/calendar/) that shows whether there will be enough
 - **Everything you own:** [mutual funds](https://hemant-agrawal.github.io/RicheButler/docs/wealth/mutual-funds/), [stocks](https://hemant-agrawal.github.io/RicheButler/docs/wealth/stocks/), [demat](https://hemant-agrawal.github.io/RicheButler/docs/wealth/demat/), FD, PPF, EPF, NPS, gold, property and loans as one [net worth](https://hemant-agrawal.github.io/RicheButler/docs/wealth/net-worth/)
 - **Cards:** [encrypted card and bank details](https://hemant-agrawal.github.io/RicheButler/docs/cards/card-details/), and [which card gives the most back](https://hemant-agrawal.github.io/RicheButler/docs/cards/card-rewards/)
@@ -80,6 +80,7 @@ To publish a version, change `version` in `package.json` and `apps/server/packag
 | `apps/web`          | React app                                       |
 | `apps/server`       | NestJS server. Business rules are in `src/core` |
 | `packages/contract` | Types shared by both                            |
+| `machine-learning`  | Optional text recognition for scans, in Python  |
 | `site`              | Landing page. Plain HTML and CSS                |
 | `guide`             | Documentation. Markdown, built with Starlight   |
 

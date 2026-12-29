@@ -10,6 +10,15 @@ updates:
       small-updates:
         update-types: [minor, patch]
 
+  # Changes requirements.in and the fingerprints in requirements.txt.
+  - package-ecosystem: pip
+    directory: /machine-learning
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 }
+    groups:
+      small-updates:
+        update-types: [minor, patch]
+
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly, day: monday }
@@ -19,7 +28,7 @@ updates:
         patterns: ['*']
 
   - package-ecosystem: docker
-    directories: [/, /.github/scanner]
+    directories: [/, /.github/scanner, /machine-learning]
     schedule: { interval: weekly, day: monday }
     ignore:
       # A new major version of Node is a decision, not an update.

@@ -46,3 +46,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build .
+
+  machine-learning:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --tag richebutler-ml:check machine-learning
+      # The way it runs for people: no internet, no rights, and files that cannot be changed.
+      - run: >
+          docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL
+          richebutler-ml:check python -m unittest -v test_server

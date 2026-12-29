@@ -19,7 +19,7 @@ import {
 import { formatTime } from '@/lib/date';
 import { BackupsSection } from '@/pages/backups-section';
 import { NotFoundPage } from '@/pages/not-found';
-import { ReaderSection } from '@/pages/reader-section';
+import { ReaderSection, ScannerSection } from '@/pages/reader-section';
 import { SharedLink } from '@/pages/shared-link';
 import { Button } from '@/ui/button';
 import { CopyField } from '@/ui/copy-field';
@@ -31,7 +31,7 @@ import { SwitchRow } from '@/ui/switch-row';
 const TABS = [
   { value: 'people', label: 'People', about: 'Who can sign in to this server. You never see their money here.' },
   { value: 'features', label: 'Features', about: 'What everyone on this server gets to see.' },
-  { value: 'server', label: 'Server', about: 'Backups, AI for reading files, email and background work.' },
+  { value: 'server', label: 'Server', about: 'Backups, reading files, email and background work.' },
 ] as const;
 
 export function AdminPage() {
@@ -56,6 +56,7 @@ export function AdminPage() {
       {tab.value === 'server' && (
         <>
           <BackupsSection />
+          <ScannerSection />
           <ReaderSection />
           <ServerSection />
         </>

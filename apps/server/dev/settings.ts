@@ -9,6 +9,8 @@ export const DEV_ENV = {
   APP_SECRET: 'only-for-development-never-use-on-a-server',
   APP_URL: 'http://localhost:5180',
   PORT: '3210',
+  // Only there when it was started, see machine-learning/README.md.
+  ML_URL: 'http://127.0.0.1:3003',
   BACKUP_DIR: fileURLToPath(new URL('../.backups', import.meta.url)),
 };
 

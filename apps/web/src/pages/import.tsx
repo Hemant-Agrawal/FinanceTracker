@@ -7,6 +7,7 @@ import type {
   ImportResult,
   ImportRow,
   Minor,
+  ScanPage,
   StatementMapping,
 } from '@richebutler/contract';
 import { ChevronRight, CircleCheck, FileUp, Sparkles, TriangleAlert } from 'lucide-react';
@@ -20,12 +21,16 @@ import {
   usePreviewImport,
   useRunImport,
   useUndoImport,
+  scanPicture,
   type StatementFile,
 } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
 import { formatFullDay, formatTime } from '@/lib/date';
 import { openStatement, PasswordNeeded, STATEMENT_FILES } from '@/lib/open-table';
-import { isPicture } from '@/lib/open-for-ai';
+import { isPicture, openForAi } from '@/lib/open-for-ai';
+import { NoTransactions } from '@/lib/pdf-statement';
+import { readScan } from '@/lib/read-scan';
+import { toCsv } from '@/lib/spreadsheet';
 import { AiReading } from '@/pages/ai-reading';
 import { PasswordForm, PickFile } from '@/pages/file-parts';
 import { Amount } from '@/ui/amount';
@@ -48,6 +53,8 @@ interface OpenFile extends StatementFile {
   source: Picked;
   /** Set when AI read it: how many lines made no sense. */
   byAi?: { leftOut: number };
+  /** Set when it was read from a picture. */
+  scanned?: { hasBalance: boolean };
 }
 
 interface Picked {
@@ -68,7 +75,9 @@ export function ImportPage() {
   const [locked, setLocked] = useState<File>();
   const [reading, setReading] = useState(false);
   const [result, setResult] = useState<ImportResult>();
-  const reader = useFileReader().data?.reader ?? null;
+  const { reader = null, canScan = false } = useFileReader().data ?? {};
+  /** How many pages of a scan were read. */
+  const [scanned, setScanned] = useState<{ done: number; all: number }>();
   /** A PDF that the app could not read by itself. */
   const [failed, setFailed] = useState<Picked>();
   /** A file that waits to be sent to the AI model. */
@@ -90,18 +99,44 @@ export function ImportPage() {
     setSeen(undefined);
     preview.reset();
   };
+  const open = async (picked: File, password: string, isCard: boolean) => {
+    try {
+      if (!isPicture(picked)) return await openStatement(picked, password, isCard);
+    } catch (error) {
+      if (!(error instanceof NoTransactions) || !canScan) throw error;
+      // It may be a scan: a PDF that only holds pictures. One with text would not get better.
+      const { pictures } = await openForAi(picked, password);
+      if (!pictures) throw error;
+      return scan(pictures, isCard);
+    }
+    return scan((await openForAi(picked, '')).pictures!, isCard);
+  };
+  /** One page after the other, on the server's own computers. */
+  const scan = async (pictures: string[], isCard: boolean) => {
+    const pages: ScanPage[] = [];
+    try {
+      for (const picture of pictures) {
+        setScanned({ done: pages.length, all: pictures.length });
+        pages.push(await scanPicture(picture.slice(picture.indexOf(',') + 1)));
+      }
+    } finally {
+      setScanned(undefined);
+    }
+    const { table, doubts } = readScan(pages, isCard);
+    return { text: toCsv(table), doubts, scanned: { hasBalance: table[0]!.includes('Balance') } };
+  };
   const openFile = async (picked: File, password = '') => {
     if (!account || reading) return;
     setResult(undefined);
     setProblem(undefined);
     setFailed(undefined);
-    if (isPicture(picked)) {
+    if (isPicture(picked) && !canScan) {
       if (reader) return setForAi({ file: picked, password: '' });
-      return setProblem('Pictures can only be read with AI, which an admin has to set up first.');
+      return setProblem('This server cannot read pictures. An admin can add text recognition or AI for that.');
     }
     setReading(true);
     try {
-      const opened = await openStatement(picked, password, account.kind === 'card');
+      const opened = await open(picked, password, account.kind === 'card');
       setLocked(undefined);
       look({ accountId: account.id, name: picked.name, source: { file: picked, password }, ...opened });
     } catch (error) {
@@ -111,7 +146,7 @@ export function ImportPage() {
         if (!password) return;
       } else {
         setLocked(undefined);
-        if (/\.pdf$/i.test(picked.name)) setFailed({ file: picked, password });
+        if (isPicture(picked) || /\.pdf$/i.test(picked.name)) setFailed({ file: picked, password });
       }
       setProblem((error as Error).message);
     } finally {
@@ -125,7 +160,9 @@ export function ImportPage() {
         <h1 className="text-title font-bold">Import a statement</h1>
         <p className="mt-1 max-w-prose text-muted">
           Download the statement from your bank or card as CSV, Excel or PDF, and check it here before anything is
-          saved.{!forAi && ' The file is opened on this device, and only its rows are sent to the server.'}
+          saved.
+          {!forAi &&
+            ` The file is opened on this device, and only its rows are sent to the server.${canScan ? ' Of a scan or photo, your server gets the picture, and does not keep it.' : ''}`}
         </p>
       </div>
       {result && <Result result={result} onUndone={() => setResult(undefined)} />}
@@ -184,15 +221,23 @@ export function ImportPage() {
               <>
                 <PickFile
                   label="Choose file"
-                  accept={reader ? `${STATEMENT_FILES},image/*` : STATEMENT_FILES}
+                  accept={reader || canScan ? `${STATEMENT_FILES},image/*` : STATEMENT_FILES}
                   busy={reading}
                   onPick={picked => void openFile(picked)}
                 />
                 <p className="text-small text-muted">
                   If your bank offers several kinds, take CSV or Excel. A PDF is made for reading, so check its rows
                   with more care.
-                  {reader && ' A photo of a receipt or statement can be read with AI.'}
+                  {canScan && ' A scan or a photo of a statement works too: hold it straight, in good light.'}
+                  {reader && ' A receipt can be read with AI.'}
                 </p>
+                {scanned && (
+                  <p role="status">
+                    {scanned.all === 1
+                      ? 'Finding the text. This can take a minute.'
+                      : `Finding the text on page ${scanned.done + 1} of ${scanned.all}. This can take a few minutes.`}
+                  </p>
+                )}
                 <Problem error={problem} />
                 {failed && reader && (
                   <Button onClick={() => setForAi(failed)}>
@@ -220,6 +265,20 @@ export function ImportPage() {
               {file.byAi.leftOut > 0 && ` ${rowsText(file.byAi.leftOut)} made no sense and were left out.`}
               {file.doubts.length > 0 &&
                 ` Look twice at ${describeDays(file.doubts)}: an amount there is not in the text.`}
+            </Notice>
+          ) : file.scanned ? (
+            <Notice>
+              Read from a picture, so names can be misspelled.{' '}
+              {file.scanned.hasBalance
+                ? file.doubts.length > 0
+                  ? `The amounts and the printed balance do not fit on ${describeDays(file.doubts)}. Compare those days first: a row may be missing or misread.`
+                  : 'The amounts fit the printed balance. Compare the number of rows with the paper.'
+                : 'There is no balance to check it against, so compare every amount.'}
+              {reader && (
+                <button className={`ml-1 ${LINK}`} onClick={() => setForAi(file.source)}>
+                  Read it with AI instead
+                </button>
+              )}
             </Notice>
           ) : (
             file.doubts.length > 0 && (

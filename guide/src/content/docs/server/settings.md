@@ -29,6 +29,15 @@ If something is wrong, the app does not start, and `docker compose logs app` nam
 | `BIND_ADDRESS` | `127.0.0.1` | `127.0.0.1` is only this computer. `0.0.0.0` is everyone on the network                             |
 | `TRUST_PROXY`  | `0`         | How many reverse proxies are in front, usually `1`. A wrong number lets visitors fake their address |
 
+## Text recognition
+
+For [scans and photos](../../money/read-scans/). Add `ml` to `COMPOSE_PROFILES` to start it on this server.
+
+| Setting      | Default          | What it is                                    |
+| ------------ | ---------------- | --------------------------------------------- |
+| `ML_URL`     | `http://ml:3003` | Its address, when it runs on another computer |
+| `ML_THREADS` | up to 4          | How many processor cores one picture may use  |
+
 ## Version
 
 | Setting       | Default  | What it is                           |

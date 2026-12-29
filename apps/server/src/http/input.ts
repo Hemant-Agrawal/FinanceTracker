@@ -111,11 +111,13 @@ export const readerInput = z.object({
   model: z.string().trim().min(1, 'Enter the name of the model.').max(100),
   key: z.string().trim().max(500).optional(),
 });
+const picture = z.base64('This is not a picture.').min(100).max(6_000_000, 'The picture is too large.');
+export const scanInput = z.object({ picture });
 export const readPartInput = z
   .object({
     accountId,
     text: z.string().trim().min(1).max(20_000, 'This part is too long.').optional(),
-    picture: z.base64('This is not a picture.').min(100).max(6_000_000, 'The picture is too large.').optional(),
+    picture: picture.optional(),
   })
   .refine(value => (value.text === undefined) !== (value.picture === undefined), 'Send either text or a picture.');
 

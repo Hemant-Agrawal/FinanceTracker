@@ -9,6 +9,7 @@ import compression from 'compression';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { CLIENT_IP_HEADER, createAuth } from '@/auth';
+import { Scanner } from '@/scanner';
 import { askModel as askAiModel } from '@/ai-model';
 import type { AskModel } from '@/core/file-reader';
 import type { BackupService } from '@/backup/service';
@@ -34,7 +35,7 @@ import { AccessController, BackupsController, LedgerController, SpacesController
 import { ErrorFilter } from '@/http/errors';
 import { SameOriginGuard, SessionGuard } from '@/http/guards';
 import type { Jobs } from '@/jobs';
-import { ASK_MODEL, AUTH, BACKUPS, CONFIG, DATABASE, JOBS, MAILER, SETUP_CODE } from '@/http/tokens';
+import { ASK_MODEL, AUTH, BACKUPS, CONFIG, DATABASE, JOBS, MAILER, SETUP_CODE, SCANNER } from '@/http/tokens';
 
 @Module({
   controllers: [
@@ -95,6 +96,7 @@ export async function createApp({
         { provide: BACKUPS, useValue: backups },
         { provide: JOBS, useValue: jobs },
         { provide: MAILER, useValue: sendEmail },
+        { provide: SCANNER, useValue: new Scanner(config.ML_URL) },
         { provide: ASK_MODEL, useValue: askModel },
         SameOriginGuard,
         SessionGuard,

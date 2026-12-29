@@ -12,7 +12,7 @@ description: 'How your data is protected, and what you have to take care of your
 - **Backups** are encrypted before they touch the disk.
 - **Every change is logged,** in a log the database refuses to change. It holds no amounts.
 - **No tracking.** The app contacts no outside service unless an admin turns one on, or you set up email, S3 or [AI for reading files](../../money/read-with-ai/).
-- **In Docker,** the app runs without special rights and cannot change its own files.
+- **In Docker,** the app runs without special rights and cannot change its own files. The optional [text recognition](../../money/read-scans/) cannot reach the internet either.
 
 ## What you have to do
 

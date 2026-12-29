@@ -31,7 +31,7 @@ Open **Columns**. There you can say which column is which, how dates are written
 
 ## What does not work
 
-- Scanned PDFs and photos, because they are only pictures. [AI can read them](../read-with-ai/), if an admin set it up
+- Scanned PDFs and photos, because they are only pictures. An admin can add [text recognition](../read-scans/) for them
 - Excel files with a password. Save them without one first
 
 :::caution

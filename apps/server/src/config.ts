@@ -26,6 +26,9 @@ const schema = z
     BACKUP_S3_KEY_ID: z.string().optional(),
     BACKUP_S3_SECRET: z.string().optional(),
 
+    /** Optional text recognition for scans and photos, see machine-learning. On its own computer or network only. */
+    ML_URL: z.url({ protocol: /^https?$/, message: 'must be a full address, such as http://ml:3003' }).optional(),
+
     /** Optional email, such as smtp://user:password@smtp.example.com:587. Used for backup alerts. */
     SMTP_URL: z.url({ protocol: /^smtps?$/, message: 'must start with smtp:// or smtps://' }).optional(),
     SMTP_FROM: z.string().optional(),

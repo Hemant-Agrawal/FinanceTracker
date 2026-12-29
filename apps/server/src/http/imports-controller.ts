@@ -5,6 +5,7 @@ import type {
   ImportResult,
   FileReader,
   ReadResult,
+  ScanPage,
   WalletCheck,
   WalletFile,
 } from '@richebutler/contract';
@@ -19,8 +20,9 @@ import * as wallet from '@/core/wallet-import';
 import type { Database } from '@/db/client';
 import { CurrentActor } from '@/http/guards';
 import * as input from '@/http/input';
-import { ASK_MODEL, CONFIG, DATABASE } from '@/http/tokens';
+import { ASK_MODEL, CONFIG, DATABASE, SCANNER } from '@/http/tokens';
 import { Limiter } from '@/mcp/http';
+import type { Scanner } from '@/scanner';
 
 /** Bank statements. The file is read in memory and never stored. */
 @Controller('api/imports')
@@ -32,14 +34,26 @@ export class ImportsController {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     @Inject(CONFIG) config: Config,
-    @Inject(ASK_MODEL) private readonly askModel: reader.AskModel
+    @Inject(ASK_MODEL) private readonly askModel: reader.AskModel,
+    @Inject(SCANNER) private readonly scanner: Scanner
   ) {
     this.cipher = new FieldCipher(config.APP_SECRET);
   }
 
   @Get('reader')
-  async reader(@CurrentActor() actor: Actor): Promise<{ reader: FileReader | null }> {
-    return { reader: await reader.getReader(this.db, actor) };
+  async reader(@CurrentActor() actor: Actor): Promise<{ reader: FileReader | null; canScan: boolean }> {
+    return { reader: await reader.getReader(this.db, actor), canScan: await this.scanner.isThere() };
+  }
+
+  /** Text recognition on the server's own computers. Nothing is stored, and it says nothing about anyone's money. */
+  @Post('scan')
+  @HttpCode(200)
+  scan(
+    @CurrentActor() actor: Actor,
+    @Body(new input.Check(input.scanInput)) body: z.infer<typeof input.scanInput>
+  ): Promise<ScanPage> {
+    if (!this.limiter.allows(actor.userId)) throw new CoreError('conflict', 'That was a lot at once. Wait a minute.');
+    return this.scanner.read(body.picture);
   }
 
   @Post('read')

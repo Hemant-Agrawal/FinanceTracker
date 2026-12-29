@@ -98,6 +98,7 @@ import type {
   FileReader,
   ReaderSettings,
   ReadResult,
+  ScanPage,
 } from '@richebutler/contract';
 import {
   keepPreviousData,
@@ -748,9 +749,15 @@ export interface ImportInput extends StatementFile {
 export const useRunImport = () => useChange((body: ImportInput) => request<ImportResult>('POST', '/imports', body));
 /** The AI model that files can be sent to. Empty while no admin has set one up. */
 export const useFileReader = () =>
-  useQuery({ queryKey: ['reader'], queryFn: () => request<{ reader: FileReader | null }>('GET', '/imports/reader') });
+  useQuery({
+    queryKey: ['reader'],
+    queryFn: () => request<{ reader: FileReader | null; canScan: boolean }>('GET', '/imports/reader'),
+  });
 export const readPart = (body: { accountId: string; text?: string; picture?: string }, signal: AbortSignal) =>
   request<ReadResult>('POST', '/imports/read', body, signal);
+
+/** Finds the text in a picture, on the server's own computers. */
+export const scanPicture = (picture: string) => request<ScanPage>('POST', '/imports/scan', { picture });
 
 export const useReaderSettings = () =>
   useQuery({

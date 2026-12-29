@@ -29,6 +29,8 @@ services:
       APP_SECRET_OLD: ${APP_SECRET_OLD:-}
       DATABASE_URL: ${DATABASE_URL:-postgres://financetracker:${POSTGRES_PASSWORD:-}@db:5432/financetracker}
       TRUST_PROXY: ${TRUST_PROXY:-0}
+      # Text recognition for scans and photos. The app looks if it is there, and works without it.
+      ML_URL: ${ML_URL:-http://ml:3003}
       BACKUP_DIR_IS_OFF_SERVER: ${BACKUP_DIR_IS_OFF_SERVER:-}
       BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
       BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
@@ -39,6 +41,7 @@ services:
       SMTP_FROM: ${SMTP_FROM:-}
     # So the app can ask an AI model that runs on this same computer.
     extra_hosts: ['host.docker.internal:host-gateway']
+    networks: [default, ml]
     volumes:
       # A Docker volume by default. Set BACKUP_FOLDER to use a folder of your own.
       - ${BACKUP_FOLDER:-backups}:/backups
@@ -47,6 +50,24 @@ services:
         condition: service_healthy
         # Not needed when DATABASE_URL points at your own server.
         required: false
+
+  # Finds text in scans and photos. Started by adding ml to COMPOSE_PROFILES in .env.
+  ml:
+    image: ghcr.io/hemant-agrawal/richebutler-ml:${APP_VERSION:-latest}
+    build: machine-learning
+    profiles: [ml]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 1500m
+    logging: *logging
+    environment:
+      # How many processor cores one picture may use. Up to 4 when left out.
+      ML_THREADS: ${ML_THREADS:-0}
+    # It has no login, so only the app reaches it, and it cannot reach the internet.
+    networks: [ml]
 
   # Started by COMPOSE_PROFILES=bundled-db in .env.
   db:
@@ -68,6 +89,10 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+
+networks:
+  ml:
+    internal: true
 
 volumes:
   database:

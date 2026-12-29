@@ -416,6 +416,22 @@ export interface ReadRow {
   balance: string | null;
 }
 
+type Point = [x: number, y: number];
+
+/** Text found in a picture, with the corners of its place: from the top left one clockwise, in pixels. */
+export interface ScanWord {
+  text: string;
+  box: [Point, Point, Point, Point];
+  /** How sure the model is, from 0 to 1. */
+  score: number;
+}
+
+export interface ScanPage {
+  width: number;
+  height: number;
+  words: ScanWord[];
+}
+
 export interface ReadResult {
   rows: ReadRow[];
   /** Lines that made no sense, so they are not in the list. */

@@ -140,6 +140,15 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Rows of another app were written by a person, so a later bank statement may differ by up to 3 days and still be the same payment.
 - Undoing also removes accounts and categories that were made for the file, unless something else uses them.
 
+## Text recognition
+
+- An optional container of its own, `machine-learning`, after the example of Immich. It gets a picture and gives back words with their place. It knows nothing about money, stores nothing, and cannot reach the internet. The app looks if it is there, and works without it.
+- It uses the PaddleOCR models through RapidOCR. They are part of the image, so nothing is downloaded later.
+- The app's own statement reader does the thinking, with the same checks against the printed balance as for a PDF. A small general model (Qwen3-VL 2B) was tried in its place: it swapped money in and out, made up rows, and needed about 4 GB.
+- The browser opens the file and draws scanned pages. The server gets pictures only, passes them on, and keeps nothing.
+- FFmpeg is taken out of OpenCV while the image is built, because it is never used and brought many weaknesses. Only JPEG is accepted.
+- Not yet: receipts, and suggesting categories for unknown shops.
+
 ## Reading files with AI
 
 - Off until an admin enters an API key for Claude, or the address of a model that answers like OpenAI, for example on their own computer. The app's own reader always comes first, and works without it.
@@ -311,7 +320,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 ## License
 
 - AGPL-3.0, everything free, no contributor agreement.
-- Only permissively licensed libraries. Their licence texts ship with the app, at `/third-party-notices.txt`.
+- Only permissively licensed libraries in the app. The separate image for text recognition also has a few under the LGPL and MPL, unchanged, such as GEOS inside Shapely. Their licence texts ship with the app, at `/third-party-notices.txt`.
 
 ## Build order
 

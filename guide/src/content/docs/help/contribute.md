@@ -46,6 +46,7 @@ npm run dev:seed
 | `apps/web`          | The React app                                       |
 | `apps/server`       | The NestJS server. Business rules are in `src/core` |
 | `packages/contract` | Types shared by both                                |
+| `machine-learning`  | Optional text recognition, in Python                |
 | `site`              | The landing page                                    |
 | `guide`             | These pages                                         |
 
