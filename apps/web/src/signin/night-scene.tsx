@@ -60,7 +60,10 @@ export function NightScene({ headline, children }: NightSceneProps) {
       </div>
 
       <div className="px-6 pt-6 lg:px-12 lg:pt-11">
-        <p className="text-[22px] leading-8 font-bold tracking-[-0.02em] lg:text-[26px] lg:leading-9">{APP_NAME}</p>
+        <p className="flex items-center gap-3 text-[22px] leading-8 font-bold tracking-[-0.02em] lg:text-[26px] lg:leading-9">
+          <img src="/icon.svg" alt="" className="size-10 lg:size-12" />
+          {APP_NAME}
+        </p>
         {headline && <div className="mt-12 hidden lg:block">{headline}</div>}
       </div>
 

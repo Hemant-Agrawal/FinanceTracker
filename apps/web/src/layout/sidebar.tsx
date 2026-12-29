@@ -23,7 +23,13 @@ export function Sidebar() {
       <div
         className={`flex h-(--topbar-h) shrink-0 items-center ${folded ? 'justify-center' : 'justify-between pr-2 pl-5'}`}
       >
-        {!folded && <span className="truncate text-section font-bold">{APP_NAME}</span>}
+        {!folded && (
+          <span className="flex min-w-0 items-center gap-2 text-section font-bold">
+            <img src="/icon.svg" alt="" className="size-7" />
+            <span className="truncate">{APP_NAME}</span>
+          </span>
+        )}
+        {isTablet && <img src="/icon.svg" alt={APP_NAME} className="size-7" />}
         {!isTablet && (
           <Button
             look="quiet"
