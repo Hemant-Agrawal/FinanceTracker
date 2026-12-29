@@ -3,8 +3,8 @@ title: 'Move from Wallet by BudgetBakers'
 description: 'Bring all accounts, categories and transfers of the Wallet app into RicheButler, from one file.'
 ---
 
-:::note[Next version]
-This comes with the version after 0.2.0.
+:::note
+Needs version 0.3.0 or newer.
 :::
 
 One export of Wallet holds all your accounts. RicheButler reads it in one go, and you decide where each account and category goes.

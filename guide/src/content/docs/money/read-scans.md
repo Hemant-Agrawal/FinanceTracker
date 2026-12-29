@@ -3,8 +3,8 @@ title: 'Read scans, photos and receipts'
 description: 'Read scanned statements and photos of receipts on your own server, without AI from outside.'
 ---
 
-:::note[Next version]
-This comes with the version after 0.2.0.
+:::note
+Needs version 0.3.0 or newer.
 :::
 
 A scan is only a picture of a statement. An optional part of RicheButler finds the text in it, **on your own server**. Nothing is sent out, and it needs no key.

@@ -3,8 +3,8 @@ title: 'Read files with AI'
 description: 'Let an AI model read scans, photos, receipts and unusual PDFs. Off until an admin sets it up.'
 ---
 
-:::note[Next version]
-This comes with the version after 0.2.0.
+:::note
+Needs version 0.3.0 or newer.
 :::
 
 The app reads most statements without AI, and [scans and photos](../read-scans/) too, once text recognition was added. A model can help with what is left, such as an unusual layout.

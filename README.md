@@ -6,7 +6,7 @@ A self-hosted money manager for India. Keep spending, savings and investments in
 
 **[Documentation](https://hemant-agrawal.github.io/RicheButler/docs/)** · [Website](https://hemant-agrawal.github.io/RicheButler/) · [Releases](https://github.com/Hemant-Agrawal/RicheButler/releases)
 
-![The Today page, with made-up amounts](guide/src/assets/today.webp)
+![The Home page, with made-up amounts](guide/src/assets/today.webp)
 
 ## What it does
 
@@ -29,7 +29,7 @@ You need Docker with Compose 2.20 or newer, on a normal PC or a 64-bit ARM compu
 Download https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/install-with-ai.md with curl -L, and follow it to install RicheButler for me.
 ```
 
-**By hand:** follow the [install guide](https://hemant-agrawal.github.io/RicheButler/docs/start/install/). It takes two files and one command.
+**By hand:** follow the [install guide](https://hemant-agrawal.github.io/RicheButler/docs/start/install/). It takes two files and one command. [docker-compose.example.yml](docker-compose.example.yml) is a sample in a single file, for tools such as Portainer.
 
 Then read:
 
@@ -74,6 +74,8 @@ npm install --prefix guide && npm run dev --prefix guide
 ```
 
 To publish a version, change `version` in `package.json` and `apps/server/package.json` on `develop`, and open a pull request to `master`. After it is merged, push a tag such as `v0.2.0` from there. GitHub tests it, publishes the image, and makes a release with the install files. It refuses to when a library or the image has a known serious vulnerability with a fix. To check an image yourself, run `.github/scan-image.sh` with its name.
+
+The images are on GitHub. They are also copied to Docker Hub once this repository has the variable `DOCKERHUB_USERNAME` and the secret `DOCKERHUB_TOKEN`, an access token with the right to read and write. To copy a version that is already out, run the workflow **Docker Hub** by hand.
 
 | Folder              | What is in it                                   |
 | ------------------- | ----------------------------------------------- |

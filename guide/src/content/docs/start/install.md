@@ -91,6 +91,16 @@ Open your `APP_URL`, enter the code, and create the admin login. Then go on with
 Keep a copy away from the server, for example in a password manager. Saved cards and bank details cannot be read again without its `APP_SECRET`, not even from a backup.
 :::
 
+## With one file
+
+Some tools, such as Portainer, Dockge or the one of a NAS, take a single compose file. Use this one instead of the two above. It has the usual settings only.
+
+```bash
+curl -fsSLO https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/docker-compose.example.yml
+```
+
+Change the four lines marked `CHANGE`, and start it. Then [find the setup code](#5-find-the-setup-code) as above. Everything with your secrets is in this file now, so do not share it.
+
 ## Use your own Postgres
 
 Remove `COMPOSE_PROFILES` and `POSTGRES_PASSWORD` from `.env`, and set this instead:

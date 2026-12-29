@@ -42,7 +42,7 @@ For [scans and photos](../../money/read-scans/). Add `ml` to `COMPOSE_PROFILES` 
 
 | Setting       | Default  | What it is                           |
 | ------------- | -------- | ------------------------------------ |
-| `APP_VERSION` | `latest` | Stay on one version, such as `0.2.0` |
+| `APP_VERSION` | `latest` | Stay on one version, such as `0.3.0` |
 
 ## Backups
 
