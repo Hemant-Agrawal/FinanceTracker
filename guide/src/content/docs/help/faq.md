@@ -1,0 +1,60 @@
+---
+title: 'Questions and answers'
+description: 'Short answers to what people ask first.'
+---
+
+## Is it free?
+
+Yes, all of it, under the [AGPL-3.0 licence](https://github.com/Hemant-Agrawal/RicheButler/blob/master/LICENSE). There is no paid version. You only need a computer to run it on.
+
+## What computer do I need?
+
+A normal PC or a Raspberry Pi with a 64-bit system, that is on when you want to use the app. A family needs very little of it.
+
+## Can I use it without a server?
+
+You can run it on your own computer with Docker, and open it only there. Then it is not on your phone, and reminders come only while the computer is on.
+
+## Is there an online version?
+
+No. The idea is that your money data stays with you.
+
+## Can it connect to my bank?
+
+Not directly. Import a [statement](../../money/import-statements/), or let your phone pass on [bank messages](../../money/bank-messages/). That way nobody needs your bank login.
+
+## Can it pay bills or buy funds?
+
+No. It never moves money.
+
+## Does it work outside India?
+
+It would run, but it is made for India: totals are in rupees, the financial year starts in April, and it reads Indian documents. [Accounts in other currencies](../../money/currencies/) work.
+
+## Can the admin see my money?
+
+Not in the app. But whoever runs the server can read its database. See [Security](../../server/security/).
+
+## Can my family see everything?
+
+Only what is in a [family space](../../together/family-spaces/). Your private space is yours alone.
+
+## Do friends need a login to split?
+
+No, a name is enough. See [Splitting](../../together/splitting/).
+
+## Do I need AI?
+
+No. [Assistants](../../assistants/connect/) are optional, and nothing is sent to one until you connect it.
+
+## Can I move from another app?
+
+If it can export transactions as CSV, you can [import](../../money/import-statements/) them account by account. The columns can be matched by hand.
+
+## Can I get my data out?
+
+Yes, as CSV or JSON. See [Your data as a file](../../money/export/).
+
+## Why does it say financetracker in some places?
+
+That was the app's name until version 0.1.0. Backup files, the Docker project and the database keep it, so that existing data is found.

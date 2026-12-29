@@ -1,0 +1,41 @@
+---
+title: 'Import statements'
+description: 'Bring in bank and card statements as CSV, Excel or PDF, and check them before anything is saved.'
+---
+
+Download a statement from your bank or card. Then open **Transactions** and choose **Import**.
+
+:::tip[Which file?]
+If your bank offers several kinds, take CSV or Excel. A PDF is made for reading, so check its rows with more care.
+:::
+
+## Step by step
+
+1. **Choose the account** the statement belongs to.
+2. **Choose the file.** If a PDF has a password, the app asks for it.
+3. **Check the rows.** The app shows what is new, what you already had, and what it is not sure about.
+4. **Import.** Afterwards you can still undo the whole file under **Past imports**.
+
+The file is opened in your browser. The file and its password are never sent to the server, only its rows.
+
+## What the app checks
+
+- **No doubles.** Rows that came in before are recognised, so files may overlap.
+- **Already written down?** A row that looks like a transaction you have, with the same amount within three days, is offered as the same one.
+- **Balance.** If the file has a balance column, the result is compared with it. For a PDF, days that do not fit are named.
+- **Categories** come from your [rules](../../money/review-and-rules/) and earlier choices. Unsure ones wait under **To check**.
+
+## When rows look wrong
+
+Open **Columns**. There you can say which column is which, how dates are written, and whether spending has a minus sign or its own column. The app remembers this for the account.
+
+## What does not work
+
+- Scanned PDFs, because they are only pictures
+- Excel files with a password. Save them without one first
+
+:::caution
+PDF statements were tested with made-up files in the usual layouts. If yours is not read right, [open an issue](https://github.com/Hemant-Agrawal/RicheButler/issues) with all names, numbers and amounts replaced.
+:::
+
+To try it without your own data, use this made-up [sample statement](https://github.com/Hemant-Agrawal/RicheButler/blob/master/apps/server/dev/sample-statement.csv).

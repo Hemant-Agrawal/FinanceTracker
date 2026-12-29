@@ -93,10 +93,12 @@ Sign in, first setup, invites, password reset and "no connection" share one look
 - It asks questions people have about their money. Real screens with made-up data answer them, without drawn mock-ups.
 - It promises only what the app does today, and says what has not been tried with real files.
 
-## Documentation page
+## Documentation
 
-- `docs-page.mjs` makes it from the readme, so there is one text. Change the readme, never `site/docs.html`.
-- Three parts: install, look after the server, use the app. The list of topics stays at the side, and is closed on phones.
+- `guide/` holds one Markdown file per page. The readme stays short and links there, so nothing is explained twice.
+- One page answers one question. It starts with what to do, then what can go wrong.
+- Names of buttons are bold, and exactly as on the screen. When a button changes, the page changes in the same pull request.
+- Pictures are real screens with made-up data. It says openly what was not tried with real files.
 
 ## Adding money
 

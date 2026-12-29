@@ -2,7 +2,7 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: /
+    directories: [/, /guide]
     schedule: { interval: weekly, day: monday }
     # A harmful version of a library is usually found within days. Security fixes do not wait.
     cooldown: { default-days: 7 }

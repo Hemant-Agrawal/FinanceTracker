@@ -33,11 +33,11 @@ yarn-error.log*
 dist
 node_modules
 
-# made from the readme with npm run site
-/site/docs.html
-
 # local development database
 /apps/server/.data
 /apps/server/.backups
 
 !.env.example
+
+# built by the docs tool
+.astro

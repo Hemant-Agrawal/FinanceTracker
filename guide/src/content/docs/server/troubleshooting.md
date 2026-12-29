@@ -1,0 +1,67 @@
+---
+title: 'Troubleshooting'
+description: 'What to check when the app does not start, nobody can sign in, or something looks wrong.'
+---
+
+First look at the state and the log. They name most problems.
+
+```bash
+docker compose ps
+```
+
+```bash
+docker compose logs app --tail 50
+```
+
+## It does not start
+
+| What you see                     | Why, and what to do                                                                                                                      |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `Settings need fixing`           | The lines below it name each setting. See [Settings](../../server/settings/)                                                             |
+| `port is already allocated`      | Another program uses the port. Choose another `APP_PORT`, and change `APP_URL` too                                                       |
+| `password authentication failed` | The database is from an earlier install with another `POSTGRES_PASSWORD`. Find that `.env`. Do not delete the volume, it holds your data |
+| Something about `APP_SECRET`     | It does not fit the data. Put the right one back, or see [Change APP_SECRET](../../server/change-secret/)                                |
+
+## Signing in
+
+**The page opens, but signing in fails.** `APP_URL` is not exactly the address in the browser. `http` and `https`, the name and the port must all be the same.
+
+**It works on the server, but not on other devices.** `BIND_ADDRESS` is still `127.0.0.1`, or a firewall blocks the port.
+
+**Someone forgot their password.** An admin creates a reset link under **Server admin**, **People**. If you are the only admin, run:
+
+```bash
+docker compose exec app node apps/server/dist/cli.js reset-password you@example.com
+```
+
+**Someone lost their phone and backup codes.** This turns off their two-factor codes. They still need their password:
+
+```bash
+docker compose exec app node apps/server/dist/cli.js two-factor-off you@example.com
+```
+
+## Numbers look wrong
+
+**Spending is twice as high.** A credit card bill was added as spent. Change it to **moved**, from the bank to the card.
+
+**A total is too low.** Look at the space picker at the top left. It may show only one space.
+
+**A balance does not match the bank.** See [Check your balance](../../money/check-balance/).
+
+**An account goes far below zero after an import.** The balance you entered at the start was not right for that day. Check the account against the bank.
+
+## Files and messages
+
+**A PDF shows no transactions.** It may be a scan. Try CSV or Excel from your bank instead.
+
+**Bank messages do not arrive.** Open the address on your phone, without Wi-Fi. If the app does not open, the messages cannot get through either. In **Settings**, **Bank messages** you see when the last one came.
+
+**Emails do not arrive.** Send a test under **Server admin**, **Server**, and look in spam.
+
+## The icon or a page looks old
+
+Browsers keep them for a while. Close the tab and open it again. An installed app may have to be removed and added again.
+
+## Still stuck?
+
+[Open an issue](https://github.com/Hemant-Agrawal/RicheButler/issues) with what you did, what you saw, and the version from **Server admin**. Remove names, addresses, amounts and secrets from logs first.
