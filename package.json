@@ -14,12 +14,14 @@
     "dev:web": "npm run dev -w @richebutler/web",
     "dev:seed": "npm run dev:seed -w @richebutler/server",
     "build": "npm run build -w @richebutler/web && npm run build -w @richebutler/server && node notices.mjs",
+    "site": "node docs-page.mjs",
     "lint": "npm run lint --workspaces --if-present",
     "format": "prettier --write .",
     "test": "npm run test --workspaces --if-present"
   },
   "devDependencies": {
     "concurrently": "^9.0.0",
+    "marked": "^18.4.2",
     "prettier": "^3.7.4"
   }
 }

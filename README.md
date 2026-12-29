@@ -4,6 +4,8 @@ A self-hosted money manager for India. Keep spending, savings and investments in
 
 > **Early version.** Accounts, transactions, statement import from CSV, Excel and PDF, bills, budgets, SIP reminders, logins, family spaces and backups work. AI assistants such as Claude can be connected. Categories, spending reports, data export and accounts in other currencies work too. Mutual funds can be imported from a CAS, which has not been tried with many real statements yet. Stocks and ETFs can be imported from a broker's file, and everything in demat from the CAS of NSDL or CDSL. Deposits, PPF, EPF, real estate, gold, loans and more are entered by hand, and add up to your net worth. A calendar shows what is coming and whether it is enough. Payments can come in from your bank's text messages, which has only been tried with made-up messages yet. See [docs/PLAN.md](docs/PLAN.md).
 
+Everything below is easier to read on the [documentation page](https://hemant-agrawal.github.io/RicheButler/docs.html).
+
 ## Run it on your server
 
 You need Docker with Compose 2.20 or newer, on a normal PC or an ARM computer such as a Raspberry Pi with a 64-bit system. Nothing has to be built.
@@ -48,6 +50,8 @@ Download https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/
 
 To use your own Postgres instead of the bundled one, set `DATABASE_URL` in `.env` as described there.
 
+## Look after your server
+
 ### Update
 
 ```bash
@@ -66,6 +70,14 @@ To stay on one version, set `APP_VERSION` in `.env`.
 - **Use HTTPS.** Put a reverse proxy such as Caddy in front, set `APP_URL` to the `https://` address, and set `TRUST_PROXY=1`.
 - **Turn on backups**, as described below.
 - **Tell the people you invite:** the app never shows an admin their private money, but anyone who can read the database directly can see it. Cards and bank details are encrypted there, but whoever runs the server also has the key.
+
+### Running the server
+
+Admins have a **Server admin** page:
+
+- **People:** create a login with a first password, or send an invite link. Nobody can sign up alone. Also block, make someone an admin, create a password reset link, or cancel a link that was not used yet. It never shows anyone's money.
+- **Features:** turn parts of the app on or off for everyone. Unfinished parts start off.
+- **Server:** backups, a test email, background work and version.
 
 ### Backups
 
@@ -148,6 +160,22 @@ The app does not start with an `APP_SECRET` that does not fit its data, and the 
 ```bash
 docker compose run --rm app node apps/server/dist/cli.js lost-secret
 ```
+
+### Locked out?
+
+This prints a link for setting a new password:
+
+```bash
+docker compose exec app node apps/server/dist/cli.js reset-password you@example.com
+```
+
+This turns off two-factor codes for someone who lost both their phone and their backup codes. They still need their password:
+
+```bash
+docker compose exec app node apps/server/dist/cli.js two-factor-off you@example.com
+```
+
+## Use the app
 
 ### Importing statements
 
@@ -305,28 +333,6 @@ What an assistant reads is sent to the company that runs it. This app cannot con
 
 Each person gets one summary a day of payments that need them, at the hour they choose in Settings. It appears under Notifications, and by email if you set `SMTP_URL`. Emails leave out amounts unless the person turns them on. Marking a bill as paid only records it. **The app never moves money.**
 
-### Running the server
-
-Admins have a **Server admin** page:
-
-- **People:** create a login with a first password, or send an invite link. Nobody can sign up alone. Also block, make someone an admin, create a password reset link, or cancel a link that was not used yet. It never shows anyone's money.
-- **Features:** turn parts of the app on or off for everyone. Unfinished parts start off.
-- **Server:** backups, a test email, background work and version.
-
-### Locked out?
-
-This prints a link for setting a new password:
-
-```bash
-docker compose exec app node apps/server/dist/cli.js reset-password you@example.com
-```
-
-This turns off two-factor codes for someone who lost both their phone and their backup codes. They still need their password:
-
-```bash
-docker compose exec app node apps/server/dist/cli.js two-factor-off you@example.com
-```
-
 ## Is it ready for more than a family?
 
 [docs/PRODUCTION-CHECKLIST.md](docs/PRODUCTION-CHECKLIST.md) says what is done for security, reliability, speed and scale, and what is still open.
@@ -351,13 +357,20 @@ npm run dev:seed
 
 To run your own copy of the code in Docker instead of the published image, use `docker compose up -d --build`.
 
+The landing page and the documentation are in `site`. This makes the documentation page from this file, and GitHub publishes both when `develop` changes:
+
+```bash
+npm run site
+```
+
 To publish a version, change `version` in `package.json` and `apps/server/package.json` on `develop`, and open a pull request to `master`. After it is merged, push a tag such as `v0.2.0` from there. GitHub tests it, publishes the image, and makes a release with the install files. It refuses to when a library or the image has a known serious vulnerability with a fix. To check an image yourself, run `.github/scan-image.sh` with its name.
 
-| Folder              | What is in it                                   |
-| ------------------- | ----------------------------------------------- |
-| `apps/web`          | React app                                       |
-| `apps/server`       | NestJS server. Business rules are in `src/core` |
-| `packages/contract` | Types shared by both                            |
+| Folder              | What is in it                                                |
+| ------------------- | ------------------------------------------------------------ |
+| `apps/web`          | React app                                                    |
+| `apps/server`       | NestJS server. Business rules are in `src/core`              |
+| `packages/contract` | Types shared by both                                         |
+| `site`              | Public landing page. Plain HTML and CSS, not part of the app |
 
 Changes, reports and ideas are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and [SECURITY.md](SECURITY.md) for security problems. **Never post real statements, numbers or names.**
 

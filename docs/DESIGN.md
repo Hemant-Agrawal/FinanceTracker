@@ -6,6 +6,7 @@ Friendly, minimalist and calm. Numbers are the most important thing on every scr
 
 - A butler's dinner jacket in the colours of the night scene: a bow tie in the accent colour, and a ₹ coin for a button.
 - The drawing is `apps/web/public/icon.svg`. The PNG files next to it are made from it. The ones for Android's own shapes and for Apple have no round corners, because the device cuts them.
+- It stands before the name on the sign-in pages and in the sidebar, and alone at the top of the folded sidebar on tablets.
 
 ## Colours
 
@@ -84,6 +85,18 @@ Sign in, first setup, invites, password reset and "no connection" share one look
 - That movement stops with the pause button, in a hidden tab, and when the device asks for reduced motion.
 - Fields and buttons are 52px high. A message sits under the field it is about, or above the form when it is about the whole form.
 - Text keeps a contrast of at least 4.5 to 1, also over lit windows.
+
+## Landing page
+
+- `site/` is the public page about the project: plain HTML and CSS, without a build step or outside requests. It is not part of the app. A person's own server opens on the sign-in page.
+- It uses the night scene, colours and type of the sign-in pages, and is always dark.
+- It asks questions people have about their money. Real screens with made-up data answer them, without drawn mock-ups.
+- It promises only what the app does today, and says what has not been tried with real files.
+
+## Documentation page
+
+- `docs-page.mjs` makes it from the readme, so there is one text. Change the readme, never `site/docs.html`.
+- Three parts: install, look after the server, use the app. The list of topics stays at the side, and is closed on phones.
 
 ## Adding money
 

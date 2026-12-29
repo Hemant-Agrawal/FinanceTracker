@@ -25,6 +25,8 @@ jobs:
       # Includes a full backup and restore against a real Postgres.
       - run: npm run test
       - run: npm run build
+      # Fails when the readme lost a part or has a broken link.
+      - run: npm run site
 
   docker:
     runs-on: ubuntu-latest

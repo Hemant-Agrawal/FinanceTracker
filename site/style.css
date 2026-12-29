@@ -1,0 +1,619 @@
+/* The colours and type of the app's sign-in page. See docs/DESIGN.md. */
+@font-face {
+  font-family: 'Anek Latin';
+  src: url('fonts/anek-latin.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --page: #000000;
+  --surface: #0d121c;
+  --line: #1f2737;
+  --ink: #e8eae9;
+  --muted: #9aa4b8;
+  --accent: #93a7ff;
+  --on-accent: #0a0e18;
+  --window: #f0b866;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font:
+    400 18px/28px 'Anek Latin',
+    system-ui,
+    sans-serif;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+#main:focus {
+  outline: none;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 1136px;
+  margin-inline: auto;
+  padding-inline: 24px;
+}
+
+.skip {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 8px;
+  padding: 8px 16px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.skip:not(:focus) {
+  transform: translateY(-200%);
+}
+
+/* Opening */
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.scene > * {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left center;
+}
+
+/* Dark enough above for text, clear below for the houses, and black where the page goes on. */
+.scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.4) 50%, transparent 70%, #000 100%);
+}
+
+/* Someone comes home: the windows light up one after another, once. */
+.scene rect {
+  fill: var(--window);
+  animation: light 700ms ease-out backwards;
+}
+
+.scene rect:nth-child(4n + 1) {
+  fill: #b9cdf2;
+}
+
+.scene rect:nth-child(2n) {
+  animation-delay: 900ms;
+}
+
+.scene rect:nth-child(3n) {
+  animation-delay: 1700ms;
+}
+
+.scene rect:nth-child(5n) {
+  animation-delay: 2600ms;
+}
+
+@keyframes light {
+  from {
+    opacity: 0;
+  }
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 24px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.links {
+  display: flex;
+  gap: 24px;
+}
+
+.links a {
+  padding: 8px 0;
+  color: var(--ink);
+}
+
+.links [aria-current] {
+  text-decoration: none;
+}
+
+.opening {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 64px;
+  padding-top: 56px;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+h1 {
+  max-width: 10.5em;
+  font-size: clamp(44px, 7vw, 84px);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.lead {
+  max-width: 32em;
+  margin-top: 24px;
+  font-size: 20px;
+  line-height: 30px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 24px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: #a9b9ff;
+}
+
+.button.plain {
+  border-color: #6b7588;
+  background: rgb(0 0 0 / 0.6);
+  color: var(--ink);
+}
+
+.button.plain:hover {
+  background: #161d2b;
+}
+
+.button[hidden] {
+  display: none;
+}
+
+/* Cut off by the end of the scene, as if it stood behind it. */
+.phone {
+  display: block;
+  width: 320px;
+  height: 600px;
+  border: 1px solid #38445c;
+  border-bottom: 0;
+  border-radius: 32px 32px 0 0;
+  object-fit: cover;
+  object-position: top;
+}
+
+/* The rest */
+
+section {
+  padding-top: 128px;
+}
+
+h2 {
+  max-width: 16em;
+  font-size: clamp(32px, 4.4vw, 48px);
+  font-weight: 700;
+  line-height: 1.08;
+}
+
+h3 {
+  font-size: 28px;
+  font-weight: 650;
+  line-height: 34px;
+}
+
+h3 + p,
+.columns p + p {
+  margin-top: 16px;
+}
+
+section p,
+dd {
+  max-width: 34em;
+}
+
+article p,
+dd,
+.columns p,
+.note {
+  color: var(--muted);
+}
+
+article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 390px;
+  gap: 32px 80px;
+  align-items: center;
+  padding-block: 56px;
+  border-bottom: 1px solid var(--line);
+}
+
+article img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+}
+
+.note {
+  margin-top: 24px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 48px 80px;
+  margin-top: 40px;
+}
+
+.papers {
+  padding: 0;
+  list-style: none;
+}
+
+.papers li {
+  padding-block: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.papers li:first-child {
+  padding-top: 0;
+}
+
+.promises {
+  margin-top: 40px;
+}
+
+.promises div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 80px;
+  padding-block: 22px;
+  border-top: 1px solid var(--line);
+}
+
+dt {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+pre {
+  margin-block: 20px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  font:
+    400 15px/24px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+code {
+  font: inherit;
+}
+
+.columns p:has(.button) {
+  margin-top: 24px;
+}
+
+.said {
+  margin-left: 12px;
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px 40px;
+  margin-top: 128px;
+  padding-block: 32px 48px;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 0;
+  list-style: none;
+}
+
+/* Documentation */
+
+.guide {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  gap: 72px;
+  align-items: start;
+  padding-top: 40px;
+}
+
+.guide h1 {
+  font-size: clamp(40px, 5vw, 60px);
+}
+
+.guide section {
+  padding-top: 72px;
+}
+
+.guide h2 {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.guide h3 {
+  margin-top: 56px;
+  font-size: 24px;
+  line-height: 30px;
+}
+
+.guide :is(h2, h3) {
+  scroll-margin-top: 24px;
+}
+
+.guide section :is(p, ul, ol, .command) {
+  max-width: 42em;
+  margin-top: 16px;
+}
+
+.guide section :is(ul, ol) {
+  padding-left: 24px;
+}
+
+.guide section li + li {
+  margin-top: 8px;
+}
+
+.guide section li::marker {
+  color: var(--muted);
+}
+
+.guide main code {
+  font:
+    400 0.86em ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  overflow-wrap: anywhere;
+}
+
+.guide :not(pre) > code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #161d2b;
+}
+
+.guide pre {
+  margin: 0 0 8px;
+  padding: 16px;
+}
+
+.guide pre code {
+  font-size: 15px;
+}
+
+.button.small {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 16px;
+}
+
+.contents {
+  position: sticky;
+  top: 0;
+  max-height: 100vh;
+  padding-block: 8px 24px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #38445c transparent;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.contents ul {
+  padding: 0;
+  list-style: none;
+}
+
+.contents a {
+  display: block;
+  padding-block: 5px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.contents a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.contents nav > ul > li > a {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.contents nav > ul > li + li {
+  margin-top: 20px;
+}
+
+@media (min-width: 861px) {
+  .command {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    align-items: start;
+  }
+
+  .command .button {
+    margin-top: 9px;
+  }
+
+  .command .said {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .command .said:empty {
+    display: none;
+  }
+
+  /* The list is always there. Browsers that cannot do this keep the button that opens it. */
+  @supports selector(::details-content) {
+    .contents summary {
+      display: none;
+    }
+
+    .contents::details-content {
+      display: block;
+      content-visibility: visible;
+    }
+  }
+}
+
+@media (max-width: 860px) {
+  .guide {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    padding-top: 8px;
+  }
+
+  .contents {
+    position: static;
+    max-height: none;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+  }
+
+  .contents summary {
+    padding: 14px 20px;
+    color: var(--ink);
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .contents nav {
+    padding: 4px 20px 16px;
+  }
+
+  .contents a {
+    padding-block: 9px;
+  }
+
+  .opening,
+  .columns,
+  article,
+  .promises div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .opening {
+    padding-top: 32px;
+  }
+
+  .phone {
+    width: min(320px, 100%);
+    height: 480px;
+    margin-inline: auto;
+  }
+
+  section {
+    padding-top: 88px;
+  }
+
+  article {
+    padding-block: 40px;
+  }
+
+  article img {
+    max-width: 390px;
+  }
+
+  .columns {
+    gap: 40px;
+  }
+
+  footer {
+    margin-top: 88px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .scene rect {
+    animation: none;
+  }
+}
