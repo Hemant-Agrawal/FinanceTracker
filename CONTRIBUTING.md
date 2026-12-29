@@ -6,7 +6,7 @@ Thank you for helping. Reports, ideas, better wording and code are all welcome.
 
 ## Reporting something
 
-- **A bug or an idea:** open an [issue](https://github.com/Hemant-Agrawal/FinanceTracker/issues/new/choose).
+- **A bug or an idea:** open an [issue](https://github.com/Hemant-Agrawal/RicheButler/issues/new/choose).
 - **A statement or bank message that is not read right:** use the form for it. This helps most right now, because the readers were only tested with made-up files.
 - **A security problem:** do not open a normal issue. See [SECURITY.md](SECURITY.md).
 

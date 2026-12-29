@@ -3,7 +3,7 @@
 **For people:** give this to an AI agent that can run commands on your server, such as Claude Code:
 
 ```text
-Download https://github.com/Hemant-Agrawal/FinanceTracker/releases/latest/download/install-with-ai.md with curl -L, and follow it to install RicheButler for me.
+Download https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/install-with-ai.md with curl -L, and follow it to install RicheButler for me.
 ```
 
 It asks a few questions, then sets everything up. Everything below is written for the agent.
@@ -68,8 +68,8 @@ What the second answer means:
 
 ```bash
 mkdir -p ~/richebutler && cd ~/richebutler
-curl -fsSLO https://github.com/Hemant-Agrawal/FinanceTracker/releases/latest/download/compose.yaml
-curl -fsSL -o example.env https://github.com/Hemant-Agrawal/FinanceTracker/releases/latest/download/example.env
+curl -fsSLO https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/compose.yaml
+curl -fsSL -o example.env https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/example.env
 ```
 
 ## 4. Write the settings
@@ -142,6 +142,8 @@ In the install folder. Ask the user to check first that the last backup is recen
 docker compose pull
 docker compose up -d --wait
 ```
+
+If `compose.yaml` still names the image `financetracker`, the install is from when the app was called FinanceTracker. Make a backup, download the new `compose.yaml` as under "Install" into the same folder, and keep `.env` as it is. The project and volume names are the same, so the data stays.
 
 The database is updated on start. If that fails, the app does not start and the log says why.
 

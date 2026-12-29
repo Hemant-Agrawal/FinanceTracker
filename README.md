@@ -11,7 +11,7 @@ You need Docker with Compose 2.20 or newer, on a normal PC or an ARM computer su
 **With an AI agent:** give this to one that can run commands on your server, such as Claude Code. It asks a few questions, then sets everything up.
 
 ```text
-Download https://github.com/Hemant-Agrawal/FinanceTracker/releases/latest/download/install-with-ai.md with curl -L, and follow it to install RicheButler for me.
+Download https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/install-with-ai.md with curl -L, and follow it to install RicheButler for me.
 ```
 
 **By hand:**
@@ -23,11 +23,11 @@ Download https://github.com/Hemant-Agrawal/FinanceTracker/releases/latest/downlo
    ```
 
    ```bash
-   curl -fsSLO https://github.com/Hemant-Agrawal/FinanceTracker/releases/latest/download/compose.yaml
+   curl -fsSLO https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/compose.yaml
    ```
 
    ```bash
-   curl -fsSL -o .env https://github.com/Hemant-Agrawal/FinanceTracker/releases/latest/download/example.env
+   curl -fsSL -o .env https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/example.env
    ```
 
 2. Fill in `.env`. It explains each setting. To open the app from other devices, set `APP_URL` to your server's address and `BIND_ADDRESS=0.0.0.0`. The port is 7227, and `APP_PORT` changes it.
@@ -57,6 +57,8 @@ docker compose pull && docker compose up -d
 Do this at least once a month, also when there is no new version of the app: it brings security fixes for Postgres too. Make a backup first.
 
 To stay on one version, set `APP_VERSION` in `.env`.
+
+**Coming from 0.1.0, when it was called FinanceTracker?** Its `compose.yaml` still looks for new versions under the old name and finds none. After making a backup, replace that file once with the one from [the newest release](https://github.com/Hemant-Agrawal/RicheButler/releases/latest), in the same folder, and keep your `.env`. Your data stays where it is.
 
 ### Before you share it
 

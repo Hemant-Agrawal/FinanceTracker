@@ -5,7 +5,7 @@ name: financetracker
 services:
   app:
     # Downloaded ready to run. Set APP_VERSION to stay on one version.
-    image: ghcr.io/hemant-agrawal/financetracker:${APP_VERSION:-latest}
+    image: ghcr.io/hemant-agrawal/richebutler:${APP_VERSION:-latest}
     # Only used with --build, from a copy of the source code.
     build: .
     restart: unless-stopped

@@ -6,7 +6,7 @@ This app holds people's money data, so thank you for looking closely.
 
 **Please do not describe it in a public issue.**
 
-1. Open the [Security tab](https://github.com/Hemant-Agrawal/FinanceTracker/security) and choose **Report a vulnerability**. Only the maintainers can read it.
+1. Open the [Security tab](https://github.com/Hemant-Agrawal/RicheButler/security) and choose **Report a vulnerability**. Only the maintainers can read it.
 2. If you do not see that button, open an issue that only says you found a security problem, without any details. You then get a private way to talk.
 
 It helps to know the version, how to repeat it, and what someone could do with it. Use made-up data only.
