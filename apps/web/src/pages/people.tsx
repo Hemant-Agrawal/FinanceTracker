@@ -20,7 +20,6 @@ import {
   useMembers,
   useTakeBackRequest,
 } from '@/data/api';
-import { usePreferences } from '@/lib/preferences';
 import { SharedLink } from '@/pages/shared-link';
 import { GroupTile } from '@/pages/split-with';
 import { Standing } from '@/pages/splitting';
@@ -32,11 +31,14 @@ import { Dialog } from '@/ui/dialog';
 import { Field, Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Section } from '@/ui/section';
+import { rich, t } from '@/lib/i18n';
+import { spaceTitle } from '@/lib/wording';
+import { spaceParam } from '@/data/space';
 
 const ROLES: { value: SpaceRole; label: string; hint: string }[] = [
-  { value: 'viewer', label: 'Can look', hint: 'Sees everything, changes nothing' },
-  { value: 'editor', label: 'Can add and change', hint: 'Accounts, expenses, bills and goals' },
-  { value: 'owner', label: 'Owner', hint: 'Also manages who is in it' },
+  { value: 'viewer', label: t('Can look'), hint: t('Sees everything, changes nothing') },
+  { value: 'editor', label: t('Can add and change'), hint: t('Accounts, expenses, bills and goals') },
+  { value: 'owner', label: t('Owner'), hint: t('Also manages who is in it') },
 ];
 const roleLabel = (role: SpaceRole) => ROLES.find(item => item.value === role)!.label;
 
@@ -48,22 +50,22 @@ export function PeoplePage() {
     <div className="flex max-w-4xl flex-col gap-4 pb-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-title font-bold">Family and friends</h1>
-          <p className="text-muted">Share a home budget, or just split a dinner.</p>
+          <h1 className="text-title font-bold">{t('Family and friends')}</h1>
+          <p className="text-muted">{t('Share a home budget, or just split a dinner.')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => setOpen('connect')}>
             <UserPlus size={16} />
-            Connect
+            {t('Connect')}
           </Button>
           <Button onClick={() => setOpen('join')}>
             <Link2 size={16} />
-            Join with a link
+            {t('Join with a link')}
           </Button>
           {features.family_spaces && (
             <Button look="main" onClick={() => setOpen('family')}>
               <HousePlus size={16} />
-              New family space
+              {t('New family space')}
             </Button>
           )}
         </div>
@@ -75,21 +77,26 @@ export function PeoplePage() {
       ))}
       {families.length === 0 && (
         <div className="rounded-card border border-line bg-surface">
-          <Message icon={Users} title="No family space yet">
-            Make one and invite your family, or join theirs with a link they send you. Your private space always stays
-            yours alone.
+          <Message icon={Users} title={t('No family space yet')}>
+            {t(
+              'Make one and invite your family, or join theirs with a link they send you. Your private space always stays yours alone.'
+            )}
           </Message>
         </div>
       )}
       {features.splitting && <Friends />}
       <Connections />
-      <Dialog title="Connect with someone" open={open === 'connect'} onOpenChange={next => !next && setOpen(undefined)}>
+      <Dialog
+        title={t('Connect with someone')}
+        open={open === 'connect'}
+        onOpenChange={next => !next && setOpen(undefined)}
+      >
         <ConnectForm onDone={() => setOpen(undefined)} />
       </Dialog>
-      <Dialog title="Join with a link" open={open === 'join'} onOpenChange={next => !next && setOpen(undefined)}>
+      <Dialog title={t('Join with a link')} open={open === 'join'} onOpenChange={next => !next && setOpen(undefined)}>
         <JoinForm />
       </Dialog>
-      <Dialog title="New family space" open={open === 'family'} onOpenChange={next => !next && setOpen(undefined)}>
+      <Dialog title={t('New family space')} open={open === 'family'} onOpenChange={next => !next && setOpen(undefined)}>
         <FamilyForm onDone={() => setOpen(undefined)} />
       </Dialog>
     </div>
@@ -111,7 +118,7 @@ function Requests() {
   if (error) return <Problem error={error} />;
   if (!data?.length) return null;
   return (
-    <Section title="Requests">
+    <Section title={t('Requests')}>
       {(answer.error ?? takeBack.error) && (
         <div className="px-4 py-3">
           <Problem error={answer.error ?? takeBack.error} />
@@ -123,17 +130,17 @@ function Requests() {
           <div className="min-w-40 flex-1">
             <p className="truncate font-semibold">{item.name ?? item.email}</p>
             <p className="truncate text-small text-muted">
-              {item.isMine ? 'You asked, no answer yet' : `Wants to connect, ${item.email}`}
+              {item.isMine ? t('You asked, no answer yet') : t('Wants to connect, {email}', { email: item.email })}
             </p>
           </div>
           {item.isMine ? (
             <Button small disabled={takeBack.isPending} onClick={() => takeBack.mutate(item.id)}>
-              Take back
+              {t('Take back')}
             </Button>
           ) : (
             <span className="flex gap-2">
               <Button small disabled={answer.isPending} onClick={() => answer.mutate({ id: item.id, accept: false })}>
-                No
+                {t('No')}
               </Button>
               <Button
                 small
@@ -141,7 +148,7 @@ function Requests() {
                 disabled={answer.isPending}
                 onClick={() => answer.mutate({ id: item.id, accept: true })}
               >
-                Connect
+                {t('Connect')}
               </Button>
             </span>
           )}
@@ -157,7 +164,7 @@ function Connections() {
   const connected = data?.filter(item => item.connected) ?? [];
   if (connected.length === 0) return null;
   return (
-    <Section title="Connected">
+    <Section title={t('Connected')}>
       {end.error && (
         <div className="px-4 py-3">
           <Problem error={end.error} />
@@ -174,14 +181,18 @@ function Connections() {
             small
             look="quiet"
             disabled={end.isPending}
-            aria-label={`Disconnect from ${item.name}`}
+            aria-label={t('Disconnect from {name}', { name: item.name })}
             onClick={() => {
-              if (window.confirm(`Disconnect from ${item.name}? Cards you share with each other stop being visible.`)) {
+              if (
+                window.confirm(
+                  t('Disconnect from {name}? Cards you share with each other stop being visible.', { name: item.name })
+                )
+              ) {
                 end.mutate(item.id);
               }
             }}
           >
-            Disconnect
+            {t('Disconnect')}
           </Button>
         </div>
       ))}
@@ -198,17 +209,19 @@ function ConnectForm({ onDone }: { onDone: () => void }) {
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <p className="text-muted">
-        Once connected, you can split, save for a goal, and share a card with each other. They see nothing of your money
-        by that alone.
+        {t(
+          'Once connected, you can split, save for a goal, and share a card with each other. They see nothing of your money by that alone.'
+        )}
       </p>
-      <Field label="Their email" name="email" type="email" required autoFocus autoComplete="off" />
+      <Field label={t('Their email')} name="email" type="email" required autoFocus autoComplete="off" />
       <p className="text-small text-muted">
-        They find your request when they sign in. For their privacy, the app does not say whether this email has a login
-        here.
+        {t(
+          'They find your request when they sign in. For their privacy, the app does not say whether this email has a login here.'
+        )}
       </p>
       <Problem error={connect.error} />
       <Button type="submit" look="main" disabled={connect.isPending}>
-        Ask to connect
+        {t('Ask to connect')}
       </Button>
     </form>
   );
@@ -219,27 +232,29 @@ function InvitationCard({ item }: { item: Invitation }) {
   const isFamily = item.kind === 'family';
   return (
     <section
-      aria-label={`Invitation to ${item.spaceName}`}
+      aria-label={t('Invitation to {spaceName}', { spaceName: item.spaceName })}
       className="flex flex-wrap items-center gap-4 rounded-card border border-accent bg-accent-soft p-4"
     >
       <Avatar name={item.invitedBy} size="large" />
       <div className="min-w-0 flex-1 basis-60">
         <p className="text-section font-semibold">
-          {item.invitedBy} invited you to {item.spaceName}
+          {rich('{invitedBy} invited you to {spaceName}', { invitedBy: item.invitedBy, spaceName: item.spaceName })}
         </p>
         <p className="text-muted">
           {isFamily
-            ? `A family space. You ${item.role === 'viewer' ? 'can look at' : 'can see and change'} the money in it. Your private space stays private.`
-            : 'A group to split expenses. Nobody in it sees your accounts.'}
+            ? t('A family space. You {word} the money in it. Your private space stays private.', {
+                word: item.role === 'viewer' ? t('can look at') : t('can see and change'),
+              })
+            : t('A group to split expenses. Nobody in it sees your accounts.')}
         </p>
         <Problem error={answer.error} />
       </div>
       <div className="flex gap-2">
         <Button disabled={answer.isPending} onClick={() => answer.mutate({ id: item.id, accept: false })}>
-          Not now
+          {t('Not now')}
         </Button>
         <Button look="main" disabled={answer.isPending} onClick={() => answer.mutate({ id: item.id, accept: true })}>
-          Join
+          {t('Join')}
         </Button>
       </div>
     </section>
@@ -248,7 +263,6 @@ function InvitationCard({ item }: { item: Invitation }) {
 
 function FamilyCard({ space }: { space: Space }) {
   const me = useCurrentUser();
-  const { setSpace } = usePreferences();
   const members = useMembers(space.id);
   const change = useChangeMember(space.id);
   const [inviting, setInviting] = useState(false);
@@ -257,46 +271,47 @@ function FamilyCard({ space }: { space: Space }) {
   const remove = (userId: string, name: string) => {
     const question =
       userId === me.id
-        ? `Leave ${space.name}? You will no longer see its money.`
-        : `Remove ${name} from ${space.name}?`;
+        ? t('Leave {name}? You will no longer see its money.', { name: space.name })
+        : t('Remove {name} from {name2}?', { name, name2: space.name });
     if (window.confirm(question)) change.mutate({ userId, role: null });
   };
 
   return (
     <Section
-      title={space.name}
+      title={spaceTitle(space.name)}
       action={
         <span className="flex items-center gap-2">
           <Link
-            to="/"
-            onClick={() => setSpace(space.id)}
+            to={`/transactions?${new URLSearchParams(spaceParam(space.id))}`}
             className="inline-flex min-h-(--control-h-small) items-center px-2 font-semibold text-accent"
           >
-            Open
+            {t('Transactions')}
           </Link>
           {isOwner && (
             <Button small onClick={() => setInviting(true)}>
               <UserPlus size={15} />
-              Invite
+              {t('Invite')}
             </Button>
           )}
         </span>
       }
     >
-      {!members.data && !members.error && <div aria-busy="true" aria-label="Loading" className="skeleton m-4 h-16" />}
+      {!members.data && !members.error && (
+        <div aria-busy="true" aria-label={t('Loading')} className="skeleton m-4 h-16" />
+      )}
       {members.data?.map(member => (
         <div key={member.userId} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
           <Avatar name={member.name} />
           <div className="min-w-32 flex-1">
             <p className="font-semibold">
               {member.name}
-              {member.userId === me.id && ' (you)'}
+              {member.userId === me.id && t(' (you)')}
             </p>
             <p className="truncate text-small text-muted">{member.email}</p>
           </div>
           {isOwner ? (
             <ChoiceMenu
-              label={`What ${member.name} can do`}
+              label={t('What {name} can do', { name: member.name })}
               value={member.role}
               options={ROLES}
               align="end"
@@ -315,10 +330,14 @@ function FamilyCard({ space }: { space: Space }) {
               small
               look="quiet"
               disabled={change.isPending}
-              aria-label={member.userId === me.id ? `Leave ${space.name}` : `Remove ${member.name}`}
+              aria-label={
+                member.userId === me.id
+                  ? t('Leave {name}', { name: space.name })
+                  : t('Remove {name}', { name: member.name })
+              }
               onClick={() => remove(member.userId, member.name)}
             >
-              {member.userId === me.id ? 'Leave' : 'Remove'}
+              {member.userId === me.id ? t('Leave') : t('Remove')}
             </Button>
           )}
         </div>
@@ -328,7 +347,7 @@ function FamilyCard({ space }: { space: Space }) {
           <Problem error={change.error ?? members.error} />
         </div>
       )}
-      <Dialog title={`Invite to ${space.name}`} open={inviting} onOpenChange={setInviting}>
+      <Dialog title={t('Invite to {name}', { name: space.name })} open={inviting} onOpenChange={setInviting}>
         <InviteForm spaceId={space.id} joined={members.data?.map(member => member.userId) ?? []} />
       </Dialog>
     </Section>
@@ -338,7 +357,7 @@ function FamilyCard({ space }: { space: Space }) {
 function RoleChips({ value, onChange }: { value: SpaceRole; onChange: (role: SpaceRole) => void }) {
   return (
     <fieldset>
-      <legend className="mb-1.5 font-semibold">What may they do?</legend>
+      <legend className="mb-1.5 font-semibold">{t('What may they do?')}</legend>
       <div className="flex flex-col gap-2">
         {ROLES.map(role => (
           <label
@@ -377,7 +396,7 @@ function InviteForm({ spaceId, joined }: { spaceId: string; joined: string[] }) 
       <RoleChips value={role} onChange={setRole} />
       {free.length > 0 && (
         <div>
-          <h3 className="font-semibold">People you know</h3>
+          <h3 className="font-semibold">{t('People you know')}</h3>
           <ul className="divide-y divide-line">
             {free.map(item => (
               <li key={item.id} className="flex items-center gap-3 py-2">
@@ -386,12 +405,12 @@ function InviteForm({ spaceId, joined }: { spaceId: string; joined: string[] }) 
                 <Button
                   small
                   disabled={ask.isPending || asked.includes(item.id)}
-                  aria-label={`Invite ${item.name}`}
+                  aria-label={t('Invite {name}', { name: item.name })}
                   onClick={() =>
                     ask.mutate({ spaceId, role, userId: item.id }, { onSuccess: () => setAsked([...asked, item.id]) })
                   }
                 >
-                  {asked.includes(item.id) ? 'Invited' : 'Invite'}
+                  {asked.includes(item.id) ? t('Invited') : t('Invite')}
                 </Button>
               </li>
             ))}
@@ -399,14 +418,14 @@ function InviteForm({ spaceId, joined }: { spaceId: string; joined: string[] }) 
         </div>
       )}
       <div className="flex flex-col items-start gap-2">
-        <h3 className="font-semibold">Someone else</h3>
+        <h3 className="font-semibold">{t('Someone else')}</h3>
         <p className="text-muted">
-          Send them a link, for example on WhatsApp.
-          {me.role !== 'admin' && ' It works for people who already have a login here. New people need an admin.'}
+          {t('Send them a link, for example on WhatsApp.')}
+          {me.role !== 'admin' && t(' It works for people who already have a login here. New people need an admin.')}
         </p>
         <Button disabled={invite.isPending} onClick={() => invite.mutate({ spaceId, role })}>
           <Link2 size={16} />
-          Make a link
+          {t('Make a link')}
         </Button>
         <SharedLink link={invite.data} />
       </div>
@@ -423,18 +442,27 @@ function JoinForm() {
     const text = String(new FormData(event.currentTarget).get('link')).trim();
     // Only the part after # matters, so a link never leads anywhere else than this server.
     const token = text.includes('#') ? text.slice(text.lastIndexOf('#') + 1) : text;
-    if (!/^[\w-]{20,200}$/.test(token)) return setProblem('This is not a whole invite link. Copy all of it.');
+    if (!/^[\w-]{20,200}$/.test(token)) return setProblem(t('This is not a whole invite link. Copy all of it.'));
     void navigate(`/join#${token}`);
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <p className="text-muted">
-        Ask your family or friend for an invite link and paste it here. You see what you are joining before you decide.
+        {t(
+          'Ask your family or friend for an invite link and paste it here. You see what you are joining before you decide.'
+        )}
       </p>
-      <Field label="Invite link" name="link" required autoFocus autoComplete="off" placeholder="https://…/join#…" />
+      <Field
+        label={t('Invite link')}
+        name="link"
+        required
+        autoFocus
+        autoComplete="off"
+        placeholder={t('https://…/join#…')}
+      />
       <Problem error={problem} />
       <Button type="submit" look="main">
-        Continue
+        {t('Continue')}
       </Button>
     </form>
   );
@@ -453,17 +481,17 @@ function FamilyForm({ onDone }: { onDone: () => void }) {
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
       <Field
-        label="What is it called?"
+        label={t('What is it called?')}
         name="name"
         required
         maxLength={80}
         autoFocus
         autoComplete="off"
-        placeholder="Home"
+        placeholder={t('Home')}
       />
       {contacts.data && contacts.data.length > 0 && (
         <fieldset>
-          <legend className="mb-1.5 font-semibold">Invite people you know</legend>
+          <legend className="mb-1.5 font-semibold">{t('Invite people you know')}</legend>
           <div className="flex flex-wrap gap-2">
             {contacts.data.map(item => (
               <Chip
@@ -484,11 +512,11 @@ function FamilyForm({ onDone }: { onDone: () => void }) {
       )}
       {chosen.length > 0 && <RoleChips value={role} onChange={setRole} />}
       <p className="text-small text-muted">
-        Everyone in it sees every account you put there. You can invite others with a link afterwards.
+        {t('Everyone in it sees every account you put there. You can invite others with a link afterwards.')}
       </p>
       <Problem error={contacts.error ?? add.error} />
       <Button type="submit" look="main" disabled={add.isPending}>
-        Create space
+        {t('Create space')}
       </Button>
     </form>
   );
@@ -501,7 +529,7 @@ function Friends() {
   return (
     <>
       {own.length > 0 && (
-        <Section title="Groups">
+        <Section title={t('Groups')}>
           {own.map(item => (
             <Link
               key={item.id}
@@ -516,13 +544,15 @@ function Friends() {
         </Section>
       )}
       {friends.data && friends.data.length > 0 && (
-        <Section title="Friends">
+        <Section title={t('Friends')}>
           {friends.data.map(item => (
             <div key={item.key} className="flex items-center gap-3 px-4 py-2.5">
               <Avatar name={item.name} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">{item.name}</span>
-                <span className="block text-small text-muted">{item.userId ? 'Has a login' : 'No login needed'}</span>
+                <span className="block text-small text-muted">
+                  {item.userId ? t('Has a login') : t('No login needed')}
+                </span>
               </span>
             </div>
           ))}

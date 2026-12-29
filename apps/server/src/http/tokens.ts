@@ -6,3 +6,5 @@ export const SETUP_CODE = Symbol('setup-code');
 export const BACKUPS = Symbol('backups');
 export const JOBS = Symbol('jobs');
 export const MAILER = Symbol('mailer');
+export const SCANNER = Symbol('scanner');
+export const ASK_MODEL = Symbol('ask-model');

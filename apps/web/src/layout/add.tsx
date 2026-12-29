@@ -1,12 +1,15 @@
 import { createContext, use, useCallback, useState, type ReactNode } from 'react';
 import type { EntryType } from '@richebutler/contract';
 import { useSearchParams } from 'react-router';
+import type { Receipt } from '@/lib/receipt';
 import { AddSheet } from '@/pages/add-sheet';
 
 export interface AddStart {
   type?: EntryType;
   /** Opens with splitting chosen, for one group when its id is known. */
   split?: { groupId?: string };
+  /** What was read from a receipt. */
+  receipt?: Receipt;
 }
 
 const AddContext = createContext<((start?: AddStart) => void) | null>(null);

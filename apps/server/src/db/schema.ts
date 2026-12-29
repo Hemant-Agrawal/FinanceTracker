@@ -1,10 +1,11 @@
-import type { AiChange, StatementMapping } from '@richebutler/contract';
+import type { AiChange, DashboardCard, DashboardInput, StatementMapping } from '@richebutler/contract';
 import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
   bigint,
   boolean,
   check,
+  customType,
   date,
   foreignKey,
   index,
@@ -16,6 +17,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { ASSET_KIND_NAMES } from '@/core/asset-kinds';
@@ -69,6 +71,27 @@ export const authTwoFactor = pgTable('auth_two_factor', {
   failedVerificationCount: integer('failed_verification_count').notNull().default(0),
   lockedUntil: timestamp('locked_until', { withTimezone: true }),
 });
+
+/** The public half of each passkey. The secret half never leaves the person's device. */
+export const authPasskey = pgTable(
+  'auth_passkey',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    name: text('name'),
+    publicKey: text('public_key').notNull(),
+    credentialID: text('credential_id').notNull().unique(),
+    counter: bigint('counter', { mode: 'number' }).notNull(),
+    deviceType: text('device_type').notNull(),
+    backedUp: boolean('backed_up').notNull(),
+    transports: text('transports'),
+    aaguid: text('aaguid'),
+    createdAt: createdAt(),
+  },
+  table => [index().on(table.userId)]
+);
 
 export const authSession = pgTable(
   'auth_session',
@@ -275,6 +298,55 @@ export const ledgerTransaction = pgTable(
   ]
 );
 
+/** People's own marks, such as "Goa trip", next to the one category a transaction has. */
+export const tag = pgTable(
+  'tag',
+  {
+    id: id(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => space.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    createdAt: createdAt(),
+  },
+  table => [uniqueIndex('tag_name').on(table.spaceId, sql`lower(${table.name})`)]
+);
+
+export const transactionTag = pgTable(
+  'transaction_tag',
+  {
+    transactionId: uuid('transaction_id')
+      .notNull()
+      .references(() => ledgerTransaction.id, { onDelete: 'cascade' }),
+    tagId: uuid('tag_id')
+      .notNull()
+      .references(() => tag.id, { onDelete: 'cascade' }),
+  },
+  table => [primaryKey({ columns: [table.transactionId, table.tagId] }), index().on(table.tagId)]
+);
+
+const bytes = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
+
+/** Receipts and invoices. In the database, so that a backup has them and nobody has to look after a folder. */
+export const attachment = pgTable(
+  'attachment',
+  {
+    id: id(),
+    transactionId: uuid('transaction_id')
+      .notNull()
+      .references(() => ledgerTransaction.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    type: text('type', { enum: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'] }).notNull(),
+    size: integer('size').notNull(),
+    data: bytes('data').notNull(),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => authUser.id),
+    createdAt: createdAt(),
+  },
+  table => [index().on(table.transactionId)]
+);
+
 export const posting = pgTable(
   'posting',
   {
@@ -373,12 +445,15 @@ export const importBatch = pgTable(
   {
     id: id(),
     spaceId: uuid('space_id').notNull(),
-    accountId: uuid('account_id').notNull(),
+    /** Empty when the file held several accounts. */
+    accountId: uuid('account_id'),
     fileName: text('file_name').notNull(),
     /** How much each account's opening balance was changed, so undoing can change it back. */
     openingShifts: jsonb('opening_shifts').$type<Record<string, number>>().notNull(),
     /** Whether older rows were kept out of the balances. Later changes to those rows follow the same choice. */
     keepBalance: boolean('keep_balance').notNull().default(true),
+    /** Accounts and categories that were made for this file. Undoing removes the ones nothing else uses. */
+    madeAccounts: uuid('made_accounts').array().notNull().default([]),
     createdBy: text('created_by')
       .notNull()
       .references(() => authUser.id),
@@ -842,6 +917,24 @@ export const aiConnection = pgTable(
   table => [index().on(table.userId)]
 );
 
+/** Lets another program read, and maybe write down, what its person sees in the chosen spaces. */
+export const apiKey = pgTable(
+  'api_key',
+  {
+    id: id(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    access: text('access', { enum: ['read', 'write'] }).notNull(),
+    spaceIds: uuid('space_ids').array().notNull(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  table => [index().on(table.userId)]
+);
+
 /** Every change an AI assistant made or asked for. */
 export const aiRequest = pgTable(
   'ai_request',
@@ -889,7 +982,7 @@ export const auditLog = pgTable(
     at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
     /** No foreign keys here: the record outlives the person and the space. */
     userId: text('user_id'),
-    via: text('via', { enum: ['app', 'ai', 'cli'] }).notNull(),
+    via: text('via', { enum: ['app', 'ai', 'api', 'cli'] }).notNull(),
     spaceId: uuid('space_id'),
     action: text('action').notNull(),
     subjectId: text('subject_id'),
@@ -977,6 +1070,10 @@ export const budget = pgTable(
       .references(() => space.id, { onDelete: 'cascade' }),
     categoryId: uuid('category_id'),
     amount: bigint('amount', { mode: 'number' }).notNull(),
+    /** First day from which what is left over moves on to the next month. Empty when each month starts afresh. */
+    carryFrom: date('carry_from', { mode: 'string' }),
+    /** What had been left over before that day, from when the budget was a different amount. */
+    carriedBefore: bigint('carried_before', { mode: 'number' }).notNull().default(0),
     createdAt: createdAt(),
   },
   table => [
@@ -1024,6 +1121,62 @@ export const notification = pgTable(
     createdAt: createdAt(),
   },
   table => [index().on(table.userId, table.createdAt), unique().on(table.userId, table.onceKey)]
+);
+
+/** A browser that wants notifications. Tied to one login, so logging out on that device ends them. */
+export const pushDevice = pgTable(
+  'push_device',
+  {
+    id: id(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    sessionId: text('session_id')
+      .notNull()
+      .unique()
+      .references(() => authSession.id, { onDelete: 'cascade' }),
+    endpoint: text('endpoint').notNull().unique(),
+    /** The browser's own keys. Messages are encrypted for them. */
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    createdAt: createdAt(),
+  },
+  table => [index().on(table.userId)]
+);
+
+export const pushOutbox = pgTable(
+  'push_outbox',
+  {
+    id: id(),
+    notificationId: uuid('notification_id')
+      .notNull()
+      .references(() => notification.id, { onDelete: 'cascade' }),
+    deviceId: uuid('device_id')
+      .notNull()
+      .references(() => pushDevice.id, { onDelete: 'cascade' }),
+    attempts: smallint('attempts').notNull().default(0),
+    sendAfter: timestamp('send_after', { withTimezone: true }).notNull().defaultNow(),
+    createdAt: createdAt(),
+  },
+  table => [index().on(table.notificationId), index().on(table.deviceId)]
+);
+
+/** A page of charts that a person put together. Only they see it, and it holds questions, never amounts. */
+export const dashboard = pgTable(
+  'dashboard',
+  {
+    id: id(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    settings: jsonb('settings').$type<Omit<DashboardInput, 'name' | 'cards'>>().notNull(),
+    cards: jsonb('cards').$type<DashboardCard[]>().notNull(),
+    version: integer('version').notNull().default(1),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  table => [index().on(table.userId)]
 );
 
 /** The last run of each background job. */

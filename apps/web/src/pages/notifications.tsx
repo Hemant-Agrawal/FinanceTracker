@@ -17,10 +17,11 @@ import { Button } from '@/ui/button';
 import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { PillTabs } from '@/ui/pill-tabs';
+import { rich, t, translated } from '@/lib/i18n';
 
 const TABS: { value: 'all' | 'unread'; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'unread', label: 'Unread' },
+  { value: 'all', label: t('All') },
+  { value: 'unread', label: t('Unread') },
 ];
 
 const ICONS: Record<Notification['category'], LucideIcon> = {
@@ -38,16 +39,16 @@ export function NotificationsPage() {
   const readAll = useReadAll();
   return (
     <div className="flex max-w-3xl flex-col gap-3 pb-4">
-      <div className="flex min-h-(--control-h) items-center justify-between gap-3">
-        <h1 className="text-title font-bold">Notifications</h1>
+      <div className="flex min-h-(--control-h) flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h1 className="text-title font-bold">{t('Notifications')}</h1>
         {unread > 0 && (
           <Button disabled={readAll.isPending} onClick={() => readAll.mutate()}>
-            Mark all as read
+            {t('Mark all as read')}
           </Button>
         )}
       </div>
       <PillTabs
-        label="Show"
+        label={t('Show')}
         value={tab}
         options={TABS}
         onChange={next => setParams(next === 'unread' ? { show: next } : {})}
@@ -62,17 +63,17 @@ function Feed({ unreadOnly }: { unreadOnly: boolean }) {
   const [pages, setPages] = useState(1);
   const { data, error, isPlaceholderData } = useNotifications(unreadOnly, pages);
   if (error) return <Problem error={error} />;
-  if (!data) return <div aria-busy="true" aria-label="Loading" className="skeleton h-40 rounded-card" />;
+  if (!data) return <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />;
   return (
     <div className="rounded-card border border-line bg-surface">
       {data.total === 0 &&
         (unreadOnly ? (
-          <Message icon={CircleCheck} title="You are up to date">
-            There is nothing unread.
+          <Message icon={CircleCheck} title={t('You are up to date')}>
+            {t('There is nothing unread.')}
           </Message>
         ) : (
-          <Message icon={BellOff} title="No notifications yet">
-            Messages about your login, your spaces and this server appear here.
+          <Message icon={BellOff} title={t('No notifications yet')}>
+            {t('Messages about your login, your spaces and this server appear here.')}
           </Message>
         ))}
       <ul className="divide-y divide-line">
@@ -84,9 +85,9 @@ function Feed({ unreadOnly }: { unreadOnly: boolean }) {
       </ul>
       {data.rows.length < data.total && (
         <div className="flex items-center justify-between border-t border-line p-3 text-muted">
-          {data.rows.length} of {data.total}
+          {rich('{count} of {total}', { count: data.rows.length, total: data.total })}
           <Button disabled={isPlaceholderData} onClick={() => setPages(pages + 1)}>
-            Load more
+            {t('Load more')}
           </Button>
         </div>
       )}
@@ -107,17 +108,17 @@ function Row({ item }: { item: Notification }) {
       <Icon size={18} aria-hidden="true" className={`mt-0.5 shrink-0 ${item.read ? 'text-muted' : 'text-accent'}`} />
       <div className="min-w-0 flex-1 basis-48">
         <p className={item.read ? '' : 'font-semibold'}>
-          {!item.read && <span className="sr-only">Unread: </span>}
-          {item.title}
+          {!item.read && <span className="sr-only">{t('Unread:')} </span>}
+          {translated(item.title)}
         </p>
-        {item.body && <p className="text-muted">{item.body}</p>}
+        {item.body && <p className="text-muted">{translated(item.body)}</p>}
         <p className="text-small text-muted">{formatTime(item.createdAt)}</p>
         <Problem error={setRead.error} />
       </div>
       <div className="flex shrink-0 gap-2 max-sm:w-full max-sm:pl-[30px]">
         {item.link && (
-          <Button small onClick={open} aria-label={`Open: ${item.title}`}>
-            Open
+          <Button small onClick={open} aria-label={t('Open: {title}', { title: translated(item.title) })}>
+            {t('Open')}
           </Button>
         )}
         <Button
@@ -125,9 +126,12 @@ function Row({ item }: { item: Notification }) {
           look="quiet"
           disabled={setRead.isPending}
           onClick={() => setRead.mutate({ id: item.id, read: !item.read })}
-          aria-label={`Mark as ${item.read ? 'unread' : 'read'}: ${item.title}`}
+          aria-label={t('Mark as {word}: {title}', {
+            word: item.read ? t('unread') : t('read'),
+            title: translated(item.title),
+          })}
         >
-          {item.read ? 'Mark unread' : 'Mark read'}
+          {item.read ? t('Mark unread') : t('Mark read')}
         </Button>
       </div>
     </div>

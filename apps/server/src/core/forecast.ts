@@ -37,6 +37,7 @@ async function expected(db: Queryable, spaceIds: string[], today: Day, until: Da
       if (!day || day > until) break;
       found.push({
         date: day < today ? today : day,
+        spaceId: row.spaceId,
         name: row.name,
         kind: row.kind,
         amount: row.kind === 'income' ? row.amount : -row.amount,
@@ -51,7 +52,13 @@ async function expected(db: Queryable, spaceIds: string[], today: Day, until: Da
     return found;
   });
   const maturing = await db
-    .select({ id: asset.accountId, name: ledgerAccount.name, on: asset.maturesOn, value: asset.maturityValue })
+    .select({
+      id: asset.accountId,
+      spaceId: ledgerAccount.spaceId,
+      name: ledgerAccount.name,
+      on: asset.maturesOn,
+      value: asset.maturityValue,
+    })
     .from(asset)
     .innerJoin(ledgerAccount, eq(ledgerAccount.id, asset.accountId))
     .where(
@@ -73,9 +80,10 @@ async function expected(db: Queryable, spaceIds: string[], today: Day, until: Da
       )
     ).map(item => [item.accountId, item.value])
   );
-  for (const { id, name, on, value } of maturing) {
+  for (const { id, spaceId, name, on, value } of maturing) {
     items.push({
       date: on!,
+      spaceId,
       name,
       kind: 'deposit',
       amount: value ?? worth.get(id) ?? 0,
@@ -196,8 +204,9 @@ export async function getCalendar(
     days,
     items: items
       .filter(item => item.date >= first && item.date <= last)
-      .map(({ date, name, kind, amount, account, billId, isLate, isCounted }) => ({
+      .map(({ date, spaceId, name, kind, amount, account, billId, isLate, isCounted }) => ({
         date,
+        spaceId,
         name,
         kind,
         amount,

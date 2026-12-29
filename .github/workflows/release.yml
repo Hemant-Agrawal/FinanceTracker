@@ -49,6 +49,21 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+      - uses: docker/metadata-action@v5
+        id: meta-ml
+        with:
+          images: ghcr.io/${{ github.repository }}-ml
+          tags: |
+            type=semver,pattern={{version}}
+            type=raw,value=latest
+      # Text recognition, for people who add it.
+      - uses: docker/build-push-action@v6
+        with:
+          context: machine-learning
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta-ml.outputs.tags }}
+          labels: ${{ steps.meta-ml.outputs.labels }}
       - name: Release with the files needed to install
         env:
           GH_TOKEN: ${{ github.token }}
@@ -56,5 +71,14 @@ jobs:
           mkdir release
           cp compose.yaml release/
           cp .env.example release/example.env
+          cp docker-compose.example.yml release/
           cp docs/INSTALL-WITH-AI.md release/install-with-ai.md
           gh release create "$GITHUB_REF_NAME" release/* --verify-tag --generate-notes
+
+  docker-hub:
+    needs: publish
+    uses: ./.github/workflows/docker-hub.yml
+    with:
+      version: ${{ github.ref_name }}
+    secrets:
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

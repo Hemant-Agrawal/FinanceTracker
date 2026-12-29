@@ -9,6 +9,7 @@ import { Button } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
 import { AccountSelect, BigAmount, DayChips, FormButtons, typed } from '@/ui/entry-parts';
 import { Problem } from '@/ui/field';
+import { rich, t } from '@/lib/i18n';
 
 export function DueText({ dueDate }: { dueDate: Day }) {
   const late = daysBetween(today(), dueDate) < 0;
@@ -20,9 +21,7 @@ export function ShortWarning({ shortBy }: { shortBy: Paise }) {
   return (
     <span className="flex items-center gap-1 font-medium text-due">
       <TriangleAlert size={14} aria-hidden="true" className="shrink-0" />
-      <span>
-        Account will be short by <Amount value={shortBy} />
-      </span>
+      <span>{rich('Account will be short by {amount}', { amount: <Amount value={shortBy} /> })}</span>
     </span>
   );
 }
@@ -39,7 +38,7 @@ export function PayDialog({ billId, onClose, onPaid }: PayDialogProps) {
   const bill = data?.find(item => item.id === billId);
   if (!bill?.nextDue) return null;
   return (
-    <Dialog title={`Pay ${bill.name}`} open onOpenChange={onClose}>
+    <Dialog title={t('Pay {name}', { name: bill.name })} open onOpenChange={onClose}>
       <PayForm
         // The date it was opened for. A refresh behind the dialog must not switch it to the next month.
         key={bill.id}
@@ -71,17 +70,19 @@ function PayForm({ bill, dueDate: opened, onDone }: { bill: Bill; dueDate: Day; 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const amount = parseMoney(amountText);
-    if (!amount || amount < 0) return setProblem('Enter an amount above zero, such as 450 or 1,250.50.');
+    if (!amount || amount < 0) return setProblem(t('Enter an amount above zero, such as 450 or 1,250.50.'));
     setProblem(undefined);
     send({ dueDate, amount, date: day, accountId });
   };
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-muted">For {formatFullDay(dueDate)}. This only records the payment. No money is moved.</p>
+      <p className="text-muted">
+        {rich('For {dueDate}. This only records the payment. No money is moved.', { dueDate: formatFullDay(dueDate) })}
+      </p>
       {matches.data && matches.data.length > 0 && (
-        <section aria-label="Already recorded" className="rounded-control border border-line">
-          <h3 className="px-3 pt-2 font-semibold">Is it one of these?</h3>
+        <section aria-label={t('Already recorded')} className="rounded-control border border-line">
+          <h3 className="px-3 pt-2 font-semibold">{t('Is it one of these?')}</h3>
           <div className="divide-y divide-line">
             {matches.data.map(match => (
               <div key={match.id} className="flex items-center gap-3 px-3 py-2">
@@ -94,10 +95,13 @@ function PayForm({ bill, dueDate: opened, onDone }: { bill: Bill; dueDate: Day; 
                 <Button
                   small
                   disabled={pay.isPending}
-                  aria-label={`Use ${match.description} from ${formatFullDay(match.date)}`}
+                  aria-label={t('Use {description} from {date}', {
+                    description: match.description,
+                    date: formatFullDay(match.date),
+                  })}
                   onClick={() => send({ dueDate, transactionId: match.id })}
                 >
-                  Use this
+                  {t('Use this')}
                 </Button>
               </div>
             ))}
@@ -107,15 +111,15 @@ function PayForm({ bill, dueDate: opened, onDone }: { bill: Bill; dueDate: Day; 
       {accounts.data && (
         <form onSubmit={submit} className="flex flex-col gap-5">
           <BigAmount value={amountText} onChange={setAmountText} />
-          <DayChips legend={isIncome ? 'Received on' : 'Paid on'} value={day} onChange={setDay} />
+          <DayChips legend={isIncome ? t('Received on') : t('Paid on')} value={day} onChange={setDay} />
           <AccountSelect
-            label={isIncome ? 'Into' : 'Paid from'}
+            label={isIncome ? t('Into') : t('Paid from')}
             accounts={choices}
             value={accountId}
             onChange={setAccountId}
           />
           <Problem error={problem ?? pay.error} />
-          <FormButtons label={isIncome ? 'Mark as received' : 'Mark as paid'} busy={pay.isPending} />
+          <FormButtons label={isIncome ? t('Mark as received') : t('Mark as paid')} busy={pay.isPending} />
         </form>
       )}
     </div>

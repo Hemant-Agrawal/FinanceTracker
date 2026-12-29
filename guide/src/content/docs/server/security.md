@@ -1,0 +1,32 @@
+---
+title: 'Security'
+description: 'How your data is protected, and what you have to take care of yourself.'
+---
+
+## What the app does
+
+- **Nobody can sign up alone.** The first admin needs a code from the server's log, everyone else an invite.
+- **Passwords** are stored only as hashes. Two-factor codes are optional and recommended. Passkeys work instead of both.
+- **Sign-in is limited** to 5 tries a minute. Ten wrong two-factor codes lock the login for 15 minutes.
+- **Cards and bank details** are encrypted one by one, with a key made from your `APP_SECRET`.
+- **Backups** are encrypted before they touch the disk.
+- **Every change is logged,** in a log the database refuses to change. It holds no amounts.
+- **No tracking.** The app contacts no outside service unless an admin turns one on, you set up email, S3 or [AI for reading files](../../money/read-with-ai/), or someone turns on [notifications on their phone](../../phone/install-on-phone/). Those are encrypted, so the service that delivers them cannot read them.
+- **In Docker,** the app runs without special rights and cannot change its own files. The optional [text recognition](../../money/read-scans/) cannot reach the internet either.
+
+## What you have to do
+
+- [ ] Turn on **two-factor codes**, first of all for admins.
+- [ ] Use [HTTPS](../../server/https/) as soon as anyone opens the app from another device.
+- [ ] **Encrypt the disk** of the server. Amounts, names and descriptions are readable for whoever takes it.
+- [ ] Turn on [backups](../../server/backups/), and keep a copy on another computer.
+- [ ] Keep `APP_SECRET` and the backup key **away from the server**.
+- [ ] [Update](../../server/update/) at least once a month.
+
+## What to tell the people you invite
+
+The app never shows an admin their private money. But whoever can read the database directly can see it. Cards and bank details are encrypted there, but the person who runs the server also has the key.
+
+## Reporting a problem
+
+Please do not open a public issue for a security problem. The [security policy](https://github.com/Hemant-Agrawal/RicheButler/blob/master/SECURITY.md) says how to report it.

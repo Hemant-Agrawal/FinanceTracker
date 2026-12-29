@@ -1,0 +1,50 @@
+/* The colours and type of the app. See docs/DESIGN.md. */
+@font-face {
+  font-family: 'Anek Latin';
+  src: url('../../../site/fonts/anek-latin.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+:root {
+  --sl-font: 'Anek Latin';
+  --sl-text-body: 1.0625rem;
+  --sl-color-accent-low: #1a2342;
+  --sl-color-accent: #5f7bf0;
+  --sl-color-accent-high: #93a7ff;
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #e8eae9;
+  --sl-color-gray-2: #c5cad3;
+  --sl-color-gray-3: #9aa4b8;
+  --sl-color-gray-4: #6b7588;
+  --sl-color-gray-5: #2b354a;
+  --sl-color-gray-6: #0d121c;
+  --sl-color-black: #05070d;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #e9edfb;
+  --sl-color-accent: #2b46b8;
+  --sl-color-accent-high: #22378f;
+  --sl-color-white: #1b2130;
+  --sl-color-gray-1: #252c3d;
+  --sl-color-gray-2: #3b4457;
+  --sl-color-gray-3: #5d667a;
+  --sl-color-gray-4: #8790a1;
+  --sl-color-gray-5: #cfd4dd;
+  --sl-color-gray-6: #eef0f4;
+  --sl-color-gray-7: #f6f7f9;
+  --sl-color-black: #ffffff;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.02em;
+}
+
+/* Screens are dark in both themes, so they get an edge. */
+.sl-markdown-content img {
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 14px;
+}

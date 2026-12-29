@@ -15,12 +15,13 @@ export async function request<T = void>(
   signal?: AbortSignal
 ): Promise<T> {
   let response: Response;
+  const isFile = body instanceof Blob;
   try {
     response = await fetch(`/api${path}`, {
       method,
       signal,
-      headers: body === undefined ? undefined : { 'content-type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: body === undefined ? undefined : { 'content-type': isFile ? body.type : 'application/json' },
+      body: body === undefined || isFile ? body : JSON.stringify(body),
     });
   } catch {
     throw new RequestError(0, 'The server cannot be reached. Check your connection and try again.');

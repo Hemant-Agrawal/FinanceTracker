@@ -2,6 +2,7 @@ import { FileUp } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { FormButtons } from '@/ui/entry-parts';
 import { Field, Problem } from '@/ui/field';
+import { t } from '@/lib/i18n';
 
 interface PickFileProps {
   label: string;
@@ -17,7 +18,7 @@ export function PickFile({ label, accept, busy, onPick }: PickFileProps) {
       className={`inline-flex h-(--control-h) cursor-pointer items-center gap-1.5 rounded-control bg-accent px-3 font-semibold text-on-accent transition-opacity focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent hover:opacity-90 ${busy ? 'opacity-60' : ''}`}
     >
       <FileUp size={16} aria-hidden="true" />
-      {busy ? 'Reading…' : label}
+      {busy ? t('Reading…') : label}
       <input
         type="file"
         accept={accept}
@@ -53,7 +54,7 @@ export function PasswordForm({ name, busy, error, onOpen, onCancel }: PasswordFo
   return (
     <form onSubmit={submit} className="flex w-full max-w-96 flex-col gap-4">
       <Field
-        label={`Password of ${name}`}
+        label={t('Password of {name}', { name })}
         name="password"
         type="password"
         required
@@ -61,10 +62,12 @@ export function PasswordForm({ name, busy, error, onOpen, onCancel }: PasswordFo
         autoComplete="off"
         data-1p-ignore
         data-lpignore="true"
-        hint="The email with the file usually says what it is. The file is opened on this device. The file and its password are not sent to the server."
+        hint={t(
+          'The email with the file usually says what it is. The file is opened on this device. The file and its password are not sent to the server.'
+        )}
       />
       <Problem error={error} />
-      <FormButtons label="Open file" busy={busy} onCancel={onCancel} />
+      <FormButtons label={t('Open file')} busy={busy} onCancel={onCancel} />
     </form>
   );
 }

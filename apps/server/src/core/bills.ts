@@ -382,6 +382,7 @@ export async function openPayments(
     }
     return {
       billId: row.id,
+      spaceId: row.spaceId,
       name: row.name,
       kind: row.kind,
       amount: row.amount,

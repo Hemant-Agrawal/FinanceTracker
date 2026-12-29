@@ -13,7 +13,6 @@ import {
   useReadDemat,
   useUndoHoldings,
 } from '@/data/api';
-import { useChosenSpace } from '@/data/space';
 import { formatFullDay } from '@/lib/date';
 import { dematRows, isDemat } from '@/lib/demat-rows';
 import { PasswordNeeded, readPdf } from '@/lib/open-pdf';
@@ -25,6 +24,8 @@ import { Button } from '@/ui/button';
 import { Problem, SelectField } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Section } from '@/ui/section';
+import { rich, t } from '@/lib/i18n';
+import { spaceTitle } from '@/lib/wording';
 
 const LINK = 'font-semibold text-accent underline underline-offset-4';
 const count = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 4 });
@@ -53,7 +54,7 @@ export function DematPage() {
       const all = await readPdf(picked, password);
       setLocked(undefined);
       if (!isDemat(all)) {
-        return setProblem('This is not a CAS from NSDL or CDSL. For one from CAMS or KFintech, use Import a CAS.');
+        return setProblem(t('This is not a CAS from NSDL or CDSL. For one from CAMS or KFintech, use Import a CAS.'));
       }
       const rows = dematRows(all);
       read.mutate(rows, { onSuccess: statement => setFile({ name: picked.name, rows, statement }) });
@@ -76,15 +77,16 @@ export function DematPage() {
   return (
     <div className="flex max-w-3xl flex-col gap-3 pb-4">
       <div>
-        <h1 className="text-title font-bold">Import a demat CAS</h1>
+        <h1 className="text-title font-bold">{t('Import a demat CAS')}</h1>
         <p className="mt-1 max-w-prose text-muted">
-          NSDL or CDSL emails this PDF every month. It lists your shares, ETFs, bonds and funds on one day, but not what
-          you paid. For gains, also import your trades or the detailed CAS from CAMS.
+          {t(
+            'NSDL or CDSL emails this PDF every month. It lists your shares, ETFs, bonds and funds on one day, but not what you paid. For gains, also import your trades or the detailed CAS from CAMS.'
+          )}
         </p>
       </div>
       <Problem error={accounts.error} />
       {!file && (
-        <Section title="Choose the file">
+        <Section title={t('Choose the file')}>
           <div className="flex flex-col items-start gap-4 px-4 py-4">
             {locked ? (
               <PasswordForm
@@ -100,14 +102,15 @@ export function DematPage() {
             ) : (
               <>
                 <PickFile
-                  label="Choose PDF"
+                  label={t('Choose PDF')}
                   accept=".pdf,application/pdf"
                   busy={busy}
                   onPick={next => void open(next)}
                 />
                 <p className="text-small text-muted">
-                  The file is opened on this device. The PDF, its password, your PAN, address and full account numbers
-                  are not sent to the server.
+                  {t(
+                    'The file is opened on this device. The PDF, its password, your PAN, address and full account numbers are not sent to the server.'
+                  )}
                 </p>
                 <Problem error={problem ?? read.error} />
               </>
@@ -119,17 +122,19 @@ export function DematPage() {
         <>
           <div className="flex flex-wrap items-center gap-3">
             <p className="min-w-0">
-              What you had on <strong>{formatFullDay(file.statement.date)}</strong>. Import each part into its own
-              account.
+              {rich('What you had on {strong}. Import each part into its own account.', {
+                strong: <strong>{formatFullDay(file.statement.date)}</strong>,
+              })}
             </p>
-            <Button onClick={() => setFile(undefined)}>Choose another file</Button>
+            <Button onClick={() => setFile(undefined)}>{t('Choose another file')}</Button>
           </div>
           {file.statement.unread.length > 0 && (
             <p role="alert" className="flex items-start gap-2 rounded-card border border-line bg-surface px-4 py-3">
               <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-due" />
               <span>
-                Without a price, or not readable, so left out: {file.statement.unread.join(', ')}. You can add them by
-                hand.
+                {rich('Without a price, or not readable, so left out: {join}. You can add them by hand.', {
+                  join: file.statement.unread.join(', '),
+                })}
               </span>
             </p>
           )}
@@ -145,7 +150,7 @@ export function DematPage() {
           {file.statement.folios.count > 0 && <FolioPart rows={file.rows} accounts={usable('fund')} />}
         </>
       )}
-      {!file && <PastHoldingImports title="Past imports" items={past.data} />}
+      {!file && <PastHoldingImports title={t('Past imports')} items={past.data} />}
     </div>
   );
 }
@@ -156,17 +161,16 @@ interface PartProps {
 }
 
 function useChosenAccount(accounts: Account[], name: string, isOnly: boolean) {
-  const space = useChosenSpace();
   const [chosen, setChosen] = useState('');
   // With several parts, a guess could put two demat accounts into one.
-  const guess = accounts.find(item => item.spaceId === space) ?? accounts[0];
+  const guess = accounts[0];
   const id = chosen || (isOnly && guess ? guess.id : '');
   const field = (
     <SelectField label={name} value={id} onChange={event => setChosen(event.target.value)}>
-      <option value="">Choose</option>
+      <option value="">{t('Choose')}</option>
       {accounts.map(item => (
         <option key={item.id} value={item.id}>
-          {item.name} ({item.spaceName})
+          {item.name} ({spaceTitle(item.spaceName)})
         </option>
       ))}
     </SelectField>
@@ -178,10 +182,10 @@ function NoAccount({ children }: { children: string }) {
   return (
     <Message
       icon={FileUp}
-      title="Add an investment account first"
+      title={t('Add an investment account first')}
       action={
         <Link to="/accounts" className={LINK}>
-          Go to Accounts
+          {t('Go to Accounts')}
         </Link>
       }
     >
@@ -191,28 +195,34 @@ function NoAccount({ children }: { children: string }) {
 }
 
 const STATUS: Record<DematItem['status'], (item: DematItem) => string> = {
-  new: () => 'New',
-  same: () => 'Same as here, updates the price',
-  changed: item => `Here ${unitsText(item.before)}, will be ${unitsText(item.units)}`,
+  new: () => t('New'),
+  same: () => t('Same as here, updates the price'),
+  changed: item =>
+    t('Here {unitsText}, will be {unitsText2}', {
+      unitsText: unitsText(item.before),
+      unitsText2: unitsText(item.units),
+    }),
   differs: item =>
-    `Here ${unitsText(item.before)}. Not changed, because your trades say otherwise. Add what is missing there.`,
+    t('Here {unitsText}. Not changed, because your trades say otherwise. Add what is missing there.', {
+      unitsText: unitsText(item.before),
+    }),
 };
 
 function DematPart({ ending, rows, accounts, isOnly }: PartProps & { ending: string; isOnly: boolean }) {
-  const { id, field } = useChosenAccount(accounts, 'Into this investment account', isOnly);
+  const { id, field } = useChosenAccount(accounts, t('Into this investment account'), isOnly);
   const { data, error, isFetching } = usePreviewDemat({ accountId: id, rows, ending });
   const run = useImportDemat();
   const undo = useUndoHoldings();
   const [done, setDone] = useState<{ id: string; count: number }>();
-  const title = ending ? `Demat account ending ${ending}` : 'Demat account';
+  const title = ending ? t('Demat account ending {ending}', { ending }) : t('Demat account');
   if (done) {
     return (
       <Section title={title}>
         <Imported
           text={
             done.count > 0
-              ? `${plural(done.count, 'holding', 'holdings')} added or changed.`
-              : 'Only prices were updated.'
+              ? t('{plural} added or changed.', { plural: plural(done.count, t('holding'), t('holdings')) })
+              : t('Only prices were updated.')
           }
           busy={undo.isPending}
           error={undo.error}
@@ -224,7 +234,9 @@ function DematPart({ ending, rows, accounts, isOnly }: PartProps & { ending: str
   return (
     <Section title={title}>
       {accounts.length === 0 ? (
-        <NoAccount>Use one account for each demat account. It must not hold mutual funds or a deposit.</NoAccount>
+        <NoAccount>
+          {t('Use one account for each demat account. It must not hold mutual funds or a deposit.')}
+        </NoAccount>
       ) : (
         <>
           <div className="px-4 py-3">
@@ -238,7 +250,10 @@ function DematPart({ ending, rows, accounts, isOnly }: PartProps & { ending: str
               <div className="min-w-0 flex-1">
                 <p className="font-semibold break-words">{item.name}</p>
                 <p className="text-small text-muted">
-                  {unitsText(item.units)} in the statement. {STATUS[item.status](item)}
+                  {rich('{unitsText} in the statement. {value}', {
+                    unitsText: unitsText(item.units),
+                    value: STATUS[item.status](item),
+                  })}
                 </p>
               </div>
               <Amount value={item.value} className="shrink-0 font-semibold" />
@@ -251,7 +266,7 @@ function DematPart({ ending, rows, accounts, isOnly }: PartProps & { ending: str
               disabled={!data || isFetching || run.isPending}
               onClick={() => run.mutate({ accountId: id, rows, ending }, { onSuccess: setDone })}
             >
-              Import
+              {t('Import')}
             </Button>
           </div>
         </>
@@ -261,7 +276,7 @@ function DematPart({ ending, rows, accounts, isOnly }: PartProps & { ending: str
 }
 
 function FolioPart({ rows, accounts }: PartProps) {
-  const { id, field } = useChosenAccount(accounts, 'Into this investment account', true);
+  const { id, field } = useChosenAccount(accounts, t('Into this investment account'), true);
   const preview = usePreviewCas();
   const run = useImportCas();
   const undo = useUndoHoldings();
@@ -271,9 +286,9 @@ function FolioPart({ rows, accounts }: PartProps) {
   const ready = schemes?.filter(item => !item.problem) ?? [];
   if (done) {
     return (
-      <Section title="Mutual fund folios">
+      <Section title={t('Mutual fund folios')}>
         <Imported
-          text={`${plural(done.funds, 'fund', 'funds')} added or updated.`}
+          text={t('{plural} added or updated.', { plural: plural(done.funds, t('fund'), t('funds')) })}
           busy={undo.isPending}
           error={undo.error}
           onUndo={() => undo.mutate(done.id, { onSuccess: () => setDone(undefined) })}
@@ -282,9 +297,9 @@ function FolioPart({ rows, accounts }: PartProps) {
     );
   }
   return (
-    <Section title="Mutual fund folios">
+    <Section title={t('Mutual fund folios')}>
       {accounts.length === 0 ? (
-        <NoAccount>Funds need an account of their own, apart from shares.</NoAccount>
+        <NoAccount>{t('Funds need an account of their own, apart from shares.')}</NoAccount>
       ) : (
         <>
           <div className="px-4 py-3">
@@ -296,7 +311,11 @@ function FolioPart({ rows, accounts }: PartProps) {
               <div className="min-w-0 flex-1">
                 <p className="font-semibold break-words">{item.name}</p>
                 <p className="text-small text-muted">
-                  {item.problem ?? `Folio ending ${item.folio}, ${item.newEntries > 0 ? 'new' : 'already here'}`}
+                  {item.problem ??
+                    t('Folio ending {folio}, {word}', {
+                      folio: item.folio,
+                      word: item.newEntries > 0 ? t('new') : t('already here'),
+                    })}
                 </p>
               </div>
               {item.value !== null && <Amount value={item.value} className="shrink-0 font-semibold" />}
@@ -315,11 +334,11 @@ function FolioPart({ rows, accounts }: PartProps) {
                   )
                 }
               >
-                Import {plural(ready.length, 'fund', 'funds')}
+                {rich('Import {plural}', { plural: plural(ready.length, t('fund'), t('funds')) })}
               </Button>
             ) : (
               <Button disabled={!id || preview.isPending} onClick={() => preview.mutate({ accountId: id, rows })}>
-                Compare with this account
+                {t('Compare with this account')}
               </Button>
             )}
           </div>
@@ -342,10 +361,10 @@ function Imported({ text, busy, error, onUndo }: ImportedProps) {
       <CircleCheck size={16} aria-hidden="true" className="shrink-0 text-gain" />
       <p className="min-w-0 flex-1">{text}</p>
       <Link to="/investments" className={LINK}>
-        See investments
+        {t('See investments')}
       </Link>
       <Button small disabled={busy} onClick={onUndo}>
-        Undo
+        {t('Undo')}
       </Button>
       <Problem error={error} />
     </div>

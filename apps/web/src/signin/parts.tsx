@@ -1,5 +1,6 @@
 import { Check, Eye, EyeOff, LoaderCircle, type LucideIcon } from 'lucide-react';
 import { useId, useState, type ComponentProps, type ReactNode } from 'react';
+import { t } from '@/lib/i18n';
 
 const BUTTON =
   'flex h-[52px] w-full items-center justify-center gap-2 rounded-[10px] px-4 text-[16px] font-semibold transition-colors';
@@ -35,7 +36,7 @@ export function ActionButton({ icon: Icon, busy = false, plain, children, onClic
     >
       {busy ? <LoaderCircle size={18} className="spinner" aria-hidden="true" /> : <Icon size={18} aria-hidden="true" />}
       {children}
-      {busy && <span className="sr-only">, please wait</span>}
+      {busy && <span className="sr-only">{t(', please wait')}</span>}
     </button>
   );
 }
@@ -69,7 +70,7 @@ export function NightField({ label, hint, error, type, ...props }: NightFieldPro
           <button
             type="button"
             onClick={() => setShown(!shown)}
-            aria-label={shown ? 'Hide password' : 'Show password'}
+            aria-label={shown ? t('Hide password') : t('Show password')}
             className="absolute top-1.5 right-1.5 flex size-10 items-center justify-center rounded-[8px] text-[#e8eae9]/65 hover:text-[#e8eae9]"
           >
             {shown ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
@@ -113,7 +114,7 @@ export function PasswordRules({ rules }: { rules: { label: string; met: boolean 
             {met && <Check size={11} strokeWidth={3} />}
           </span>
           {label}
-          <span className="sr-only">{met ? ', done' : ', not yet'}</span>
+          <span className="sr-only">{met ? t(', done') : t(', not yet')}</span>
         </li>
       ))}
     </ul>

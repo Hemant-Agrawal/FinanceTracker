@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import type { Day, Paise } from '@richebutler/contract';
 import { GAP, type PdfLine } from '@/lib/pdf-rows';
 import type { Table } from '@/lib/spreadsheet';
@@ -39,6 +40,9 @@ interface Row {
   y: number;
 }
 
+/** The file was opened, but holds no list of transactions as text. */
+export class NoTransactions extends Error {}
+
 type Columns = Record<'out' | 'in' | 'balance', number | null>;
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -54,7 +58,7 @@ const NOT_PART =
 const LINE_HEIGHT = 18;
 
 /** Words with their place. Some files have whole lines in one piece, and some have every letter on its own. */
-function wordsOf(line: PdfLine): Word[] {
+export function wordsOf(line: PdfLine): Word[] {
   const words: Word[] = [];
   let end = -Infinity;
   for (const piece of line.pieces) {
@@ -319,7 +323,9 @@ function byLooks(money: Money, columns: Columns, isCard: boolean): { amount: Pai
 
 export function readStatement(lines: PdfLine[], isCard: boolean): PdfStatement {
   if (lines.length === 0) {
-    throw new Error('This PDF has no text, so it is probably a scan. Download the statement from your bank instead.');
+    throw new NoTransactions(
+      t('This PDF has no text, so it is probably a scan. Download the statement from your bank instead.')
+    );
   }
   const { rows: found, columns, opening } = findRows(lines);
   const rows = found.filter(row => row.money.some(item => item.paise > 0));
@@ -340,7 +346,9 @@ export function readStatement(lines: PdfLine[], isCard: boolean): PdfStatement {
           };
         });
   if (read.length === 0) {
-    throw new Error('No transactions were found in this PDF. Try the CSV or Excel file of the same statement.');
+    throw new NoTransactions(
+      t('No transactions were found in this PDF. Try the CSV or Excel file of the same statement.')
+    );
   }
   const rupees = (paise: Paise) => (paise / 100).toFixed(2);
   return {

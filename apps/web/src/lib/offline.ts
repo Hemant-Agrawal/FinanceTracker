@@ -77,12 +77,16 @@ export async function turnOfflineOn(): Promise<void> {
 /** Asks for what the form for adding money needs, so the worker has it newly saved. */
 export async function saveForLater(spaceIds: string[]): Promise<void> {
   const paths = ['/me', '/accounts?space=all', ...spaceIds.map(id => `/spaces/${id}/categories`)];
-  await Promise.all(paths.map(path => fetch(`/api${path}`).catch(() => undefined)));
+  // Also parts of the app that the page does not name itself, such as the texts of another language.
+  const parts = performance.getEntriesByType('resource').map(({ name }) => new URL(name).pathname);
+  const files = [...new Set(parts.filter(path => path.startsWith('/assets/')))];
+  await Promise.all([...paths.map(path => `/api${path}`), ...files].map(path => fetch(path).catch(() => undefined)));
 }
 
 export async function turnOfflineOff(): Promise<void> {
   localStorage.removeItem(SWITCH);
-  for (const worker of await navigator.serviceWorker.getRegistrations()) await worker.unregister();
+  // Not the one for notifications, which has a switch of its own.
+  await (await navigator.serviceWorker.getRegistration('/'))?.unregister();
   await deleteSaved();
   // The old worker stays in charge of open pages, and could save another answer. A new page is free of it.
   location.reload();

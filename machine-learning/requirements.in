@@ -1,0 +1,5 @@
+# The models are inside rapidocr, so nothing is downloaded later. After a change, run ./lock.sh
+rapidocr==3.10.1
+onnxruntime==1.32.0
+opencv-python-headless>=5.1,<6
+numpy>=2.5,<3

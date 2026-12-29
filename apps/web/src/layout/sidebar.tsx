@@ -1,13 +1,14 @@
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Tooltip } from 'radix-ui';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { NavLink, useLocation } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { APP_NAME } from '@/config';
 import { useInvitations, useReviewCount, useWaitingCount } from '@/data/api';
-import { useNavigation, type NavItem } from '@/layout/navigation';
+import { isWithin, useNavigation, type NavItem } from '@/layout/navigation';
 import { useMedia, TABLET } from '@/lib/media';
 import { usePreferences } from '@/lib/preferences';
 import { Button } from '@/ui/button';
+import { rich, t } from '@/lib/i18n';
 
 export function Sidebar() {
   const { menuFolded, toggleMenu } = usePreferences();
@@ -23,13 +24,19 @@ export function Sidebar() {
       <div
         className={`flex h-(--topbar-h) shrink-0 items-center ${folded ? 'justify-center' : 'justify-between pr-2 pl-5'}`}
       >
-        {!folded && <span className="truncate text-section font-bold">{APP_NAME}</span>}
+        {!folded && (
+          <span className="flex min-w-0 items-center gap-2 text-section font-bold">
+            <img src="/icon.svg" alt="" className="size-7" />
+            <span className="truncate">{APP_NAME}</span>
+          </span>
+        )}
+        {isTablet && <img src="/icon.svg" alt={APP_NAME} className="size-7" />}
         {!isTablet && (
           <Button
             look="quiet"
             icon
             onClick={toggleMenu}
-            aria-label={folded ? 'Open menu' : 'Fold menu'}
+            aria-label={folded ? t('Open menu') : t('Fold menu')}
             aria-expanded={!folded}
           >
             {folded ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
@@ -49,7 +56,7 @@ export function NavList({ folded = false, onNavigate }: { folded?: boolean; onNa
   const badges: Record<string, number> = {
     '/people': invitations,
     '/assistants': waiting,
-    '/review': useReviewCount(),
+    '/transactions': useReviewCount(),
   };
   const list = useRef<HTMLElement>(null);
   const [top, setTop] = useState<number>();
@@ -60,7 +67,11 @@ export function NavList({ folded = false, onNavigate }: { folded?: boolean; onNa
   }, [pathname, folded, groups.length]);
 
   return (
-    <nav ref={list} aria-label="Main" className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pb-3">
+    <nav
+      ref={list}
+      aria-label={t('Main')}
+      className="relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-3 pb-3"
+    >
       {top !== undefined && (
         <span
           aria-hidden="true"
@@ -70,14 +81,22 @@ export function NavList({ folded = false, onNavigate }: { folded?: boolean; onNa
       )}
       <Tooltip.Provider delayDuration={0}>
         {groups.map((group, index) => (
-          <div key={group.label ?? index}>
+          <div key={group.label ?? index} className={group.atBottom ? 'mt-auto' : ''}>
+            {group.atBottom && <div className="mx-2 my-2 h-px bg-line" />}
             {group.label && (
               <div className="flex h-9 items-end px-2 pb-1 text-small font-semibold text-muted">
                 {folded ? <span className="mb-2 h-px w-full bg-line" /> : group.label}
               </div>
             )}
             {group.items.map(item => (
-              <NavRow key={item.to} item={item} folded={folded} badge={badges[item.to] ?? 0} onNavigate={onNavigate} />
+              <NavRow
+                key={item.to}
+                item={item}
+                isCurrent={isWithin(item, pathname)}
+                folded={folded}
+                badge={badges[item.to] ?? 0}
+                onNavigate={onNavigate}
+              />
             ))}
           </div>
         ))}
@@ -88,18 +107,19 @@ export function NavList({ folded = false, onNavigate }: { folded?: boolean; onNa
 
 interface NavRowProps {
   item: NavItem;
+  isCurrent: boolean;
   folded: boolean;
   /** Things waiting there. Hidden when zero. */
   badge: number;
   onNavigate?: () => void;
 }
 
-function NavRow({ item, folded, badge, onNavigate }: NavRowProps) {
+function NavRow({ item, isCurrent, folded, badge, onNavigate }: NavRowProps) {
   const Icon = item.icon;
   const link = (
-    <NavLink
+    <Link
       to={item.to}
-      end={item.to === '/'}
+      aria-current={isCurrent ? 'page' : undefined}
       onClick={onNavigate}
       className="nav-row relative flex h-(--control-h) items-center gap-3 rounded-control px-2 whitespace-nowrap text-muted transition-colors hover:text-ink focus-visible:-outline-offset-2 aria-[current=page]:font-semibold aria-[current=page]:text-accent"
     >
@@ -114,10 +134,10 @@ function NavRow({ item, folded, badge, onNavigate }: NavRowProps) {
           }
         >
           <span aria-hidden="true">{!folded && (badge > 99 ? '99+' : badge)}</span>
-          <span className="sr-only">{badge} new</span>
+          <span className="sr-only">{rich('{badge} new', { badge })}</span>
         </span>
       )}
-    </NavLink>
+    </Link>
   );
   if (!folded) return link;
   return (

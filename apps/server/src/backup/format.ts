@@ -30,6 +30,8 @@ export const NOT_BACKED_UP = [
   'backup_run',
   'job_status',
   'email_outbox',
+  'push_device',
+  'push_outbox',
 ];
 
 export const ALL_TABLES = Object.values(schema)

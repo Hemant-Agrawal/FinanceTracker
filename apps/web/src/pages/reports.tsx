@@ -1,9 +1,9 @@
-import type { Day, Paise, ReportPeriod, SpendingReport } from '@richebutler/contract';
+import type { Day, Paise, ReportPeriod, SpendingReport, SpaceFilter } from '@richebutler/contract';
 import { ChartPie, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useCurrentUser, useReport } from '@/data/api';
-import { useChosenSpace } from '@/data/space';
+import { spaceParam, useChosenSpace } from '@/data/space';
 import { useAdd } from '@/layout/add';
 import { addMonths, formatDay, formatFullDay, formatMonth, formatShortMonth, today } from '@/lib/date';
 import { NotFoundPage } from '@/pages/not-found';
@@ -14,18 +14,21 @@ import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { PillTabs } from '@/ui/pill-tabs';
 import { Section } from '@/ui/section';
+import { rich, t } from '@/lib/i18n';
+import { categoryTitle } from '@/lib/wording';
+import { SpacePills } from '@/ui/space-pills';
 
 const PERIODS: { value: ReportPeriod; label: string }[] = [
-  { value: 'month', label: 'Month' },
-  { value: 'fy', label: 'Financial year' },
-  { value: 'year', label: 'Calendar year' },
+  { value: 'month', label: t('Month') },
+  { value: 'fy', label: t('Financial year') },
+  { value: 'year', label: t('Calendar year') },
 ];
 
 /** What a period is called. A financial year has two years in its name. */
 function nameOf(period: ReportPeriod, from: Day): string {
   if (period === 'month') return formatMonth(from.slice(0, 7));
   const year = Number(from.slice(0, 4));
-  return period === 'year' ? String(year) : `April ${year} to March ${year + 1}`;
+  return period === 'year' ? String(year) : t('April {year} to March {year2}', { year, year2: year + 1 });
 }
 
 function startOf(period: ReportPeriod, day: Day): Day {
@@ -47,16 +50,17 @@ export function ReportsPage() {
   const { data, error, isPlaceholderData } = useReport(space, period, from);
   if (!features.reports) return <NotFoundPage />;
 
-  const show = (next: ReportPeriod, start: Day) => setParams({ period: next, from: start });
+  const show = (next: ReportPeriod, start: Day) => setParams({ ...spaceParam(space), period: next, from: start });
   const step = (direction: 1 | -1) => show(period, addMonths(from, direction * (period === 'month' ? 1 : 12)));
   const isLatest = from === startOf(period, today());
   const isEmpty = data && data.spent === 0 && data.received === 0;
   return (
     <div className="flex max-w-4xl flex-col gap-4 pb-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-title font-bold">Reports</h1>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="mr-auto text-title font-bold">{t('Reports')}</h1>
+        <SpacePills />
         <PillTabs
-          label="Period"
+          label={t('Period')}
           value={period}
           options={PERIODS}
           // From a year back to a month, the month of today is more useful than the first one.
@@ -64,28 +68,31 @@ export function ReportsPage() {
         />
       </div>
       <Problem error={error} />
-      {!data && !error && <div aria-busy="true" aria-label="Loading" className="skeleton h-80 rounded-card" />}
+      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-80 rounded-card" />}
       {data && (
         <div aria-busy={isPlaceholderData} className={`flex flex-col gap-4 ${isPlaceholderData ? 'opacity-60' : ''}`}>
-          <section aria-label="Overall" className="rounded-card border border-line bg-surface p-5">
+          <section aria-label={t('Overall')} className="rounded-card border border-line bg-surface p-5">
             <div className="flex items-center gap-1">
-              <Button small icon aria-label="Earlier" onClick={() => step(-1)}>
+              <Button small icon aria-label={t('Earlier')} onClick={() => step(-1)}>
                 <ChevronLeft size={16} />
               </Button>
               <p className="min-w-36 px-2 text-center font-semibold">{nameOf(period, from)}</p>
-              <Button small icon aria-label="Later" disabled={isLatest} onClick={() => step(1)}>
+              <Button small icon aria-label={t('Later')} disabled={isLatest} onClick={() => step(1)}>
                 <ChevronRight size={16} />
               </Button>
             </div>
             <div className="mt-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
               <div>
-                <p className="text-muted">Spent</p>
+                <p className="text-muted">{t('Spent')}</p>
                 <RollingAmount value={data.spent} className="mt-2 block text-hero font-semibold" />
                 <Comparison data={data} />
               </div>
               <dl className="flex gap-8">
-                <Figure label="Received" value={data.received} />
-                <Figure label={data.received < data.spent ? 'Short' : 'Kept'} value={data.received - data.spent} />
+                <Figure label={t('Received')} value={data.received} />
+                <Figure
+                  label={data.received < data.spent ? t('Short') : t('Kept')}
+                  value={data.received - data.spent}
+                />
               </dl>
             </div>
           </section>
@@ -93,10 +100,12 @@ export function ReportsPage() {
             <div className="rounded-card border border-line bg-surface">
               <Message
                 icon={ChartPie}
-                title="Nothing spent or received here"
-                action={isLatest && <Button onClick={() => add({ type: 'expense' })}>Add an expense</Button>}
+                title={t('Nothing spent or received here')}
+                action={isLatest && <Button onClick={() => add({ type: 'expense' })}>{t('Add an expense')}</Button>}
               >
-                Money that was only moved between accounts is not counted. Try an earlier period or another space.
+                {t(
+                  'Money that was only moved between accounts is not counted. Try an earlier period or another space.'
+                )}
               </Message>
             </div>
           ) : (
@@ -120,15 +129,19 @@ function Comparison({ data }: { data: SpendingReport }) {
   const difference = data.spent - spent;
   // Only a month is close enough to go without the year.
   const format = from.slice(0, 7) === to.slice(0, 7) ? formatDay : formatFullDay;
-  const when = `${format(from)} to ${format(to)}`;
-  if (spent === 0) return <p className="mt-2 text-small text-muted">Nothing to compare with before this.</p>;
+  const when = t('{from} to {to}', { from: format(from), to: format(to) });
+  if (spent === 0) return <p className="mt-2 text-small text-muted">{t('Nothing to compare with before this.')}</p>;
   return (
     <p className="mt-2 text-small text-muted">
       {difference === 0 ? (
-        `The same as ${when}`
+        t('The same as {when}', { when })
       ) : (
         <>
-          <Amount value={Math.abs(difference)} /> {difference > 0 ? 'more' : 'less'} than {when}
+          {rich('{amount} {word} than {when}', {
+            amount: <Amount value={Math.abs(difference)} />,
+            word: difference > 0 ? t('more') : t('less'),
+            when,
+          })}
         </>
       )}
     </p>
@@ -147,8 +160,8 @@ function Figure({ label, value }: { label: string; value: Paise }) {
 }
 
 /** Where the transactions behind a number are listed. */
-const listOf = (data: SpendingReport, filter: Record<string, string>) =>
-  `/transactions?${new URLSearchParams({ ...filter, from: data.from, to: data.to })}`;
+const listOf = (data: SpendingReport, space: SpaceFilter, filter: Record<string, string>) =>
+  `/transactions?${new URLSearchParams({ ...spaceParam(space), ...filter, from: data.from, to: data.to })}`;
 
 function Row({ to, icon, name, detail, value, share }: RowProps) {
   return (
@@ -180,29 +193,33 @@ interface RowProps {
   share?: number;
 }
 
-const percent = (share: number) => (share < 0.01 ? 'Under 1%' : `${Math.round(share * 100)}%`);
+const percent = (share: number) => (share < 0.01 ? t('Under 1%') : `${Math.round(share * 100)}%`);
 
 function Spending({ data }: { data: SpendingReport }) {
+  const space = useChosenSpace();
   if (data.spending.length === 0) return null;
   return (
-    <Section title="Where it went">
+    <Section title={t('Where it went')}>
       {data.spending.map(item => {
         const share = item.amount / data.spent;
         const difference = item.amount - item.before;
         return (
           <Row
             key={item.name}
-            to={listOf(data, { type: 'expense', category: item.name })}
+            to={listOf(data, space, { type: 'expense', category: item.name })}
             icon={<CategoryIcon name={item.name} />}
-            name={item.name}
+            name={categoryTitle(item.name)}
             value={item.amount}
             share={share}
             detail={
               <>
-                {percent(share)} of what was spent
+                {rich('{percent} of what was spent', { percent: percent(share) })}
                 {item.before > 0 && difference !== 0 && (
                   <>
-                    , <Amount value={Math.abs(difference)} /> {difference > 0 ? 'more' : 'less'} than before
+                    {rich(', {amount} {word} than before', {
+                      amount: <Amount value={Math.abs(difference)} />,
+                      word: difference > 0 ? t('more') : t('less'),
+                    })}
                   </>
                 )}
               </>
@@ -215,16 +232,17 @@ function Spending({ data }: { data: SpendingReport }) {
 }
 
 function Payees({ data }: { data: SpendingReport }) {
+  const space = useChosenSpace();
   if (data.payees.length === 0) return null;
   return (
-    <Section title="Most spent on">
+    <Section title={t('Most spent on')}>
       {data.payees.map(item => (
         <Row
           key={item.name}
-          to={listOf(data, { type: 'expense', q: item.name })}
+          to={listOf(data, space, { type: 'expense', q: item.name })}
           name={item.name}
           value={item.amount}
-          detail={item.count === 1 ? 'Once' : `${item.count} times`}
+          detail={item.count === 1 ? t('Once') : t('{count} times', { count: item.count })}
         />
       ))}
     </Section>
@@ -232,17 +250,18 @@ function Payees({ data }: { data: SpendingReport }) {
 }
 
 function Income({ data }: { data: SpendingReport }) {
+  const space = useChosenSpace();
   if (data.income.length === 0) return null;
   return (
-    <Section title="Where it came from">
+    <Section title={t('Where it came from')}>
       {data.income.map(item => (
         <Row
           key={item.name}
-          to={listOf(data, { type: 'income', category: item.name })}
+          to={listOf(data, space, { type: 'income', category: item.name })}
           icon={<CategoryIcon name={item.name} />}
-          name={item.name}
+          name={categoryTitle(item.name)}
           value={item.amount}
-          detail={`${percent(item.amount / data.received)} of what came in`}
+          detail={t('{percent} of what came in', { percent: percent(item.amount / data.received) })}
         />
       ))}
     </Section>
@@ -270,16 +289,16 @@ function Months({ data, current, onOpen }: MonthsProps) {
   const thisMonth = today().slice(0, 7);
   return (
     <Section
-      title="Month by month"
+      title={t('Month by month')}
       action={
         <span className="flex gap-4 text-small text-muted">
           <span className="flex items-center gap-1.5">
             <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-accent" />
-            Spent
+            {t('Spent')}
           </span>
           <span className="flex items-center gap-1.5">
             <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-field-line" />
-            Received
+            {t('Received')}
           </span>
         </span>
       }
@@ -309,10 +328,10 @@ function Months({ data, current, onOpen }: MonthsProps) {
                 className={`pointer-events-none absolute bottom-full z-10 rounded-control border border-line bg-surface px-3 py-2 text-left text-small whitespace-nowrap opacity-0 shadow-float group-hover:opacity-100 group-focus-visible:opacity-100 ${sideOf(index, data.months.length)}`}
               >
                 <span className="block">
-                  Spent <Amount value={item.spent} className="font-semibold" />
+                  {rich('Spent {amount}', { amount: <Amount value={item.spent} className="font-semibold" /> })}
                 </span>{' '}
                 <span className="block">
-                  Received <Amount value={item.received} className="font-semibold" />
+                  {rich('Received {amount}', { amount: <Amount value={item.received} className="font-semibold" /> })}
                 </span>
               </span>
             </button>

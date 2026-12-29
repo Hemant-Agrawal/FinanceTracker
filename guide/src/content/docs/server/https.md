@@ -1,0 +1,75 @@
+---
+title: 'HTTPS and a domain'
+description: 'Open the app safely from anywhere, with a reverse proxy such as Caddy or Nginx.'
+---
+
+Without HTTPS, passwords and card details travel unencrypted. You need HTTPS as soon as anyone opens the app from another device. Some parts only work with it: adding money without a connection, and Claude on the web and phone.
+
+A **reverse proxy** receives visitors, takes care of the certificate, and passes them on to the app.
+
+## 1. Point a domain at your server
+
+At your domain provider, add a record such as `money.example.com` with your server's public address. Ports 80 and 443 must reach the server.
+
+## 2. Change `.env`
+
+```ini
+APP_URL=https://money.example.com
+BIND_ADDRESS=127.0.0.1
+TRUST_PROXY=1
+```
+
+```bash
+docker compose up -d
+```
+
+The app then uses secure cookies by itself.
+
+## 3. Set up the proxy
+
+### Caddy
+
+Caddy gets and renews the certificate on its own. This is the whole `Caddyfile`:
+
+```text
+money.example.com {
+  reverse_proxy 127.0.0.1:7227
+}
+```
+
+### Nginx
+
+Get a certificate first, for example with Certbot. Then:
+
+```nginx
+server {
+  listen 443 ssl;
+  server_name money.example.com;
+  ssl_certificate /etc/letsencrypt/live/money.example.com/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/money.example.com/privkey.pem;
+
+  # Large statements are sent in one go.
+  client_max_body_size 10m;
+  # Reading a file with AI can take a while.
+  proxy_read_timeout 300s;
+
+  location / {
+    proxy_pass http://127.0.0.1:7227;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+}
+```
+
+:::note[Is the proxy in Docker too?]
+Then `127.0.0.1` means the proxy's own container, and it cannot reach the app that way. Put both in one Docker network, and use `app:3000` as the address.
+:::
+
+## Only for yourself
+
+You do not have to open your server to the internet. With a VPN such as WireGuard or Tailscale, your phone reaches it as if you were at home. [Bank messages](../../money/bank-messages/) work that way too. Claude on the web does not, because it comes from the internet.
+
+## Check it
+
+Open your address. If the page opens but signing in fails, `APP_URL` is not exactly what is in the browser. More under [Troubleshooting](../../server/troubleshooting/).

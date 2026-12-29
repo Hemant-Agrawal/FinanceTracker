@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { unzip } from '@/lib/unzip';
 
 // Reads the cells of Excel files, inside the browser. Only what a statement needs: text, numbers and dates. There is no
@@ -5,8 +6,10 @@ import { unzip } from '@/lib/unzip';
 
 export type Table = string[][];
 
-const LOCKED = 'This Excel file has a password. Open it in Excel, save it without the password, and choose that file.';
-const BROKEN = 'This Excel file could not be read. Open it in Excel, save it as CSV, and choose that file.';
+const LOCKED = t(
+  'This Excel file has a password. Open it in Excel, save it without the password, and choose that file.'
+);
+const BROKEN = t('This Excel file could not be read. Open it in Excel, save it as CSV, and choose that file.');
 
 /** The sheet with most rows that look like a table. Banks like to add sheets with legal text. */
 function largest(sheets: Table[]): Table {

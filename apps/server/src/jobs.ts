@@ -6,6 +6,7 @@ import type { SendEmail } from '@/email';
 import { updateRates } from '@/exchange-rates';
 import { updatePrices } from '@/fund-prices';
 import { sendQueued } from '@/outbox';
+import { sendPushes, type SendPush } from '@/push';
 import { sendReminders } from '@/reminders';
 
 const MINUTE = 60_000;
@@ -97,10 +98,11 @@ export async function cleanUp(db: Database, now = new Date()): Promise<void> {
 interface JobParts {
   checkBackups: () => Promise<void>;
   sendEmail: SendEmail | null;
+  sendPush: SendPush;
   appUrl: string;
 }
 
-export function createJobs(db: Database, { checkBackups, sendEmail, appUrl }: JobParts): Jobs {
+export function createJobs(db: Database, { checkBackups, sendEmail, sendPush, appUrl }: JobParts): Jobs {
   const emailReady = sendEmail !== null;
   return new Jobs(db, [
     {
@@ -116,6 +118,13 @@ export function createJobs(db: Database, { checkBackups, sendEmail, appUrl }: Jo
       every: 'every minute',
       intervalMs: MINUTE,
       run: () => sendQueued(db, sendEmail),
+    },
+    {
+      name: 'push',
+      label: 'Phone notifications',
+      every: 'every minute',
+      intervalMs: MINUTE,
+      run: () => sendPushes(db, sendPush),
     },
     {
       name: 'backups',

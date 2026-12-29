@@ -1,4 +1,4 @@
-import type { Account, CardType, VaultFields, VaultInput, VaultItem } from '@richebutler/contract';
+import type { Account, CardType, VaultFields, VaultInput, VaultItem, VaultAccess } from '@richebutler/contract';
 import { Check, Copy, Eye, EyeOff, History, Share2 } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import {
@@ -17,28 +17,29 @@ import { Button } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
 import { FormButtons, LineInput, TextChips } from '@/ui/entry-parts';
 import { Field, Problem, SelectField } from '@/ui/field';
+import { rich, t } from '@/lib/i18n';
 
 const SHOWN_FOR = 30;
 
 const CARD_TYPES: { value: CardType; label: string }[] = [
-  { value: 'debit', label: 'Debit card' },
-  { value: 'credit', label: 'Credit card' },
-  { value: 'prepaid', label: 'Prepaid or forex' },
+  { value: 'debit', label: t('Debit card') },
+  { value: 'credit', label: t('Credit card') },
+  { value: 'prepaid', label: t('Prepaid or forex') },
 ];
-const cardTypeLabel = (type: CardType | null) => CARD_TYPES.find(item => item.value === type)?.label ?? 'Card';
+const cardTypeLabel = (type: CardType | null) => CARD_TYPES.find(item => item.value === type)?.label ?? t('Card');
 
 const NAMES: Record<keyof VaultFields, string> = {
-  number: 'Card number',
-  expiry: 'Valid until',
-  accountNumber: 'Account number',
+  number: t('Card number'),
+  expiry: t('Valid until'),
+  accountNumber: t('Account number'),
   ifsc: 'IFSC',
-  branch: 'Branch',
-  customerId: 'Customer ID',
-  upiId: 'UPI ID',
-  holderName: 'Name on it',
-  phone: 'Registered mobile',
-  nominee: 'Nominee',
-  note: 'Note',
+  branch: t('Branch'),
+  customerId: t('Customer ID'),
+  upiId: t('UPI ID'),
+  holderName: t('Name on it'),
+  phone: t('Registered mobile'),
+  nominee: t('Nominee'),
+  note: t('Note'),
 };
 
 /** Looks like the card it stands for, with only its last four digits. */
@@ -52,22 +53,26 @@ export function CardFace({ item, linkedTo, onOpen }: { item: VaultItem; linkedTo
         <span className="min-w-0">
           <span className="block truncate text-section font-semibold">{item.label}</span>
           <span className="block truncate text-small opacity-75">
-            {item.isMine ? cardTypeLabel(item.cardType) : `${item.ownerName} shares this with you`}
+            {item.isMine
+              ? cardTypeLabel(item.cardType)
+              : t('{ownerName} shares this with you', { ownerName: item.ownerName })}
           </span>
         </span>
-        {item.shares.length > 0 && <Share2 size={16} aria-label={`Shared with ${item.shares.length}`} />}
+        {item.shares.length > 0 && (
+          <Share2 size={16} aria-label={t('Shared with {count}', { count: item.shares.length })} />
+        )}
       </span>
       {item.problem ? (
         <span className="text-small">{item.problem}</span>
       ) : (
         <span className="text-section tracking-widest">
           <span aria-hidden="true">•••• •••• •••• </span>
-          <span className="sr-only">Ends with </span>
+          <span className="sr-only">{t('Ends with')} </span>
           {item.ending}
         </span>
       )}
       <span className="flex items-end justify-between gap-3 text-small">
-        <span className="min-w-0 truncate opacity-75">{linkedTo && `Linked to ${linkedTo}`}</span>
+        <span className="min-w-0 truncate opacity-75">{linkedTo && t('Linked to {linkedTo}', { linkedTo })}</span>
         <span className="shrink-0 font-semibold">{item.network}</span>
       </span>
     </button>
@@ -102,9 +107,11 @@ function VaultDetail({ item, onGone }: { item: VaultItem; onGone: () => void }) 
     >
       <History size={18} aria-hidden="true" className="shrink-0 text-accent" />
       <span>
-        <span className="block font-semibold">{item.isMine ? 'Who looked' : 'When you looked'}</span>
+        <span className="block font-semibold">{item.isMine ? t('Who looked') : t('When you looked')}</span>
         <span className="block text-small text-muted">
-          {item.isMine ? 'Every look is written down for good' : `${item.ownerName} sees the same record`}
+          {item.isMine
+            ? t('Every look is written down for good')
+            : t('{ownerName} sees the same record', { ownerName: item.ownerName })}
         </span>
       </span>
     </button>
@@ -114,7 +121,7 @@ function VaultDetail({ item, onGone }: { item: VaultItem; onGone: () => void }) 
       {!item.isMine && (
         <p className="flex items-center gap-2 text-muted">
           <Avatar name={item.ownerName} size="small" />
-          {item.ownerName} shares this with you, and is told each time you look.
+          {rich('{ownerName} shares this with you, and is told each time you look.', { ownerName: item.ownerName })}
         </p>
       )}
       <Reveal item={item} />
@@ -129,11 +136,11 @@ function VaultDetail({ item, onGone }: { item: VaultItem; onGone: () => void }) 
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">
                 {item.shares.length === 0
-                  ? 'Only you can see this'
-                  : `Shared with ${item.shares.map(share => share.name).join(', ')}`}
+                  ? t('Only you can see this')
+                  : t('Shared with {join}', { join: item.shares.map(share => share.name).join(', ') })}
               </span>
               <span className="block text-small text-muted">
-                {item.shares.length === 0 ? 'Share it with family or a friend' : 'Change who can see it, or stop'}
+                {item.shares.length === 0 ? t('Share it with family or a friend') : t('Change who can see it, or stop')}
               </span>
             </span>
           </button>
@@ -144,18 +151,22 @@ function VaultDetail({ item, onGone }: { item: VaultItem; onGone: () => void }) 
               disabled={forEdit.isPending}
               onClick={() => forEdit.mutate(undefined, { onSuccess: change => setView({ change }) })}
             >
-              Change
+              {t('Change')}
             </Button>
             <Button
               className="text-loss"
               disabled={remove.isPending}
               onClick={() => {
-                if (window.confirm(`Delete the saved details of ${item.label}? This cannot be undone.`)) {
+                if (
+                  window.confirm(
+                    t('Delete the saved details of {label}? This cannot be undone.', { label: item.label })
+                  )
+                ) {
                   remove.mutate(item.id, { onSuccess: onGone });
                 }
               }}
             >
-              Delete
+              {t('Delete')}
             </Button>
           </div>
         </>
@@ -185,9 +196,9 @@ export function Reveal({ item }: { item: VaultItem }) {
   if (item.problem) return <Problem error={item.problem} />;
   if (!reveal.data) {
     const known = [
-      item.ending && ([item.kind === 'card' ? 'Card number' : 'Account number', `•••• ${item.ending}`] as const),
+      item.ending && ([item.kind === 'card' ? t('Card number') : t('Account number'), `•••• ${item.ending}`] as const),
       item.ifsc && (['IFSC', item.ifsc] as const),
-      item.branch && (['Branch', item.branch] as const),
+      item.branch && ([t('Branch'), item.branch] as const),
     ].filter(row => row !== null && row !== '');
     return (
       <div className="flex flex-col gap-3">
@@ -205,7 +216,7 @@ export function Reveal({ item }: { item: VaultItem }) {
           onClick={() => reveal.mutate(undefined, { onSuccess: () => setLeft(SHOWN_FOR) })}
         >
           <Eye size={16} />
-          Show all details
+          {t('Show all details')}
         </Button>
       </div>
     );
@@ -222,7 +233,7 @@ export function Reveal({ item }: { item: VaultItem }) {
       </dl>
       <Button onClick={reset}>
         <EyeOff size={16} />
-        Hide, or wait {left} seconds
+        {rich('Hide, or wait {left} seconds', { left })}
       </Button>
     </div>
   );
@@ -239,7 +250,7 @@ function Row({ label, copy, children }: { label: string; copy?: string; children
           small
           icon
           look="quiet"
-          aria-label={copied ? `${label} copied` : `Copy ${label}`}
+          aria-label={copied ? t('{label} copied', { label }) : t('Copy {label}', { label })}
           onClick={() =>
             void copyText(copy).then(() => {
               setCopied(true);
@@ -324,10 +335,10 @@ export function VaultForm({ kind, item, fields, accountId, label, onDone }: Vaul
   );
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
-      {isCard && <TextChips legend="Which kind?" options={CARD_TYPES} value={cardType} onChange={setCardType} />}
+      {isCard && <TextChips legend={t('Which kind?')} options={CARD_TYPES} value={cardType} onChange={setCardType} />}
       <LineInput
         name="label"
-        hint={isCard ? 'Name it, such as HDFC Millennia' : 'Name it, such as HDFC Savings'}
+        hint={isCard ? t('Name it, such as HDFC Millennia') : t('Name it, such as HDFC Savings')}
         maxLength={80}
         defaultValue={item?.label ?? label}
       />
@@ -336,15 +347,15 @@ export function VaultForm({ kind, item, fields, accountId, label, onDone }: Vaul
           {field('number')}
           <div className="grid grid-cols-2 gap-3">
             {field('expiry')}
-            {field('holderName', 'Name on the card')}
+            {field('holderName', t('Name on the card'))}
           </div>
           <SelectField
             key={String(accounts.data !== undefined)}
-            label={cardType === 'credit' ? 'Which card account is it?' : 'Which account does it use?'}
+            label={cardType === 'credit' ? t('Which card account is it?') : t('Which account does it use?')}
             name="account"
             defaultValue={item?.accountId ?? accountId ?? ''}
           >
-            <option value="">Not linked</option>
+            <option value="">{t('Not linked')}</option>
             {linkable.map(account => (
               <option key={account.id} value={account.id}>
                 {account.name}
@@ -353,8 +364,9 @@ export function VaultForm({ kind, item, fields, accountId, label, onDone }: Vaul
           </SelectField>
           {field('note')}
           <p className="rounded-control bg-hover px-3 py-2 text-small">
-            There is no place for the CVV or PIN, and please do not put them in the note. With them, one look would be
-            enough to spend your money.
+            {t(
+              'There is no place for the CVV or PIN, and please do not put them in the note. With them, one look would be enough to spend your money.'
+            )}
           </p>
         </>
       ) : (
@@ -363,26 +375,28 @@ export function VaultForm({ kind, item, fields, accountId, label, onDone }: Vaul
           <div className="grid grid-cols-2 gap-3">
             {field('ifsc')}
             {field('branch')}
-            {field('holderName', 'Name on the account')}
+            {field('holderName', t('Name on the account'))}
             {field('customerId')}
             {field('upiId')}
             {field('phone')}
           </div>
           {field('nominee')}
           {field('note')}
-          <p className="text-small text-muted">Everything is stored encrypted. Please leave out passwords and PINs.</p>
+          <p className="text-small text-muted">
+            {t('Everything is stored encrypted. Please leave out passwords and PINs.')}
+          </p>
         </>
       )}
       <Problem error={accounts.error ?? save.error} />
-      <FormButtons label="Save" busy={save.isPending} onCancel={onDone} />
+      <FormButtons label={t('Save')} busy={save.isPending} onCancel={onDone} />
     </form>
   );
 }
 
 const PERIODS = [
-  { value: 'day', label: 'For a day', days: 1 },
-  { value: 'week', label: 'For a week', days: 7 },
-  { value: 'always', label: 'Until I stop it', days: null },
+  { value: 'day', label: t('For a day'), days: 1 },
+  { value: 'week', label: t('For a week'), days: 7 },
+  { value: 'always', label: t('Until I stop it'), days: null },
 ] as const;
 
 function ShareForm({ item, onDone }: { item: VaultItem; onDone: () => void }) {
@@ -409,15 +423,15 @@ function ShareForm({ item, onDone }: { item: VaultItem; onDone: () => void }) {
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
       <TextChips
-        legend="How long?"
+        legend={t('How long?')}
         options={PERIODS.map(({ value, label }) => ({ value, label }))}
         value={period}
         onChange={setPeriod}
       />
       <fieldset>
-        <legend className="mb-1 font-semibold">With whom?</legend>
+        <legend className="mb-1 font-semibold">{t('With whom?')}</legend>
         {contacts.data?.length === 0 && (
-          <p className="text-muted">Connect with someone under Family and friends first.</p>
+          <p className="text-muted">{t('Connect with someone under Family and friends first.')}</p>
         )}
         <div className="divide-y divide-line">
           {contacts.data?.map(person => {
@@ -435,7 +449,7 @@ function ShareForm({ item, onDone }: { item: VaultItem; onDone: () => void }) {
                   <span className="block truncate font-medium">{person.name}</span>
                   {chosen.has(person.id) && (
                     <span className="block text-small text-muted">
-                      {until ? `Until ${formatTime(until)}` : 'Until you stop it'}
+                      {until ? t('Until {until}', { until: formatTime(until) }) : t('Until you stop it')}
                     </span>
                   )}
                 </span>
@@ -445,39 +459,51 @@ function ShareForm({ item, onDone }: { item: VaultItem; onDone: () => void }) {
         </div>
       </fieldset>
       <p className="text-small text-muted">
-        They see all of it when they tap “Show all details”. You are told each time, and it is written down. Stopping
-        does not take back what they already saw.
+        {t(
+          'They see all of it when they tap “Show all details”. You are told each time, and it is written down. Stopping does not take back what they already saw.'
+        )}
       </p>
       <Problem error={contacts.error ?? share.error} />
-      <FormButtons label="Save" busy={share.isPending || !contacts.data} onCancel={onDone} />
+      <FormButtons label={t('Save')} busy={share.isPending || !contacts.data} onCancel={onDone} />
     </form>
   );
 }
 
+/** Whole sentences, because in many languages the verb depends on who it is about. Only the owner shares. */
+function said({ isMe, who: name, what, person }: VaultAccess): ReactNode {
+  const who = <strong>{name}</strong>;
+  switch (what) {
+    case 'add':
+      return isMe ? t('You saved this') : rich('{who} saved this', { who });
+    case 'change':
+      return isMe ? t('You changed it') : rich('{who} changed it', { who });
+    case 'reveal':
+      return isMe ? t('You looked at it') : rich('{who} looked at it', { who });
+    case 'share':
+      return isMe ? rich('You shared it with {person}', { person }) : rich('{who} shared it with you', { who });
+    case 'unshare':
+      return isMe
+        ? rich('You stopped sharing with {person}', { person })
+        : rich('{who} stopped sharing with you', { who });
+  }
+}
+
 function AccessList({ item, onBack }: { item: VaultItem; onBack: () => void }) {
   const { data, error } = useVaultAccess(item.id);
-  const words = { add: 'saved this', change: 'changed it', reveal: 'looked at it' };
   return (
     <div className="flex flex-col gap-3">
       <Problem error={error} />
-      {!data && !error && <div aria-busy="true" aria-label="Loading" className="skeleton h-24" />}
+      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-24" />}
       <ul className="divide-y divide-line">
         {data?.map((entry, index) => (
           <li key={index} className="flex items-center gap-3 py-2">
             <Avatar name={entry.who} size="small" />
-            <span className="min-w-0 flex-1">
-              <strong>{entry.isMe ? 'You' : entry.who}</strong>{' '}
-              {entry.what === 'share'
-                ? `shared it with ${item.isMine ? entry.person : 'you'}`
-                : entry.what === 'unshare'
-                  ? `stopped sharing with ${item.isMine ? entry.person : 'you'}`
-                  : words[entry.what]}
-            </span>
+            <span className="min-w-0 flex-1">{said(entry)}</span>
             <span className="shrink-0 text-small text-muted">{formatTime(entry.at)}</span>
           </li>
         ))}
       </ul>
-      <Button onClick={onBack}>Back</Button>
+      <Button onClick={onBack}>{t('Back')}</Button>
     </div>
   );
 }

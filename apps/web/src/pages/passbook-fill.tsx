@@ -5,6 +5,7 @@ import { PasswordNeeded, readPdf } from '@/lib/open-pdf';
 import { readPassbook, type PassbookKind, type PassbookValue } from '@/lib/passbook';
 import { PasswordForm, PickFile } from '@/pages/file-parts';
 import { Problem } from '@/ui/field';
+import { rich, t } from '@/lib/i18n';
 
 interface PassbookFillProps {
   kind: PassbookKind;
@@ -54,13 +55,15 @@ export function PassbookFill({ kind, onRead }: PassbookFillProps) {
       ) : (
         <>
           <p className="text-muted">
-            {kind === 'epf'
-              ? 'Have your EPF passbook as a PDF? It can fill this in. The pension part is not counted.'
-              : 'Have your NPS transaction statement as a PDF? It can fill this in.'}{' '}
-            The file stays on this device.
+            {rich('{word} The file stays on this device.', {
+              word:
+                kind === 'epf'
+                  ? t('Have your EPF passbook as a PDF? It can fill this in. The pension part is not counted.')
+                  : t('Have your NPS transaction statement as a PDF? It can fill this in.'),
+            })}
           </p>
           <PickFile
-            label="Read from PDF"
+            label={t('Read from PDF')}
             accept=".pdf,application/pdf"
             busy={reading}
             onPick={file => void open(file)}
@@ -69,7 +72,7 @@ export function PassbookFill({ kind, onRead }: PassbookFillProps) {
           {found && (
             <p role="status" className="flex items-start gap-2">
               <CircleCheck size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-gain" />
-              Filled in for {formatFullDay(found.day)}. Compare it with the PDF, then save.
+              {rich('Filled in for {day}. Compare it with the PDF, then save.', { day: formatFullDay(found.day) })}
             </p>
           )}
         </>

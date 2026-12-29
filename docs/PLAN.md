@@ -14,7 +14,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 - An account lives in Private or Family, never both. There are no hidden or balance-only accounts.
 - Space roles are owner, editor and viewer. Server roles are admin and member. They are separate.
-- A person's "All my money" view combines the spaces they belong to.
+- The app combines the spaces a person belongs to. Transactions, reports, net worth and investments can be narrowed down to one. That is part of the address of the page, and the next page starts with everything again, so nobody reads a smaller total by mistake.
 - Accounts and holdings carry a holder label, such as Self, Spouse or Papa, which does not need a login.
 - Splitting works in Group and Family. A person's share lands in their own books.
 - Friends can be added by name without a login and claim that identity later by invite.
@@ -57,6 +57,38 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Compared with the period before. One that is still running is compared up to the same day.
 - Money that was only moved is left out.
 
+## Dashboards
+
+- People put pages of cards together: a number, bars, columns, a line, an area, a ring, a table, or a note. Up to 20 pages with 40 cards.
+- A card asks one question: what to add up, by what, split by what, with filters for categories, tags, accounts and names, over a time of its own or of the page.
+- The grid has 12 columns. Cards are dragged and resized with the mouse, or placed by numbers. Phones show them in one row after the other and move them with buttons.
+- The page has a time, a space, a width, and more or less room between cards.
+- A dashboard belongs to one person and holds questions, never amounts. Each card is worked out with the permissions of whoever looks.
+- Every change is saved at once and can be undone. Two open windows cannot overwrite each other.
+
+## Tags and files
+
+- Tags are a person's own marks across categories, up to 10 for a transaction. They belong to a space, appear by using them, and go when nothing uses them. Renaming one to the name of another joins the two.
+- A transaction with two tags counts for both, so tags can add up to more than the total. Rings do not offer them for that reason.
+- Up to 10 pictures or PDFs can be kept with a transaction, 5 MB each and 2 GB in a space. Pictures are made smaller on the device, which also drops where they were taken. The photo of a receipt that was read is kept, unless it is left out.
+- Files are in the database, so every backup has them. What a file is, is told by its content. The browser is never allowed to run anything in one.
+- Tags and files can change on transactions that are otherwise fixed.
+
+## Access for other programs
+
+- `/api/v1` is for people's own scripts and tools, with a key of its own, not a login. A key reads, or also changes transactions, in the chosen spaces. It never reaches cards, people, logins or settings.
+- Its changes happen at once, unlike those of AI assistants, and are marked in the log.
+- `/api/v1/openapi.json` describes it. That is made from the same checks that every request goes through, so the two always agree.
+
+## Languages
+
+- English, Hindi, German, Spanish and French, chosen on each device. English is written in the code and is also the key, so a missing translation shows in English.
+- Messages of the server are found again by their shape and translated on the screen. Emails and notifications on a device stay in English.
+- The categories a space starts with are saved in English and only shown in the chosen language, so rules, imports, files and assistants work the same in each. Typing or searching the shown name finds the saved one. Names people choose themselves are never translated.
+- Amounts stay in rupees, grouped and shortened in lakh and crore, in every language. Only words and dates change.
+- A test fails when a text of the app is missing in one of the languages, or loses a place for a value.
+- Texts are whole sentences. One about "you" and one about someone else are two texts, because the verb differs in most languages.
+
 ## Data export
 
 - Everyone can download their transactions as CSV, or everything as JSON, with the spaces they belong to.
@@ -91,6 +123,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - SMTP and single sign-on are optional.
 - Two-factor codes from an authenticator app are optional, and suggested to admins. Turning them on needs the password and one right code. Ten backup codes work once each. Ten wrong codes in a row lock the login for 15 minutes.
 - A device can be trusted for 30 days. A password reset ends that. Someone who lost everything is let back in by a server command only, never by an admin in the app.
+- Passkeys are optional. The device asks for a finger, face or PIN each time, so a passkey counts as both steps and needs no code. Adding or removing one takes the password. A password reset removes all of them, because one could have been added by whoever is being locked out. They need https and a name, so they do not work at a bare IP address, and stop working when the address of the server changes.
 - The first admin needs a one-time setup code printed in the server logs.
 - Nobody can sign up alone. An admin makes the login and hands over a first password, or sends an invite link. Without SMTP, the admin copies the invite or reset link.
 - A login made by an admin can do nothing before its person chooses their own password. The first one then stops working, on every device.
@@ -99,12 +132,13 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 ## AI access through MCP
 
-| Action                                                         | Default               |
-| -------------------------------------------------------------- | --------------------- |
-| Search, summaries, reports                                     | Allowed               |
-| Add one transaction, change a category or note, in Private     | Direct, with undo     |
-| Bulk import, amount edits, deletes, any change in Family/Group | Waits for approval    |
-| Members, roles, login, tokens, server settings                 | Never available to AI |
+| Action                                                          | Default               |
+| --------------------------------------------------------------- | --------------------- |
+| Search, summaries, reports                                      | Allowed               |
+| Add one transaction, change a category, tag or note, in Private | Direct, with undo     |
+| Make a dashboard or add a card to one                           | Direct, with undo     |
+| Bulk import, amount edits, deletes, any change in Family/Group  | Waits for approval    |
+| Members, roles, login, tokens, server settings                  | Never available to AI |
 
 - Each connection has its own access key, sent in the `Authorization` header. Claude supports this on every plan, so there is no OAuth server. Only a hash of the key is stored.
 - The assistant acts as its person, limited to the chosen spaces. Every rule is checked again when a request is approved.
@@ -120,7 +154,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 ## Statement import
 
 - CSV, Excel and PDF. The columns are guessed, can be corrected, and are remembered per account and layout.
-- The browser opens the file, also a protected PDF, and sends its rows as CSV. So all formats share the same checks, and the file and its password never reach the server.
+- The browser opens the file, also a protected PDF, and sends its rows as CSV. So all formats share the same checks, and the file and its password never reach the server. The one exception is under Reading files with AI.
 - Excel files are read by our own small reader. The usual library is large, and its public version has known weaknesses.
 - Every bank draws its own PDF, so nothing is made for one bank. A row starts with a date and ends with amounts. The printed balance decides between money in and out, and days on which it does not fit are named before the import.
 - A line is identified by account, date, amount, bank text, and how often it appears that day. The same line can never come in twice, even from overlapping files.
@@ -130,6 +164,39 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - The date, amount and account of an imported transaction cannot be edited. Its name and category can.
 - An import can be undone as a whole, unless one of its transactions paid a bill.
 - The file is not stored. The bank's text of each imported row is, so its origin can be checked later.
+
+## Moving from another app
+
+- Wallet by BudgetBakers: its export holds all accounts in one file. Each account goes into a new one, one that is there, or is left out. Categories are matched, or made new.
+- The two rows of moved money become one transaction. A side without its other half is spending or income that waits to be checked.
+- The file does not say what an account started with, so the person enters what is in it today, and the opening balance is worked back from that.
+- What a foreign row was worth is taken from the file when the main currency of Wallet was the rupee.
+- Rows of another app were written by a person, so a later bank statement may differ by up to 3 days and still be the same payment.
+- Undoing also removes accounts and categories that were made for the file, unless something else uses them.
+
+## Text recognition
+
+- An optional container of its own, `machine-learning`, after the example of Immich. It gets a picture and gives back words with their place. It knows nothing about money, stores nothing, and cannot reach the internet. The app looks if it is there, and works without it.
+- It uses the PaddleOCR models through RapidOCR. They are part of the image, so nothing is downloaded later.
+- The app's own statement reader does the thinking, with the same checks against the printed balance as for a PDF. A small general model (Qwen3-VL 2B) was tried in its place: it swapped money in and out, made up rows, and needed about 4 GB.
+- The browser opens the file and draws scanned pages. The server gets pictures only, passes them on, and keeps nothing.
+- FFmpeg is taken out of OpenCV while the image is built, because it is never used and brought many weaknesses. Only JPEG is accepted.
+- Receipts fill in the form for an expense, instead of being imported: there the person can correct the amount, split it or give it to the family. What was not found is said, never guessed.
+
+## Suggesting categories
+
+- In this order: the person's rules, where they put the same payee before, a built-in list of shops and words, and a category of their own that is named in the text. Otherwise nothing is suggested.
+- Small language models were measured against this in December 2026, with 72 made-up and real shop names the list was not written for: the old list knew 14, the longer one 43 without a mistake. The best model (bge-small) added 9 more and 3 wrong ones, so none is used. It can be measured again when real use shows what is missing.
+- What people type is sent to their own server only, and not kept until they save.
+
+## Reading files with AI
+
+- Off until an admin enters an API key for Claude, or the address of a model that answers like OpenAI, for example on their own computer. The app's own reader always comes first, and works without it.
+- This is the one case in which the content of a file leaves the browser. The person sees the text or picture and the name of the computer it goes to, and sends it with a tap.
+- The browser hides PAN, email addresses and long numbers, and the text can be edited. Neither the file nor its password is sent. The server keeps nothing, and logs only that a file was read and where.
+- The answer is treated like a file from a stranger: checked line by line, compared with the text that was sent, and then goes through the normal import with its preview, duplicates and undo.
+- One setting for the whole server. The key is encrypted with `APP_SECRET`, moves along when that changes, and is never sent to an address other than the one it was entered for.
+- Plain http is only allowed inside the own network.
 
 ## Investments
 
@@ -185,7 +252,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 ## On a phone
 
-- The web app can be installed from the browser. There is no app store version.
+- The web app can be installed from the browser, with a button under Settings where the browser allows it. There is no app store version.
 - Adding money without a connection is a switch for each device, off at first, because it keeps account names, balances and categories on that device. Turning it off or logging out deletes them.
 - Entries wait on the device and are sent when the server answers. Each has its id from the start, so sending twice adds it once. What the server refuses stays there with the reason. Entries that were not sent yet stay on the device after logging out, for the person who made them.
 - Only adding works without a connection, not looking things up, splitting or changing. It needs HTTPS.
@@ -200,7 +267,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 ## Budgets
 
-- A budget is the most to spend in a month, for one category or for everything, in a private or family space. It starts again each month, and nothing is carried over.
+- A budget is the most to spend in a month, for one category or for everything, in a private or family space. It starts again each month. Each budget can carry over what was left, or what was too much, from the month it is turned on. Months that are over keep the amount they had.
 - In a family space it counts what everyone spends for the family. Owners and editors set it.
 - People are told once at 80% and once when it is over, without amounts.
 
@@ -259,7 +326,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 ## Reminders and notifications
 
-- Daily email digest plus a notifications tab. Phone push comes next, and Telegram is an optional add-on.
+- Daily email digest, a notifications tab, and notifications on phones and computers. Telegram is an optional add-on.
 - Default timing is 3 days before and on the day, adjustable per item, respecting timezone and quiet hours.
 - SIP reminders warn when the paying account looks short.
 - A payment is reminded of once ahead of time, once on the day, then once a week while late. If the server was off that day, the reminder comes with the next summary.
@@ -270,6 +337,15 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - The notifications tab also shows AI approvals, invites, and failed imports or backups. Today it covers login security, people joining or leaving spaces, and backups.
 - People can turn off messages about people. Security and backup messages are always on.
 - Notifications never contain amounts.
+
+## Notifications on a device
+
+- A switch for each device, off at first. It belongs to one login: logging out, ending that login or a new password ends it.
+- They travel through the service of the browser's maker (Google, Apple, Mozilla or Microsoft). Each is encrypted for that one browser, so the service sees when something is sent, but not what. The server calls no other addresses, because the browser names them.
+- The keys of the server are worked out from `APP_SECRET`, so there is nothing to set up or store.
+- Messages about people and backups wait from 10 at night to 7 in the morning. Payments come at the hour the person chose. Security and approvals come at once.
+- What was already read in the app is not sent. What could not be sent within a day is dropped, and stays in the notifications tab.
+- Showing them is the work of a small script of its own, `push.js`. So turning them on does not keep account names or balances on the device.
 
 ## Admin panel and feature flags
 
@@ -293,7 +369,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 ## License
 
 - AGPL-3.0, everything free, no contributor agreement.
-- Only permissively licensed libraries. Their licence texts ship with the app, at `/third-party-notices.txt`.
+- Only permissively licensed libraries in the app. The separate image for text recognition also has a few under the LGPL and MPL, unchanged, such as GEOS inside Shapely. Their licence texts ship with the app, at `/third-party-notices.txt`.
 
 ## Build order
 
@@ -323,4 +399,4 @@ Native mobile app, envelope budgeting, plugins, built-in chat, broker connection
 - Statements in PDF, the CAS of NSDL and CDSL, the EPF passbook and the NPS statement are tested only with made-up files in the usual layouts. Real ones, with the details removed, still have to be tried.
 - Excel files with a password cannot be opened.
 - Bank messages are read by the usual shapes, tested only with made-up ones. Real messages of each bank, with the details removed, still have to be tried.
-- Looked at in Firefly III, not decided: tags.
+- The Hindi, German, Spanish and French texts were written by an AI and have not been read by native speakers yet.

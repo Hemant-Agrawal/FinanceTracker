@@ -47,6 +47,8 @@ export async function standardNames(db: Queryable, spaceId: string) {
     );
   return {
     isOffered: (kind: Kind, name: string) => rows.some(row => row.kind === kind && row.name === name),
+    /** Categories people made themselves, which no list of shops can know. */
+    ownNames: (kind: Kind) => rows.filter(row => row.kind === kind && row.standardName === null).map(row => row.name),
     nameOf: (kind: Kind, standard: string) =>
       rows.find(row => row.kind === kind && row.standardName === standard)?.name ?? null,
   };

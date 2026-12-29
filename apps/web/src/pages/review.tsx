@@ -12,26 +12,25 @@ import {
   useTransactions,
   useWaitingMessages,
 } from '@/data/api';
-import { useChosenSpace } from '@/data/space';
 import { formatDay } from '@/lib/date';
-import { accountOf } from '@/lib/wording';
+import { accountOf, spaceTitle, categoryTitle } from '@/lib/wording';
 import { Amount } from '@/ui/amount';
 import { Button, LINK_BUTTON } from '@/ui/button';
 import { CategoryIcon } from '@/ui/category-icon';
 import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Section } from '@/ui/section';
+import { rich, t } from '@/lib/i18n';
 
 const SHOWN = 50;
 const BOX = 'h-(--control-h) rounded-control border border-field-line bg-surface px-2 max-md:text-base';
 
 /** What came in by itself and was not sure. One look each, and a rule makes sure it is not asked again. */
 export function ReviewPage() {
-  const space = useChosenSpace();
   const messages = useWaitingMessages();
   const all = useConfirmAll();
   const { data, error } = useTransactions({
-    space,
+    space: 'all',
     search: '',
     type: 'all',
     sort: 'date',
@@ -43,41 +42,41 @@ export function ReviewPage() {
   const rows = data?.rows.filter(row => row.canEdit) ?? [];
   const isDone = data && messages.data && rows.length + messages.data.length === 0;
   const ask = () => {
-    if (window.confirm(`Are all ${data!.total} right as they are?`)) all.mutate(space);
+    if (window.confirm(t('Are all {total} right as they are?', { total: data!.total }))) all.mutate('all');
   };
   return (
     <div className="flex max-w-3xl flex-col gap-3 pb-4">
       <div className="flex min-h-(--control-h) items-center justify-between gap-3">
-        <h1 className="text-title font-bold">To check</h1>
+        <h1 className="text-title font-bold">{t('To check')}</h1>
         <Link to="/rules" className={LINK_BUTTON}>
           <Settings2 size={16} aria-hidden="true" />
-          Rules
+          {t('Rules')}
         </Link>
       </div>
       <Problem error={error ?? messages.error ?? all.error} />
-      {!data && !error && <div aria-busy="true" aria-label="Loading" className="skeleton h-40 rounded-card" />}
+      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
       {isDone && (
         <div className="rounded-card border border-line bg-surface">
           <Message
             icon={CircleCheck}
-            title="Nothing to check"
+            title={t('Nothing to check')}
             action={
               <div className="flex flex-wrap gap-2">
                 <Link to="/import" className={LINK_BUTTON}>
-                  Import a statement
+                  {t('Import a statement')}
                 </Link>
                 <Link to="/messages" className={LINK_BUTTON}>
-                  Set up bank messages
+                  {t('Set up bank messages')}
                 </Link>
               </div>
             }
           >
-            Payments from statements and bank messages that the app was not sure about wait here.
+            {t('Payments from statements and bank messages that the app was not sure about wait here.')}
           </Message>
         </div>
       )}
       {messages.data && messages.data.length > 0 && (
-        <Section title="Which account was it?">
+        <Section title={t('Which account was it?')}>
           {messages.data.map(item => (
             <MessageRow key={item.id} item={item} />
           ))}
@@ -85,11 +84,11 @@ export function ReviewPage() {
       )}
       {rows.length > 0 && (
         <Section
-          title={data!.total === 1 ? 'Is this right?' : `Are these ${data!.total} right?`}
+          title={data!.total === 1 ? t('Is this right?') : t('Are these {total} right?', { total: data!.total })}
           action={
             data!.total > 1 && (
               <Button small disabled={all.isPending} onClick={ask}>
-                All are right
+                {t('All are right')}
               </Button>
             )
           }
@@ -126,20 +125,22 @@ function ReviewRow({ row }: { row: Transaction }) {
       <div className="flex flex-wrap items-center gap-2 sm:pl-12">
         {hasCategory && (
           <select
-            aria-label={`Category for ${row.description}`}
+            aria-label={t('Category for {description}', { description: row.description })}
             value={category}
             onChange={event => setCategory(event.target.value)}
             className={`${BOX} min-w-0 flex-1 basis-40`}
           >
             {[...new Set([...names, category])].map(name => (
-              <option key={name}>{name}</option>
+              <option key={name} value={name}>
+                {categoryTitle(name)}
+              </option>
             ))}
           </select>
         )}
         <Button
           look="main"
           disabled={confirm.isPending}
-          aria-label={`${row.description} is right`}
+          aria-label={t('{description} is right', { description: row.description })}
           onClick={() =>
             confirm.mutate({
               id: row.id,
@@ -149,7 +150,7 @@ function ReviewRow({ row }: { row: Transaction }) {
           }
         >
           <Check size={16} />
-          Right
+          {t('Right')}
         </Button>
       </div>
       {hasCategory && (
@@ -160,7 +161,10 @@ function ReviewRow({ row }: { row: Transaction }) {
             onChange={event => setAlways(event.target.checked)}
             className="size-4 shrink-0 accent-(--accent)"
           />
-          Always put “{row.description}” into {category}
+          {rich('Always put “{description}” into {category}', {
+            description: row.description,
+            category: categoryTitle(category),
+          })}
         </label>
       )}
       <Problem error={confirm.error} />
@@ -189,35 +193,39 @@ function MessageRow({ item }: { item: WaitingMessage }) {
           <p className="font-semibold">{item.payee}</p>
           <p className="text-small text-muted">
             {formatDay(item.date)},{' '}
-            {item.ending ? `account or card ending ${item.ending}` : 'the message named no account'}
+            {item.ending
+              ? t('account or card ending {ending}', { ending: item.ending })
+              : t('the message named no account')}
           </p>
         </div>
         <Amount value={item.amount} format="signed" className="shrink-0 font-semibold" />
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <select
-          aria-label={`Account for ${item.payee}`}
+          aria-label={t('Account for {payee}', { payee: item.payee })}
           value={accountId}
           onChange={event => setAccountId(event.target.value)}
           className={`${BOX} min-w-0 flex-1 basis-40`}
         >
-          <option value="">Choose the account</option>
+          <option value="">{t('Choose the account')}</option>
           {usable.map(account => (
             <option key={account.id} value={account.id}>
-              {account.name} ({account.spaceName})
+              {account.name} ({spaceTitle(account.spaceName)})
             </option>
           ))}
         </select>
         <Button look="main" disabled={busy || !accountId} onClick={() => place.mutate({ id: item.id, accountId })}>
-          Save
+          {t('Save')}
         </Button>
         <Button disabled={busy} onClick={() => ignore.mutate(item.id)}>
           <X size={16} />
-          Leave out
+          {t('Leave out')}
         </Button>
       </div>
       {item.ending && accountId && (
-        <p className="text-small text-muted">Messages about {item.ending} go there by themselves from now on.</p>
+        <p className="text-small text-muted">
+          {rich('Messages about {ending} go there by themselves from now on.', { ending: item.ending })}
+        </p>
       )}
       <Problem error={accounts.error ?? place.error ?? ignore.error} />
     </div>

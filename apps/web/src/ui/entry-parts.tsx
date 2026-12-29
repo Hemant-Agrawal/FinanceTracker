@@ -6,6 +6,8 @@ import { currencyName, symbolOf, typedMoney } from '@/lib/money';
 import { CategoryIcon } from '@/ui/category-icon';
 import { Chip } from '@/ui/chip';
 import { SelectField } from '@/ui/field';
+import { t } from '@/lib/i18n';
+import { spaceTitle, categoryTitle, categoryName } from '@/lib/wording';
 
 // Pieces for adding and changing money: one big number, and choices to tap.
 
@@ -27,7 +29,7 @@ interface BigAmountProps {
 /** The one big number of a form. Grows with what is typed. */
 export function BigAmount(props: BigAmountProps) {
   const { value, onChange, currency = 'INR', caption, required = true, disabled } = props;
-  const label = props.label ?? `Amount in ${currencyName(currency)}`;
+  const label = props.label ?? t('Amount in {currencyName}', { currencyName: currencyName(currency) });
   // Only an empty one takes the focus. Otherwise a phone would open its keyboard over what is there.
   const [startsEmpty] = useState(value === '');
   return (
@@ -167,24 +169,26 @@ export function TextChips<T extends string>({ legend, options, value, onChange }
 interface CategoryChipsProps {
   names: string[] | undefined;
   value: string;
+  /** A few words under the list. */
+  hint?: string;
   onChange: (name: string) => void;
   /** Saves a new category. Left out where none can be added. */
   onAdd?: (name: string, done: () => void) => void;
 }
 
-export function CategoryChips({ names: offered, value, onChange, onAdd }: CategoryChipsProps) {
+export function CategoryChips({ names: offered, value, hint, onChange, onAdd }: CategoryChipsProps) {
   const group = useId();
   // One that was hidden since is still the one of this transaction.
   const names = offered && value && !offered.includes(value) ? [...offered, value] : offered;
   return (
     <fieldset>
-      <legend className="mb-1.5 font-semibold">Category</legend>
-      {!names && <div aria-busy="true" aria-label="Loading" className="skeleton h-20" />}
+      <legend className="mb-1.5 font-semibold">{t('Category')}</legend>
+      {!names && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-20" />}
       <div className="flex flex-wrap gap-2">
         {names?.map(name => (
           <Chip key={name} type="radio" name={group} checked={value === name} onChange={() => onChange(name)}>
             <CategoryIcon name={name} small />
-            {name}
+            {categoryTitle(name)}
           </Chip>
         ))}
         {names && onAdd && (
@@ -198,6 +202,11 @@ export function CategoryChips({ names: offered, value, onChange, onAdd }: Catego
           />
         )}
       </div>
+      {hint && (
+        <p role="status" className="mt-1.5 text-small text-muted">
+          {hint}
+        </p>
+      )}
     </fieldset>
   );
 }
@@ -213,17 +222,17 @@ function NewCategory({ onAdd }: { onAdd: (name: string, done: () => void) => voi
         className="inline-flex min-h-(--control-h) items-center gap-1.5 rounded-full border border-dashed border-field-line px-3.5 text-muted hover:bg-hover hover:text-ink"
       >
         <Plus size={16} aria-hidden="true" />
-        New
+        {t('New|category')}
       </button>
     );
   }
-  const save = () => name.trim() && onAdd(name.trim(), () => setName(undefined));
+  const save = () => name.trim() && onAdd(categoryName(name), () => setName(undefined));
   return (
     <span className="inline-flex items-center gap-2">
       <input
         autoFocus
-        aria-label="Name of the new category"
-        placeholder="Such as Pets"
+        aria-label={t('Name of the new category')}
+        placeholder={t('Such as Pets')}
         maxLength={80}
         value={name}
         onChange={event => setName(event.target.value)}
@@ -241,7 +250,7 @@ function NewCategory({ onAdd }: { onAdd: (name: string, done: () => void) => voi
         className="h-(--control-h) w-40 rounded-full border border-field-line bg-surface px-3.5 placeholder:text-muted max-md:text-base"
       />
       <button type="button" onClick={save} className="min-h-(--control-h) px-1 font-semibold text-accent">
-        Add
+        {t('Add')}
       </button>
     </span>
   );
@@ -263,16 +272,16 @@ interface DayChipsProps {
 }
 
 export const TODAY_OR_TOMORROW = () => [
-  { label: 'Today', day: today() },
-  { label: 'Tomorrow', day: daysFromToday(1) },
+  { label: t('Today'), day: today() },
+  { label: t('Tomorrow'), day: daysFromToday(1) },
 ];
 
 /** `value` may be empty when no day is needed. */
-export function DayChips({ legend = 'When', value, onChange, quick, disabled, max }: DayChipsProps) {
+export function DayChips({ legend = t('When'), value, onChange, quick, disabled, max }: DayChipsProps) {
   const id = useId();
   const days = quick ?? [
-    { label: 'Today', day: today() },
-    { label: 'Yesterday', day: daysFromToday(-1) },
+    { label: t('Today'), day: today() },
+    { label: t('Yesterday'), day: daysFromToday(-1) },
   ];
   const isOther = days.every(item => item.day !== value);
   const inThisYear = value.slice(0, 4) === today().slice(0, 4);
@@ -291,9 +300,9 @@ export function DayChips({ legend = 'When', value, onChange, quick, disabled, ma
         >
           <CalendarDays size={16} aria-hidden="true" />
           <span aria-hidden="true">
-            {isOther && value ? (inThisYear ? formatDay(value) : formatFullDay(value)) : 'Pick a day'}
+            {isOther && value ? (inThisYear ? formatDay(value) : formatFullDay(value)) : t('Pick a day')}
           </span>
-          <span className="sr-only">Another day</span>
+          <span className="sr-only">{t('Another day')}</span>
           <input
             id={id}
             type="date"
@@ -330,7 +339,7 @@ export function AccountSelect({ label, accounts, value, onChange, hint, disabled
     >
       {accounts.map(item => (
         <option key={item.id} value={item.id}>
-          {several ? `${item.name} (${item.spaceName})` : item.name}
+          {several ? `${item.name} (${spaceTitle(item.spaceName)})` : item.name}
         </option>
       ))}
     </SelectField>
@@ -342,7 +351,7 @@ export function MoreOptions({ children, summary }: { children: ReactNode; summar
   return (
     <details className="group rounded-card border border-line">
       <summary className="flex cursor-pointer list-none items-center gap-2 rounded-card px-3 py-2.5 hover:bg-hover">
-        <span className="font-semibold">More options</span>
+        <span className="font-semibold">{t('More options')}</span>
         {summary && <span className="min-w-0 truncate text-small text-muted">{summary}</span>}
         <ChevronDown
           size={16}
@@ -366,7 +375,7 @@ export function FormButtons({ label, busy, onCancel }: { label: string; busy: bo
           onClick={onCancel}
           className="h-11 rounded-control border border-line px-4 font-semibold hover:bg-hover"
         >
-          Cancel
+          {t('Cancel')}
         </button>
       )}
     </div>

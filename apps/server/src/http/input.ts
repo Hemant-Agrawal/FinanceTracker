@@ -4,6 +4,7 @@ import { PASSWORD_MAX, PASSWORD_MIN } from '@/auth';
 import { isFeature } from '@/core/features';
 import { CURRENCIES, RUPEE } from '@/core/currency';
 import { ASSET_KIND_NAMES } from '@/core/asset-kinds';
+import { cardQuery, dashboardInput, period } from '@/core/dashboard-input';
 import { MONEY_KINDS } from '@/db/schema';
 
 /** Checks a body or query against a schema. Anything not listed in the schema is dropped. */
@@ -60,6 +61,13 @@ export const mutedInput = z.object({
   muted: z.array(z.enum(['security', 'people', 'backup', 'bills', 'approvals'])).max(5),
 });
 
+const base64Url = (length: number) => z.string().regex(new RegExp(`^[\\w-]{${length}}={0,2}$`), 'Not a valid key.');
+export const pushDeviceInput = z.object({
+  endpoint: z.url('Not a valid address.').max(2000),
+  p256dh: base64Url(87),
+  auth: base64Url(22),
+});
+
 const accountId = z.uuid('Choose an account.');
 export const billInput = z.object({
   name: z.string().trim().min(1, 'Enter a name.').max(100),
@@ -105,6 +113,49 @@ const mapping = z
     'Choose the column with the amount.'
   );
 const statementText = z.string().min(1, 'The file is empty.').max(5_000_000, 'The file is too large.');
+export const suggestInput = z.object({
+  spaceId: z.uuid('Choose a space.'),
+  kind: z.enum(['expense', 'income']),
+  text: z.string().trim().min(1).max(200),
+});
+export const readerInput = z.object({
+  provider: z.enum(['claude', 'compatible']),
+  address: z.string().trim().max(300).default(''),
+  model: z.string().trim().min(1, 'Enter the name of the model.').max(100),
+  key: z.string().trim().max(500).optional(),
+});
+const picture = z.base64('This is not a picture.').min(100).max(6_000_000, 'The picture is too large.');
+export const scanInput = z.object({ picture });
+export const readPartInput = z
+  .object({
+    accountId,
+    text: z.string().trim().min(1).max(20_000, 'This part is too long.').optional(),
+    picture: picture.optional(),
+  })
+  .refine(value => (value.text === undefined) !== (value.picture === undefined), 'Send either text or a picture.');
+
+const newWalletAccount = z.object({
+  name,
+  kind: z.enum(['bank', 'cash', 'card', 'other']),
+  balance: paise,
+  rate: rate.optional(),
+});
+export const walletFileInput = z.object({ spaceId: z.uuid('Choose a space.'), text: statementText });
+export const walletChoices = walletFileInput.extend({
+  accounts: z
+    .array(
+      z.object({
+        key: z.string().max(100),
+        to: z.union([z.object({ accountId }), z.object({ create: newWalletAccount })]).nullable(),
+      })
+    )
+    .max(200),
+  categories: z.array(z.object({ key: z.string().max(100), name })).max(500),
+});
+export const walletInput = walletChoices.extend({
+  fileName: z.string().trim().min(1).max(200),
+  addAnyway: z.array(z.number().int().min(1)).max(20_000),
+});
 export const previewInput = z.object({ accountId, text: statementText, mapping: mapping.optional() });
 export const importInput = z.object({
   accountId,
@@ -304,6 +355,7 @@ export const budgetInput = z.object({
   spaceId: z.uuid('Choose a space.'),
   category: z.string().max(80).nullable(),
   amount: paise.positive('Enter an amount above zero.'),
+  carry: z.boolean().optional(),
 });
 export const usualQuery = z.object({ space: z.uuid(), today: day });
 
@@ -388,6 +440,13 @@ export const transactionQuery = z.object({
   search: z.string().max(100).default(''),
   type: z.enum(['all', 'expense', 'income', 'transfer']).default('all'),
   category: z.string().max(80).optional(),
+  /** Split at commas. Categories that fit the search too, for an app that shows them in another language. */
+  searchCategories: z
+    .string()
+    .max(500)
+    .transform(names => names.split(','))
+    .optional(),
+  tag: z.string().max(40).optional(),
   review: z.stringbool().default(false),
   from: day.optional(),
   to: day.optional(),
@@ -409,6 +468,11 @@ export const accountInput = z.object({
   date: day,
 });
 
+const tagName = z.string().trim().min(1, 'Enter a tag.').max(40, 'Keep a tag under 40 letters.');
+const tagList = z.array(tagName).max(10, 'Use at most 10 tags.');
+export const tagInput = z.object({ name: tagName });
+export const tagsInput = z.object({ tags: tagList });
+export const fileQuery = z.object({ name: z.string().trim().min(1).max(200) });
 export const entryInput = z.object({
   id: z.uuid().optional(),
   type: z.enum(['expense', 'income', 'transfer']),
@@ -424,6 +488,7 @@ export const entryInput = z.object({
   worth: paise.positive('Enter what it was worth in rupees.').optional(),
   date: day,
   description: z.string().trim().min(1, 'Enter a description.').max(200),
+  tags: tagList.optional(),
 });
 /** With a family, it is paid from an own account but counts as that family's spending. */
 export const newEntryInput = entryInput.extend({ familyId: z.uuid('Choose a family space.').optional() });
@@ -462,3 +527,11 @@ export const bestCardQuery = rewardsQuery.extend({
   text: z.string().max(200).default(''),
   amount: z.coerce.number().int().positive().max(1e13),
 });
+
+export const apiKeyInput = z.object({
+  name,
+  access: z.enum(['read', 'write']),
+  spaceIds: z.array(z.uuid()).min(1, 'Choose at least one space.').max(50),
+});
+export const cardInput = z.object({ card: cardQuery, period, space: spaceFilter, today: day, compare: z.boolean() });
+export const savedDashboard = dashboardInput.extend({ version: z.number().int().min(1) });

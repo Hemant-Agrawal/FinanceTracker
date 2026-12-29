@@ -26,9 +26,34 @@ jobs:
       - run: npm run test
       - run: npm run build
 
+  guide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASTRO_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --prefix guide
+      # Fails on a link that leads nowhere.
+      - run: npm run build --prefix guide
+
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - run: docker build .
+
+  machine-learning:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --tag richebutler-ml:check machine-learning
+      # The way it runs for people: no internet, no rights, and files that cannot be changed.
+      - run: >
+          docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL
+          richebutler-ml:check python -m unittest -v test_server

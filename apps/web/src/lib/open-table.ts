@@ -18,7 +18,7 @@ export interface OpenedTable {
   doubts: string[];
 }
 
-async function bytesOf(file: File): Promise<Uint8Array> {
+export async function bytesOf(file: File): Promise<Uint8Array> {
   if (file.size > MAX_BYTES) throw new Error('This file is larger than 15 MB. Download a shorter period.');
   return new Uint8Array(await file.arrayBuffer());
 }
@@ -39,4 +39,4 @@ export async function openStatement(file: File, password: string, isCard: boolea
 }
 
 /** Some files have a few bytes in front. */
-const isPdf = (bytes: Uint8Array) => decodeText(bytes.subarray(0, 1024)).includes('%PDF-');
+export const isPdf = (bytes: Uint8Array) => decodeText(bytes.subarray(0, 1024)).includes('%PDF-');

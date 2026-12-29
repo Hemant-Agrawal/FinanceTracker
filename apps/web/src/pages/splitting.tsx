@@ -13,10 +13,11 @@ import { Dialog } from '@/ui/dialog';
 import { Field, Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { PillTabs } from '@/ui/pill-tabs';
+import { rich, t } from '@/lib/i18n';
 
 const TABS: { value: 'groups' | 'friends'; label: string }[] = [
-  { value: 'groups', label: 'Groups' },
-  { value: 'friends', label: 'Friends' },
+  { value: 'groups', label: t('Groups') },
+  { value: 'friends', label: t('Friends') },
 ];
 
 export function SplittingPage() {
@@ -34,18 +35,18 @@ export function SplittingPage() {
 
   return (
     <div className="flex max-w-4xl flex-col gap-4 pb-4">
-      <h1 className="sr-only">Splitting</h1>
-      <section aria-label="Overall" className="rounded-card border border-line bg-surface p-5">
+      <h1 className="sr-only">{t('Splitting')}</h1>
+      <section aria-label={t('Overall')} className="rounded-card border border-line bg-surface p-5">
         {total === undefined ? (
-          <div aria-busy={!groups.error} aria-label="Loading" className="skeleton h-20" />
+          <div aria-busy={!groups.error} aria-label={t('Loading')} className="skeleton h-20" />
         ) : (
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-muted">
-                {total === 0 ? 'Overall' : total > 0 ? 'Overall, you are owed' : 'Overall, you owe'}
+                {total === 0 ? t('Overall') : total > 0 ? t('Overall, you are owed') : t('Overall, you owe')}
               </p>
               {total === 0 ? (
-                <p className="mt-1 text-[32px] leading-10 font-semibold">All settled</p>
+                <p className="mt-1 text-[32px] leading-10 font-semibold">{t('All settled')}</p>
               ) : (
                 <RollingAmount
                   value={Math.abs(total)}
@@ -54,25 +55,28 @@ export function SplittingPage() {
               )}
               {owed > 0 && owe < 0 && (
                 <p className="mt-2 text-small text-muted">
-                  <Amount value={owed} /> to get, <Amount value={owe} /> to pay
+                  {rich('{amount} to get, {amount2} to pay', {
+                    amount: <Amount value={owed} />,
+                    amount2: <Amount value={owe} />,
+                  })}
                 </p>
               )}
             </div>
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => setAdding(true)}>
                 <Users size={16} />
-                New group
+                {t('New group')}
               </Button>
               <Button look="main" onClick={() => add({ split: {} })}>
                 <Plus size={16} />
-                Split an expense
+                {t('Split an expense')}
               </Button>
             </div>
           </div>
         )}
       </section>
       <PillTabs
-        label="Show"
+        label={t('Show')}
         value={tab}
         options={TABS}
         onChange={next => setParams(next === 'friends' ? { show: next } : {}, { replace: true })}
@@ -80,9 +84,10 @@ export function SplittingPage() {
       <Problem error={groups.error ?? friends.error} />
       {tab === 'groups' && groups.data?.length === 0 && (
         <div className="rounded-card border border-line bg-surface">
-          <Message icon={Split} title="Nothing to split yet">
-            Split a dinner with a friend right away, or make a group for a trip or your flat. Friends do not need a
-            login, and never see your accounts.
+          <Message icon={Split} title={t('Nothing to split yet')}>
+            {t(
+              'Split a dinner with a friend right away, or make a group for a trip or your flat. Friends do not need a login, and never see your accounts.'
+            )}
           </Message>
         </div>
       )}
@@ -98,8 +103,8 @@ export function SplittingPage() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-section font-semibold">{item.name}</span>
                   <span className="block text-small text-muted">
-                    {item.kind === 'family' ? 'Family, ' : ''}
-                    {item.people} {item.people === 1 ? 'person' : 'people'}
+                    {item.kind === 'family' ? t('Family, ') : ''}
+                    {item.people} {item.people === 1 ? t('person') : t('people')}
                   </span>
                 </span>
                 <Standing balance={item.balance} />
@@ -109,7 +114,7 @@ export function SplittingPage() {
         </ul>
       )}
       {tab === 'friends' && friends.data && <FriendList items={friends.data} />}
-      <Dialog title="New group" open={adding} onOpenChange={setAdding}>
+      <Dialog title={t('New group')} open={adding} onOpenChange={setAdding}>
         <GroupForm />
       </Dialog>
     </div>
@@ -120,8 +125,8 @@ function FriendList({ items }: { items: Friend[] }) {
   if (items.length === 0) {
     return (
       <div className="rounded-card border border-line bg-surface">
-        <Message icon={Users} title="No friends yet">
-          Everyone you split with shows up here, with what is open between the two of you.
+        <Message icon={Users} title={t('No friends yet')}>
+          {t('Everyone you split with shows up here, with what is open between the two of you.')}
         </Message>
       </div>
     );
@@ -137,18 +142,23 @@ function FriendList({ items }: { items: Friend[] }) {
               <p className="truncate font-semibold">{item.name}</p>
               {open.map(group => (
                 <p key={group.id} className="text-small text-muted">
-                  {group.balance > 0 ? 'Owes you' : 'You owe'} <Amount value={group.balance} /> in{' '}
-                  <Link to={`/splitting/${group.id}`} className="font-medium text-ink underline underline-offset-2">
-                    {group.name}
-                  </Link>
+                  {rich('{word} {amount} in {link}', {
+                    word: group.balance > 0 ? t('Owes you') : t('You owe'),
+                    amount: <Amount value={group.balance} />,
+                    link: (
+                      <Link to={`/splitting/${group.id}`} className="font-medium text-ink underline underline-offset-2">
+                        {group.name}
+                      </Link>
+                    ),
+                  })}
                 </p>
               ))}
             </div>
             {item.balance === 0 ? (
-              <span className="text-muted">{open.length > 0 ? 'Even' : 'Settled'}</span>
+              <span className="text-muted">{open.length > 0 ? t('Even') : t('Settled')}</span>
             ) : (
               <span className={`text-right ${item.balance > 0 ? 'text-gain' : 'text-loss'}`}>
-                <span className="block text-small">{item.balance > 0 ? 'Owes you' : 'You owe'}</span>
+                <span className="block text-small">{item.balance > 0 ? t('Owes you') : t('You owe')}</span>
                 <Amount value={item.balance} className="block font-semibold" />
               </span>
             )}
@@ -161,10 +171,10 @@ function FriendList({ items }: { items: Friend[] }) {
 
 /** Where you stand, in words, so the colour is never the only sign. */
 export function Standing({ balance }: { balance: Paise }) {
-  if (balance === 0) return <span className="shrink-0 text-muted">Settled</span>;
+  if (balance === 0) return <span className="shrink-0 text-muted">{t('Settled')}</span>;
   return (
     <span className={`shrink-0 text-right ${balance < 0 ? 'text-loss' : 'text-gain'}`}>
-      <span className="block text-small">{balance < 0 ? 'You owe' : 'You are owed'}</span>
+      <span className="block text-small">{balance < 0 ? t('You owe') : t('You are owed')}</span>
       <Amount value={balance} className="block font-semibold" />
     </span>
   );
@@ -188,24 +198,24 @@ function GroupForm() {
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
       <Field
-        label="What is it for?"
+        label={t('What is it for?')}
         name="name"
         required
         maxLength={80}
         autoFocus
         autoComplete="off"
-        placeholder="Goa trip"
+        placeholder={t('Goa trip')}
       />
       <fieldset>
-        <legend className="mb-1.5 font-semibold">Who is in it?</legend>
+        <legend className="mb-1.5 font-semibold">{t('Who is in it?')}</legend>
         <FriendChips chosen={friends} onChange={setFriends} />
         <p className="mt-2 text-small text-muted">
-          You are in it already. People with a login get an invitation. For everyone else a name is enough.
+          {t('You are in it already. People with a login get an invitation. For everyone else a name is enough.')}
         </p>
       </fieldset>
       <Problem error={add.error} />
       <Button type="submit" look="main" disabled={add.isPending}>
-        Create group
+        {t('Create group')}
       </Button>
     </form>
   );

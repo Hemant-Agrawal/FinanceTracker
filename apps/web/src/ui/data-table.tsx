@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import type { Page } from '@richebutler/contract';
 import { PHONE, useMedia } from '@/lib/media';
 import { Button } from '@/ui/button';
+import { rich, t } from '@/lib/i18n';
 
 const PAGE_SIZES = [10, 25, 50];
 export const DEFAULT_PAGE_SIZE = 25;
@@ -61,10 +62,13 @@ export function DataTable<T extends { id: string }, K extends string>(props: Dat
           </ul>
           {data && (
             <div className="flex items-center justify-between border-t border-line p-3 text-muted">
-              {count.format(data.rows.length)} of {count.format(data.total)}
+              {rich('{format} of {format2}', {
+                format: count.format(data.rows.length),
+                format2: count.format(data.total),
+              })}
               {data.rows.length < data.total && (
                 <Button onClick={onLoadMore} disabled={updating}>
-                  Load {Math.min(pageSize, data.total - data.rows.length)} more
+                  {rich('Load {min} more', { min: Math.min(pageSize, data.total - data.rows.length) })}
                 </Button>
               )}
             </div>
@@ -151,10 +155,13 @@ function Rows<T extends { id: string }, K extends string>(props: DataTableProps<
           <div className="flex items-center gap-4">
             <span>
               {count.format((data.page - 1) * pageSize + 1)}–
-              {count.format((data.page - 1) * pageSize + data.rows.length)} of {count.format(data.total)}
+              {rich('{format} of {format2}', {
+                format: count.format((data.page - 1) * pageSize + data.rows.length),
+                format2: count.format(data.total),
+              })}
             </span>
             <label className="flex items-center gap-2">
-              Rows per page
+              {t('Rows per page')}
               <select
                 value={pageSize}
                 onChange={event => onPageSize(Number(event.target.value))}
@@ -167,11 +174,14 @@ function Rows<T extends { id: string }, K extends string>(props: DataTableProps<
             </label>
           </div>
           <div className="flex items-center gap-2">
-            Page {count.format(data.page)} of {count.format(data.pageCount)}
+            {rich('Page {format} of {format2}', {
+              format: count.format(data.page),
+              format2: count.format(data.pageCount),
+            })}
             <Button
               small
               icon
-              aria-label="Previous page"
+              aria-label={t('Previous page')}
               disabled={data.page <= 1}
               onClick={() => onPage(data.page - 1)}
             >
@@ -180,7 +190,7 @@ function Rows<T extends { id: string }, K extends string>(props: DataTableProps<
             <Button
               small
               icon
-              aria-label="Next page"
+              aria-label={t('Next page')}
               disabled={data.page >= data.pageCount}
               onClick={() => onPage(data.page + 1)}
             >

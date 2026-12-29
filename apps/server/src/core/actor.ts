@@ -5,14 +5,15 @@ import { auditLog } from '@/db/schema';
 /** Who is asking, and through what. Every core function takes one. */
 export interface Actor {
   userId: string;
-  via: 'app' | 'ai';
-  /** Limits an AI assistant to these spaces, even if the person belongs to more. */
+  via: 'app' | 'ai' | 'api';
+  /** Limits an assistant or another program to these spaces, even if the person belongs to more. */
   spaces?: string[];
 }
 
-/** People, logins and server settings are never open to an assistant, whatever its connection allows. */
+/** People, logins and server settings are only for a person in the app, whatever a connection or key allows. */
 export function refuseAi(actor: Actor): void {
   if (actor.via === 'ai') throw new CoreError('forbidden', 'An AI assistant cannot do this.');
+  if (actor.via === 'api') throw new CoreError('forbidden', 'This can only be done in the app.');
 }
 
 export interface AuditEntry {

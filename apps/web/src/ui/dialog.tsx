@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { Dialog as Radix } from 'radix-ui';
 import type { ReactNode } from 'react';
 import { Button } from '@/ui/button';
+import { t } from '@/lib/i18n';
 
 interface DialogProps {
   title: string;
@@ -22,7 +23,7 @@ export function Dialog({ title, open, onOpenChange, children }: DialogProps) {
           <div className="-mt-1.5 -mr-2 mb-3 flex items-center justify-between">
             <Radix.Title className="text-section font-bold">{title}</Radix.Title>
             <Radix.Close asChild>
-              <Button look="quiet" icon aria-label="Close">
+              <Button look="quiet" icon aria-label={t('Close')}>
                 <X size={18} />
               </Button>
             </Radix.Close>

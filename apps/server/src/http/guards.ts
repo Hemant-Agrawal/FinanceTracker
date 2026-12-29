@@ -16,7 +16,7 @@ import type { Config } from '@/config';
 import type { Actor } from '@/core/actor';
 import { AUTH, CONFIG } from '@/http/tokens';
 
-type SignedInRequest = Request & { actor?: Actor };
+type SignedInRequest = Request & { actor?: Actor; sessionId?: string };
 
 const PUBLIC = 'public';
 /** Opens a route to people who are not logged in. Every other route needs a session. */
@@ -30,6 +30,13 @@ export const CurrentActor = createParamDecorator((_: unknown, context: Execution
   const { actor } = context.switchToHttp().getRequest<SignedInRequest>();
   if (!actor) throw new UnauthorizedException('Log in first.');
   return actor;
+});
+
+/** The login on this one device. */
+export const CurrentSession = createParamDecorator((_: unknown, context: ExecutionContext): string => {
+  const { sessionId } = context.switchToHttp().getRequest<SignedInRequest>();
+  if (!sessionId) throw new UnauthorizedException('Log in first.');
+  return sessionId;
 });
 
 /** Refuses changes sent by a page on another site, in addition to the browser's own cookie rules. */
@@ -68,6 +75,7 @@ export class SessionGuard implements CanActivate {
       throw new ForbiddenException('Choose your own password first.');
     }
     request.actor = { userId: session.user.id, via: 'app' };
+    request.sessionId = session.session.id;
     return true;
   }
 }

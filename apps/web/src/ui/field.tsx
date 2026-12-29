@@ -1,4 +1,5 @@
 import { useId, type ComponentProps, type ReactNode } from 'react';
+import { translated } from '@/lib/i18n';
 
 const BOX =
   'h-(--control-h) w-full rounded-control border border-field-line bg-surface px-3 placeholder:text-muted disabled:opacity-50 max-md:text-base';
@@ -49,7 +50,7 @@ export function Problem({ error }: { error: Error | string | null | undefined })
   if (!error) return null;
   return (
     <p role="alert" className="font-medium text-loss">
-      {typeof error === 'string' ? error : error.message}
+      {translated(typeof error === 'string' ? error : error.message)}
     </p>
   );
 }

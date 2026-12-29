@@ -85,7 +85,7 @@ describe('the calendar', () => {
       ['20', 'Wifi', -500_00],
     ]);
     const december = await calendar('2026-12');
-    expect(december.items).toMatchObject([{ date: TODAY, name: 'Wifi', isLate: true }]);
+    expect(december.items).toMatchObject([{ date: TODAY, spaceId, name: 'Wifi', isLate: true }]);
     expect(december.days.find(day => day.date === '2026-12-27')!.balance).toBeNull();
     // Far ahead is still worked out from today.
     expect((await calendar('2027-06')).days.at(-1)!.balance).toBeTypeOf('number');

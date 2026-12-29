@@ -1,7 +1,6 @@
 import type { Bill, BillKind, Frequency } from '@richebutler/contract';
 import {
   CalendarClock,
-  CalendarDays,
   Check,
   Coins,
   CreditCard,
@@ -27,13 +26,12 @@ import {
   useUndoBill,
   type BillUndo,
 } from '@/data/api';
-import { useChosenSpace } from '@/data/space';
 import { daysBetween, endOfMonth, formatDay, formatFullDay, today } from '@/lib/date';
 import { parseMoney } from '@/lib/money';
 import { DueText, PayDialog } from '@/pages/bill-parts';
 import { NotFoundPage } from '@/pages/not-found';
 import { Amount, RollingAmount } from '@/ui/amount';
-import { Button, LINK_BUTTON } from '@/ui/button';
+import { Button } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
 import {
   AccountSelect,
@@ -52,44 +50,47 @@ import {
 } from '@/ui/entry-parts';
 import { Field, Problem, SelectField } from '@/ui/field';
 import { Message } from '@/ui/message';
+import { lower, rich, t } from '@/lib/i18n';
+import { spaceTitle, categoryTitle } from '@/lib/wording';
+import { SharedMark } from '@/ui/shared-mark';
+import { PageTabs } from '@/layout/page-tabs';
 
 const KINDS: Tile<BillKind>[] = [
-  { value: 'bill', label: 'Bill', icon: ReceiptText, tint: 0 },
-  { value: 'subscription', label: 'Subscription', icon: Tv, tint: 3 },
+  { value: 'bill', label: t('Bill'), icon: ReceiptText, tint: 0 },
+  { value: 'subscription', label: t('Subscription'), icon: Tv, tint: 3 },
   { value: 'sip', label: 'SIP', icon: TrendingUp, tint: 1 },
   { value: 'emi', label: 'EMI', icon: Landmark, tint: 2 },
-  { value: 'insurance', label: 'Insurance', icon: ShieldCheck, tint: 5 },
-  { value: 'card', label: 'Card payment', icon: CreditCard, tint: 4 },
-  { value: 'income', label: 'Income', icon: Coins, tint: 1 },
+  { value: 'insurance', label: t('Insurance'), icon: ShieldCheck, tint: 5 },
+  { value: 'card', label: t('Card payment'), icon: CreditCard, tint: 4 },
+  { value: 'income', label: t('Income'), icon: Coins, tint: 1 },
 ];
 const kindOf = (kind: BillKind) => KINDS.find(item => item.value === kind)!;
 
 const NAME_HINTS: Record<BillKind, string> = {
-  bill: 'Which bill? Such as rent',
-  subscription: 'Which one? Such as Netflix',
-  sip: 'Which fund?',
-  emi: 'Which loan?',
-  insurance: 'Which policy?',
-  card: 'Which card?',
-  income: 'What comes in? Such as salary',
+  bill: t('Which bill? Such as rent'),
+  subscription: t('Which one? Such as Netflix'),
+  sip: t('Which fund?'),
+  emi: t('Which loan?'),
+  insurance: t('Which policy?'),
+  card: t('Which card?'),
+  income: t('What comes in? Such as salary'),
 };
 
 const FREQUENCIES: Record<Frequency, string> = {
-  monthly: 'Every month',
-  weekly: 'Every week',
-  quarterly: 'Every 3 months',
-  half_yearly: 'Every 6 months',
-  yearly: 'Every year',
-  once: 'Only once',
+  monthly: t('Every month'),
+  weekly: t('Every week'),
+  quarterly: t('Every 3 months'),
+  half_yearly: t('Every 6 months'),
+  yearly: t('Every year'),
+  once: t('Only once'),
 };
 
 const REMIND_DAYS = [0, 1, 2, 3, 5, 7, 14, 30];
 
 export function BillsPage() {
   const { features, spaces } = useCurrentUser();
-  const space = useChosenSpace();
-  const { data, error } = useBills(space);
-  const month = useToday(space);
+  const { data, error } = useBills('all');
+  const month = useToday('all');
   const undo = useUndoBill();
   const [form, setForm] = useState<{ bill?: Bill }>();
   const [opened, setOpened] = useState<string>();
@@ -97,44 +98,45 @@ export function BillsPage() {
   const [done, setDone] = useState<{ text: string; undo: BillUndo }>();
   if (!features.bills) return <NotFoundPage />;
 
-  const canAdd = spaces.some(item => item.role !== 'viewer' && (space === 'all' || item.id === space));
+  const canAdd = spaces.some(item => item.role !== 'viewer');
   const daysTo = (bill: Bill) => daysBetween(today(), bill.nextDue!);
   const open = data?.filter(bill => bill.nextDue !== null && bill.kind !== 'income') ?? [];
   const groups: [string, Bill[]][] = [
-    ['Late', open.filter(bill => daysTo(bill) < 0)],
-    ['In the next 7 days', open.filter(bill => daysTo(bill) >= 0 && daysTo(bill) <= 7)],
-    ['Later', open.filter(bill => daysTo(bill) > 7)],
-    ['Expected income', data?.filter(bill => bill.nextDue !== null && bill.kind === 'income') ?? []],
-    ['Ended', data?.filter(bill => bill.nextDue === null) ?? []],
+    [t('Late'), open.filter(bill => daysTo(bill) < 0)],
+    [t('In the next 7 days'), open.filter(bill => daysTo(bill) >= 0 && daysTo(bill) <= 7)],
+    [t('Later'), open.filter(bill => daysTo(bill) > 7)],
+    [t('Expected income'), data?.filter(bill => bill.nextDue !== null && bill.kind === 'income') ?? []],
+    [t('Ended'), data?.filter(bill => bill.nextDue === null) ?? []],
   ];
 
   return (
     <div className="flex max-w-4xl flex-col gap-4 pb-4">
-      <h1 className="sr-only">Bills and SIPs</h1>
-      <section aria-label="This month" className="rounded-card border border-line bg-surface p-5">
+      <PageTabs />
+      <h1 className="sr-only">{t('Bills and SIPs')}</h1>
+      <section aria-label={t('This month')} className="rounded-card border border-line bg-surface p-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-muted">Still to pay until {formatDay(endOfMonth(today()))}</p>
+            <p className="text-muted">
+              {rich('Still to pay until {endOfMonth}', { endOfMonth: formatDay(endOfMonth(today())) })}
+            </p>
             {month.data ? (
               month.data.stillDue > 0 ? (
                 <RollingAmount value={month.data.stillDue} className="mt-2 block text-hero font-semibold" />
               ) : (
-                <p className="mt-1 text-[32px] leading-10 font-semibold">All paid</p>
+                <p className="mt-1 text-[32px] leading-10 font-semibold">{t('All paid')}</p>
               )
             ) : (
-              <div aria-busy={!month.error} aria-label="Loading" className="skeleton mt-2 h-10 w-40" />
+              <div aria-busy={!month.error} aria-label={t('Loading')} className="skeleton mt-2 h-10 w-40" />
             )}
-            <p className="mt-2 text-small text-muted">Card payments are not counted, what you bought already is.</p>
+            <p className="mt-2 text-small text-muted">
+              {t('Card payments are not counted, what you bought already is.')}
+            </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link to="/calendar" className={LINK_BUTTON}>
-              <CalendarDays size={16} aria-hidden="true" />
-              Calendar
-            </Link>
             {canAdd && (
               <Button look="main" onClick={() => setForm({})}>
                 <Plus size={16} />
-                Add
+                {t('Add')}
               </Button>
             )}
           </div>
@@ -148,18 +150,18 @@ export function BillsPage() {
             disabled={undo.isPending}
             onClick={() => undo.mutate(done.undo, { onSuccess: () => setDone(undefined) })}
           >
-            Undo
+            {t('Undo')}
           </button>
         </p>
       )}
       <Problem error={error ?? month.error ?? undo.error} />
-      {!data && !error && <div aria-busy="true" aria-label="Loading" className="skeleton h-40 rounded-card" />}
+      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
       {data?.length === 0 && (
         <div className="rounded-card border border-line bg-surface">
-          <Message icon={CalendarClock} title="Never miss a payment">
+          <Message icon={CalendarClock} title={t('Never miss a payment')}>
             {canAdd
-              ? 'Add rent, electricity, a SIP or an EMI. You get a reminder before each one.'
-              : 'An owner or editor can add payments to this space.'}
+              ? t('Add rent, electricity, a SIP or an EMI. You get a reminder before each one.')
+              : t('An owner or editor can add payments to this space.')}
           </Message>
         </div>
       )}
@@ -167,7 +169,9 @@ export function BillsPage() {
         ([title, bills]) =>
           bills.length > 0 && (
             <section key={title} aria-label={title}>
-              <h2 className={`px-1 pb-1.5 text-small font-semibold ${title === 'Late' ? 'text-loss' : 'text-muted'}`}>
+              <h2
+                className={`px-1 pb-1.5 text-small font-semibold ${title === t('Late') ? 'text-loss' : 'text-muted'}`}
+              >
                 {title}
               </h2>
               <ul className="divide-y divide-line rounded-card border border-line bg-surface">
@@ -186,7 +190,10 @@ export function BillsPage() {
         onClose={() => setPaying(undefined)}
         onPaid={(bill, dueDate) =>
           setDone({
-            text: `Marked ${bill.name} as ${bill.kind === 'income' ? 'received' : 'paid'}.`,
+            text: t('Marked {name} as {word}.', {
+              name: bill.name,
+              word: bill.kind === 'income' ? t('received') : t('paid'),
+            }),
             undo: { id: bill.id, dueDate },
           })
         }
@@ -204,7 +211,7 @@ export function BillsPage() {
         }}
       />
       <Dialog
-        title={form?.bill ? `Change ${form.bill.name}` : 'Add bill, SIP or income'}
+        title={form?.bill ? t('Change {name}', { name: form.bill.name }) : t('Add bill, SIP or income')}
         open={form !== undefined}
         onOpenChange={() => setForm(undefined)}
       >
@@ -216,7 +223,9 @@ export function BillsPage() {
 
 const isTransfer = (kind: BillKind) => kind === 'sip' || kind === 'card';
 const route = (bill: Bill) =>
-  isTransfer(bill.kind) ? `${bill.account} to ${bill.target}` : `${bill.target}, ${bill.account}`;
+  isTransfer(bill.kind)
+    ? t('{account} to {target}', { account: bill.account, target: bill.target })
+    : `${categoryTitle(bill.target)}, ${bill.account}`;
 
 function BillRow({ bill, onOpen, onPay }: { bill: Bill; onOpen: () => void; onPay: () => void }) {
   const kind = kindOf(bill.kind);
@@ -226,11 +235,12 @@ function BillRow({ bill, onOpen, onPay }: { bill: Bill; onOpen: () => void; onPa
         <IconTile icon={kind.icon} tint={kind.tint} />
         <span className="min-w-0">
           <span className="block truncate font-semibold hover:underline">{bill.name}</span>
-          <span className="block truncate text-small text-muted">
-            {bill.nextDue ? <DueText dueDate={bill.nextDue} /> : 'Ended'}
+          <span className="block text-small text-muted md:truncate">
+            {bill.nextDue ? <DueText dueDate={bill.nextDue} /> : t('Ended')}
             <span className="max-md:hidden">
-              , {FREQUENCIES[bill.frequency].toLowerCase()}, {route(bill)}
+              , {lower(FREQUENCIES[bill.frequency])}, {route(bill)}
             </span>
+            <SharedMark spaceId={bill.spaceId} />
           </span>
         </span>
       </button>
@@ -239,10 +249,13 @@ function BillRow({ bill, onOpen, onPay }: { bill: Bill; onOpen: () => void; onPa
         <Button
           small
           onClick={onPay}
-          aria-label={`Mark ${bill.name} as ${bill.kind === 'income' ? 'received' : 'paid'}`}
+          aria-label={t('Mark {name} as {word}', {
+            name: bill.name,
+            word: bill.kind === 'income' ? t('received') : t('paid'),
+          })}
         >
           <Check size={14} />
-          {bill.kind === 'income' ? 'Received' : 'Paid'}
+          {bill.kind === 'income' ? t('Received') : t('Paid')}
         </Button>
       )}
     </div>
@@ -272,15 +285,15 @@ function Details({ bill, onEdit, onDone }: Omit<DetailsDialogProps, 'bill'> & { 
   const busy = skip.isPending || remove.isPending || undo.isPending;
   const { nextDue, last } = bill;
   const facts = [
-    ['Kind', kindOf(bill.kind).label],
-    ['Next payment', nextDue ? formatFullDay(nextDue) : 'Ended'],
-    ['Repeats', FREQUENCIES[bill.frequency]],
-    ...(bill.endDate ? [['Until', formatFullDay(bill.endDate)]] : []),
-    [bill.kind === 'income' ? 'Into' : 'From', bill.account],
-    [isTransfer(bill.kind) ? 'To' : 'Category', bill.target],
-    ['Space', bill.spaceName],
-    ['Reminds', bill.responsible ?? 'Every owner of the space'],
-    ...(last ? [[last.status === 'paid' ? 'Last paid for' : 'Last skipped', formatFullDay(last.dueDate)]] : []),
+    [t('Kind'), kindOf(bill.kind).label],
+    [t('Next payment'), nextDue ? formatFullDay(nextDue) : t('Ended')],
+    [t('Repeats'), FREQUENCIES[bill.frequency]],
+    ...(bill.endDate ? [[t('Until'), formatFullDay(bill.endDate)]] : []),
+    [bill.kind === 'income' ? t('Into') : t('From'), bill.account],
+    isTransfer(bill.kind) ? [t('To'), bill.target] : [t('Category'), categoryTitle(bill.target)],
+    [t('Space'), spaceTitle(bill.spaceName)],
+    [t('Reminds'), bill.responsible ?? t('Every owner of the space')],
+    ...(last ? [[last.status === 'paid' ? t('Last paid for') : t('Last skipped'), formatFullDay(last.dueDate)]] : []),
   ];
   return (
     <>
@@ -299,7 +312,7 @@ function Details({ bill, onEdit, onDone }: Omit<DetailsDialogProps, 'bill'> & { 
       {bill.canEdit && (
         <div className="mt-3 flex flex-wrap gap-2">
           <Button disabled={busy} onClick={() => onEdit(bill)}>
-            Change
+            {t('Change')}
           </Button>
           {nextDue && (
             <Button
@@ -308,13 +321,13 @@ function Details({ bill, onEdit, onDone }: Omit<DetailsDialogProps, 'bill'> & { 
                 skip.mutate(nextDue, {
                   onSuccess: () =>
                     onDone({
-                      text: `Skipped ${bill.name} for ${formatFullDay(nextDue)}.`,
+                      text: t('Skipped {name} for {nextDue}.', { name: bill.name, nextDue: formatFullDay(nextDue) }),
                       undo: { id: bill.id, dueDate: nextDue },
                     }),
                 })
               }
             >
-              Skip next
+              {t('Skip next')}
             </Button>
           )}
           {last && (
@@ -324,7 +337,7 @@ function Details({ bill, onEdit, onDone }: Omit<DetailsDialogProps, 'bill'> & { 
                 undo.mutate({ id: bill.id, dueDate: last.dueDate }, { onSuccess: () => onDone(undefined) })
               }
             >
-              Undo last
+              {t('Undo last')}
             </Button>
           )}
           <Button
@@ -332,11 +345,12 @@ function Details({ bill, onEdit, onDone }: Omit<DetailsDialogProps, 'bill'> & { 
             disabled={busy}
             onClick={() =>
               remove.mutate(bill.id, {
-                onSuccess: () => onDone({ text: `Removed ${bill.name}.`, undo: { id: bill.id, removed: true } }),
+                onSuccess: () =>
+                  onDone({ text: t('Removed {name}.', { name: bill.name }), undo: { id: bill.id, removed: true } }),
               })
             }
           >
-            Remove
+            {t('Remove')}
           </Button>
         </div>
       )}
@@ -346,7 +360,6 @@ function Details({ bill, onEdit, onDone }: Omit<DetailsDialogProps, 'bill'> & { 
 
 function BillForm({ bill, onDone }: { bill?: Bill; onDone: () => void }) {
   const me = useCurrentUser();
-  const chosen = useChosenSpace();
   const accounts = useAccounts('all');
   const save = useSaveBill(bill?.id);
   const [kind, setKind] = useState<BillKind>(bill?.kind ?? 'bill');
@@ -372,8 +385,7 @@ function BillForm({ bill, onDone }: { bill?: Bill; onDone: () => void }) {
         (item.kind !== 'investment' || item.id === bill?.accountId) &&
         (!bill || item.spaceId === bill.spaceId)
     ) ?? [];
-  const account =
-    payable.find(item => item.id === accountId) ?? payable.find(item => item.spaceId === chosen) ?? payable[0];
+  const account = payable.find(item => item.id === accountId) ?? payable[0];
   const into = kind === 'sip' ? 'investment' : 'card';
   const targets =
     accounts.data?.filter(
@@ -388,14 +400,17 @@ function BillForm({ bill, onDone }: { bill?: Bill; onDone: () => void }) {
   const categories = useCategories(account?.spaceId);
   const members = useMembers(account?.spaceId);
 
-  if (!accounts.data) return <div aria-busy="true" aria-label="Loading" className="skeleton h-60" />;
+  if (!accounts.data) return <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-60" />;
   if (payable.length === 0) {
     return (
       <p className="text-muted">
-        Add a bank account, card or cash first. Every payment is made from one.{' '}
-        <Link to="/accounts" className="font-semibold text-accent underline underline-offset-4">
-          Go to Accounts
-        </Link>
+        {rich('Add a bank account, card or cash first. Every payment is made from one. {link}', {
+          link: (
+            <Link to="/accounts" className="font-semibold text-accent underline underline-offset-4">
+              {t('Go to Accounts')}
+            </Link>
+          ),
+        })}
       </p>
     );
   }
@@ -408,7 +423,7 @@ function BillForm({ bill, onDone }: { bill?: Bill; onDone: () => void }) {
     const data = new FormData(event.currentTarget);
     const text = (name: string) => String(data.get(name) ?? '');
     const amount = parseMoney(amountText);
-    if (!amount || amount < 0) return setProblem('Enter an amount above zero, such as 450 or 1,250.50.');
+    if (!amount || amount < 0) return setProblem(t('Enter an amount above zero, such as 450 or 1,250.50.'));
     if (!account || !ready) return;
     setProblem(undefined);
     save.mutate(
@@ -430,11 +445,13 @@ function BillForm({ bill, onDone }: { bill?: Bill; onDone: () => void }) {
 
   const noTarget = isTransfer(kind) && targets.length === 0;
   const remindText =
-    remind === 0 ? 'Reminder on the day' : `Reminder ${remind} ${remind === 1 ? 'day' : 'days'} before`;
+    remind === 0
+      ? t('Reminder on the day')
+      : t('Reminder {remind} {word} before', { remind, word: remind === 1 ? t('day') : t('days') });
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
       <TileChoice
-        legend="What is it?"
+        legend={t('What is it?')}
         tiles={KINDS}
         value={kind}
         onChange={next => {
@@ -447,25 +464,25 @@ function BillForm({ bill, onDone }: { bill?: Bill; onDone: () => void }) {
         <BigAmount
           value={amountText}
           onChange={setAmountText}
-          label="Usual amount in rupees"
-          caption="How much is it usually?"
+          label={t('Usual amount in rupees')}
+          caption={t('How much is it usually?')}
         />
         <LineInput name="name" hint={NAME_HINTS[kind]} maxLength={100} defaultValue={bill?.name} />
       </div>
       <DayChips
-        legend={kind === 'income' ? 'When is it next?' : 'Next payment'}
+        legend={kind === 'income' ? t('When is it next?') : t('Next payment')}
         value={nextDue}
         onChange={setNextDue}
         quick={TODAY_OR_TOMORROW()}
       />
       <TextChips
-        legend="How often?"
+        legend={t('How often?')}
         value={frequency}
         onChange={setFrequency}
         options={(Object.keys(FREQUENCIES) as Frequency[]).map(value => ({ value, label: FREQUENCIES[value] }))}
       />
       <AccountSelect
-        label={kind === 'income' ? 'Comes into' : 'Paid from'}
+        label={kind === 'income' ? t('Comes into') : t('Paid from')}
         accounts={payable}
         value={account?.id ?? ''}
         onChange={setAccountId}
@@ -473,15 +490,21 @@ function BillForm({ bill, onDone }: { bill?: Bill; onDone: () => void }) {
       {isTransfer(kind) &&
         (noTarget ? (
           <p role="status" className="rounded-control bg-hover px-3 py-2">
-            {kind === 'sip' ? 'A SIP goes into an investment account.' : 'A card payment goes to a credit card.'} Add
-            one to the same space first.{' '}
-            <Link to="/accounts" className="font-semibold text-accent underline underline-offset-4">
-              Go to Accounts
-            </Link>
+            {rich('{word} Add one to the same space first. {link}', {
+              word:
+                kind === 'sip'
+                  ? t('A SIP goes into an investment account.')
+                  : t('A card payment goes to a credit card.'),
+              link: (
+                <Link to="/accounts" className="font-semibold text-accent underline underline-offset-4">
+                  {t('Go to Accounts')}
+                </Link>
+              ),
+            })}
           </p>
         ) : (
           <AccountSelect
-            label={kind === 'sip' ? 'Goes into' : 'Pays off'}
+            label={kind === 'sip' ? t('Goes into') : t('Pays off')}
             accounts={targets}
             value={target?.id ?? ''}
             onChange={setTargetId}
@@ -495,17 +518,17 @@ function BillForm({ bill, onDone }: { bill?: Bill; onDone: () => void }) {
         />
       )}
       <MoreOptions summary={remindText}>
-        <SelectField label="Remind me" value={remind} onChange={event => setRemind(Number(event.target.value))}>
+        <SelectField label={t('Remind me')} value={remind} onChange={event => setRemind(Number(event.target.value))}>
           {REMIND_DAYS.map(days => (
             <option key={days} value={days}>
-              {days === 0 ? 'On the day only' : days === 1 ? '1 day before' : `${days} days before`}
+              {days === 0 ? t('On the day only') : days === 1 ? t('1 day before') : t('{days} days before', { days })}
             </option>
           ))}
         </SelectField>
         {people.length > 1 && (
           <SelectField
             key={`who${account?.spaceId}`}
-            label="Who gets the reminders"
+            label={t('Who gets the reminders')}
             name="responsible"
             defaultValue={bill ? (bill.responsibleId ?? '') : me.id}
           >
@@ -514,15 +537,15 @@ function BillForm({ bill, onDone }: { bill?: Bill; onDone: () => void }) {
                 {member.name}
               </option>
             ))}
-            <option value="">Every owner of the space</option>
+            <option value="">{t('Every owner of the space')}</option>
           </SelectField>
         )}
         {frequency !== 'once' && (
-          <Field label="Until (optional)" name="endDate" type="date" defaultValue={bill?.endDate ?? undefined} />
+          <Field label={t('Until (optional)')} name="endDate" type="date" defaultValue={bill?.endDate ?? undefined} />
         )}
       </MoreOptions>
       <Problem error={problem ?? categories.error ?? members.error ?? save.error} />
-      <FormButtons label={bill ? 'Save changes' : 'Add'} busy={save.isPending || !ready || noTarget} />
+      <FormButtons label={bill ? t('Save changes') : t('Add')} busy={save.isPending || !ready || noTarget} />
     </form>
   );
 }

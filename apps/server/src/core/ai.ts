@@ -1,5 +1,15 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { AiAccess, AiChange, AiConnection, AiRequest, Day, NewAiConnection, Paise } from '@richebutler/contract';
+import type {
+  AiAccess,
+  AiChange,
+  AiConnection,
+  AiRequest,
+  DashboardCard,
+  DashboardInput,
+  Day,
+  NewAiConnection,
+  Paise,
+} from '@richebutler/contract';
 import { and, count, desc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { audit, refuseAi, type Actor } from '@/core/actor';
@@ -11,6 +21,8 @@ import { requireFeature } from '@/core/features';
 import { setDeleted, writeEntry, type NewEntry } from '@/core/ledger';
 import { notify } from '@/core/notifications';
 import { listSpaces, requireRole } from '@/core/spaces';
+import { cleaned } from '@/core/tags';
+import { addCard, createDashboard, dashboardSpace, getDashboard, removeCard, removeDashboard } from '@/core/dashboards';
 import type { Database, Queryable, Transaction } from '@/db/client';
 import {
   aiConnection,
@@ -31,7 +43,9 @@ export type AiAction =
   | { kind: 'edit'; id: string; changes: Partial<NewEntry> }
   | { kind: 'delete'; id: string }
   | { kind: 'add_bill'; bill: BillInput }
-  | { kind: 'pay_bill'; id: string; payment: { dueDate: Day; amount: Paise; date: Day; accountId: string } };
+  | { kind: 'pay_bill'; id: string; payment: { dueDate: Day; amount: Paise; date: Day; accountId: string } }
+  | { kind: 'add_dashboard'; dashboard: DashboardInput }
+  | { kind: 'add_card'; id: string; card: DashboardCard };
 
 export interface Connection {
   id: string;
@@ -157,16 +171,21 @@ export const actorOf = (connection: Connection): Actor => ({
 
 /** Fills in what an assistant left out of a change. */
 function merge(before: CurrentEntry, changes: Partial<NewEntry>): NewEntry {
-  const { type, accountId, amount, date, description, category, toAccountId } = { ...before, ...changes };
-  const plain = { type, accountId, amount, date, description };
+  const { type, accountId, amount, date, description, category, toAccountId, tags } = { ...before, ...changes };
+  const plain = { type, accountId, amount, date, description, ...(tags && { tags }) };
   return type === 'transfer' ? { ...plain, toAccountId } : { ...plain, category };
 }
 
-const isSame = (a: object | null, b: object | null) => {
-  const sorted = (value: object | null) =>
-    JSON.stringify(Object.entries(value ?? {}).sort(([x], [y]) => x.localeCompare(y)));
+function isSame(a: Partial<NewEntry> | null, b: Partial<NewEntry> | null): boolean {
+  // Requests from before there were tags know nothing about them. And a tag keeps the spelling it had first.
+  const hasTags = a?.tags !== undefined && b?.tags !== undefined;
+  const sorted = (value: Partial<NewEntry> | null) => {
+    const { tags, ...rest } = value ?? {};
+    const names = hasTags && tags ? cleaned(tags).map(name => name.toLowerCase()) : [];
+    return JSON.stringify([names.sort(), Object.entries(rest).sort(([x], [y]) => x.localeCompare(y))]);
+  };
   return sorted(a) === sorted(b);
-};
+}
 
 /** Dates as people write them, because these texts are shown in the app. */
 const shown = (day: Day) =>
@@ -232,6 +251,7 @@ async function describe(tx: Transaction, actor: Actor, action: AiAction) {
       const target = (entry: NewEntry) =>
         entry.type === 'transfer' ? nameOf(entry.toAccountId) : (entry.category ?? 'None');
       text('Category or receiving account', target(before), target(after));
+      text('Tags', before.tags?.join(', ') || 'None', cleaned(after.tags ?? []).join(', ') || 'None');
       if (changes.length === 0) throw new CoreError('invalid', 'This changes nothing.');
       return { spaceId: before.spaceId, title: `Change ${before.description}, ${shown(before.date)}`, changes, before };
     }
@@ -273,11 +293,33 @@ async function describe(tx: Transaction, actor: Actor, action: AiAction) {
       ];
       return { spaceId: found.spaceId, title: `Mark ${found.name} as paid`, changes, before: null };
     }
+    case 'add_dashboard': {
+      const { name, cards } = action.dashboard;
+      const changes = cards.map(cardChange);
+      return { spaceId: await dashboardSpace(tx, actor), title: `Add dashboard ${name}`, changes, before: null };
+    }
+    case 'add_card': {
+      const { name } = await getDashboard(tx, actor, action.id);
+      const title = `Add a card to ${name}`;
+      return { spaceId: await dashboardSpace(tx, actor), title, changes: [cardChange(action.card)], before: null };
+    }
   }
 }
 
+const SHOWS = { spent: 'spent', received: 'received', kept: 'kept', count: 'payments', average: 'average payment' };
+const cardChange = ({ title, source, measure, group, look, text }: DashboardCard): AiChange => {
+  if (source === 'text') return { label: title || 'Note', after: { text } };
+  const what = source === 'net_worth' ? 'net worth' : `${SHOWS[measure]}${group === 'none' ? '' : ` by ${group}`}`;
+  return { label: title || 'Dashboard card', after: { text: `${what}, as ${look}` } };
+};
+
 /** Carries out an action with the permissions of the person the assistant works for. */
-async function perform(tx: Transaction, actor: Actor, action: AiAction, before: object | null): Promise<string[]> {
+async function perform(
+  tx: Transaction,
+  actor: Actor,
+  action: AiAction,
+  before: Partial<NewEntry> | null
+): Promise<string[]> {
   const requireUnchanged = async (id: string) => {
     const current = await getEntry(tx, actor, id);
     if (!isSame(current, before))
@@ -302,6 +344,11 @@ async function perform(tx: Transaction, actor: Actor, action: AiAction, before: 
     case 'pay_bill':
       await payBill(tx, actor, action.id, action.payment);
       return [action.id];
+    case 'add_dashboard':
+      return [(await createDashboard(tx, actor, action.dashboard)).id];
+    case 'add_card':
+      await addCard(tx, actor, action.id, action.card);
+      return [action.id];
   }
 }
 
@@ -316,9 +363,11 @@ async function reasonToWait(
   const [found] = await tx.select({ kind: space.kind }).from(space).where(eq(space.id, spaceId));
   if (found?.kind !== 'private') return 'Changes in a shared space always wait.';
   if (action.kind === 'edit') {
-    const small = Object.keys(action.changes).every(key => key === 'category' || key === 'description');
+    const small = Object.keys(action.changes).every(key => ['category', 'description', 'tags'].includes(key));
     return small ? null : 'Changes to an amount, date or account always wait.';
   }
+  // These change no money, and can be taken back.
+  if (action.kind === 'add_dashboard' || action.kind === 'add_card') return tooMany(tx, connection);
   if (action.kind !== 'add')
     return action.kind === 'delete' ? 'Deleting always waits.' : 'Changes to bills always wait.';
   if (action.entries.length > 1) return 'Several transactions at once always wait.';
@@ -339,7 +388,10 @@ async function reasonToWait(
     )
     .limit(1);
   if (twin) return 'There is already a transaction with this amount on that day.';
+  return tooMany(tx, connection);
+}
 
+async function tooMany(tx: Transaction, connection: Connection): Promise<string | null> {
   const lately = and(
     eq(aiRequest.connectionId, connection.id),
     inArray(aiRequest.status, ['done', 'undone']),
@@ -489,6 +541,12 @@ export async function undoRequest(db: Database, actor: Actor, id: string): Promi
         break;
       case 'pay_bill':
         await undoPayment(tx, actor, action.id, action.payment.dueDate);
+        break;
+      case 'add_dashboard':
+        await removeDashboard(tx, actor, resultIds[0]!);
+        break;
+      case 'add_card':
+        await removeCard(tx, actor, action.id, action.card.id);
         break;
     }
     await tx

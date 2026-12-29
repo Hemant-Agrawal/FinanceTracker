@@ -38,3 +38,6 @@ node_modules
 /apps/server/.backups
 
 !.env.example
+
+# built by the docs tool
+.astro

@@ -5,26 +5,27 @@ import { Link } from 'react-router';
 import { AddAssetForm, ASSET_KINDS, KIND_GROUPS, kindInText, LOAN_KINDS } from '@/pages/asset-parts';
 import { Dialog } from '@/ui/dialog';
 import { IconTile } from '@/ui/entry-parts';
+import { t } from '@/lib/i18n';
 
 const FILES = [
   {
     to: '/investments/statement',
-    label: 'Mutual funds',
-    hint: 'From your CAS, one PDF for all',
+    label: t('Mutual funds'),
+    hint: t('From your CAS, one PDF for all'),
     icon: TrendingUp,
     tint: 1,
   },
   {
     to: '/investments/trades',
-    label: 'Stocks and ETFs',
-    hint: 'From your broker’s file, or by hand',
+    label: t('Stocks and ETFs'),
+    hint: t('From your broker’s file, or by hand'),
     icon: ChartCandlestick,
     tint: 3,
   },
   {
     to: '/investments/demat',
-    label: 'Everything in demat, and folios',
-    hint: 'From the CAS of NSDL or CDSL, without what you paid',
+    label: t('Everything in demat, and folios'),
+    hint: t('From the CAS of NSDL or CDSL, without what you paid'),
     icon: Layers,
     tint: 2,
   },
@@ -39,7 +40,7 @@ export function AddWorth({ open, onClose }: { open: boolean; onClose: () => void
   };
   return (
     <Dialog
-      title={kind ? `Add ${kindInText(kind)}` : 'What do you want to add?'}
+      title={kind ? t('Add {kindInText}', { kindInText: kindInText(kind) }) : t('What do you want to add?')}
       open={open}
       onOpenChange={next => !next && close()}
     >
@@ -62,7 +63,7 @@ export function AddWorth({ open, onClose }: { open: boolean; onClose: () => void
               </Link>
             ))}
           </div>
-          {[...KIND_GROUPS, { title: 'Loans and money you owe', kinds: LOAN_KINDS as AssetKind[] }].map(group => (
+          {[...KIND_GROUPS, { title: t('Loans and money you owe'), kinds: LOAN_KINDS as AssetKind[] }].map(group => (
             <section key={group.title} aria-label={group.title}>
               <h3 className="mb-1.5 font-semibold">{group.title}</h3>
               <div className="grid grid-cols-3 gap-2">

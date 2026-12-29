@@ -3,7 +3,6 @@ import { CalendarClock, ChevronLeft, ChevronRight, CircleCheck, TriangleAlert } 
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useCalendar, useCurrentUser } from '@/data/api';
-import { useChosenSpace } from '@/data/space';
 import { addMonths, daysBetween, formatDay, formatFullDay, formatMonth, today } from '@/lib/date';
 import { PHONE, useMedia } from '@/lib/media';
 import { PayDialog } from '@/pages/bill-parts';
@@ -15,50 +14,53 @@ import { Problem } from '@/ui/field';
 import { LineChart } from '@/ui/line-chart';
 import { Message } from '@/ui/message';
 import { SwitchRow } from '@/ui/switch-row';
+import { rich, t } from '@/lib/i18n';
+import { SharedMark } from '@/ui/shared-mark';
+import { PageTabs } from '@/layout/page-tabs';
 
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const WEEKDAYS = [t('Mon'), t('Tue'), t('Wed'), t('Thu'), t('Fri'), t('Sat'), t('Sun')];
 /** 0 for Monday. */
 const weekdayOf = (day: string) => (new Date(`${day}T00:00:00`).getDay() + 6) % 7;
 
 /** What comes, what goes, and whether it is enough: from bills, SIPs, expected income and usual spending. */
 export function CalendarPage() {
   const { features } = useCurrentUser();
-  const space = useChosenSpace();
   const isPhone = useMedia(PHONE);
   const [params, setParams] = useSearchParams();
   const month = /^20\d\d-(0[1-9]|1[0-2])$/.exec(params.get('month') ?? '')?.[0] ?? today().slice(0, 7);
   const [everyday, setEveryday] = useState(true);
   const [opened, setOpened] = useState<string>();
   const [paying, setPaying] = useState<string>();
-  const { data, error, isPlaceholderData } = useCalendar(space, month, everyday);
+  const { data, error, isPlaceholderData } = useCalendar('all', month, everyday);
   if (!features.bills) return <NotFoundPage />;
   const step = (count: number) => setParams({ month: addMonths(`${month}-01`, count).slice(0, 7) });
   const day = data?.days.find(item => item.date === opened);
 
   return (
     <div className="flex max-w-5xl flex-col gap-4 pb-4">
-      <h1 className="sr-only">Calendar</h1>
+      <PageTabs />
+      <h1 className="sr-only">{t('Calendar')}</h1>
       <Problem error={error} />
-      {!data && !error && <div aria-busy="true" aria-label="Loading" className="skeleton h-80 rounded-card" />}
+      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-80 rounded-card" />}
       {data && (
         <div aria-busy={isPlaceholderData} className={`flex flex-col gap-4 ${isPlaceholderData ? 'opacity-60' : ''}`}>
           <Outlook data={data} everyday={everyday} onEveryday={setEveryday} />
           <section aria-label={formatMonth(month)} className="rounded-card border border-line bg-surface">
             <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
               <div className="flex items-center gap-1">
-                <Button small icon aria-label="Earlier" onClick={() => step(-1)}>
+                <Button small icon aria-label={t('Earlier')} onClick={() => step(-1)}>
                   <ChevronLeft size={16} />
                 </Button>
                 <h2 className="min-w-0 px-1 text-center sm:min-w-36 sm:px-2 text-section font-semibold">
                   {formatMonth(month)}
                 </h2>
-                <Button small icon aria-label="Later" onClick={() => step(1)}>
+                <Button small icon aria-label={t('Later')} onClick={() => step(1)}>
                   <ChevronRight size={16} />
                 </Button>
               </div>
               {month !== today().slice(0, 7) && (
                 <Button small onClick={() => setParams({})}>
-                  Today
+                  {t('Today')}
                 </Button>
               )}
             </div>
@@ -101,65 +103,78 @@ function Outlook({ data, everyday, onEveryday }: OutlookProps) {
       <section className="rounded-card border border-line bg-surface">
         <Message
           icon={CalendarClock}
-          title="See what is coming"
+          title={t('See what is coming')}
           action={
             <Link to="/accounts" className={LINK_BUTTON}>
-              Go to Accounts
+              {t('Go to Accounts')}
             </Link>
           }
         >
-          Add a bank account or cash first. Then this shows what it holds on each of the next days.
+          {t('Add a bank account or cash first. Then this shows what it holds on each of the next days.')}
         </Message>
       </section>
     );
   }
   const days = daysBetween(ahead[0]!.date, ahead.at(-1)!.date);
   return (
-    <section aria-label="Ahead" className="rounded-card border border-line bg-surface">
+    <section aria-label={t('Ahead')} className="rounded-card border border-line bg-surface">
       <div className="p-5">
-        <p className="text-muted">Lowest in the next {days} days, in bank and cash</p>
+        <p className="text-muted">{rich('Lowest in the next {days} days, in bank and cash', { days })}</p>
         <RollingAmount
           value={lowest.balance}
           className={`mt-2 block text-hero font-semibold ${lowest.balance < 0 ? 'text-loss' : ''}`}
         />
-        <p className="mt-2 text-small text-muted">On {formatFullDay(lowest.date)}</p>
+        <p className="mt-2 text-small text-muted">{rich('On {date}', { date: formatFullDay(lowest.date) })}</p>
         <ul className="mt-3 flex flex-col gap-1.5">
           {short.map(item => (
             <li key={item.accountId} className="flex items-start gap-2">
               <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-due" />
               <span>
-                <strong>{item.name}</strong> would be <Amount value={item.by} className="font-semibold" /> short on{' '}
-                {formatDay(item.date)}
-                {item.because && `, when ${item.because} is due`}.
+                {rich(
+                  item.because
+                    ? '{strong} would be {amount} short on {date}, when {because} is due.'
+                    : '{strong} would be {amount} short on {date}.',
+                  {
+                    strong: <strong>{item.name}</strong>,
+                    amount: <Amount value={item.by} className="font-semibold" />,
+                    date: formatDay(item.date),
+                    because: item.because,
+                  }
+                )}
               </span>
             </li>
           ))}
           {short.length === 0 && (
             <li className="flex items-start gap-2">
               <CircleCheck size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-gain" />
-              Every account has enough for what is planned.
+              {t('Every account has enough for what is planned.')}
             </li>
           )}
         </ul>
         <div className="mt-4">
           <LineChart
-            title={`Expected balance until ${formatFullDay(ahead.at(-1)!.date)}`}
+            title={t('Expected balance until {date}', { date: formatFullDay(ahead.at(-1)!.date) })}
             points={ahead.map(point => ({ label: formatDay(point.date), value: point.balance }))}
           >
-            {formatDay(ahead[0]!.date)} to {formatDay(ahead.at(-1)!.date)}. An estimate, not a promise.
+            {rich('{date} to {date2}. An estimate, not a promise.', {
+              date: formatDay(ahead[0]!.date),
+              date2: formatDay(ahead.at(-1)!.date),
+            })}
           </LineChart>
         </div>
       </div>
       <div className="border-t border-line">
         <SwitchRow
-          label="Count everyday spending too"
+          label={t('Count everyday spending too')}
           description={
             data.everyday > 0 ? (
               <>
-                About <Amount value={data.everyday} /> a day, from your last three months, without bills.
+                {rich('About {amount} a day, from your last three months, without bills.', {
+                  amount: <Amount value={data.everyday} />,
+                })}
               </>
             ) : (
-              'Food, fuel and such, as in your last three months. Nothing is counted now.'
+              t('Food, fuel and such, as in your last three months. Nothing is counted now.')
             )
           }
           checked={everyday}
@@ -238,10 +253,12 @@ function Cell({ day, items, onOpen }: { day: CalendarDay; items: ExpectedItem[];
           {item.name}
         </span>
       ))}
-      {items.length > SHOWN && <span className="px-1.5 text-small text-muted">{items.length - SHOWN} more</span>}
+      {items.length > SHOWN && (
+        <span className="px-1.5 text-small text-muted">{rich('{count} more', { count: items.length - SHOWN })}</span>
+      )}
       {day.spent > 0 && (
         <span className="mt-auto truncate text-small text-muted">
-          <Amount value={day.spent} /> spent
+          {rich('{amount} spent', { amount: <Amount value={day.spent} /> })}
         </span>
       )}
     </button>
@@ -258,13 +275,13 @@ function DayList({ data, onOpen }: DaysProps) {
   // In the running month, what is still to come is the question. The rest is one tap away.
   const isRunning = data.days.some(day => day.date === today());
   const days = isRunning && !showPast ? active.filter(day => day.date >= today()) : active;
-  if (days.length === 0) return <p className="px-4 py-3 text-muted">Nothing planned in this month.</p>;
+  if (days.length === 0) return <p className="px-4 py-3 text-muted">{t('Nothing planned in this month.')}</p>;
   return (
     <ul className="divide-y divide-line">
       {days.length < active.length && (
         <li>
           <button onClick={() => setShowPast(true)} className="h-11 w-full px-4 text-left font-semibold text-accent">
-            Show earlier in this month
+            {t('Show earlier in this month')}
           </button>
         </li>
       )}
@@ -288,22 +305,16 @@ function DayList({ data, onOpen }: DaysProps) {
                 ))}
                 {(day.spent !== 0 || day.received !== 0) && (
                   <span className="block text-small text-muted">
-                    {day.spent !== 0 && (
-                      <>
-                        <Amount value={day.spent} /> spent
-                      </>
-                    )}
+                    {day.spent !== 0 && <>{rich('{amount} spent', { amount: <Amount value={day.spent} /> })}</>}
                     {day.spent !== 0 && day.received !== 0 && ', '}
                     {day.received !== 0 && (
-                      <>
-                        <Amount value={day.received} /> received
-                      </>
+                      <>{rich('{amount} received', { amount: <Amount value={day.received} /> })}</>
                     )}
                   </span>
                 )}
                 {day.balance !== null && (
                   <span className={`block text-small ${day.balance < 0 ? 'font-semibold text-loss' : 'text-muted'}`}>
-                    <Amount value={day.balance} format="total" /> left that evening
+                    {rich('{amount} left that evening', { amount: <Amount value={day.balance} format="total" /> })}
                   </span>
                 )}
               </span>
@@ -327,7 +338,7 @@ function DayDetails({ day, items, onPay }: DayDetailsProps) {
     <div className="flex flex-col gap-4">
       {day.balance !== null && (
         <p>
-          <span className="block text-muted">Expected that evening</span>
+          <span className="block text-muted">{t('Expected that evening')}</span>
           <Amount
             value={day.balance}
             format="total"
@@ -342,16 +353,21 @@ function DayDetails({ day, items, onPay }: DayDetailsProps) {
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{item.name}</span>
                 <span className="block text-small text-muted">
-                  {item.isLate && <span className="text-loss">Late. </span>}
+                  {item.isLate && <span className="text-loss">{t('Late.')} </span>}
                   {item.isCounted
-                    ? `${item.amount > 0 ? 'Into' : 'From'} ${item.account}`
-                    : 'Matures. Not counted, because it is not known where the money goes'}
+                    ? `${item.amount > 0 ? t('Into') : t('From')} ${item.account}`
+                    : t('Matures. Not counted, because it is not known where the money goes')}
+                  <SharedMark spaceId={item.spaceId} />
                 </span>
               </span>
               <Amount value={item.amount} format="signed" className="shrink-0 font-semibold" />
               {item.billId && isPast && (
-                <Button small aria-label={`Mark ${item.name} as done`} onClick={() => onPay(item.billId!)}>
-                  {item.amount > 0 ? 'Received' : 'Paid'}
+                <Button
+                  small
+                  aria-label={t('Mark {name} as done', { name: item.name })}
+                  onClick={() => onPay(item.billId!)}
+                >
+                  {item.amount > 0 ? t('Received') : t('Paid')}
                 </Button>
               )}
             </li>
@@ -363,11 +379,11 @@ function DayDetails({ day, items, onPay }: DayDetailsProps) {
           to={`/transactions?${new URLSearchParams({ from: day.date, to: day.date })}`}
           className="font-semibold text-accent underline underline-offset-4"
         >
-          See what was spent and received
+          {t('See what was spent and received')}
         </Link>
       )}
       {items.length === 0 && day.spent === 0 && day.received === 0 && (
-        <p className="text-muted">Nothing planned and nothing written down.</p>
+        <p className="text-muted">{t('Nothing planned and nothing written down.')}</p>
       )}
     </div>
   );

@@ -1,4 +1,5 @@
 import type { ForeignAmount, Minor, Paise, Rate } from '@richebutler/contract';
+import { LOCALE, t } from '@/lib/i18n';
 
 const LAKH = 1_00_000;
 const CRORE = 1_00_00_000;
@@ -23,8 +24,10 @@ export function formatSigned(amount: Paise): string {
 export function formatShort(amount: Paise): string {
   const rupees = Math.floor(Math.abs(amount) / 100);
   const sign = amount < 0 ? '−' : '';
-  if (rupees >= CRORE) return `${sign}₹${(Math.floor(rupees / (CRORE / 100)) / 100).toFixed(2)} crore`;
-  if (rupees >= LAKH) return `${sign}₹${(Math.floor(rupees / (LAKH / 100)) / 100).toFixed(2)} lakh`;
+  if (rupees >= CRORE)
+    return t('{sign}₹{toFixed} crore', { sign, toFixed: (Math.floor(rupees / (CRORE / 100)) / 100).toFixed(2) });
+  if (rupees >= LAKH)
+    return t('{sign}₹{toFixed} lakh', { sign, toFixed: (Math.floor(rupees / (LAKH / 100)) / 100).toFixed(2) });
   return `${sign}₹${whole.format(rupees)}`;
 }
 
@@ -43,9 +46,9 @@ export const symbolOf = (currency: string): string =>
 
 /** Such as "US dollars", or "US dollar" for a single one. */
 export function currencyName(currency: string, count = 2): string {
-  if (currency === 'INR') return 'rupees';
+  if (currency === 'INR') return t('rupees');
   const options = { style: 'currency', currency, currencyDisplay: 'name' } as const;
-  const parts = new Intl.NumberFormat('en-IN', { ...options, maximumFractionDigits: 0 }).formatToParts(count);
+  const parts = new Intl.NumberFormat(LOCALE, { ...options, maximumFractionDigits: 0 }).formatToParts(count);
   return parts.find(part => part.type === 'currency')!.value;
 }
 

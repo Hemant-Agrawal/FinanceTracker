@@ -87,6 +87,13 @@ const FEATURES: Record<FeatureKey, Definition> = {
     on: true,
     built: true,
   },
+  api: {
+    label: 'Access for other programs',
+    description:
+      'People can make keys, so that their own scripts and tools can read or write down transactions. Turning it off stops every key.',
+    on: true,
+    built: true,
+  },
   exchange_rates: {
     label: 'Daily exchange rates',
     description:

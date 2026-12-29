@@ -1,0 +1,60 @@
+---
+title: 'What assistants can do'
+description: 'The three levels of access, every tool, and what always waits for you.'
+---
+
+## Three levels
+
+| Level                        | Reads | Changes                                                                                                 |
+| ---------------------------- | ----- | ------------------------------------------------------------------------------------------------------- |
+| **Only look**                | Yes   | None                                                                                                    |
+| **Ask before every change**  | Yes   | Each one waits in the app until you approve it                                                          |
+| **Do small things directly** | Yes   | Adds single transactions, changes names, tags or categories in your private space, and makes dashboards |
+
+With the third level, these still wait for you: changed amounts, deletions, several transactions at once, bills, and everything in shared spaces. So does anything after 20 direct changes in an hour, or one that looks like a duplicate.
+
+You can undo what an assistant did, unless you changed it again since. It can never approve its own requests.
+
+## What it can never reach
+
+- cards and bank details
+- people, roles and logins
+- server settings and backups
+- spaces you did not tick
+
+## Tools
+
+These are the names an assistant sees.
+
+| Tool                  | What it does                                                 |
+| --------------------- | ------------------------------------------------------------ |
+| `get_overview`        | A short summary to start with                                |
+| `list_accounts`       | Accounts and their balances                                  |
+| `list_categories`     | Categories of one space                                      |
+| `search_transactions` | Finds transactions, newest first                             |
+| `spending_report`     | Totals by category, month, account or description            |
+| `list_bills`          | Bills, SIPs and expected income                              |
+| `list_investments`    | Funds, shares and what they are worth                        |
+| `list_budgets`        | Budgets and what is left                                     |
+| `get_net_worth`       | Everything owned and owed, by class                          |
+| `list_goals`          | Savings goals                                                |
+| `chart_data`          | Numbers for any chart, with filters, tags and a second level |
+| `list_tags`           | Tags, and how many transactions have each                    |
+| `list_files`          | Receipts and invoices of a transaction                       |
+| `view_file`           | Shows one of them                                            |
+| `list_dashboards`     | Your dashboards and their cards                              |
+| `create_dashboard`    | Puts a new page of charts together                           |
+| `add_dashboard_card`  | Adds a card to a dashboard                                   |
+| `list_my_requests`    | What it asked for in the last 30 days, and what you decided  |
+| `add_transaction`     | Writes down one payment, income or transfer                  |
+| `add_transactions`    | Up to 100 at once. Always waits for you                      |
+| `change_transaction`  | Changes one transaction                                      |
+| `delete_transaction`  | Asks to delete one. Always waits for you                     |
+| `add_bill`            | Asks to add a bill or SIP. Always waits for you              |
+| `mark_bill_paid`      | Notes that a bill was paid                                   |
+
+None of them moves money.
+
+## Approve or refuse
+
+Requests wait under **AI assistants**. The app shows what would change from its own data, and the assistant's reason as a quote. In a shared space, any owner or editor may decide.

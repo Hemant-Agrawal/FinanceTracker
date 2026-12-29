@@ -3,7 +3,6 @@ import { ChevronRight, Landmark, Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useAccounts, useAddAccount, useCurrencies, useCurrentUser } from '@/data/api';
-import { useChosenSpace } from '@/data/space';
 import { lookOf, ACCOUNT_KINDS } from '@/lib/account-look';
 import { today } from '@/lib/date';
 import { currencyName, parseMoney, parseRate, typedRate } from '@/lib/money';
@@ -15,23 +14,24 @@ import { BigAmount, FormButtons, IconTile, LineInput, MoreOptions, TileChoice } 
 import { Field, Problem, SelectField } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Section } from '@/ui/section';
+import { rich, t } from '@/lib/i18n';
+import { spaceTitle } from '@/lib/wording';
 
 type PlainKind = Exclude<AccountKind, 'loan'>;
 
 const NAME_HINTS: Record<PlainKind, string> = {
-  bank: 'Which bank? Such as HDFC Savings',
-  cash: 'What do you call it? Such as Wallet',
-  card: 'Which card? Such as ICICI card',
-  investment: 'What is in it? Such as Mutual funds',
-  other: 'What is it?',
+  bank: t('Which bank? Such as HDFC Savings'),
+  cash: t('What do you call it? Such as Wallet'),
+  card: t('Which card? Such as ICICI card'),
+  investment: t('What is in it? Such as Mutual funds'),
+  other: t('What is it?'),
 };
 
 export function AccountsPage() {
-  const space = useChosenSpace();
-  const { data, error } = useAccounts(space);
+  const { data, error } = useAccounts('all');
   const [adding, setAdding] = useState(false);
   const { spaces } = useCurrentUser();
-  const canAdd = spaces.some(item => item.role !== 'viewer' && (space === 'all' || item.id === space));
+  const canAdd = spaces.some(item => item.role !== 'viewer');
   const groups = Map.groupBy(data ?? [], item => item.spaceId);
 
   const total = data?.reduce((sum, item) => sum + item.balance, 0);
@@ -39,18 +39,21 @@ export function AccountsPage() {
 
   return (
     <div className="flex max-w-4xl flex-col gap-4 pb-4">
-      <h1 className="sr-only">Accounts</h1>
+      <h1 className="sr-only">{t('Accounts')}</h1>
       <Problem error={error} />
-      {!data && !error && <div aria-busy="true" aria-label="Loading" className="skeleton h-40 rounded-card" />}
+      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
       {total !== undefined && (
-        <section aria-label="Overall" className="rounded-card border border-line bg-surface p-5">
+        <section aria-label={t('Overall')} className="rounded-card border border-line bg-surface p-5">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-muted">Net worth</p>
+              <p className="text-muted">{t('Net worth')}</p>
               <RollingAmount value={total} className="mt-2 block text-hero font-semibold" />
               {owed < 0 && (
                 <p className="mt-2 text-small text-muted">
-                  You have <Amount value={total - owed} />, and owe <Amount value={owed} />
+                  {rich('You have {amount}, and owe {amount2}', {
+                    amount: <Amount value={total - owed} />,
+                    amount2: <Amount value={owed} />,
+                  })}
                 </p>
               )}
             </div>
@@ -60,17 +63,17 @@ export function AccountsPage() {
       )}
       {data?.length === 0 && (
         <div className="rounded-card border border-line bg-surface">
-          <Message icon={Landmark} title="Where is your money?">
+          <Message icon={Landmark} title={t('Where is your money?')}>
             {canAdd
-              ? 'Start with the bank account you use most, and what is in it today.'
-              : 'An owner or editor can add accounts to this space.'}
+              ? t('Start with the bank account you use most, and what is in it today.')
+              : t('An owner or editor can add accounts to this space.')}
           </Message>
         </div>
       )}
       {[...groups].map(([spaceId, accounts]) => (
         <Section
           key={spaceId}
-          title={accounts[0]!.spaceName}
+          title={spaceTitle(accounts[0]!.spaceName)}
           action={
             <Amount
               value={accounts.reduce((sum, item) => sum + item.balance, 0)}
@@ -84,7 +87,7 @@ export function AccountsPage() {
           ))}
         </Section>
       ))}
-      <Dialog title="Add account" open={adding} onOpenChange={setAdding}>
+      <Dialog title={t('Add account')} open={adding} onOpenChange={setAdding}>
         <AccountForm onDone={() => setAdding(false)} />
       </Dialog>
     </div>
@@ -95,7 +98,7 @@ function AddButton({ onClick }: { onClick: () => void }) {
   return (
     <Button look="main" onClick={onClick}>
       <Plus size={16} />
-      Add account
+      {t('Add account')}
     </Button>
   );
 }
@@ -123,7 +126,6 @@ function AccountRow({ item }: { item: Account }) {
 
 function AccountForm({ onDone }: { onDone: () => void }) {
   const { spaces } = useCurrentUser();
-  const chosen = useChosenSpace();
   const add = useAddAccount();
   const [kind, setKind] = useState<PlainKind>('bank');
   const [amountText, setAmountText] = useState('');
@@ -140,9 +142,12 @@ function AccountForm({ onDone }: { onDone: () => void }) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const amount = parseMoney(amountText || '0', chosenOne?.decimals);
-    if (amount === null) return setProblem('Enter the balance as a number, such as 25,000 or 1,250.50.');
+    if (amount === null) return setProblem(t('Enter the balance as a number, such as 25,000 or 1,250.50.'));
     const rate = currency === 'INR' ? undefined : parseRate(rateText);
-    if (rate === null) return setProblem(`Enter how many rupees 1 ${currencyName(currency, 1)} is, such as 92.85.`);
+    if (rate === null)
+      return setProblem(
+        t('Enter how many rupees 1 {currencyName} is, such as 92.85.', { currencyName: currencyName(currency, 1) })
+      );
     setProblem(undefined);
     add.mutate(
       {
@@ -162,7 +167,7 @@ function AccountForm({ onDone }: { onDone: () => void }) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
-      <TileChoice legend="What is it?" tiles={ACCOUNT_KINDS} value={kind} onChange={setKind} />
+      <TileChoice legend={t('What is it?')} tiles={ACCOUNT_KINDS} value={kind} onChange={setKind} />
       <div className="flex flex-col gap-3">
         <LineInput name="name" hint={NAME_HINTS[kind]} maxLength={80} />
         <BigAmount
@@ -170,8 +175,11 @@ function AccountForm({ onDone }: { onDone: () => void }) {
           onChange={setAmountText}
           required={false}
           currency={currency}
-          label={`${kind === 'card' ? 'Owed on it' : 'Balance'} today, in ${currencyName(currency)}`}
-          caption={kind === 'card' ? 'What do you owe on it today?' : 'What is in it today?'}
+          label={t('{word} today, in {currencyName}', {
+            word: kind === 'card' ? t('Owed on it') : t('Balance'),
+            currencyName: currencyName(currency),
+          })}
+          caption={kind === 'card' ? t('What do you owe on it today?') : t('What is in it today?')}
         />
       </div>
       {currency !== 'INR' && (
@@ -179,15 +187,17 @@ function AccountForm({ onDone }: { onDone: () => void }) {
           currency={currency}
           value={rateText}
           onChange={setRateText}
-          hint="Used to show what this account is worth. You can change it at any time."
+          hint={t('Used to show what this account is worth. You can change it at any time.')}
         />
       )}
       <MoreOptions
-        summary={`${kind === 'investment' ? '' : 'Currency, '}${editable.length > 1 ? 'family, ' : ''}holder`}
+        summary={[kind !== 'investment' && t('Currency'), editable.length > 1 && t('family'), t('holder')]
+          .filter(Boolean)
+          .join(', ')}
       >
         {kind !== 'investment' && (
           <SelectField
-            label="Currency"
+            label={t('Currency')}
             value={currency}
             onChange={event => {
               setCurrency(event.target.value);
@@ -195,7 +205,7 @@ function AccountForm({ onDone }: { onDone: () => void }) {
               setRateText(daily ? typedRate(daily.rate) : '');
             }}
           >
-            <option value="INR">Indian rupees</option>
+            <option value="INR">{t('Indian rupees')}</option>
             {currencies.data?.map(({ code }) => (
               <option key={code} value={code}>
                 {currencyName(code)} ({code})
@@ -204,27 +214,27 @@ function AccountForm({ onDone }: { onDone: () => void }) {
           </SelectField>
         )}
         <SelectField
-          label="Space"
+          label={t('Space')}
           name="space"
-          defaultValue={editable.some(item => item.id === chosen) ? chosen : editable[0]?.id}
-          hint="Everyone in a shared space sees the whole account."
+          defaultValue={editable[0]?.id}
+          hint={t('Everyone in a shared space sees the whole account.')}
         >
           {editable.map(item => (
             <option key={item.id} value={item.id}>
-              {item.name}
+              {spaceTitle(item.name)}
             </option>
           ))}
         </SelectField>
         <Field
-          label="Holder"
+          label={t('Holder')}
           name="holder"
           maxLength={80}
           autoComplete="off"
-          hint="Whose money it is, such as Self or Papa."
+          hint={t('Whose money it is, such as Self or Papa.')}
         />
       </MoreOptions>
       <Problem error={problem ?? add.error} />
-      <FormButtons label="Add account" busy={add.isPending} />
+      <FormButtons label={t('Add account')} busy={add.isPending} />
     </form>
   );
 }

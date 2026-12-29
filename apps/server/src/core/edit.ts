@@ -6,6 +6,7 @@ import { refuseSplit } from '@/core/split-guard';
 import { shiftOpening } from '@/core/imports';
 import { refuseRefunded, resolveEntry, sidesOf, type NewEntry } from '@/core/ledger';
 import { requireRole } from '@/core/spaces';
+import { tagsOf, writeTags } from '@/core/tags';
 import type { Queryable, Transaction } from '@/db/client';
 import {
   billEvent,
@@ -73,6 +74,7 @@ export async function getEntry(db: Queryable, actor: Actor, id: string): Promise
         toAmount: Math.abs(other.foreignAmount ?? other.amount),
       }),
     accountId: main!.accountId,
+    tags: (await tagsOf(db, [id])).get(id) ?? [],
     ...(type === 'transfer' && { toAccountId: other.accountId }),
     ...(type !== 'transfer' &&
       (others.length > 1
@@ -118,6 +120,7 @@ export async function updateEntry(db: Queryable, actor: Actor, id: string, input
       .where(eq(ledgerTransaction.id, id));
     await tx.delete(posting).where(eq(posting.transactionId, id));
     await tx.insert(posting).values(sides);
+    if (input.tags) await writeTags(tx, spaceId, id, input.tags);
     const fields = [
       'type',
       'date',
@@ -130,7 +133,8 @@ export async function updateEntry(db: Queryable, actor: Actor, id: string, input
       'parts',
       'toAccountId',
     ] as const;
-    const changed = fields.filter(field => JSON.stringify(input[field]) !== JSON.stringify(before[field]));
+    const changed: string[] = fields.filter(field => JSON.stringify(input[field]) !== JSON.stringify(before[field]));
+    if (input.tags && JSON.stringify(input.tags) !== JSON.stringify(before.tags)) changed.push('tags');
     // Names of the changed fields only. Amounts do not belong in the audit log.
     await audit(tx, actor, {
       action: 'transaction.update',

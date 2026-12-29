@@ -155,6 +155,55 @@
       "when": 1798484246189,
       "tag": "0021_card_rewards",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798548705356,
+      "tag": "0022_wallet_import",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798557585518,
+      "tag": "0023_phone_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798561815198,
+      "tag": "0024_passkeys",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798562070743,
+      "tag": "0025_dashboards",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798562568393,
+      "tag": "0026_api_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798562782632,
+      "tag": "0027_tags_and_files",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798563118992,
+      "tag": "0028_budget_carry_over",
+      "breakpoints": true
     }
   ]
 }

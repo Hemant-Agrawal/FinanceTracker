@@ -211,6 +211,8 @@ describe('what is due', () => {
       ['Rent', '2026-12-28', 3_000_00, true],
     ]);
     expect(today.stillDue).toBe(28_000_00);
+    // Lists of several spaces mark what is shared.
+    expect((await bills.listBills(db, actor, 'all'))[0]!.spaceId).toBe(today.dues[0]!.spaceId);
   });
 });
 

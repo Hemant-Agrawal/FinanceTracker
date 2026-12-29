@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#000000" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>RicheButler: a self-hosted money manager for India</title>
+    <meta
+      name="description"
+      content="Free and open source. Spending, investments and family money in one place, on a server you run yourself."
+    />
+    <link rel="canonical" href="https://hemant-agrawal.github.io/RicheButler/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://hemant-agrawal.github.io/RicheButler/" />
+    <meta property="og:title" content="RicheButler: your money, looked after at home" />
+    <meta
+      property="og:description"
+      content="A free, open-source money manager for India, on a server you run yourself."
+    />
+    <meta property="og:image" content="https://hemant-agrawal.github.io/RicheButler/images/preview.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="images/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="images/apple-touch-icon.png" />
+    <link rel="preload" href="fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script src="copy.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="hero">
+      <div class="scene" aria-hidden="true">
+        <img src="images/night.svg" alt="" />
+        <!-- The same windows as on the sign-in page, from apps/web/src/signin/night-windows.ts -->
+        <svg viewBox="0 0 1672 941" preserveAspectRatio="xMinYMid slice">
+          <rect x="714" y="716" width="9" height="11" />
+          <rect x="802" y="716" width="9" height="11" />
+          <rect x="952" y="725" width="9" height="11" />
+          <rect x="656" y="656" width="9" height="11" />
+          <rect x="590" y="712" width="9" height="11" />
+          <rect x="930" y="697" width="9" height="11" />
+          <rect x="161" y="880" width="16" height="19" />
+          <rect x="453" y="698" width="9" height="11" />
+          <rect x="453" y="670" width="9" height="11" />
+          <rect x="930" y="725" width="9" height="11" />
+          <rect x="846" y="716" width="9" height="11" />
+          <rect x="41" y="834" width="16" height="19" />
+        </svg>
+      </div>
+      <div class="wrap bar">
+        <a class="brand" href="#main">
+          <img src="images/icon.svg" alt="" width="44" height="44" />
+          RicheButler
+        </a>
+        <nav class="links" aria-label="Main">
+          <a href="docs/">Docs</a>
+          <a href="https://github.com/Hemant-Agrawal/RicheButler">GitHub</a>
+        </nav>
+      </div>
+      <div class="wrap opening" id="main" tabindex="-1">
+        <div>
+          <h1>Your money, looked after at home.</h1>
+          <p class="lead">
+            RicheButler keeps spending, investments and family money in one place, on a server you run yourself. Made
+            for India. Free and open source.
+          </p>
+          <p class="actions">
+            <a class="button" href="#install">Install it</a>
+            <a class="button plain" href="https://github.com/Hemant-Agrawal/RicheButler">Read the code</a>
+          </p>
+        </div>
+        <img
+          class="phone"
+          src="images/hero.webp"
+          width="780"
+          height="1688"
+          alt="Net worth on a phone: one total, what you own, what you owe, and a line showing how it changed"
+        />
+      </div>
+    </header>
+
+    <main>
+      <section class="wrap questions" aria-labelledby="ask">
+        <h2 id="ask">Ask it what you would ask a good butler</h2>
+
+        <article>
+          <div>
+            <h3>Will there be enough when the EMI goes out?</h3>
+            <p>
+              Add your bills, SIPs and income once. The calendar looks 60 days ahead and names the account that will run
+              short, and the day.
+            </p>
+          </div>
+          <img
+            src="images/calendar.webp"
+            width="780"
+            height="950"
+            loading="lazy"
+            alt="The lowest balance in the next 60 days, with a warning that one account would be short when the car loan is due"
+          />
+        </article>
+
+        <article>
+          <div>
+            <h3>Which card should I pay with?</h3>
+            <p>
+              Enter the cashback or points your cards give. It compares them for this purchase, with what is left of
+              each limit. Later it shows if the bank gave less than you expected.
+            </p>
+          </div>
+          <img
+            src="images/rewards.webp"
+            width="780"
+            height="896"
+            loading="lazy"
+            alt="Two credit cards compared for a payment of 1,000 rupees, the better one marked Best"
+          />
+        </article>
+
+        <article>
+          <div>
+            <h3>Who still owes me for the Goa trip?</h3>
+            <p>
+              Split any expense equally, by parts or by exact amounts. Friends need no login. Family can share a space
+              of its own, while your private money stays private.
+            </p>
+          </div>
+          <img
+            src="images/split.webp"
+            width="780"
+            height="1064"
+            loading="lazy"
+            alt="Three groups with what you are owed in each, and the total on top"
+          />
+        </article>
+
+        <article>
+          <div>
+            <h3>Where did this month go?</h3>
+            <p>
+              See each category next to the month before. Tap one to open the payments behind it. Works by month,
+              financial year or calendar year.
+            </p>
+          </div>
+          <img
+            src="images/reports.webp"
+            width="780"
+            height="903"
+            loading="lazy"
+            alt="Spending by category, each with its amount and the change from the month before"
+          />
+        </article>
+        <p class="note">These are real screens. The people and amounts in them are made up.</p>
+      </section>
+
+      <section class="wrap" aria-labelledby="reads">
+        <h2 id="reads">It reads the papers you already get</h2>
+        <div class="columns">
+          <ul class="papers">
+            <li>Bank and card statements in CSV, Excel or PDF</li>
+            <li>The CAS from CAMS and KFintech, for mutual funds</li>
+            <li>The CAS from NSDL and CDSL, for everything in demat</li>
+            <li>Trade files from your broker</li>
+            <li>EPF passbooks and NPS statements</li>
+            <li>Payment messages from your bank</li>
+          </ul>
+          <div>
+            <p>
+              Your browser opens these files. The file, its password and your PAN are not sent to the server, only the
+              rows inside. You check them before anything is saved. Bank messages go from your phone to your own server,
+              which does not keep their text.
+            </p>
+            <p>
+              This is an early version. PDF files, CAS and bank messages were tested with made-up examples, so yours may
+              not be read right the first time.
+              <a href="https://github.com/Hemant-Agrawal/RicheButler/issues">Tell us</a>, without real names or numbers.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap" aria-labelledby="discreet">
+        <h2 id="discreet">Discreet, as a butler should be</h2>
+        <dl class="promises">
+          <div>
+            <dt>No tracking</dt>
+            <dd>
+              It contacts no outside service unless one is turned on, such as daily fund prices or phone notifications.
+            </dd>
+          </div>
+          <div>
+            <dt>No bank login, and it never moves money</dt>
+            <dd>It keeps the books. Paying stays with you and your bank.</dd>
+          </div>
+          <div>
+            <dt>Cards stay locked away</dt>
+            <dd>
+              Saved cards are encrypted and shown for 30 seconds. Share one with someone you trust, and you are told
+              each time they look.
+            </dd>
+          </div>
+          <div>
+            <dt>Backups only you can open</dt>
+            <dd>Turn them on, and everything is saved once a day, encrypted with a key that you keep.</dd>
+          </div>
+          <div>
+            <dt>Admins do not see your private money</dt>
+            <dd>
+              The app never shows it to them. Whoever runs the server can still read its database, so let that be you or
+              someone you trust.
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="wrap install" id="install" aria-labelledby="install-title">
+        <h2 id="install-title">Give it a room in your house</h2>
+        <p class="lead">
+          A normal PC or a Raspberry Pi with a 64-bit system will do. It needs Docker with Compose 2.20 or newer.
+        </p>
+        <div class="columns">
+          <div>
+            <h3>Let an AI agent do it</h3>
+            <p>Give this to one that can run commands on your server, such as Claude Code. It asks before it acts.</p>
+            <pre
+              id="prompt"
+              tabindex="0"
+            ><code>Download https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/install-with-ai.md with curl -L, and follow it to install RicheButler for me.</code></pre>
+            <button class="button" type="button" data-copy="prompt" hidden>Copy</button>
+            <span class="said" role="status"></span>
+          </div>
+          <div>
+            <h3>Or do it by hand</h3>
+            <p>
+              Download two files, fill in your settings and start it with one command. Your server then opens on its
+              sign-in page, and only people you invite get in.
+            </p>
+            <p>
+              <a class="button plain" href="docs/start/install/">Open the steps</a>
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      <p>
+        RicheButler is free under the
+        <a href="https://github.com/Hemant-Agrawal/RicheButler/blob/master/LICENSE">AGPL-3.0</a> licence.
+      </p>
+      <ul>
+        <li><a href="https://github.com/Hemant-Agrawal/RicheButler/blob/master/CONTRIBUTING.md">Contribute</a></li>
+        <li>
+          <a href="https://github.com/Hemant-Agrawal/RicheButler/blob/master/SECURITY.md">Report a security problem</a>
+        </li>
+        <li><a href="fonts/LICENSE">Font licence</a></li>
+      </ul>
+    </footer>
+  </body>
+</html>
