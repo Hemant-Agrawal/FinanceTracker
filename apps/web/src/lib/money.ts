@@ -1,0 +1,86 @@
+import type { ForeignAmount, Minor, Paise, Rate } from '@richebutler/contract';
+
+const LAKH = 1_00_000;
+const CRORE = 1_00_00_000;
+
+const whole = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+
+/** Formats an absolute amount with Indian grouping, showing paise only when there are any. */
+export function formatMoney(amount: Paise): string {
+  const abs = Math.abs(amount);
+  const rupees = whole.format(Math.floor(abs / 100));
+  const paise = abs % 100;
+  return `₹${rupees}${paise ? `.${String(paise).padStart(2, '0')}` : ''}`;
+}
+
+/** Adds a sign for money in and out. Uses a true minus so digits stay aligned. */
+export function formatSigned(amount: Paise): string {
+  if (amount === 0) return formatMoney(0);
+  return `${amount < 0 ? '−' : '+'}${formatMoney(amount)}`;
+}
+
+/** Shortens large totals to lakh and crore. Rounds down, so a total is never overstated. */
+export function formatShort(amount: Paise): string {
+  const rupees = Math.floor(Math.abs(amount) / 100);
+  const sign = amount < 0 ? '−' : '';
+  if (rupees >= CRORE) return `${sign}₹${(Math.floor(rupees / (CRORE / 100)) / 100).toFixed(2)} crore`;
+  if (rupees >= LAKH) return `${sign}₹${(Math.floor(rupees / (LAKH / 100)) / 100).toFixed(2)} lakh`;
+  return `${sign}₹${whole.format(rupees)}`;
+}
+
+/** Formats the size of an amount in another currency, with its own symbol and decimals only when there are any. */
+export function formatForeign({ currency, decimals, amount }: ForeignAmount): string {
+  const size = Math.abs(amount);
+  const shown = size % 10 ** decimals ? decimals : 0;
+  const options = { style: 'currency', currency, minimumFractionDigits: shown, maximumFractionDigits: shown } as const;
+  return new Intl.NumberFormat('en', options).format(size / 10 ** decimals);
+}
+
+/** Such as $ or €. Currencies without a sign of their own show their letters. */
+export const symbolOf = (currency: string): string =>
+  new Intl.NumberFormat('en', { style: 'currency', currency }).formatToParts(0).find(part => part.type === 'currency')!
+    .value;
+
+/** Such as "US dollars", or "US dollar" for a single one. */
+export function currencyName(currency: string, count = 2): string {
+  if (currency === 'INR') return 'rupees';
+  const options = { style: 'currency', currency, currencyDisplay: 'name' } as const;
+  const parts = new Intl.NumberFormat('en-IN', { ...options, maximumFractionDigits: 0 }).formatToParts(count);
+  return parts.find(part => part.type === 'currency')!.value;
+}
+
+/** Reads a typed amount such as "1,25,000.50". Works on the text itself, so no rounding can creep in. */
+export function parseMoney(text: string, decimals = 2): Minor | null {
+  const match = /^(-?)(\d{1,10})(?:\.(\d+))?$/.exec(text.replace(/[₹,\s]/g, ''));
+  const fraction = match?.[3] ?? '';
+  if (!match || fraction.length > decimals) return null;
+  const amount = Number(match[2]) * 10 ** decimals + Number(fraction.padEnd(decimals, '0'));
+  return match[1] && amount ? -amount : amount;
+}
+
+/** An amount as it is typed, for a field that already has one. */
+export function typedMoney(amount: Minor, decimals = 2): string {
+  const digits = String(Math.abs(amount)).padStart(decimals + 1, '0');
+  const fraction = decimals ? digits.slice(-decimals) : '';
+  const rest = whole.format(Number(digits.slice(0, digits.length - decimals)));
+  return Number(fraction) ? `${rest}.${fraction}` : rest;
+}
+
+/** Reads what one unit of a currency costs in rupees, with up to 6 decimals. */
+export function parseRate(text: string): Rate | null {
+  const match = /^(\d{1,5})(?:\.(\d{1,6}))?$/.exec(text.replace(/[₹,\s]/g, ''));
+  const rate = match ? Number(match[1]) * 1_000_000 + Number((match[2] ?? '').padEnd(6, '0')) : 0;
+  return rate > 0 ? rate : null;
+}
+
+export const typedRate = (rate: Rate): string => String(rate / 1_000_000);
+
+/** What a foreign amount is about worth, to show while typing. The server works out what is saved. */
+export const roughly = (amount: Minor, decimals: number, rate: Rate): Paise =>
+  Math.round((amount / 10 ** decimals) * (rate / 10_000));
+
+/** Reads a typed number with up to 4 decimals, such as a share price, as whole steps of 0.0001. */
+export function parseFine(text: string): number | null {
+  const match = /^(\d{1,8})(?:\.(\d{1,4}))?$/.exec(text.replace(/[₹,\s]/g, ''));
+  return match ? Number(match[1]) * 10_000 + Number((match[2] ?? '').padEnd(4, '0')) : null;
+}

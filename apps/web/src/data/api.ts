@@ -1,0 +1,1125 @@
+import type {
+  Account,
+  AccountKind,
+  AiAccess,
+  AiConnection,
+  AiRequest,
+  Asset,
+  AssetInput,
+  AssetValue,
+  BackupKey,
+  BackupStatus,
+  Bill,
+  BillKind,
+  Budget,
+  BudgetInput,
+  CalendarMonth,
+  CasPreview,
+  Category,
+  ConnectionRequest,
+  Contact,
+  CreatedLink,
+  Currency,
+  Day,
+  DematPreview,
+  DematStatement,
+  EntryPart,
+  EntryType,
+  Feature,
+  FeatureKey,
+  Frequency,
+  Friend,
+  Goal,
+  GoalEntry,
+  GoalInput,
+  HandEntry,
+  HoldingEntry,
+  ImportBatch,
+  ImportChoice,
+  ImportPreview,
+  ImportResult,
+  Invitation,
+  LinkInfo,
+  Me,
+  Member,
+  MessageKey,
+  Minor,
+  NetWorth,
+  NetWorthPoint,
+  NewAiConnection,
+  NewMessageKey,
+  Notification,
+  NotificationCategory,
+  OpenLink,
+  Page,
+  Paise,
+  PastHoldingImport,
+  Person,
+  Portfolio,
+  Rate,
+  Reconciliation,
+  ReminderSettings,
+  ReportPeriod,
+  RewardCard,
+  RewardCycle,
+  RewardEntry,
+  RewardEntryInput,
+  RewardOffer,
+  RewardPlan,
+  Rule,
+  ServerInfo,
+  ServerRole,
+  ServerStatus,
+  SharedEntry,
+  SharedInput,
+  Space,
+  SpaceFilter,
+  SpaceRole,
+  SpendingReport,
+  SplitGroup,
+  SplitGroupDetail,
+  SplitInput,
+  StatementMapping,
+  StockExtra,
+  TodaySummary,
+  TradeMapping,
+  TradePreview,
+  Transaction,
+  TransactionQuery,
+  UsualSpending,
+  VaultAccess,
+  VaultFields,
+  VaultInput,
+  VaultItem,
+  WaitingMessage,
+} from '@richebutler/contract';
+import {
+  keepPreviousData,
+  QueryCache,
+  QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { useRef } from 'react';
+import { today } from '@/lib/date';
+import { request, RequestError } from '@/lib/http';
+import { dropWaiting, forgetSaved, isOfflineOn, keepForLater, markProblem, readQueue } from '@/lib/offline';
+
+/** No answer at all, or a proxy that says the server is gone. */
+const isUnreachable = (error: unknown) => error instanceof RequestError && (error.status === 0 || error.status > 501);
+const isLoggedOut = (error: unknown) => error instanceof RequestError && error.status === 401;
+
+export const queryClient: QueryClient = new QueryClient({
+  queryCache: new QueryCache({
+    // A session can end at any time. Asking who we are again brings up the login page.
+    onError: error => {
+      if (isLoggedOut(error)) void queryClient.invalidateQueries({ queryKey: ['me'] });
+    },
+  }),
+  defaultOptions: {
+    queries: {
+      // Always try. Otherwise nothing is asked while a phone has no signal, not even what is saved on it.
+      networkMode: 'always',
+      staleTime: 30_000,
+      retry: (count, error) =>
+        count < 2 && !(error instanceof RequestError && error.status >= 400 && error.status < 500),
+    },
+    mutations: { networkMode: 'always' },
+  },
+});
+
+// Who is here
+
+export function useMe() {
+  return useQuery({
+    queryKey: ['me'],
+    queryFn: async () => {
+      try {
+        return await request<Me>('GET', '/me');
+      } catch (error) {
+        if (!isLoggedOut(error)) throw error;
+        if (queryClient.getQueryData(['me'])) sessionEnded = true;
+        return null;
+      }
+    },
+  });
+}
+
+let sessionEnded = false;
+/** True when someone was logged in on this page and the server has since ended their session. */
+export const didSessionEnd = () => sessionEnded;
+
+/** For screens inside the app, where someone is always logged in. */
+export function useCurrentUser(): Me {
+  const { data } = useMe();
+  if (!data) throw new Error('useCurrentUser needs a logged in person');
+  return data;
+}
+
+export function useServerStatus() {
+  return useQuery({ queryKey: ['status'], queryFn: () => request<ServerStatus>('GET', '/status') });
+}
+
+export function useLink(token: string) {
+  return useQuery({
+    queryKey: ['link', token],
+    queryFn: () => request<LinkInfo>('POST', '/links/check', { token }),
+    enabled: token !== '',
+  });
+}
+
+/** Returns whether a code from an authenticator app is needed too. Until then, nobody is signed in. */
+export async function logIn(email: string, password: string): Promise<{ needsCode: boolean }> {
+  try {
+    const answer = await request<{ twoFactorRedirect?: boolean }>('POST', '/auth/sign-in/email', { email, password });
+    if (answer.twoFactorRedirect) return { needsCode: true };
+  } catch (error) {
+    if (isLoggedOut(error)) throw new RequestError(401, 'Email or password is not right. Check both and try again.');
+    if (error instanceof RequestError && error.status === 429) {
+      throw new RequestError(429, 'Too many tries. Wait a minute, then try again.');
+    }
+    throw error;
+  }
+  await startSession();
+  return { needsCode: false };
+}
+
+/** The second step of signing in. Backup codes work once, for someone without their phone. */
+export async function sendCode(input: { code: string; isBackup: boolean; trustDevice: boolean }): Promise<void> {
+  const { isBackup, ...body } = input;
+  await request('POST', `/auth/two-factor/${isBackup ? 'verify-backup-code' : 'verify-totp'}`, body).catch(explainCode);
+  await startSession();
+}
+
+/** The login library's messages are written for developers. */
+function explainCode(error: unknown): never {
+  if (!(error instanceof RequestError)) throw error;
+  const say = (message: string) => new RequestError(error.status, message);
+  if (/cookie|attempts. please request/i.test(error.message))
+    throw say('That took too long or too many tries. Go back and sign in again.');
+  if (/locked/i.test(error.message)) throw say('Too many wrong codes. Wait 15 minutes, then try again.');
+  if (error.status === 429) throw say('Too many tries. Wait 10 seconds, then try again.');
+  if (/code/i.test(error.message)) throw say('That code is not right. Check that it is the newest one.');
+  if (/password/i.test(error.message)) throw say('That password is not right.');
+  throw error;
+}
+
+async function startSession(): Promise<void> {
+  sessionEnded = false;
+  // Start clean, so nothing from an earlier login on this device is shown. The invite being used stays.
+  const old = { predicate: (query: { queryKey: readonly unknown[] }) => query.queryKey[0] !== 'link' };
+  queryClient.removeQueries({ ...old, type: 'inactive' });
+  await queryClient.resetQueries(old);
+}
+
+export async function logOut(): Promise<void> {
+  await request('POST', '/auth/sign-out', {});
+  await forgetSaved();
+  localStorage.removeItem('space');
+  // A full reload drops everything held in memory.
+  location.assign('/');
+}
+
+export const setUp = (body: { code: string; name: string; email: string; password: string }) =>
+  request('POST', '/setup', body);
+export const join = (body: { token: string; name: string; email: string; password: string }) =>
+  request('POST', '/join', body);
+export const resetPassword = (body: { token: string; password: string }) => request('POST', '/reset', body);
+
+// Reading
+
+export const useAccounts = (space: SpaceFilter) =>
+  useQuery({
+    queryKey: ['accounts', space],
+    queryFn: () => request<Account[]>('GET', `/accounts?${new URLSearchParams({ space })}`),
+  });
+
+export const useCategories = (spaceId: string | undefined) =>
+  useQuery({
+    queryKey: ['categories', spaceId],
+    queryFn: () => request<{ expense: string[]; income: string[] }>('GET', `/spaces/${spaceId}/categories`),
+    enabled: spaceId !== undefined,
+  });
+
+/** With the hidden ones, for the page that manages them. */
+export const useAllCategories = (spaceId: string) =>
+  useQuery({
+    queryKey: ['categories', spaceId, 'all'],
+    queryFn: () => request<Category[]>('GET', `/spaces/${spaceId}/categories/all`),
+  });
+
+export const useCalendar = (space: SpaceFilter, month: string, everyday: boolean) => {
+  const params = { space, month, everyday: String(everyday), today: today() };
+  return useQuery({
+    queryKey: ['calendar', params],
+    queryFn: () => request<CalendarMonth>('GET', `/calendar?${new URLSearchParams(params)}`),
+    placeholderData: (previous, previousQuery) => {
+      const before = previousQuery?.queryKey[1] as typeof params | undefined;
+      return before?.space === space ? previous : undefined;
+    },
+  });
+};
+
+export const useNetWorthHistory = (space: SpaceFilter, months: number) => {
+  const params = { space, months: String(months), today: today() };
+  return useQuery({
+    queryKey: ['net-worth-history', params],
+    queryFn: () => request<NetWorthPoint[]>('GET', `/net-worth/history?${new URLSearchParams(params)}`),
+  });
+};
+
+export const useRules = (space: SpaceFilter) =>
+  useQuery({
+    queryKey: ['rules', space],
+    queryFn: () => request<Rule[]>('GET', `/rules?${new URLSearchParams({ space })}`),
+  });
+
+/** Zero while unknown, so a failed check never shows a wrong number. */
+export function useReviewCount(): number {
+  const { data } = useQuery({
+    queryKey: ['review-count'],
+    queryFn: () => request<{ count: number }>('GET', '/review/count'),
+    // Bank messages arrive from outside the app.
+    refetchInterval: 60_000,
+  });
+  return data?.count ?? 0;
+}
+
+export const useWaitingMessages = () =>
+  useQuery({ queryKey: ['messages'], queryFn: () => request<WaitingMessage[]>('GET', '/messages') });
+export const useMessageKeys = () =>
+  useQuery({ queryKey: ['message-keys'], queryFn: () => request<MessageKey[]>('GET', '/message-keys') });
+
+export const useBalanceAt = (accountId: string, date: Day) =>
+  useQuery({
+    queryKey: ['balance-at', accountId, date],
+    queryFn: () => request<Reconciliation>('GET', `/accounts/${accountId}/balance?${new URLSearchParams({ date })}`),
+    enabled: date !== '',
+  });
+
+export const useCurrencies = () =>
+  useQuery({ queryKey: ['currencies'], queryFn: () => request<Currency[]>('GET', '/currencies') });
+
+export function useReport(space: SpaceFilter, period: ReportPeriod, day: Day) {
+  const params = { space, period, day, today: today() };
+  return useQuery({
+    queryKey: ['report', params],
+    queryFn: () => request<SpendingReport>('GET', `/report?${new URLSearchParams(params)}`),
+    placeholderData: (previous, previousQuery) => {
+      const before = previousQuery?.queryKey[1] as typeof params | undefined;
+      return before?.space === space ? previous : undefined;
+    },
+  });
+}
+
+export function useToday(space: SpaceFilter) {
+  const day = today();
+  return useQuery({
+    queryKey: ['today', space, day],
+    queryFn: () => request<TodaySummary>('GET', `/today?${new URLSearchParams({ space, today: day })}`),
+  });
+}
+
+export function useTransactions(query: TransactionQuery) {
+  const params = Object.entries(query).flatMap(([name, value]) => (value === undefined ? [] : [[name, String(value)]]));
+  return useQuery({
+    queryKey: ['transactions', query],
+    queryFn: () => request<Page<Transaction>>('GET', `/transactions?${new URLSearchParams(params)}`),
+    // Keep rows on screen while turning pages, but never rows from a space that was just left.
+    placeholderData: (previous, previousQuery) => {
+      const before = previousQuery?.queryKey[1] as TransactionQuery | undefined;
+      return before?.space === query.space ? keepPreviousData(previous) : undefined;
+    },
+  });
+}
+
+export const useAssistants = () =>
+  useQuery({ queryKey: ['assistants'], queryFn: () => request<AiConnection[]>('GET', '/assistants') });
+
+export function useAiRequests() {
+  const { features } = useCurrentUser();
+  return useQuery({
+    queryKey: ['ai-requests'],
+    queryFn: () => request<AiRequest[]>('GET', '/assistants/requests'),
+    enabled: features.ai,
+    // New requests arrive from outside the app.
+    refetchInterval: 30_000,
+  });
+}
+
+/** Zero while unknown, so a failed check never shows a wrong number. */
+export function useWaitingCount(): number {
+  const { features } = useCurrentUser();
+  const { data } = useQuery({
+    queryKey: ['waiting'],
+    queryFn: () => request<{ count: number }>('GET', '/assistants/waiting'),
+    enabled: features.ai,
+    refetchInterval: 60_000,
+  });
+  return data?.count ?? 0;
+}
+
+export const useImports = () =>
+  useQuery({ queryKey: ['imports'], queryFn: () => request<ImportBatch[]>('GET', '/imports') });
+
+export const useMembers = (spaceId: string | undefined) =>
+  useQuery({
+    queryKey: ['members', spaceId],
+    queryFn: () => request<Member[]>('GET', `/spaces/${spaceId}/members`),
+    enabled: spaceId !== undefined,
+  });
+
+export const useBills = (space: SpaceFilter) =>
+  useQuery({
+    queryKey: ['bills', space],
+    queryFn: () => request<Bill[]>('GET', `/bills?${new URLSearchParams({ space })}`),
+  });
+
+/** Transactions that may already be the next payment of a bill. */
+export const useBillMatches = (billId: string) =>
+  useQuery({
+    queryKey: ['matches', billId],
+    queryFn: () =>
+      request<Pick<Transaction, 'id' | 'date' | 'description' | 'amount'>[]>('GET', `/bills/${billId}/matches`),
+    staleTime: 0,
+  });
+
+export interface Session {
+  id: string;
+  userAgent?: string | null;
+  updatedAt: string;
+}
+
+export const useSessions = () =>
+  useQuery({ queryKey: ['sessions'], queryFn: () => request<Session[]>('GET', '/auth/list-sessions') });
+
+/** Admins only. The server refuses everyone else. */
+export function useBackups() {
+  const { data } = useMe();
+  return useQuery({
+    queryKey: ['backups'],
+    queryFn: () => request<BackupStatus>('GET', '/backups'),
+    enabled: data?.role === 'admin',
+  });
+}
+
+const NOTIFICATIONS_PER_PAGE = 25;
+
+/** Grows by one page at a time, so the list stays in place while more is loaded. */
+export const useNotifications = (unread: boolean, pages: number) =>
+  useQuery({
+    queryKey: ['notifications', unread, pages],
+    queryFn: () => {
+      const params = { unread: String(unread), pageSize: String(pages * NOTIFICATIONS_PER_PAGE) };
+      return request<Page<Notification>>('GET', `/notifications?${new URLSearchParams(params)}`);
+    },
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[1] === unread ? previous : undefined),
+  });
+
+/** Zero while unknown, so a failed check never shows a wrong number. */
+export function useUnreadCount(): number {
+  const { data } = useQuery({
+    queryKey: ['unread'],
+    queryFn: () => request<{ count: number }>('GET', '/notifications/unread'),
+    refetchInterval: 60_000,
+  });
+  return data?.count ?? 0;
+}
+
+// Server admin
+
+export const usePeople = () =>
+  useQuery({ queryKey: ['people'], queryFn: () => request<Person[]>('GET', '/admin/people') });
+export const useOpenLinks = () =>
+  useQuery({ queryKey: ['links'], queryFn: () => request<OpenLink[]>('GET', '/admin/links') });
+export const useFeatures = () =>
+  useQuery({ queryKey: ['features'], queryFn: () => request<Feature[]>('GET', '/admin/features') });
+export const useServerInfo = () =>
+  useQuery({ queryKey: ['server'], queryFn: () => request<ServerInfo>('GET', '/admin/server') });
+
+// Changing. Every change refreshes what is on screen.
+
+/** The answer to a change that waits on this device. */
+const KEPT = { id: '' };
+
+function useChange<Input, Output>(run: (input: Input) => Promise<Output>) {
+  const client = useQueryClient();
+  const busy = useRef(false);
+  const mutation = useMutation({
+    mutationFn: async (input: Input) => {
+      try {
+        return await run(input);
+      } finally {
+        busy.current = false;
+      }
+    },
+    // Without a connection there is nothing newer, and waiting for it would keep the form open.
+    onSuccess: output => (output === KEPT ? undefined : client.invalidateQueries()),
+  });
+  // Buttons are disabled while busy, but a very fast second press can arrive before that shows.
+  const mutate: typeof mutation.mutate = (...args) => {
+    if (busy.current) return;
+    busy.current = true;
+    mutation.mutate(...args);
+  };
+  return { ...mutation, mutate };
+}
+
+export interface NewAccount {
+  spaceId: string;
+  name: string;
+  kind: AccountKind;
+  holder: string;
+  currency: string;
+  rate?: Rate;
+  openingBalance: Minor;
+  date: Day;
+}
+
+export interface NewEntry {
+  /** Set for entries that wait on the phone, so that sending them twice adds them once. */
+  id?: string;
+  type: EntryType;
+  accountId: string;
+  category?: string;
+  /** Instead of one category. */
+  parts?: EntryPart[];
+  toAccountId?: string;
+  /** In the currency of the account. */
+  amount: Minor;
+  /** What arrived, when the other account has another currency. */
+  toAmount?: Minor;
+  /** What a foreign amount was worth. The server works it out when this is left out. */
+  worth?: Paise;
+  date: Day;
+  description: string;
+}
+
+export const useAddAccount = () => useChange((body: NewAccount) => request<{ id: string }>('POST', '/accounts', body));
+export const useSetRate = (accountId: string) =>
+  useChange((body: { rate: Rate; date: Day }) => request('PUT', `/accounts/${accountId}/rate`, body));
+
+export const useAddCategory = (spaceId: string) =>
+  useChange((body: { kind: Category['kind']; name: string }) =>
+    request<{ id: string }>('POST', `/spaces/${spaceId}/categories`, body)
+  );
+export const useChangeCategory = (spaceId: string) =>
+  useChange(({ id, ...body }: { id: string; name?: string; hidden?: boolean }) =>
+    request('PATCH', `/spaces/${spaceId}/categories/${id}`, body)
+  );
+export const useRemoveCategory = (spaceId: string) =>
+  useChange((id: string) => request('DELETE', `/spaces/${spaceId}/categories/${id}`));
+
+export const useAddRefund = (expenseId: string) =>
+  useChange((body: { amount: Paise; date: Day; accountId: string }) =>
+    request<{ id: string }>('POST', `/transactions/${expenseId}/refunds`, body)
+  );
+export const useLinkRefund = () =>
+  useChange(({ id, expenseId }: { id: string; expenseId: string }) =>
+    request('PUT', `/transactions/${id}/refund-of`, { expenseId })
+  );
+export const useUnlinkRefund = () => useChange((id: string) => request('DELETE', `/transactions/${id}/refund-of`));
+
+export const useLockAccount = (id: string) =>
+  useChange((body: Reconciliation) => request('PUT', `/accounts/${id}/lock`, body));
+export const useUnlockAccount = (id: string) => useChange(() => request('DELETE', `/accounts/${id}/lock`));
+export const useSetEndings = (id: string) =>
+  useChange((endings: string[]) => request('PUT', `/accounts/${id}/endings`, { endings }));
+
+export const useAddRule = () => useChange((body: Omit<Rule, 'id'>) => request<{ id: string }>('POST', '/rules', body));
+export const useRemoveRule = () => useChange((id: string) => request('DELETE', `/rules/${id}`));
+export const useApplyRule = () =>
+  useChange(({ id, trial }: { id: string; trial: boolean }) =>
+    request<{ count: number }>('POST', `/rules/${id}/apply`, { trial })
+  );
+export const useConfirmReview = () =>
+  useChange(({ id, ...body }: { id: string; category?: string; description?: string; always?: string }) =>
+    request('POST', `/review/${id}`, body)
+  );
+export const useConfirmAll = () =>
+  useChange((space: SpaceFilter) => request<{ count: number }>('POST', '/review/all', { space }));
+
+export const usePlaceMessage = () =>
+  useChange(({ id, accountId }: { id: string; accountId: string }) =>
+    request<{ count: number }>('POST', `/messages/${id}/account`, { accountId })
+  );
+export const useIgnoreMessage = () => useChange((id: string) => request('DELETE', `/messages/${id}`));
+export const useAddMessageKey = () =>
+  useChange((name: string) => request<NewMessageKey>('POST', '/message-keys', { name }));
+export const useRemoveMessageKey = () => useChange((id: string) => request('DELETE', `/message-keys/${id}`));
+
+/** A home server that cannot be reached often gives no answer at all. If it did save the entry, the id tells. */
+const PATIENCE_MS = 10_000;
+
+/** Saves an entry, or keeps it on this device when there is no connection and the person allowed that. */
+export const useAddEntry = () => {
+  const { id: userId } = useCurrentUser();
+  return useChange(async (body: NewEntry & { familyId?: string }) => {
+    if (!isOfflineOn()) return request<{ id: string }>('POST', '/transactions', body);
+    const entry = { ...body, id: crypto.randomUUID() };
+    try {
+      return await request<{ id: string }>('POST', '/transactions', entry, AbortSignal.timeout(PATIENCE_MS));
+    } catch (error) {
+      if (!isUnreachable(error)) throw error;
+      keepForLater({ userId, entry });
+      return KEPT;
+    }
+  });
+};
+
+let isSending = false;
+
+/** Sends what was kept. Stops at the first sign that there is still no connection. */
+export async function sendWaiting(userId: string): Promise<void> {
+  if (isSending) return;
+  isSending = true;
+  let sent = 0;
+  try {
+    for (const { entry } of readQueue().filter(item => item.userId === userId && !item.problem)) {
+      try {
+        await request('POST', '/transactions', entry, AbortSignal.timeout(PATIENCE_MS));
+        dropWaiting(entry.id);
+        sent++;
+      } catch (error) {
+        const refused = error instanceof RequestError && [400, 403, 404, 409].includes(error.status);
+        if (!refused) break;
+        // Trying again would not help, for example when the account is gone.
+        markProblem(entry.id, error.message);
+      }
+    }
+  } finally {
+    isSending = false;
+    if (sent > 0) await queryClient.invalidateQueries();
+  }
+}
+export const useDeleteTransaction = () => useChange((id: string) => request('DELETE', `/transactions/${id}`));
+export const useRestoreTransaction = () => useChange((id: string) => request('POST', `/transactions/${id}/restore`));
+export const useAddSpace = () =>
+  useChange((body: { name: string; members: { userId: string; role: SpaceRole }[] }) =>
+    request<Space>('POST', '/spaces', body)
+  );
+export const useAcceptInvite = () => useChange((token: string) => request('POST', '/links/accept', { token }));
+
+export const useChangeMember = (spaceId: string) =>
+  useChange(({ userId, role }: { userId: string; role: SpaceRole | null }) =>
+    role
+      ? request('PATCH', `/spaces/${spaceId}/members/${userId}`, { role })
+      : request('DELETE', `/spaces/${spaceId}/members/${userId}`)
+  );
+
+export const useInvite = () =>
+  useMutation({
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['links'] }),
+    mutationFn: (target?: { spaceId: string; role: SpaceRole; personId?: string }) =>
+      request<CreatedLink>('POST', '/invites', { target }),
+  });
+
+export const useResetLink = () =>
+  useMutation({
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['links'] }),
+    mutationFn: (email: string) => request<CreatedLink>('POST', '/reset-links', { email }),
+  });
+
+export const useChangePassword = () =>
+  useChange((body: { currentPassword: string; newPassword: string }) =>
+    request('POST', '/auth/change-password', { ...body, revokeOtherSessions: true })
+  );
+
+export interface TwoFactorSetup {
+  /** What the picture to scan holds. */
+  totpURI: string;
+  backupCodes: string[];
+}
+
+export const useStartTwoFactor = () =>
+  useMutation({
+    mutationFn: (password: string) =>
+      request<TwoFactorSetup>('POST', '/auth/two-factor/enable', { password }).catch(explainCode),
+    gcTime: 0,
+  });
+export const useConfirmTwoFactor = () =>
+  useChange((code: string) => request('POST', '/auth/two-factor/verify-totp', { code }).catch(explainCode));
+export const useNewBackupCodes = () =>
+  useMutation({
+    mutationFn: (password: string) =>
+      request<{ backupCodes: string[] }>('POST', '/auth/two-factor/generate-backup-codes', { password }).catch(
+        explainCode
+      ),
+    gcTime: 0,
+  });
+export const useStopTwoFactor = () =>
+  useChange((password: string) => request('POST', '/auth/two-factor/disable', { password }).catch(explainCode));
+
+export const useLogOutOthers = () => useChange(() => request('POST', '/auth/revoke-other-sessions', {}));
+
+/** Not cached, so the key is gone once the page that shows it is left. */
+export const useCreateBackupKey = () =>
+  useMutation({ mutationFn: () => request<BackupKey>('POST', '/backups/key'), gcTime: 0 });
+
+/** Turns backups on and makes the first one right away. */
+export const useEnableBackups = () =>
+  useChange(async (recipient: string) => {
+    await request('POST', '/backups/enable', { recipient });
+    await request('POST', '/backups/run');
+  });
+
+export const useBackUpNow = () => useChange(() => request('POST', '/backups/run'));
+
+export const useSetRead = () =>
+  useChange(({ id, read }: { id: string; read: boolean }) => request('PATCH', `/notifications/${id}`, { read }));
+export const useReadAll = () => useChange(() => request('POST', '/notifications/read-all'));
+export const useMuteNotifications = () =>
+  useChange((muted: NotificationCategory[]) => request('PUT', '/notifications/muted', { muted }));
+
+export const useSetServerRole = () =>
+  useChange(({ id, role }: { id: string; role: ServerRole }) => request('PUT', `/admin/people/${id}/role`, { role }));
+export const useSetBlocked = () =>
+  useChange(({ id, blocked }: { id: string; blocked: boolean }) =>
+    request('PUT', `/admin/people/${id}/blocked`, { blocked })
+  );
+export const useCancelLink = () => useChange((id: string) => request('DELETE', `/admin/links/${id}`));
+export const useSetFeature = () =>
+  useChange(({ key, enabled }: { key: FeatureKey; enabled: boolean }) =>
+    request('PUT', `/admin/features/${key}`, { enabled })
+  );
+export const useTestEmail = () => useMutation({ mutationFn: () => request('POST', '/admin/test-email') });
+
+export interface BillInput {
+  name: string;
+  kind: BillKind;
+  amount: Paise;
+  accountId: string;
+  category?: string;
+  toAccountId?: string;
+  frequency: Frequency;
+  nextDue: Day;
+  endDate: Day | null;
+  remindDaysBefore: number;
+  responsibleId: string | null;
+}
+
+export type Payment = { dueDate: Day } & ({ amount: Paise; date: Day; accountId: string } | { transactionId: string });
+
+export const useSaveBill = (id: string | undefined) =>
+  useChange((body: BillInput) =>
+    id ? request('PUT', `/bills/${id}`, body) : request<unknown>('POST', '/bills', body)
+  );
+export const useRemoveBill = () => useChange((id: string) => request('DELETE', `/bills/${id}`));
+export const usePayBill = (id: string) => useChange((body: Payment) => request('POST', `/bills/${id}/pay`, body));
+export const useSkipPayment = (id: string) =>
+  useChange((dueDate: Day) => request('POST', `/bills/${id}/skip`, { dueDate }));
+
+/** Takes back the last thing done to a bill. */
+export type BillUndo = { id: string } & ({ dueDate: Day } | { removed: true });
+export const useUndoBill = () =>
+  useChange((undo: BillUndo) =>
+    'removed' in undo
+      ? request('POST', `/bills/${undo.id}/restore`)
+      : request('POST', `/bills/${undo.id}/undo`, { dueDate: undo.dueDate })
+  );
+
+export const useSetReminders = () =>
+  useChange((settings: ReminderSettings) => request('PUT', '/me/reminders', settings));
+
+export interface StatementFile {
+  accountId: string;
+  text: string;
+  mapping?: StatementMapping;
+}
+
+/** Only looks at a file. Nothing is saved. */
+export const usePreviewImport = () =>
+  useMutation({ mutationFn: (file: StatementFile) => request<ImportPreview>('POST', '/imports/preview', file) });
+
+export interface ImportInput extends StatementFile {
+  mapping: StatementMapping;
+  fileName: string;
+  keepBalance: boolean;
+  choices: ImportChoice[];
+}
+
+export const useRunImport = () => useChange((body: ImportInput) => request<ImportResult>('POST', '/imports', body));
+export const useUndoImport = () => useChange((id: string) => request('DELETE', `/imports/${id}`));
+
+export const usePortfolio = (space: SpaceFilter) =>
+  useQuery({
+    queryKey: ['investments', space],
+    queryFn: () => request<Portfolio>('GET', `/investments?${new URLSearchParams({ space })}`),
+  });
+export const useHoldingEntries = (id: string) =>
+  useQuery({
+    queryKey: ['holding', id],
+    queryFn: () => request<HoldingEntry[]>('GET', `/investments/holdings/${id}`),
+  });
+export const usePastCas = () =>
+  useQuery({ queryKey: ['cas'], queryFn: () => request<PastHoldingImport[]>('GET', '/investments/statements') });
+
+export interface CasInput {
+  accountId: string;
+  rows: string[];
+}
+
+/** Only looks at a statement. Nothing is saved. */
+export const usePreviewCas = () =>
+  useMutation({ mutationFn: (body: CasInput) => request<CasPreview>('POST', '/investments/statements/preview', body) });
+export const useImportCas = () =>
+  useChange((body: CasInput & { indexes: number[] }) =>
+    request<{ id: string; funds: number; entries: number }>('POST', '/investments/statements', body)
+  );
+export const useUndoHoldings = () => useChange((id: string) => request('DELETE', `/investments/imports/${id}`));
+
+export interface DematInput {
+  accountId: string;
+  rows: string[];
+  ending: string;
+}
+
+export const useReadDemat = () =>
+  useMutation({
+    mutationFn: (rows: string[]) => request<DematStatement>('POST', '/investments/statements/demat/read', { rows }),
+  });
+export const usePreviewDemat = (input: DematInput) =>
+  useQuery({
+    queryKey: ['demat', input.accountId, input.ending, input.rows],
+    queryFn: () => request<DematPreview>('POST', '/investments/statements/demat/preview', input),
+    enabled: input.accountId !== '',
+  });
+export const useImportDemat = () =>
+  useChange((body: DematInput) =>
+    request<{ id: string; count: number }>('POST', '/investments/statements/demat', body)
+  );
+
+export const usePastTrades = () =>
+  useQuery({ queryKey: ['trades'], queryFn: () => request<PastHoldingImport[]>('GET', '/investments/trades') });
+
+export interface TradesInput {
+  accountId: string;
+  text: string;
+  mapping?: TradeMapping;
+  extras: StockExtra[];
+}
+
+/** Only looks at a file. Nothing is saved. */
+export const usePreviewTrades = () =>
+  useMutation({
+    mutationFn: (body: TradesInput) => request<TradePreview>('POST', '/investments/trades/preview', body),
+  });
+export const useImportTrades = () =>
+  useChange((body: TradesInput & { mapping: TradeMapping; keys: string[] }) =>
+    request<{ id: string; stocks: number; trades: number }>('POST', '/investments/trades', body)
+  );
+export const useAddHandEntry = () =>
+  useChange((body: { target: { holdingId: string } | { accountId: string; symbol: string }; entry: HandEntry }) =>
+    request<{ holdingId: string }>('POST', '/investments/entries', body)
+  );
+export const useRemoveHandEntry = (holdingId: string) =>
+  useChange((entryId: string) => request('DELETE', `/investments/holdings/${holdingId}/entries/${entryId}`));
+export const useSetPrices = () =>
+  useChange((body: { date: Day; prices: { holdingId: string; price: number }[] }) =>
+    request('PUT', '/investments/prices', body)
+  );
+
+export const useUpdateEntry = () =>
+  useChange(({ id, entry }: { id: string; entry: NewEntry }) => request('PUT', `/transactions/${id}`, entry));
+
+export const useConnectAssistant = () =>
+  useChange((body: { name: string; access: AiAccess; spaceIds: string[] }) =>
+    request<NewAiConnection>('POST', '/assistants', body)
+  );
+export const useDisconnectAssistant = () => useChange((id: string) => request('DELETE', `/assistants/${id}`));
+export const useDecide = () =>
+  useChange(({ id, approve }: { id: string; approve: boolean }) =>
+    request('POST', `/assistants/requests/${id}/decide`, { approve })
+  );
+export const useUndoRequest = () => useChange((id: string) => request('POST', `/assistants/requests/${id}/undo`));
+
+export const useAssets = (space: SpaceFilter) =>
+  useQuery({
+    queryKey: ['assets', space],
+    queryFn: () => request<Asset[]>('GET', `/assets?${new URLSearchParams({ space })}`),
+  });
+export const useAssetValues = (accountId: string) =>
+  useQuery({
+    queryKey: ['asset-values', accountId],
+    queryFn: () => request<AssetValue[]>('GET', `/assets/${accountId}/values`),
+  });
+export const useAddAsset = () =>
+  useChange((body: AssetInput) => request<{ accountId: string }>('POST', '/assets', body));
+export const useUpdateAsset = (accountId: string) =>
+  useChange((body: Pick<Asset, 'kind' | 'maturesOn' | 'maturityValue'>) =>
+    request('PUT', `/assets/${accountId}`, body)
+  );
+export const useRemoveAsset = () => useChange((accountId: string) => request('DELETE', `/assets/${accountId}`));
+export const useSetAssetValue = (accountId: string) =>
+  useChange((body: AssetValue) => request('POST', `/assets/${accountId}/values`, body));
+export const useRemoveAssetValue = (accountId: string) =>
+  useChange((date: Day) => request('DELETE', `/assets/${accountId}/values/${date}`));
+export const useCloseAsset = (accountId: string) =>
+  useChange((body: { date: Day; payout: { toAccountId: string; amount: Paise } | null }) =>
+    request('POST', `/assets/${accountId}/close`, body)
+  );
+export const useReopenAsset = () => useChange((accountId: string) => request('POST', `/assets/${accountId}/reopen`));
+
+export function useGoals(space: SpaceFilter) {
+  const day = today();
+  return useQuery({
+    queryKey: ['goals', space, day],
+    queryFn: () => request<Goal[]>('GET', `/goals?${new URLSearchParams({ space, today: day })}`),
+  });
+}
+export const useGoalEntries = (id: string) =>
+  useQuery({ queryKey: ['goal-entries', id], queryFn: () => request<GoalEntry[]>('GET', `/goals/${id}/entries`) });
+export const useSaveGoal = (id: string | undefined) =>
+  useChange((body: GoalInput & { spaceId: string }) =>
+    id ? request('PUT', `/goals/${id}`, body) : request<unknown>('POST', '/goals', body)
+  );
+export const useFinishGoal = (id: string) =>
+  useChange((finished: boolean) => request('PUT', `/goals/${id}/finished`, { finished }));
+export const useDeleteGoal = () => useChange((id: string) => request('DELETE', `/goals/${id}`));
+export const useAddGoalEntry = (id: string) =>
+  useChange((body: Omit<GoalEntry, 'id'>) => request('POST', `/goals/${id}/entries`, body));
+export const useRemoveGoalEntry = (id: string) =>
+  useChange((entryId: string) => request('DELETE', `/goals/${id}/entries/${entryId}`));
+
+export const useGroups = () =>
+  useQuery({ queryKey: ['groups'], queryFn: () => request<SplitGroup[]>('GET', '/splitting/groups') });
+export const useGroup = (id: string, enabled = true) =>
+  useQuery({
+    enabled,
+    queryKey: ['group', id],
+    queryFn: () => request<SplitGroupDetail>('GET', `/splitting/groups/${id}`),
+  });
+/** Grows by one page at a time, so the list stays in place while more is loaded. */
+export const useShared = (id: string, pageSize: number) =>
+  useQuery({
+    queryKey: ['shared', id, pageSize],
+    queryFn: () => request<Page<SharedEntry>>('GET', `/splitting/groups/${id}/entries?pageSize=${pageSize}`),
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[1] === id ? previous : undefined),
+  });
+export const useAddGroup = () =>
+  useChange((body: Company & { name: string }) => request<{ id: string }>('POST', '/splitting/groups', body));
+export const useDeleteGroup = () => useChange((id: string) => request('DELETE', `/splitting/groups/${id}`));
+export const useAddPerson = (groupId: string) =>
+  useChange((name: string) => request<{ id: string }>('POST', `/splitting/groups/${groupId}/people`, { name }));
+export const useRemovePerson = (groupId: string) =>
+  useChange((id: string) => request('DELETE', `/splitting/groups/${groupId}/people/${id}`));
+export const useSaveShared = (groupId: string, id: string | undefined) =>
+  useChange((body: SharedInput) =>
+    id
+      ? request('PUT', `/splitting/entries/${id}`, body)
+      : request<unknown>('POST', `/splitting/groups/${groupId}/entries`, body)
+  );
+export const useSetSharedDeleted = () =>
+  useChange(({ id, deleted }: { id: string; deleted: boolean }) =>
+    deleted ? request('DELETE', `/splitting/entries/${id}`) : request('POST', `/splitting/entries/${id}/restore`)
+  );
+export const useRecordMoney = (id: string) =>
+  useChange((accountId: string | null) => request('PUT', `/splitting/entries/${id}/money`, { accountId }));
+export const useForgetMoney = (id: string) => useChange(() => request('DELETE', `/splitting/entries/${id}/money`));
+
+// Family and friends
+
+/** People by name, and people with a login. */
+export interface Company {
+  people: string[];
+  contactIds: string[];
+}
+
+export const useContacts = () =>
+  useQuery({ queryKey: ['contacts'], queryFn: () => request<Contact[]>('GET', '/contacts') });
+export const useFriends = () => {
+  const { features } = useCurrentUser();
+  return useQuery({
+    queryKey: ['friends'],
+    queryFn: () => request<Friend[]>('GET', '/splitting/friends'),
+    enabled: features.splitting,
+  });
+};
+export const useInvitations = () =>
+  useQuery({
+    queryKey: ['invitations'],
+    queryFn: () => request<Invitation[]>('GET', '/invitations'),
+    refetchInterval: 60_000,
+  });
+export const useAnswerInvitation = () =>
+  useChange(({ id, accept }: { id: string; accept: boolean }) => request('POST', `/invitations/${id}`, { accept }));
+export const useInviteContact = () =>
+  useChange((body: { spaceId: string; role: SpaceRole; userId: string; personId?: string }) =>
+    request('POST', '/contacts/invite', body)
+  );
+
+export const useShareWithFamily = () =>
+  useChange(({ id, familyId }: { id: string; familyId: string }) =>
+    request('PUT', `/transactions/${id}/family`, { familyId })
+  );
+export const useTakeBack = () => useChange((id: string) => request('DELETE', `/transactions/${id}/family`));
+
+export interface SplitNow {
+  /** A group that is there, or the people to split with. */
+  company: { groupId: string } | { friends: { key: string; name: string; userId: string | null }[] };
+  date: Day;
+  description: string;
+  amount: Paise;
+  category: string;
+  /** Keys of people: `me`, a friend's key, or a person of the group. */
+  paidBy: string;
+  split: SplitInput;
+  accountId: string | null;
+  transactionId?: string | null;
+}
+
+/** Splits an expense. Without a group, the one with exactly these people is used, or made. */
+export const useSplitNow = () =>
+  useChange(async ({ company, paidBy, split, ...details }: SplitNow) => {
+    let groupId: string;
+    if ('groupId' in company) groupId = company.groupId;
+    else {
+      const contactIds = company.friends.flatMap(friend => friend.userId ?? []);
+      const people = company.friends.filter(friend => !friend.userId).map(friend => friend.name);
+      ({ id: groupId } = await request<{ id: string }>('POST', '/splitting/with', { people, contactIds }));
+    }
+    const group = await request<SplitGroupDetail>('GET', `/splitting/groups/${groupId}`);
+    const idOf = (key: string): string => {
+      if (key === 'me') return group.me!;
+      if ('groupId' in company) return key;
+      const friend = company.friends.find(item => item.key === key)!;
+      const found =
+        group.people.find(person => friend.userId && person.userId === friend.userId) ??
+        group.people.find(person => person.name.trim().toLowerCase() === friend.name.trim().toLowerCase());
+      if (!found) throw new Error(`${friend.name} is not in this group.`);
+      return found.id;
+    };
+    const parts: SplitInput =
+      split.type === 'equal'
+        ? { type: 'equal', personIds: split.personIds.map(idOf) }
+        : { type: split.type, parts: split.parts.map(part => ({ ...part, personId: idOf(part.personId) })) };
+    const body: SharedInput = { ...details, paidById: idOf(paidBy), split: parts };
+    await request('POST', `/splitting/groups/${groupId}/entries`, body);
+    return { groupId, name: group.name };
+  });
+
+// Net worth and budgets
+
+export const useNetWorth = (space: SpaceFilter) =>
+  useQuery({
+    queryKey: ['net-worth', space],
+    queryFn: () => request<NetWorth>('GET', `/net-worth?${new URLSearchParams({ space })}`),
+  });
+
+export function useBudgets(space: SpaceFilter) {
+  const day = today();
+  return useQuery({
+    queryKey: ['budgets', space, day],
+    queryFn: () => request<Budget[]>('GET', `/budgets?${new URLSearchParams({ space, today: day })}`),
+  });
+}
+export const useUsualSpending = (spaceId: string) =>
+  useQuery({
+    queryKey: ['usual', spaceId],
+    queryFn: () =>
+      request<UsualSpending[]>('GET', `/budgets/usual?${new URLSearchParams({ space: spaceId, today: today() })}`),
+    enabled: spaceId !== '',
+  });
+export const useSetBudget = () => useChange((body: BudgetInput) => request<{ id: string }>('PUT', '/budgets', body));
+export const useRemoveBudget = () => useChange((id: string) => request('DELETE', `/budgets/${id}`));
+
+// Card rewards
+
+export function useRewards(space: SpaceFilter) {
+  const day = today();
+  return useQuery({
+    queryKey: ['rewards', space, day],
+    queryFn: () => request<RewardCard[]>('GET', `/rewards?${new URLSearchParams({ space, today: day })}`),
+  });
+}
+
+export interface BestCardQuery {
+  space: SpaceFilter;
+  category: string;
+  text: string;
+  amount: Paise;
+}
+
+export function useBestCards({ amount, ...rest }: BestCardQuery) {
+  const params = { ...rest, amount: String(amount), today: today() };
+  return useQuery({
+    queryKey: ['best-cards', params],
+    queryFn: () => request<RewardOffer[]>('GET', `/rewards/best?${new URLSearchParams(params)}`),
+    enabled: amount > 0,
+    // The list stays while another amount is typed.
+    placeholderData: previous => previous,
+  });
+}
+
+export const useRewardCycles = (accountId: string) =>
+  useQuery({
+    queryKey: ['reward-cycles', accountId],
+    queryFn: () =>
+      request<RewardCycle[]>('GET', `/rewards/${accountId}/cycles?${new URLSearchParams({ today: today() })}`),
+  });
+export const useRewardEntries = (accountId: string) =>
+  useQuery({
+    queryKey: ['reward-entries', accountId],
+    queryFn: () => request<RewardEntry[]>('GET', `/rewards/${accountId}/entries`),
+  });
+export const useSaveRewardPlan = (accountId: string) =>
+  useChange((body: RewardPlan) => request('PUT', `/rewards/${accountId}`, body));
+export const useRemoveRewardPlan = (accountId: string) => useChange(() => request('DELETE', `/rewards/${accountId}`));
+export const useAddRewardEntry = (accountId: string) =>
+  useChange((body: RewardEntryInput) => request<{ id: string }>('POST', `/rewards/${accountId}/entries`, body));
+export const useRemoveRewardEntry = () => useChange((id: string) => request('DELETE', `/rewards/entries/${id}`));
+
+// Cards and bank details
+
+export function useVault() {
+  const { features } = useCurrentUser();
+  return useQuery({
+    queryKey: ['vault'],
+    queryFn: () => request<VaultItem[]>('GET', '/vault'),
+    enabled: features.vault,
+  });
+}
+export const useSaveVault = (id: string | undefined) =>
+  useChange((body: VaultInput) =>
+    id ? request('PUT', `/vault/${id}`, body) : request<unknown>('POST', '/vault', body)
+  );
+export const useDeleteVault = () => useChange((id: string) => request('DELETE', `/vault/${id}`));
+export const useShareVault = (id: string) =>
+  useChange((shares: { userId: string; expiresAt: string | null }[]) =>
+    request('PUT', `/vault/${id}/shares`, { shares })
+  );
+export const useVaultAccess = (id: string) =>
+  useQuery({ queryKey: ['vault-access', id], queryFn: () => request<VaultAccess[]>('GET', `/vault/${id}/access`) });
+/** Never cached. What comes back lives only in the component that asked, and is gone when that closes. */
+export const useReveal = (id: string) => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => request<VaultFields>('POST', `/vault/${id}/reveal`),
+    gcTime: 0,
+    onSuccess: () => client.invalidateQueries({ queryKey: ['vault-access', id] }),
+  });
+};
+
+// Connections and logins
+
+export const useConnectionRequests = () =>
+  useQuery({
+    queryKey: ['connections'],
+    queryFn: () => request<ConnectionRequest[]>('GET', '/connections'),
+    refetchInterval: 60_000,
+  });
+export const useConnect = () => useChange((email: string) => request('POST', '/connections', { email }));
+export const useAnswerConnection = () =>
+  useChange(({ id, accept }: { id: string; accept: boolean }) => request('POST', `/connections/${id}`, { accept }));
+export const useTakeBackRequest = () => useChange((id: string) => request('DELETE', `/connections/${id}`));
+export const useDisconnect = () => useChange((userId: string) => request('DELETE', `/contacts/${userId}`));
+
+/** Not cached, so the password is gone once the page that shows it is left. */
+export const useCreateLogin = () =>
+  useMutation({
+    mutationFn: (body: { name: string; email: string }) => request<{ password: string }>('POST', '/admin/people', body),
+    gcTime: 0,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['people'] }),
+  });
+export const chooseOwnPassword = (password: string) => request('POST', '/me/password', { password });

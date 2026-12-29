@@ -1,0 +1,374 @@
+import type { CalendarDay, CalendarMonth, ExpectedItem } from '@richebutler/contract';
+import { CalendarClock, ChevronLeft, ChevronRight, CircleCheck, TriangleAlert } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { useCalendar, useCurrentUser } from '@/data/api';
+import { useChosenSpace } from '@/data/space';
+import { addMonths, daysBetween, formatDay, formatFullDay, formatMonth, today } from '@/lib/date';
+import { PHONE, useMedia } from '@/lib/media';
+import { PayDialog } from '@/pages/bill-parts';
+import { NotFoundPage } from '@/pages/not-found';
+import { Amount, RollingAmount } from '@/ui/amount';
+import { Button, LINK_BUTTON } from '@/ui/button';
+import { Dialog } from '@/ui/dialog';
+import { Problem } from '@/ui/field';
+import { LineChart } from '@/ui/line-chart';
+import { Message } from '@/ui/message';
+import { SwitchRow } from '@/ui/switch-row';
+
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+/** 0 for Monday. */
+const weekdayOf = (day: string) => (new Date(`${day}T00:00:00`).getDay() + 6) % 7;
+
+/** What comes, what goes, and whether it is enough: from bills, SIPs, expected income and usual spending. */
+export function CalendarPage() {
+  const { features } = useCurrentUser();
+  const space = useChosenSpace();
+  const isPhone = useMedia(PHONE);
+  const [params, setParams] = useSearchParams();
+  const month = /^20\d\d-(0[1-9]|1[0-2])$/.exec(params.get('month') ?? '')?.[0] ?? today().slice(0, 7);
+  const [everyday, setEveryday] = useState(true);
+  const [opened, setOpened] = useState<string>();
+  const [paying, setPaying] = useState<string>();
+  const { data, error, isPlaceholderData } = useCalendar(space, month, everyday);
+  if (!features.bills) return <NotFoundPage />;
+  const step = (count: number) => setParams({ month: addMonths(`${month}-01`, count).slice(0, 7) });
+  const day = data?.days.find(item => item.date === opened);
+
+  return (
+    <div className="flex max-w-5xl flex-col gap-4 pb-4">
+      <h1 className="sr-only">Calendar</h1>
+      <Problem error={error} />
+      {!data && !error && <div aria-busy="true" aria-label="Loading" className="skeleton h-80 rounded-card" />}
+      {data && (
+        <div aria-busy={isPlaceholderData} className={`flex flex-col gap-4 ${isPlaceholderData ? 'opacity-60' : ''}`}>
+          <Outlook data={data} everyday={everyday} onEveryday={setEveryday} />
+          <section aria-label={formatMonth(month)} className="rounded-card border border-line bg-surface">
+            <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
+              <div className="flex items-center gap-1">
+                <Button small icon aria-label="Earlier" onClick={() => step(-1)}>
+                  <ChevronLeft size={16} />
+                </Button>
+                <h2 className="min-w-0 px-1 text-center sm:min-w-36 sm:px-2 text-section font-semibold">
+                  {formatMonth(month)}
+                </h2>
+                <Button small icon aria-label="Later" onClick={() => step(1)}>
+                  <ChevronRight size={16} />
+                </Button>
+              </div>
+              {month !== today().slice(0, 7) && (
+                <Button small onClick={() => setParams({})}>
+                  Today
+                </Button>
+              )}
+            </div>
+            {isPhone ? <DayList data={data} onOpen={setOpened} /> : <Grid data={data} onOpen={setOpened} />}
+          </section>
+        </div>
+      )}
+      <Dialog
+        title={day ? formatFullDay(day.date) : ''}
+        open={day !== undefined}
+        onOpenChange={() => setOpened(undefined)}
+      >
+        {day && data && (
+          <DayDetails
+            day={day}
+            items={data.items.filter(item => item.date === day.date)}
+            onPay={billId => {
+              setOpened(undefined);
+              setPaying(billId);
+            }}
+          />
+        )}
+      </Dialog>
+      <PayDialog billId={paying} onClose={() => setPaying(undefined)} />
+    </div>
+  );
+}
+
+interface OutlookProps {
+  data: CalendarMonth;
+  everyday: boolean;
+  onEveryday: (on: boolean) => void;
+}
+
+/** The answer first: is there enough? */
+function Outlook({ data, everyday, onEveryday }: OutlookProps) {
+  const { lowest, short, ahead } = data;
+  if (!lowest) {
+    return (
+      <section className="rounded-card border border-line bg-surface">
+        <Message
+          icon={CalendarClock}
+          title="See what is coming"
+          action={
+            <Link to="/accounts" className={LINK_BUTTON}>
+              Go to Accounts
+            </Link>
+          }
+        >
+          Add a bank account or cash first. Then this shows what it holds on each of the next days.
+        </Message>
+      </section>
+    );
+  }
+  const days = daysBetween(ahead[0]!.date, ahead.at(-1)!.date);
+  return (
+    <section aria-label="Ahead" className="rounded-card border border-line bg-surface">
+      <div className="p-5">
+        <p className="text-muted">Lowest in the next {days} days, in bank and cash</p>
+        <RollingAmount
+          value={lowest.balance}
+          className={`mt-2 block text-hero font-semibold ${lowest.balance < 0 ? 'text-loss' : ''}`}
+        />
+        <p className="mt-2 text-small text-muted">On {formatFullDay(lowest.date)}</p>
+        <ul className="mt-3 flex flex-col gap-1.5">
+          {short.map(item => (
+            <li key={item.accountId} className="flex items-start gap-2">
+              <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-due" />
+              <span>
+                <strong>{item.name}</strong> would be <Amount value={item.by} className="font-semibold" /> short on{' '}
+                {formatDay(item.date)}
+                {item.because && `, when ${item.because} is due`}.
+              </span>
+            </li>
+          ))}
+          {short.length === 0 && (
+            <li className="flex items-start gap-2">
+              <CircleCheck size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-gain" />
+              Every account has enough for what is planned.
+            </li>
+          )}
+        </ul>
+        <div className="mt-4">
+          <LineChart
+            title={`Expected balance until ${formatFullDay(ahead.at(-1)!.date)}`}
+            points={ahead.map(point => ({ label: formatDay(point.date), value: point.balance }))}
+          >
+            {formatDay(ahead[0]!.date)} to {formatDay(ahead.at(-1)!.date)}. An estimate, not a promise.
+          </LineChart>
+        </div>
+      </div>
+      <div className="border-t border-line">
+        <SwitchRow
+          label="Count everyday spending too"
+          description={
+            data.everyday > 0 ? (
+              <>
+                About <Amount value={data.everyday} /> a day, from your last three months, without bills.
+              </>
+            ) : (
+              'Food, fuel and such, as in your last three months. Nothing is counted now.'
+            )
+          }
+          checked={everyday}
+          onChange={onEveryday}
+        />
+      </div>
+    </section>
+  );
+}
+
+interface DaysProps {
+  data: CalendarMonth;
+  onOpen: (date: string) => void;
+}
+
+function Grid({ data, onOpen }: DaysProps) {
+  const blanks = weekdayOf(data.days[0]!.date);
+  const after = 6 - weekdayOf(data.days.at(-1)!.date);
+  return (
+    <div className="p-3">
+      <div aria-hidden="true" className="grid grid-cols-7 pb-1 text-center text-small text-muted">
+        {WEEKDAYS.map(name => (
+          <span key={name}>{name}</span>
+        ))}
+      </div>
+      <ul className="grid grid-cols-7 gap-px overflow-hidden rounded-control border border-line bg-line">
+        {Array.from({ length: blanks }, (_, index) => (
+          <li key={index} aria-hidden="true" className="bg-surface" />
+        ))}
+        {data.days.map(day => (
+          <li key={day.date} className="bg-surface">
+            <Cell day={day} items={data.items.filter(item => item.date === day.date)} onOpen={onOpen} />
+          </li>
+        ))}
+        {Array.from({ length: after }, (_, index) => (
+          <li key={index} aria-hidden="true" className="bg-surface" />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const SHOWN = 2;
+
+function Cell({ day, items, onOpen }: { day: CalendarDay; items: ExpectedItem[]; onOpen: (date: string) => void }) {
+  const isToday = day.date === today();
+  return (
+    <button
+      onClick={() => onOpen(day.date)}
+      className="flex h-full min-h-28 w-full flex-col gap-1 p-1.5 text-left transition-colors hover:bg-hover focus-visible:-outline-offset-2"
+    >
+      <span className="flex items-center justify-between gap-1 text-small">
+        <span
+          className={
+            isToday
+              ? 'flex size-5 items-center justify-center rounded-full bg-accent font-semibold text-on-accent'
+              : 'text-muted'
+          }
+        >
+          {Number(day.date.slice(8))}
+        </span>
+        <span className="sr-only">{formatFullDay(day.date)}</span>
+        {day.balance !== null && (
+          <Amount
+            value={day.balance}
+            format="short"
+            className={`truncate ${day.balance < 0 ? 'font-semibold text-loss' : 'text-muted'}`}
+          />
+        )}
+      </span>
+      {items.slice(0, SHOWN).map((item, index) => (
+        <span
+          key={index}
+          className={`shrink-0 truncate rounded-[4px] px-1.5 py-0.5 text-small ${item.amount > 0 ? 'tint-1' : item.isLate ? 'tint-4' : 'tint-0'}`}
+        >
+          {item.name}
+        </span>
+      ))}
+      {items.length > SHOWN && <span className="px-1.5 text-small text-muted">{items.length - SHOWN} more</span>}
+      {day.spent > 0 && (
+        <span className="mt-auto truncate text-small text-muted">
+          <Amount value={day.spent} /> spent
+        </span>
+      )}
+    </button>
+  );
+}
+
+/** Phones only list the days on which something happens. */
+function DayList({ data, onOpen }: DaysProps) {
+  const [showPast, setShowPast] = useState(false);
+  const active = data.days.filter(
+    day =>
+      day.spent !== 0 || day.received !== 0 || day.date === today() || data.items.some(item => item.date === day.date)
+  );
+  // In the running month, what is still to come is the question. The rest is one tap away.
+  const isRunning = data.days.some(day => day.date === today());
+  const days = isRunning && !showPast ? active.filter(day => day.date >= today()) : active;
+  if (days.length === 0) return <p className="px-4 py-3 text-muted">Nothing planned in this month.</p>;
+  return (
+    <ul className="divide-y divide-line">
+      {days.length < active.length && (
+        <li>
+          <button onClick={() => setShowPast(true)} className="h-11 w-full px-4 text-left font-semibold text-accent">
+            Show earlier in this month
+          </button>
+        </li>
+      )}
+      {days.map(day => {
+        const items = data.items.filter(item => item.date === day.date);
+        return (
+          <li key={day.date}>
+            <button onClick={() => onOpen(day.date)} className="flex w-full items-start gap-3 px-4 py-2.5 text-left">
+              <span
+                className={`flex size-9 shrink-0 flex-col items-center justify-center rounded-control ${day.date === today() ? 'bg-accent text-on-accent' : 'bg-hover'}`}
+              >
+                <span className="text-section leading-5 font-semibold">{Number(day.date.slice(8))}</span>
+                <span className="text-[10px] leading-3">{WEEKDAYS[weekdayOf(day.date)]}</span>
+              </span>
+              <span className="min-w-0 flex-1">
+                {items.map((item, index) => (
+                  <span key={index} className="flex justify-between gap-3">
+                    <span className="truncate font-semibold">{item.name}</span>
+                    <Amount value={item.amount} format="signed" className="shrink-0" />
+                  </span>
+                ))}
+                {(day.spent !== 0 || day.received !== 0) && (
+                  <span className="block text-small text-muted">
+                    {day.spent !== 0 && (
+                      <>
+                        <Amount value={day.spent} /> spent
+                      </>
+                    )}
+                    {day.spent !== 0 && day.received !== 0 && ', '}
+                    {day.received !== 0 && (
+                      <>
+                        <Amount value={day.received} /> received
+                      </>
+                    )}
+                  </span>
+                )}
+                {day.balance !== null && (
+                  <span className={`block text-small ${day.balance < 0 ? 'font-semibold text-loss' : 'text-muted'}`}>
+                    <Amount value={day.balance} format="total" /> left that evening
+                  </span>
+                )}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+interface DayDetailsProps {
+  day: CalendarDay;
+  items: ExpectedItem[];
+  onPay: (billId: string) => void;
+}
+
+function DayDetails({ day, items, onPay }: DayDetailsProps) {
+  const isPast = day.date <= today();
+  return (
+    <div className="flex flex-col gap-4">
+      {day.balance !== null && (
+        <p>
+          <span className="block text-muted">Expected that evening</span>
+          <Amount
+            value={day.balance}
+            format="total"
+            className={`text-title font-semibold ${day.balance < 0 ? 'text-loss' : ''}`}
+          />
+        </p>
+      )}
+      {items.length > 0 && (
+        <ul className="divide-y divide-line">
+          {items.map((item, index) => (
+            <li key={index} className="flex items-center gap-3 py-2.5">
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{item.name}</span>
+                <span className="block text-small text-muted">
+                  {item.isLate && <span className="text-loss">Late. </span>}
+                  {item.isCounted
+                    ? `${item.amount > 0 ? 'Into' : 'From'} ${item.account}`
+                    : 'Matures. Not counted, because it is not known where the money goes'}
+                </span>
+              </span>
+              <Amount value={item.amount} format="signed" className="shrink-0 font-semibold" />
+              {item.billId && isPast && (
+                <Button small aria-label={`Mark ${item.name} as done`} onClick={() => onPay(item.billId!)}>
+                  {item.amount > 0 ? 'Received' : 'Paid'}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {isPast && (day.spent !== 0 || day.received !== 0) && (
+        <Link
+          to={`/transactions?${new URLSearchParams({ from: day.date, to: day.date })}`}
+          className="font-semibold text-accent underline underline-offset-4"
+        >
+          See what was spent and received
+        </Link>
+      )}
+      {items.length === 0 && day.spent === 0 && day.received === 0 && (
+        <p className="text-muted">Nothing planned and nothing written down.</p>
+      )}
+    </div>
+  );
+}

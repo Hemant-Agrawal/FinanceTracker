@@ -1,0 +1,30 @@
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
+import { linesOf, textOf, type PdfLine } from '@/lib/pdf-rows';
+
+/** The file is protected, and no password or a wrong one was given. */
+export class PasswordNeeded extends Error {}
+
+/**
+ * Opens a PDF inside the browser, so neither the file nor its password is ever sent anywhere. The PDF library is large
+ * and only loaded when it is needed.
+ */
+export async function readPdfLines(file: Blob, password: string): Promise<PdfLine[]> {
+  const { getDocument, GlobalWorkerOptions } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  GlobalWorkerOptions.workerSrc = workerUrl;
+  const task = getDocument({ data: new Uint8Array(await file.arrayBuffer()), password, verbosity: 0 });
+  try {
+    return await linesOf(await task.promise);
+  } catch (error) {
+    if ((error as Error).name === 'PasswordException') {
+      throw new PasswordNeeded(
+        password ? 'That password does not open this file. Try again.' : 'This file needs its password.'
+      );
+    }
+    throw new Error('This file could not be read. Check that it is the PDF you received, not a picture of it.');
+  } finally {
+    await task.destroy();
+  }
+}
+
+export const readPdf = async (file: Blob, password: string): Promise<string[]> =>
+  (await readPdfLines(file, password)).map(textOf);

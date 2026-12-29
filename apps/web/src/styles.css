@@ -1,0 +1,342 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/anek-latin';
+@import '@fontsource-variable/anek-devanagari';
+
+/* Enough height for a page whose lists scroll by themselves. */
+@custom-variant tall (@media (min-height: 560px));
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+  color-scheme: light;
+  --page: #f6f7f9;
+  --surface: #ffffff;
+  --line: #e3e6eb;
+  --field-line: #8790a1;
+  --scroll-thumb: #b4bbc8;
+  --ink: #1b2130;
+  --muted: #5d667a;
+  --accent: #2b46b8;
+  --on-accent: #ffffff;
+  --accent-soft: #e9edfb;
+  --hover: #eef0f4;
+  --gain: #1b7a4b;
+  --loss: #b8322a;
+  --due: #8a5a00;
+  --due-mark: #d9a441;
+  --float-shadow: 0 8px 24px rgb(27 33 48 / 0.14);
+
+  --row-h: 36px;
+  --control-h: 36px;
+  --control-h-small: 28px;
+  --topbar-h: 56px;
+  --bottombar-h: 56px;
+  --menu-w: 224px;
+  --menu-w-folded: 60px;
+}
+
+/* The night of the sign-in page goes on inside: the same blacks, text and lit-window yellow. */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #05070d;
+  --surface: #0d121c;
+  --line: #1f2737;
+  --field-line: #6b7588;
+  --scroll-thumb: #38445c;
+  --ink: #e8eae9;
+  --muted: #9aa4b8;
+  --accent: #93a7ff;
+  --on-accent: #0a0e18;
+  --accent-soft: #1a2342;
+  --hover: #161d2b;
+  --gain: #5cc48d;
+  --loss: #f08a80;
+  --due: #f0b866;
+  --due-mark: #f0b866;
+  --float-shadow: 0 12px 32px rgb(0 0 0 / 0.6);
+}
+
+/* Touch screens get larger targets everywhere at once. */
+@media (pointer: coarse), (max-width: 767px) {
+  :root {
+    --control-h: 40px;
+    --control-h-small: 40px;
+  }
+}
+
+@theme inline {
+  --font-sans: 'Anek Latin Variable', 'Anek Devanagari Variable', system-ui, sans-serif;
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-field-line: var(--field-line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-hover: var(--hover);
+  --color-gain: var(--gain);
+  --color-loss: var(--loss);
+  --color-due: var(--due);
+  --color-due-mark: var(--due-mark);
+  --shadow-float: var(--float-shadow);
+  --radius-card: 14px;
+  --radius-control: 8px;
+  /* The one big number of a page. Shrinks on narrow phones, so a crore still fits. */
+  --text-hero: clamp(28px, 9.5vw, 40px);
+  --text-title: 22px;
+  --text-title--line-height: 30px;
+  --text-section: 16px;
+  --text-section--line-height: 24px;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-small: 12.5px;
+  --text-small--line-height: 17px;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 20px;
+    font-variant-numeric: tabular-nums;
+  }
+  button:not(:disabled),
+  [role='menuitem'],
+  [role='menuitemradio'] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * Scrollbars: a slim pill without a track, that gets darker and wider under the mouse. Phones and tablets keep their own,
+ * which float and fade by themselves. So does high contrast mode, where the device picks the colours.
+ */
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  @supports selector(::-webkit-scrollbar) {
+    ::-webkit-scrollbar {
+      width: 12px;
+      height: 12px;
+    }
+    ::-webkit-scrollbar-thumb {
+      /* The clear border makes it slim to look at, but still easy to grab. */
+      border: 4px solid transparent;
+      border-radius: 6px;
+      background: var(--scroll-thumb) padding-box;
+    }
+    ::-webkit-scrollbar-thumb:hover,
+    ::-webkit-scrollbar-thumb:active {
+      border-width: 2px;
+      background-color: var(--field-line);
+    }
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    /* Keeps it out of round corners. */
+    [role='dialog']::-webkit-scrollbar-track {
+      margin-block: var(--radius-card);
+    }
+  }
+  /* Firefox, which has no shape to choose. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-color: var(--scroll-thumb) transparent;
+      scrollbar-width: thin;
+    }
+  }
+}
+/* For short rows that scroll sideways, such as tabs. Their cut-off end shows that there is more. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Motion. CSS only, and removed entirely when the device asks for less. */
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes roll {
+  from {
+    transform: translateY(0);
+  }
+}
+@keyframes pulse-bar {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes tip {
+  40% {
+    transform: rotate(-12deg);
+  }
+  75% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes dip {
+  45% {
+    transform: translateY(2px);
+  }
+}
+@keyframes lift {
+  45% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes slide {
+  45% {
+    transform: translateX(2px);
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(60deg);
+  }
+}
+
+.page-enter {
+  animation: appear 150ms ease-out;
+}
+.float-enter {
+  animation: appear 120ms ease-out;
+}
+.skeleton {
+  border-radius: 4px;
+  background: var(--line);
+  animation: pulse-bar 1.4s ease-in-out infinite;
+}
+.glide {
+  transition:
+    transform 200ms cubic-bezier(0.2, 0, 0, 1),
+    width 200ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 120ms;
+}
+
+/* One digit: a strip of 0 to 9 moved up by --digit steps. */
+.digit {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+  line-height: 1;
+}
+.digit > span {
+  display: block;
+  transform: translateY(calc(var(--digit) * -1em));
+  transition: transform 450ms cubic-bezier(0.2, 0, 0, 1);
+  animation: roll 450ms cubic-bezier(0.2, 0, 0, 1) calc(120ms + var(--place) * 45ms) backwards;
+}
+.digit > span > span {
+  display: block;
+  height: 1em;
+}
+
+.nav-row:hover [data-move] {
+  animation-duration: 350ms;
+  animation-timing-function: ease-in-out;
+}
+.nav-row:hover [data-move='tip'] {
+  animation-name: tip;
+}
+.nav-row:hover [data-move='dip'] {
+  animation-name: dip;
+}
+.nav-row:hover [data-move='lift'] {
+  animation-name: lift;
+}
+.nav-row:hover [data-move='slide'] {
+  animation-name: slide;
+}
+.nav-row:hover [data-move='turn'] {
+  animation-name: turn;
+}
+
+/* Sign-in scene: a window lights up, stays on for a while, then goes dark again. */
+@keyframes window-light {
+  0%,
+  38%,
+  100% {
+    opacity: 0;
+  }
+  42%,
+  88% {
+    opacity: 1;
+  }
+}
+.window-light {
+  opacity: 0;
+  animation: window-light 80s ease-in-out infinite;
+}
+[data-paused='true'] .window-light {
+  animation-play-state: paused;
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.spinner {
+  animation: spin 800ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Soft colours that tell people and categories apart. They never carry a meaning, so a name or icon is always there. */
+.tint-0 {
+  background: light-dark(#e6ebfb, #26304f);
+  color: light-dark(#2b46b8, #a9b8ff);
+}
+.tint-1 {
+  background: light-dark(#dff1ea, #1d3a31);
+  color: light-dark(#17654a, #7ed3b0);
+}
+.tint-2 {
+  background: light-dark(#f8e8dc, #44301f);
+  color: light-dark(#8a4513, #f0b288);
+}
+.tint-3 {
+  background: light-dark(#f1e5f6, #3b2a46);
+  color: light-dark(#74368f, #dcaef0);
+}
+.tint-4 {
+  background: light-dark(#fae5ea, #46272f);
+  color: light-dark(#9c2f4b, #f3a7b9);
+}
+.tint-5 {
+  background: light-dark(#e0eff5, #1c3743);
+  color: light-dark(#1b5f7a, #8bcbe4);
+}
+
+/* A saved card. Dark in both themes, like the sign-in scene, so white text is always readable on it. */
+.card-face {
+  background: #1c2747;
+  color: #fff;
+  transition: transform 150ms ease-out;
+}
+.card-face-credit {
+  background: #3b2a46;
+}
+.card-face:hover {
+  transform: translateY(-2px);
+}

@@ -1,0 +1,327 @@
+import type { DueItem, Paise, TodaySummary, Transaction } from '@richebutler/contract';
+import {
+  CalendarClock,
+  ChevronRight,
+  Coins,
+  Landmark,
+  ListChecks,
+  ShoppingBag,
+  Split,
+  TriangleAlert,
+  Upload,
+  WalletCards,
+} from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { useAiRequests, useBackups, useCurrentUser, useReviewCount, useToday } from '@/data/api';
+import { useChosenSpace } from '@/data/space';
+import { endOfMonth, formatDay, formatToday, today } from '@/lib/date';
+import { useAdd } from '@/layout/add';
+import { Invitations } from '@/pages/people';
+import { accountOf, categoryOf } from '@/lib/wording';
+import { DueText, PayDialog, ShortWarning } from '@/pages/bill-parts';
+import { RequestCard } from '@/pages/request-card';
+import { Amount, RollingAmount } from '@/ui/amount';
+import { Button } from '@/ui/button';
+import { CategoryIcon } from '@/ui/category-icon';
+import { Problem } from '@/ui/field';
+import { Message } from '@/ui/message';
+import { Section } from '@/ui/section';
+
+const LINK = 'font-semibold text-accent underline-offset-4 hover:underline';
+
+export function TodayPage() {
+  const space = useChosenSpace();
+  const { data, error } = useToday(space);
+  const { features, name } = useCurrentUser();
+  const waiting = useAiRequests().data?.filter(item => item.canDecide) ?? [];
+
+  return (
+    <div className="max-w-6xl pb-4">
+      <h1 className="text-title font-bold">
+        {greeting()}, {name.split(' ')[0]}
+      </h1>
+      <p className="flex min-h-7 items-center text-muted">{formatToday()}</p>
+      <QuickActions />
+      <Invitations />
+      <Problem error={error} />
+      <BackupWarning />
+      <ToCheck />
+      {data ? (
+        <div className="mt-2 grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <MonthLine summary={data} />
+          {waiting.length > 0 && (
+            <Section
+              title="Waiting for your approval"
+              wide
+              action={
+                <Link to="/assistants" className={`-mr-2 flex h-(--control-h) items-center px-2 ${LINK}`}>
+                  {waiting.length > 3 ? `See all ${waiting.length}` : 'See all'}
+                </Link>
+              }
+            >
+              {waiting.slice(0, 3).map(item => (
+                <RequestCard key={item.id} request={item} />
+              ))}
+            </Section>
+          )}
+          {features.bills && (
+            <Section title="Due in the next 7 days" wide>
+              <Dues items={data.dues} />
+            </Section>
+          )}
+          <Section
+            title="Latest transactions"
+            wide
+            action={
+              data.recent.length > 0 && (
+                <Link to="/transactions" className={`-mr-2 flex h-(--control-h) items-center px-2 ${LINK}`}>
+                  See all
+                </Link>
+              )
+            }
+          >
+            {data.recent.length > 0 && data.recent.map(item => <RecentRow key={item.id} item={item} />)}
+            {data.recent.length === 0 &&
+              (data.accountCount === 0 ? (
+                <Message
+                  icon={Landmark}
+                  title="Start with an account"
+                  action={
+                    <Link to="/accounts" className={LINK}>
+                      Go to Accounts
+                    </Link>
+                  }
+                >
+                  Add a bank account, card or cash with what is in it today.
+                </Message>
+              ) : (
+                <Message
+                  icon={WalletCards}
+                  title="No transactions yet"
+                  action={
+                    <Link to="/transactions" className={LINK}>
+                      Go to Transactions
+                    </Link>
+                  }
+                >
+                  What you spend, receive and move appears here.
+                </Message>
+              ))}
+          </Section>
+        </div>
+      ) : (
+        !error && <TodaySkeleton />
+      )}
+    </div>
+  );
+}
+
+function greeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  return hour < 17 ? 'Good afternoon' : 'Good evening';
+}
+
+/** What people do most, one tap away. */
+function QuickActions() {
+  const add = useAdd();
+  const { features, spaces } = useCurrentUser();
+  if (spaces.every(item => item.role === 'viewer')) return null;
+  const look =
+    'flex flex-1 basis-32 items-center justify-center gap-2 rounded-card border border-line bg-surface px-3 py-3 font-semibold whitespace-nowrap transition-colors hover:bg-hover';
+  return (
+    <div className="my-3 flex flex-wrap gap-2">
+      <button className={look} onClick={() => add({ type: 'expense' })}>
+        <ShoppingBag size={18} aria-hidden="true" className="text-accent" />I spent
+      </button>
+      <button className={look} onClick={() => add({ type: 'income' })}>
+        <Coins size={18} aria-hidden="true" className="text-accent" />I received
+      </button>
+      {features.splitting && (
+        <button className={look} onClick={() => add({ split: {} })}>
+          <Split size={18} aria-hidden="true" className="text-accent" />
+          Split
+        </button>
+      )}
+      <Link to="/import" className={look}>
+        <Upload size={18} aria-hidden="true" className="text-accent" />
+        Import
+      </Link>
+    </div>
+  );
+}
+
+function ToCheck() {
+  const count = useReviewCount();
+  if (count === 0) return null;
+  return (
+    <Link
+      to="/review"
+      className="mt-2 flex items-center gap-3 rounded-card border border-line bg-surface px-4 py-3 transition-colors hover:bg-hover"
+    >
+      <ListChecks size={18} aria-hidden="true" className="shrink-0 text-accent" />
+      <span className="min-w-0 flex-1">
+        <strong>{count === 1 ? '1 new payment' : `${count} new payments`}</strong> to check
+      </span>
+      <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-muted" />
+    </Link>
+  );
+}
+
+/** Only server admins get an answer here, so nobody else sees it. */
+function BackupWarning() {
+  const { data } = useBackups();
+  if (!data?.warning) return null;
+  return (
+    <p role="status" className="mt-2 flex items-start gap-2 rounded-card border border-line bg-surface px-4 py-3">
+      <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-due" />
+      <span>
+        {data.warning.message}{' '}
+        <Link to="/admin?tab=server" className={LINK}>
+          Backup settings
+        </Link>
+      </span>
+    </p>
+  );
+}
+
+function Dues({ items }: { items: DueItem[] }) {
+  const [paying, setPaying] = useState<string>();
+  if (items.length === 0) {
+    return (
+      <Message
+        icon={CalendarClock}
+        title="Nothing due this week"
+        action={
+          <Link to="/bills" className={LINK}>
+            Go to Bills and SIPs
+          </Link>
+        }
+      >
+        Late payments and those of the next 7 days show up here.
+      </Message>
+    );
+  }
+  return (
+    <>
+      {items.map(item => (
+        <div key={`${item.billId}${item.dueDate}`} className="flex items-center gap-3 px-4 py-2">
+          <Details title={item.name}>
+            <DueText dueDate={item.dueDate} />, from {item.account}
+            <ShortWarning shortBy={item.shortBy} />
+          </Details>
+          <Amount value={item.amount} className="font-semibold" />
+          {item.canEdit && item.isNext && (
+            <Button small aria-label={`Mark ${item.name} as paid`} onClick={() => setPaying(item.billId)}>
+              Mark paid
+            </Button>
+          )}
+        </div>
+      ))}
+      <PayDialog billId={paying} onClose={() => setPaying(undefined)} />
+    </>
+  );
+}
+
+/** The month as one sum: what came in, less spent, saved and still due, is what is left. */
+function MonthLine({ summary }: { summary: TodaySummary }) {
+  const { income, spent, saved, stillDue, left, netWorth } = summary;
+  const whole = Math.max(income, spent + saved + stillDue, 1);
+  const share = (amount: Paise) => `${(Math.max(0, amount) / whole) * 100}%`;
+  return (
+    <section aria-label="This month" className="rounded-card border border-line bg-surface p-4 lg:col-span-2">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+        <div>
+          <p className="text-muted">
+            {left < 0 ? 'Short this month' : `Left to spend until ${formatDay(endOfMonth(today()))}`}
+          </p>
+          <RollingAmount value={left} className={`mt-2 block text-hero font-semibold ${left < 0 ? 'text-loss' : ''}`} />
+        </div>
+        <div className="md:text-right">
+          <p className="text-muted">Net worth</p>
+          <RollingAmount value={netWorth} format="short" className="mt-2 block text-title font-semibold" />
+        </div>
+      </div>
+      <div aria-hidden="true" className="mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-hover">
+        <span className="bg-ink transition-[width] duration-300" style={{ width: share(spent) }} />
+        <span className="bg-muted transition-[width] duration-300" style={{ width: share(saved) }} />
+        <span className="bg-due-mark transition-[width] duration-300" style={{ width: share(stillDue) }} />
+        <span className="bg-accent transition-[width] duration-300" style={{ width: share(left) }} />
+      </div>
+      <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 md:flex md:gap-x-10">
+        <SumPart label="Came in" value={income} />
+        <SumPart label="Spent" value={-spent} mark="bg-ink" />
+        <SumPart label="Saved" value={-saved} mark="bg-muted" />
+        {stillDue > 0 && <SumPart label="Still due" value={-stillDue} mark="bg-due-mark" />}
+        <SumPart label="Left" value={left} mark="bg-accent" />
+      </dl>
+    </section>
+  );
+}
+
+function SumPart({ label, value, mark }: { label: string; value: Paise; mark?: string }) {
+  return (
+    <div>
+      <dt className="flex items-center gap-1.5 text-muted">
+        {mark && <span aria-hidden="true" className={`size-2 rounded-full ${mark}`} />}
+        {label}
+      </dt>
+      <dd className="text-section font-semibold">
+        <Amount value={value} format="signed" />
+      </dd>
+    </div>
+  );
+}
+
+function RecentRow({ item }: { item: Transaction }) {
+  return (
+    <div className="flex items-center gap-3 px-4 py-2">
+      <CategoryIcon name={item.type === 'transfer' ? '' : item.category} />
+      <Details title={item.description}>
+        {item.type === 'transfer' ? `${item.account}, ${categoryOf(item)}` : `${categoryOf(item)}, ${accountOf(item)}`}
+      </Details>
+      <span className="text-right">
+        <Amount
+          value={item.amount}
+          foreign={item.foreign}
+          format={item.type === 'transfer' ? 'plain' : 'signed'}
+          className="block font-semibold"
+        />
+        <span className="text-small text-muted">{formatDay(item.date)}</span>
+      </span>
+    </div>
+  );
+}
+
+function Details({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0 flex-1">
+      <p className="truncate font-semibold">{title}</p>
+      <div className="text-small text-muted">{children}</div>
+    </div>
+  );
+}
+
+/** Same cards as the page itself, so nothing jumps when the numbers arrive. */
+function TodaySkeleton() {
+  const { features } = useCurrentUser();
+  const cards = [...(features.bills ? ['bills'] : []), 'latest'];
+  return (
+    <div aria-busy="true" className="mt-2 grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <span className="sr-only">Loading</span>
+      <div className="h-[186px] rounded-card border border-line bg-surface p-4 max-md:h-[294px] lg:col-span-2">
+        <div className="skeleton h-4 w-44" />
+        <div className="skeleton mt-3 h-10 w-52" />
+        <div className="skeleton mt-6 h-2.5 w-full" />
+      </div>
+      {cards.map(card => (
+        <div key={card} className={`h-[152px] rounded-card border border-line bg-surface p-4 lg:col-span-2`}>
+          <div className="skeleton h-4 w-40" />
+          <div className="skeleton mt-8 h-4 w-full" />
+          <div className="skeleton mt-6 h-4 w-full" />
+        </div>
+      ))}
+    </div>
+  );
+}

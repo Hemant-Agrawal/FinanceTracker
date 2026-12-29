@@ -1,0 +1,1 @@
+ALTER TABLE "import_batch" ADD COLUMN "keep_balance" boolean DEFAULT true NOT NULL;

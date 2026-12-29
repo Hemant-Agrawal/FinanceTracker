@@ -1,0 +1,102 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Route, Routes } from 'react-router';
+import { queryClient, useMe, useServerStatus } from '@/data/api';
+import { Shell } from '@/layout/shell';
+import { PreferencesProvider } from '@/lib/preferences';
+import { AccountsPage } from '@/pages/accounts';
+import { AdminPage } from '@/pages/admin';
+import { AssistantsPage } from '@/pages/assistants';
+import { BillsPage } from '@/pages/bills';
+import { ImportPage } from '@/pages/import';
+import { SplitGroupPage } from '@/pages/split-group';
+import { SplittingPage } from '@/pages/splitting';
+import { AccountPage } from '@/pages/account';
+import { BudgetsPage } from '@/pages/budgets';
+import { CalendarPage } from '@/pages/calendar';
+import { CardsPage } from '@/pages/cards';
+import { DematPage } from '@/pages/demat';
+import { CategoriesPage } from '@/pages/categories';
+import { NetWorthPage } from '@/pages/net-worth';
+import { GoalsPage } from '@/pages/goals';
+import { TradesPage } from '@/pages/stock-trades';
+import { InvestmentsPage } from '@/pages/investments';
+import { StatementPage } from '@/pages/investment-statement';
+import { NotFoundPage } from '@/pages/not-found';
+import { PeoplePage } from '@/pages/people';
+import { NotificationsPage } from '@/pages/notifications';
+import { ReportsPage } from '@/pages/reports';
+import { ReviewPage } from '@/pages/review';
+import { RewardsPage } from '@/pages/rewards';
+import { RulesPage } from '@/pages/rules';
+import { MessagesPage } from '@/pages/messages';
+import { SettingsPage } from '@/pages/settings';
+import { TodayPage } from '@/pages/today';
+import { TransactionsPage } from '@/pages/transactions';
+import { JoinPage, LoginPage, OwnPasswordPage, ResetPage, ServerProblemPage, SetupPage } from '@/pages/welcome';
+import '@/styles.css';
+
+/** Shows the app to people who are logged in, and login or first setup to everyone else. */
+function Gate() {
+  const me = useMe();
+  const status = useServerStatus();
+  const error = me.error ?? status.error;
+  if (error) {
+    const retry = () => {
+      void me.refetch();
+      void status.refetch();
+    };
+    return <ServerProblemPage error={error} busy={me.isFetching || status.isFetching} onRetry={retry} />;
+  }
+  if (me.data?.mustChangePassword) return <OwnPasswordPage name={me.data.name} email={me.data.email} />;
+  if (me.data) return <Shell />;
+  if (me.isPending || !status.data) return null;
+  return status.data.needsSetup ? <SetupPage /> : <LoginPage />;
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <PreferencesProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="join" element={<JoinPage />} />
+            <Route path="reset" element={<ResetPage />} />
+            <Route element={<Gate />}>
+              <Route index element={<TodayPage />} />
+              <Route path="transactions" element={<TransactionsPage />} />
+              <Route path="accounts" element={<AccountsPage />} />
+              <Route path="import" element={<ImportPage />} />
+              <Route path="assistants" element={<AssistantsPage />} />
+              <Route path="bills" element={<BillsPage />} />
+              <Route path="investments" element={<InvestmentsPage />} />
+              <Route path="investments/statement" element={<StatementPage />} />
+              <Route path="investments/trades" element={<TradesPage />} />
+              <Route path="investments/demat" element={<DematPage />} />
+              <Route path="splitting" element={<SplittingPage />} />
+              <Route path="splitting/:id" element={<SplitGroupPage />} />
+              <Route path="accounts/:id" element={<AccountPage />} />
+              <Route path="budgets" element={<BudgetsPage />} />
+              <Route path="cards" element={<CardsPage />} />
+              <Route path="net-worth" element={<NetWorthPage />} />
+              <Route path="goals" element={<GoalsPage />} />
+              <Route path="people" element={<PeoplePage />} />
+              <Route path="settings" element={<SettingsPage />} />
+              <Route path="notifications" element={<NotificationsPage />} />
+              <Route path="admin" element={<AdminPage />} />
+              <Route path="reports" element={<ReportsPage />} />
+              <Route path="categories" element={<CategoriesPage />} />
+              <Route path="calendar" element={<CalendarPage />} />
+              <Route path="review" element={<ReviewPage />} />
+              <Route path="rules" element={<RulesPage />} />
+              <Route path="rewards" element={<RewardsPage />} />
+              <Route path="messages" element={<MessagesPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </PreferencesProvider>
+    </QueryClientProvider>
+  </StrictMode>
+);

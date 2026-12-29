@@ -1,0 +1,528 @@
+import type { Bill, BillKind, Frequency } from '@richebutler/contract';
+import {
+  CalendarClock,
+  CalendarDays,
+  Check,
+  Coins,
+  CreditCard,
+  Landmark,
+  Plus,
+  ReceiptText,
+  ShieldCheck,
+  TrendingUp,
+  Tv,
+} from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
+import {
+  useAccounts,
+  useBills,
+  useCategories,
+  useCurrentUser,
+  useMembers,
+  useRemoveBill,
+  useSaveBill,
+  useSkipPayment,
+  useToday,
+  useUndoBill,
+  type BillUndo,
+} from '@/data/api';
+import { useChosenSpace } from '@/data/space';
+import { daysBetween, endOfMonth, formatDay, formatFullDay, today } from '@/lib/date';
+import { parseMoney } from '@/lib/money';
+import { DueText, PayDialog } from '@/pages/bill-parts';
+import { NotFoundPage } from '@/pages/not-found';
+import { Amount, RollingAmount } from '@/ui/amount';
+import { Button, LINK_BUTTON } from '@/ui/button';
+import { Dialog } from '@/ui/dialog';
+import {
+  AccountSelect,
+  BigAmount,
+  CategoryChips,
+  DayChips,
+  FormButtons,
+  IconTile,
+  LineInput,
+  MoreOptions,
+  TextChips,
+  TileChoice,
+  TODAY_OR_TOMORROW,
+  typed,
+  type Tile,
+} from '@/ui/entry-parts';
+import { Field, Problem, SelectField } from '@/ui/field';
+import { Message } from '@/ui/message';
+
+const KINDS: Tile<BillKind>[] = [
+  { value: 'bill', label: 'Bill', icon: ReceiptText, tint: 0 },
+  { value: 'subscription', label: 'Subscription', icon: Tv, tint: 3 },
+  { value: 'sip', label: 'SIP', icon: TrendingUp, tint: 1 },
+  { value: 'emi', label: 'EMI', icon: Landmark, tint: 2 },
+  { value: 'insurance', label: 'Insurance', icon: ShieldCheck, tint: 5 },
+  { value: 'card', label: 'Card payment', icon: CreditCard, tint: 4 },
+  { value: 'income', label: 'Income', icon: Coins, tint: 1 },
+];
+const kindOf = (kind: BillKind) => KINDS.find(item => item.value === kind)!;
+
+const NAME_HINTS: Record<BillKind, string> = {
+  bill: 'Which bill? Such as rent',
+  subscription: 'Which one? Such as Netflix',
+  sip: 'Which fund?',
+  emi: 'Which loan?',
+  insurance: 'Which policy?',
+  card: 'Which card?',
+  income: 'What comes in? Such as salary',
+};
+
+const FREQUENCIES: Record<Frequency, string> = {
+  monthly: 'Every month',
+  weekly: 'Every week',
+  quarterly: 'Every 3 months',
+  half_yearly: 'Every 6 months',
+  yearly: 'Every year',
+  once: 'Only once',
+};
+
+const REMIND_DAYS = [0, 1, 2, 3, 5, 7, 14, 30];
+
+export function BillsPage() {
+  const { features, spaces } = useCurrentUser();
+  const space = useChosenSpace();
+  const { data, error } = useBills(space);
+  const month = useToday(space);
+  const undo = useUndoBill();
+  const [form, setForm] = useState<{ bill?: Bill }>();
+  const [opened, setOpened] = useState<string>();
+  const [paying, setPaying] = useState<string>();
+  const [done, setDone] = useState<{ text: string; undo: BillUndo }>();
+  if (!features.bills) return <NotFoundPage />;
+
+  const canAdd = spaces.some(item => item.role !== 'viewer' && (space === 'all' || item.id === space));
+  const daysTo = (bill: Bill) => daysBetween(today(), bill.nextDue!);
+  const open = data?.filter(bill => bill.nextDue !== null && bill.kind !== 'income') ?? [];
+  const groups: [string, Bill[]][] = [
+    ['Late', open.filter(bill => daysTo(bill) < 0)],
+    ['In the next 7 days', open.filter(bill => daysTo(bill) >= 0 && daysTo(bill) <= 7)],
+    ['Later', open.filter(bill => daysTo(bill) > 7)],
+    ['Expected income', data?.filter(bill => bill.nextDue !== null && bill.kind === 'income') ?? []],
+    ['Ended', data?.filter(bill => bill.nextDue === null) ?? []],
+  ];
+
+  return (
+    <div className="flex max-w-4xl flex-col gap-4 pb-4">
+      <h1 className="sr-only">Bills and SIPs</h1>
+      <section aria-label="This month" className="rounded-card border border-line bg-surface p-5">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-muted">Still to pay until {formatDay(endOfMonth(today()))}</p>
+            {month.data ? (
+              month.data.stillDue > 0 ? (
+                <RollingAmount value={month.data.stillDue} className="mt-2 block text-hero font-semibold" />
+              ) : (
+                <p className="mt-1 text-[32px] leading-10 font-semibold">All paid</p>
+              )
+            ) : (
+              <div aria-busy={!month.error} aria-label="Loading" className="skeleton mt-2 h-10 w-40" />
+            )}
+            <p className="mt-2 text-small text-muted">Card payments are not counted, what you bought already is.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/calendar" className={LINK_BUTTON}>
+              <CalendarDays size={16} aria-hidden="true" />
+              Calendar
+            </Link>
+            {canAdd && (
+              <Button look="main" onClick={() => setForm({})}>
+                <Plus size={16} />
+                Add
+              </Button>
+            )}
+          </div>
+        </div>
+      </section>
+      {done && (
+        <p role="status" className="flex items-center gap-2 text-muted">
+          {done.text}
+          <button
+            className="font-semibold text-accent underline underline-offset-4"
+            disabled={undo.isPending}
+            onClick={() => undo.mutate(done.undo, { onSuccess: () => setDone(undefined) })}
+          >
+            Undo
+          </button>
+        </p>
+      )}
+      <Problem error={error ?? month.error ?? undo.error} />
+      {!data && !error && <div aria-busy="true" aria-label="Loading" className="skeleton h-40 rounded-card" />}
+      {data?.length === 0 && (
+        <div className="rounded-card border border-line bg-surface">
+          <Message icon={CalendarClock} title="Never miss a payment">
+            {canAdd
+              ? 'Add rent, electricity, a SIP or an EMI. You get a reminder before each one.'
+              : 'An owner or editor can add payments to this space.'}
+          </Message>
+        </div>
+      )}
+      {groups.map(
+        ([title, bills]) =>
+          bills.length > 0 && (
+            <section key={title} aria-label={title}>
+              <h2 className={`px-1 pb-1.5 text-small font-semibold ${title === 'Late' ? 'text-loss' : 'text-muted'}`}>
+                {title}
+              </h2>
+              <ul className="divide-y divide-line rounded-card border border-line bg-surface">
+                {bills.map(bill => (
+                  <li key={bill.id}>
+                    <BillRow bill={bill} onOpen={() => setOpened(bill.id)} onPay={() => setPaying(bill.id)} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+      )}
+
+      <PayDialog
+        billId={paying}
+        onClose={() => setPaying(undefined)}
+        onPaid={(bill, dueDate) =>
+          setDone({
+            text: `Marked ${bill.name} as ${bill.kind === 'income' ? 'received' : 'paid'}.`,
+            undo: { id: bill.id, dueDate },
+          })
+        }
+      />
+      <DetailsDialog
+        bill={data?.find(bill => bill.id === opened)}
+        onClose={() => setOpened(undefined)}
+        onEdit={bill => {
+          setOpened(undefined);
+          setForm({ bill });
+        }}
+        onDone={result => {
+          setOpened(undefined);
+          setDone(result);
+        }}
+      />
+      <Dialog
+        title={form?.bill ? `Change ${form.bill.name}` : 'Add bill, SIP or income'}
+        open={form !== undefined}
+        onOpenChange={() => setForm(undefined)}
+      >
+        <BillForm bill={form?.bill} onDone={() => setForm(undefined)} />
+      </Dialog>
+    </div>
+  );
+}
+
+const isTransfer = (kind: BillKind) => kind === 'sip' || kind === 'card';
+const route = (bill: Bill) =>
+  isTransfer(bill.kind) ? `${bill.account} to ${bill.target}` : `${bill.target}, ${bill.account}`;
+
+function BillRow({ bill, onOpen, onPay }: { bill: Bill; onOpen: () => void; onPay: () => void }) {
+  const kind = kindOf(bill.kind);
+  return (
+    <div className="flex items-center gap-3 px-4 py-2.5">
+      <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={onOpen}>
+        <IconTile icon={kind.icon} tint={kind.tint} />
+        <span className="min-w-0">
+          <span className="block truncate font-semibold hover:underline">{bill.name}</span>
+          <span className="block truncate text-small text-muted">
+            {bill.nextDue ? <DueText dueDate={bill.nextDue} /> : 'Ended'}
+            <span className="max-md:hidden">
+              , {FREQUENCIES[bill.frequency].toLowerCase()}, {route(bill)}
+            </span>
+          </span>
+        </span>
+      </button>
+      <Amount value={bill.amount} format={bill.kind === 'income' ? 'signed' : 'plain'} className="font-semibold" />
+      {bill.canEdit && bill.nextDue && (
+        <Button
+          small
+          onClick={onPay}
+          aria-label={`Mark ${bill.name} as ${bill.kind === 'income' ? 'received' : 'paid'}`}
+        >
+          <Check size={14} />
+          {bill.kind === 'income' ? 'Received' : 'Paid'}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+interface DetailsDialogProps {
+  bill: Bill | undefined;
+  onClose: () => void;
+  onEdit: (bill: Bill) => void;
+  onDone: (result: { text: string; undo: BillUndo } | undefined) => void;
+}
+
+function DetailsDialog({ bill, ...props }: DetailsDialogProps) {
+  if (!bill) return null;
+  return (
+    <Dialog title={bill.name} open onOpenChange={props.onClose}>
+      <Details key={bill.id} bill={bill} {...props} />
+    </Dialog>
+  );
+}
+
+function Details({ bill, onEdit, onDone }: Omit<DetailsDialogProps, 'bill'> & { bill: Bill }) {
+  const skip = useSkipPayment(bill.id);
+  const remove = useRemoveBill();
+  const undo = useUndoBill();
+  const busy = skip.isPending || remove.isPending || undo.isPending;
+  const { nextDue, last } = bill;
+  const facts = [
+    ['Kind', kindOf(bill.kind).label],
+    ['Next payment', nextDue ? formatFullDay(nextDue) : 'Ended'],
+    ['Repeats', FREQUENCIES[bill.frequency]],
+    ...(bill.endDate ? [['Until', formatFullDay(bill.endDate)]] : []),
+    [bill.kind === 'income' ? 'Into' : 'From', bill.account],
+    [isTransfer(bill.kind) ? 'To' : 'Category', bill.target],
+    ['Space', bill.spaceName],
+    ['Reminds', bill.responsible ?? 'Every owner of the space'],
+    ...(last ? [[last.status === 'paid' ? 'Last paid for' : 'Last skipped', formatFullDay(last.dueDate)]] : []),
+  ];
+  return (
+    <>
+      <p className="text-title font-semibold">
+        <Amount value={bill.amount} />
+      </p>
+      <dl className="mt-3 divide-y divide-line">
+        {facts.map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-4 py-2">
+            <dt className="text-muted">{label}</dt>
+            <dd className="text-right font-medium">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <Problem error={skip.error ?? remove.error ?? undo.error} />
+      {bill.canEdit && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button disabled={busy} onClick={() => onEdit(bill)}>
+            Change
+          </Button>
+          {nextDue && (
+            <Button
+              disabled={busy}
+              onClick={() =>
+                skip.mutate(nextDue, {
+                  onSuccess: () =>
+                    onDone({
+                      text: `Skipped ${bill.name} for ${formatFullDay(nextDue)}.`,
+                      undo: { id: bill.id, dueDate: nextDue },
+                    }),
+                })
+              }
+            >
+              Skip next
+            </Button>
+          )}
+          {last && (
+            <Button
+              disabled={busy}
+              onClick={() =>
+                undo.mutate({ id: bill.id, dueDate: last.dueDate }, { onSuccess: () => onDone(undefined) })
+              }
+            >
+              Undo last
+            </Button>
+          )}
+          <Button
+            className="text-loss"
+            disabled={busy}
+            onClick={() =>
+              remove.mutate(bill.id, {
+                onSuccess: () => onDone({ text: `Removed ${bill.name}.`, undo: { id: bill.id, removed: true } }),
+              })
+            }
+          >
+            Remove
+          </Button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function BillForm({ bill, onDone }: { bill?: Bill; onDone: () => void }) {
+  const me = useCurrentUser();
+  const chosen = useChosenSpace();
+  const accounts = useAccounts('all');
+  const save = useSaveBill(bill?.id);
+  const [kind, setKind] = useState<BillKind>(bill?.kind ?? 'bill');
+  const [amountText, setAmountText] = useState(typed(bill?.amount));
+  const [accountId, setAccountId] = useState(bill?.accountId);
+  const [targetId, setTargetId] = useState(bill?.targetId ?? '');
+  const [category, setCategory] = useState(bill && !isTransfer(bill.kind) ? bill.target : 'Bills');
+  const [frequency, setFrequency] = useState<Frequency>(bill?.frequency ?? 'monthly');
+  const [nextDue, setNextDue] = useState(bill?.nextDue ?? today());
+  const [remind, setRemind] = useState(bill?.remindDaysBefore ?? 3);
+  const [problem, setProblem] = useState<string>();
+
+  // An existing bill stays in its space.
+  const payable =
+    accounts.data?.filter(
+      item =>
+        item.canEdit &&
+        !item.foreign &&
+        item.holds !== 'split' &&
+        item.kind !== 'loan' &&
+        (kind !== 'income' || item.kind !== 'card') &&
+        // Nobody pays bills out of their funds.
+        (item.kind !== 'investment' || item.id === bill?.accountId) &&
+        (!bill || item.spaceId === bill.spaceId)
+    ) ?? [];
+  const account =
+    payable.find(item => item.id === accountId) ?? payable.find(item => item.spaceId === chosen) ?? payable[0];
+  const into = kind === 'sip' ? 'investment' : 'card';
+  const targets =
+    accounts.data?.filter(
+      item =>
+        item.canEdit &&
+        !item.foreign &&
+        item.spaceId === account?.spaceId &&
+        item.kind === into &&
+        item.id !== account.id
+    ) ?? [];
+  const target = targets.find(item => item.id === targetId) ?? targets[0];
+  const categories = useCategories(account?.spaceId);
+  const members = useMembers(account?.spaceId);
+
+  if (!accounts.data) return <div aria-busy="true" aria-label="Loading" className="skeleton h-60" />;
+  if (payable.length === 0) {
+    return (
+      <p className="text-muted">
+        Add a bank account, card or cash first. Every payment is made from one.{' '}
+        <Link to="/accounts" className="font-semibold text-accent underline underline-offset-4">
+          Go to Accounts
+        </Link>
+      </p>
+    );
+  }
+  // The form stays in place while these load for another space, so nothing typed is lost.
+  const ready = categories.data !== undefined && members.data !== undefined;
+  const people = members.data ?? [];
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const text = (name: string) => String(data.get(name) ?? '');
+    const amount = parseMoney(amountText);
+    if (!amount || amount < 0) return setProblem('Enter an amount above zero, such as 450 or 1,250.50.');
+    if (!account || !ready) return;
+    setProblem(undefined);
+    save.mutate(
+      {
+        name: text('name'),
+        kind,
+        amount,
+        accountId: account.id,
+        ...(isTransfer(kind) ? { toAccountId: target?.id } : { category }),
+        frequency,
+        nextDue,
+        endDate: text('endDate') || null,
+        remindDaysBefore: remind,
+        responsibleId: people.length === 1 ? me.id : text('responsible') || null,
+      },
+      { onSuccess: onDone }
+    );
+  };
+
+  const noTarget = isTransfer(kind) && targets.length === 0;
+  const remindText =
+    remind === 0 ? 'Reminder on the day' : `Reminder ${remind} ${remind === 1 ? 'day' : 'days'} before`;
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-5">
+      <TileChoice
+        legend="What is it?"
+        tiles={KINDS}
+        value={kind}
+        onChange={next => {
+          // Spending and income have different categories.
+          if ((next === 'income') !== (kind === 'income')) setCategory(next === 'income' ? 'Salary' : 'Bills');
+          setKind(next);
+        }}
+      />
+      <div className="flex flex-col gap-1">
+        <BigAmount
+          value={amountText}
+          onChange={setAmountText}
+          label="Usual amount in rupees"
+          caption="How much is it usually?"
+        />
+        <LineInput name="name" hint={NAME_HINTS[kind]} maxLength={100} defaultValue={bill?.name} />
+      </div>
+      <DayChips
+        legend={kind === 'income' ? 'When is it next?' : 'Next payment'}
+        value={nextDue}
+        onChange={setNextDue}
+        quick={TODAY_OR_TOMORROW()}
+      />
+      <TextChips
+        legend="How often?"
+        value={frequency}
+        onChange={setFrequency}
+        options={(Object.keys(FREQUENCIES) as Frequency[]).map(value => ({ value, label: FREQUENCIES[value] }))}
+      />
+      <AccountSelect
+        label={kind === 'income' ? 'Comes into' : 'Paid from'}
+        accounts={payable}
+        value={account?.id ?? ''}
+        onChange={setAccountId}
+      />
+      {isTransfer(kind) &&
+        (noTarget ? (
+          <p role="status" className="rounded-control bg-hover px-3 py-2">
+            {kind === 'sip' ? 'A SIP goes into an investment account.' : 'A card payment goes to a credit card.'} Add
+            one to the same space first.{' '}
+            <Link to="/accounts" className="font-semibold text-accent underline underline-offset-4">
+              Go to Accounts
+            </Link>
+          </p>
+        ) : (
+          <AccountSelect
+            label={kind === 'sip' ? 'Goes into' : 'Pays off'}
+            accounts={targets}
+            value={target?.id ?? ''}
+            onChange={setTargetId}
+          />
+        ))}
+      {!isTransfer(kind) && (
+        <CategoryChips
+          names={kind === 'income' ? categories.data?.income : categories.data?.expense}
+          value={category}
+          onChange={setCategory}
+        />
+      )}
+      <MoreOptions summary={remindText}>
+        <SelectField label="Remind me" value={remind} onChange={event => setRemind(Number(event.target.value))}>
+          {REMIND_DAYS.map(days => (
+            <option key={days} value={days}>
+              {days === 0 ? 'On the day only' : days === 1 ? '1 day before' : `${days} days before`}
+            </option>
+          ))}
+        </SelectField>
+        {people.length > 1 && (
+          <SelectField
+            key={`who${account?.spaceId}`}
+            label="Who gets the reminders"
+            name="responsible"
+            defaultValue={bill ? (bill.responsibleId ?? '') : me.id}
+          >
+            {people.map(member => (
+              <option key={member.userId} value={member.userId}>
+                {member.name}
+              </option>
+            ))}
+            <option value="">Every owner of the space</option>
+          </SelectField>
+        )}
+        {frequency !== 'once' && (
+          <Field label="Until (optional)" name="endDate" type="date" defaultValue={bill?.endDate ?? undefined} />
+        )}
+      </MoreOptions>
+      <Problem error={problem ?? categories.error ?? members.error ?? save.error} />
+      <FormButtons label={bill ? 'Save changes' : 'Add'} busy={save.isPending || !ready || noTarget} />
+    </form>
+  );
+}

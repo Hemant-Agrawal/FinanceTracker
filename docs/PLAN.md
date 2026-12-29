@@ -1,0 +1,326 @@
+# RicheButler plan
+
+Self-hosted money manager for India: spending, investments, SIPs and bills in one place, run through your own AI assistant. Built for the owner, their friends and family first.
+
+Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, reminders and CSV statement import. Transactions can be edited, and AI assistants connect over MCP. That completes the planned parts of Release 1. Release 2 (investments), Release 3 (goals, moving money between spaces) and Release 4 (splitting) are built, but not yet tried with real files and people. Budgets, net worth with loans, encrypted cards and bank details, own categories, spending reports, data export and other currencies came after them. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files, encrypted backups with alerts and restore, admin panel, feature flags, notifications tab. Two-factor codes came after that. Not yet: invite and reset emails, single sign-on. The old Next.js and MongoDB prototype has been removed. It stays in the Git history.
+
+## Spaces and sharing
+
+| Space   | Who             | What they see                                                      |
+| ------- | --------------- | ------------------------------------------------------------------ |
+| Private | One person      | Everything they own                                                |
+| Family  | Spouse, parents | All accounts, SIPs, bills and goals placed there, by role          |
+| Group   | Friends, trips  | Only shared expenses and who owes whom. Never accounts or balances |
+
+- An account lives in Private or Family, never both. There are no hidden or balance-only accounts.
+- Space roles are owner, editor and viewer. Server roles are admin and member. They are separate.
+- A person's "All my money" view combines the spaces they belong to.
+- Accounts and holdings carry a holder label, such as Self, Spouse or Papa, which does not need a login.
+- Splitting works in Group and Family. A person's share lands in their own books.
+- Friends can be added by name without a login and claim that identity later by invite.
+- Settling up records a payment. The app never moves money.
+
+## Money rules
+
+- Double-entry ledger underneath, simple income and expense screens on top.
+- Ids are UUID version 7, made by the app. They sort by time, which keeps indexes small. They say when something was added, which only people who can see it learn.
+- Search finds a part of a description, account or category. The index for it is optional: without the Postgres extensions it needs, search is only slower.
+- Exact amounts, never floating point. Rupees by default, see Other currencies.
+- Transfers between spaces are two linked entries. Each space sees only its own side: the amount, date, description and who added it, but never the other account or space.
+- Such a transfer is deleted and restored as one, by someone who may change both spaces. It cannot be edited, or made by an AI assistant.
+- Reports follow April to March, with calendar year as an option.
+- One rupee expense or income can be divided over several categories. Shared expenses and other currencies keep one.
+- A refund belongs to its expense and lowers what was spent there, up to the full amount. It is not income. After a divided expense it goes to the largest part. An expense that was refunded has to lose its refunds before it is changed.
+- An account can be checked against the bank. Once both agree, the balance of that day is locked, and the database itself refuses whatever would change it. Names and categories can still change. Unlocking is one button, and is logged.
+
+## Categories
+
+- Every private and family space has its own categories. Owners and editors add, rename, hide and delete them. AI assistants cannot.
+- Hiding stops offering a category. Its transactions keep it. Only one that was never used can be deleted.
+- A category with an open bill or a budget has to be freed first. "Other spending" and "Other income" can be renamed, but always stay, because everything unknown goes there.
+- A starting category is still recognised after it was renamed, so imports and shared expenses keep finding it. In a space without the category, a shared expense becomes other spending.
+
+## Other currencies
+
+- Everything is added up in rupees. That cannot be changed.
+- A bank account, cash, card or other account can be in another currency. Each of its transactions stores the amount in that currency and what it was worth in rupees on that day. So budgets, reports and past totals never change with the rate.
+- Balances are turned into rupees with the newest rate: the last one typed for that account, or the daily one, whichever is newer.
+- Money moved between two currencies needs both amounts. For spending, what the bank really charged in rupees can be typed instead of using the rate.
+- Daily rates come from the European Central Bank and start off. An admin decides. It lists about 30 currencies, without the Gulf ones, so those are typed by hand.
+- Bills, goals, investments, loans and shared expenses are in rupees only. A foreign expense can be split afterwards, by what it was worth.
+- AI assistants can read accounts in other currencies, but not change them.
+- How many decimals a currency has is written down in the app, because browsers and servers disagree about some.
+
+## Reports
+
+- What was spent and received in a month, financial year or calendar year, by category, by shop and month by month. Every number opens the transactions behind it.
+- Compared with the period before. One that is still running is compared up to the same day.
+- Money that was only moved is left out.
+
+## Data export
+
+- Everyone can download their transactions as CSV, or everything as JSON, with the spaces they belong to.
+- Cards and bank details are left out, because the files are not encrypted. Each export is written to the log.
+- Texts that a spreadsheet would run as a formula are made harmless.
+
+## Stack
+
+- Backend: NestJS, TypeScript, Drizzle, Postgres. Jobs are queued in Postgres, without Redis.
+- Frontend: React, Vite, React Router, TanStack Query, Tailwind, shadcn/ui, Apache ECharts.
+- Animation: CSS only. No animation library.
+- Tests: Vitest for logic, Playwright for key screens.
+- Shipping: Docker Compose and GitHub Actions.
+- Branches: every change goes to `develop`. The only pull request to `master` is a release, with its version in the title.
+- Business rules and permission checks live in a plain TypeScript core. API, MCP and worker are thin callers.
+
+## Name
+
+- The app is called RicheButler, always written like this. Until version 0.1.0 it was FinanceTracker.
+- Some names nobody sees stay `financetracker` for good: the key that encrypts saved cards, backup files, the Docker project with its volumes, the database and its user, the login cookie, and migrations that already ran. Changing them would lose data or lock people out.
+
+## Running it
+
+- A ready image for amd64 and arm64 is published on GitHub's registry with each version tag. Installing takes `compose.yaml` and `.env`, without the source code. `docs/INSTALL-WITH-AI.md` lets an AI agent do it.
+- `docker compose up` starts the app with a bundled Postgres. Setting `DATABASE_URL` uses another server.
+- On startup the app takes a lock, applies pending migrations, then starts. If a migration fails, it refuses to start and shows why.
+- Nothing is carried over from MongoDB.
+
+## Login
+
+- Email and password by default, through a maintained login library.
+- SMTP and single sign-on are optional.
+- Two-factor codes from an authenticator app are optional, and suggested to admins. Turning them on needs the password and one right code. Ten backup codes work once each. Ten wrong codes in a row lock the login for 15 minutes.
+- A device can be trusted for 30 days. A password reset ends that. Someone who lost everything is let back in by a server command only, never by an admin in the app.
+- The first admin needs a one-time setup code printed in the server logs.
+- Nobody can sign up alone. An admin makes the login and hands over a first password, or sends an invite link. Without SMTP, the admin copies the invite or reset link.
+- A login made by an admin can do nothing before its person chooses their own password. The first one then stops working, on every device.
+- A server command recovers a locked-out admin.
+- Login is rate limited, and people can see and end their active sessions.
+
+## AI access through MCP
+
+| Action                                                         | Default               |
+| -------------------------------------------------------------- | --------------------- |
+| Search, summaries, reports                                     | Allowed               |
+| Add one transaction, change a category or note, in Private     | Direct, with undo     |
+| Bulk import, amount edits, deletes, any change in Family/Group | Waits for approval    |
+| Members, roles, login, tokens, server settings                 | Never available to AI |
+
+- Each connection has its own access key, sent in the `Authorization` header. Claude supports this on every plan, so there is no OAuth server. Only a hash of the key is stored.
+- The assistant acts as its person, limited to the chosen spaces. Every rule is checked again when a request is approved.
+- At most 20 direct changes an hour. More, or one that looks like a duplicate, wait for approval.
+- In shared spaces, any owner or editor may decide.
+- The app shows what a request changes from its own data. The assistant's reason is shown as a quote.
+- Everything an assistant did can be undone, unless a person changed it again since.
+- New connections start read-only on the Private space. The user chooses spaces and access per connection.
+- Approval happens in the app, never in the chat.
+- Every AI action is logged on behalf of the user, and any connection can be revoked at once.
+- Bank text, emails and imported files are untrusted input and never treated as instructions.
+
+## Statement import
+
+- CSV, Excel and PDF. The columns are guessed, can be corrected, and are remembered per account and layout.
+- The browser opens the file, also a protected PDF, and sends its rows as CSV. So all formats share the same checks, and the file and its password never reach the server.
+- Excel files are read by our own small reader. The usual library is large, and its public version has known weaknesses.
+- Every bank draws its own PDF, so nothing is made for one bank. A row starts with a date and ends with amounts. The printed balance decides between money in and out, and days on which it does not fit are named before the import.
+- A line is identified by account, date, amount, bank text, and how often it appears that day. The same line can never come in twice, even from overlapping files.
+- A transaction with the same amount within 3 days is offered as the same one. This also covers moved money that appears in both accounts' statements.
+- Each account remembers the day its balance was entered. Older imported rows are already part of that balance, so the opening balance is moved back instead.
+- If the file has a balance column, the result is compared with the bank's own balance.
+- The date, amount and account of an imported transaction cannot be edited. Its name and category can.
+- An import can be undone as a whole, unless one of its transactions paid a bill.
+- The file is not stored. The bank's text of each imported row is, so its origin can be checked later.
+
+## Investments
+
+- Mutual funds: CAS upload, daily AMFI prices, returns (XIRR), SIP reminders.
+- Stocks and ETFs: CSV or Excel import of trades, with columns that can be matched by hand. Splits, bonuses, IPO shares and dividends are added by hand.
+- CAS from NSDL or CDSL: what is held on one day, without costs. Units, price and value are found by their sum, so a misread number is never imported.
+- Such a plain count follows the next statement. Trades explain it later, and must lead to the same number to take its place. Where there are trades already, a statement never changes them.
+- One investment account holds one demat account. Another one is refused, because its shares would look sold.
+- The browser leaves out everything personal of that CAS too, and sends only the last four digits of each account.
+- EPF passbook and NPS statement: the browser reads the value and fills in the form. The person saves it. The EPS part is a pension and no balance, so it is not counted.
+- A stock that sold more than it had is not imported until what is missing is added.
+- Splits and bonuses are replayed by date, so trades added later still count correctly, and older prices are adjusted. Only whole shares are added, because fractions are paid in cash.
+- Shares bought and sold on one day are matched with each other first. After that the oldest shares are sold first.
+- A stock's price is the newest of the last trade, a price typed by hand and, for ETFs, AMFI's list. There is no automatic share price until the exchanges' terms are checked.
+- An investment account holds funds, stocks or one investment entered by hand, never a mix.
+- Deposits, bonds, PPF, EPF, NPS, insurance, real estate, gold, vehicles, US stocks, crypto and money lent: value entered by hand, with what fits, such as rate or maturity date. Each has an account of its own.
+- Such an account is worth the last typed value plus money moved in after that day. No interest or gold price is worked out.
+- Owners are reminded a week before something matures, on the day, and weekly until it is closed. Closing can move the money to an account, and can be undone.
+- The totals include them. The yearly return covers funds and stocks only, because the others have no list of payments.
+- Re-importing never duplicates. If units do not match the statement, the import stops and shows the mismatch.
+- The browser opens the CAS. The PDF, its password, the PAN, email and address are never sent to the server.
+- The full folio number is not stored, only its last 4 digits and a fingerprint that recognises it in the next statement.
+- Every line is checked against the unit balance printed next to it, so a missing or misread line stops that fund.
+- An investment account with funds shows what they are worth, plus money moved in after the last statement.
+- Cost sells the oldest units first. The yearly return needs the full history and 90 days, otherwise it stays empty.
+- Fund names and prices from a statement are only used for that person's holding. Shared prices come only from AMFI.
+- Daily AMFI prices start off, because AMFI allows its site for personal, non-commercial use. An admin decides. Only prices of funds held on the server are kept.
+- The newest import of an account can be undone.
+- Facts only. The app gives no investment advice.
+
+## Rules and the review list
+
+- A rule says that whatever contains a text goes into a category, and can give it a better name. Each space has its own. The longest text that fits wins.
+- Rules sort statements and bank messages. Entries typed by hand are left alone. A rule can also be applied to older transactions, after showing how many it would change.
+- What came in by itself and was not sure waits under "To check". It already counts, so balances stay right. A row the person sorted during the import, or that a rule sorted, does not wait.
+
+## Bank messages
+
+- A phone passes on the text messages of the bank to `/bank-messages`. The app has no access to a phone, so the person sets up iPhone Shortcuts or an Android automation app.
+- The server reads amount, payee, date and last digits by itself, without AI and without any outside service. The text is forgotten. Only a fingerprint stays, to notice the same message twice.
+- Each phone has its own key. It can only add payments and gets no answer about anyone's money. Only a hash of it is stored.
+- Codes, offers, requests and failed payments are ignored. Anything else that is not understood is ignored too, and nothing is made up.
+- The first message about new last digits asks for the account, and then remembers it. One about a day that was already checked against the bank waits until the account is unlocked.
+- A payment that was already typed by hand, of the same amount and within a day, is not added again.
+
+## Calendar and forecast
+
+- For 60 days ahead, the balance of bank and cash accounts is worked out day by day from open bills, SIPs, EMIs, card payments and expected income. Late payments are expected today.
+- Everyday spending is the average of the last three months without bills, and can be left out. It is an estimate, and says so.
+- It names each account that would run short, on which day, and because of what.
+- Maturing deposits are shown but not counted, because it is not known where the money goes.
+- Expected income is a bill in the other direction. It is never "due", and the app does not remind of it as something to pay.
+
+## On a phone
+
+- The web app can be installed from the browser. There is no app store version.
+- Adding money without a connection is a switch for each device, off at first, because it keeps account names, balances and categories on that device. Turning it off or logging out deletes them.
+- Entries wait on the device and are sent when the server answers. Each has its id from the start, so sending twice adds it once. What the server refuses stays there with the reason. Entries that were not sent yet stay on the device after logging out, for the person who made them.
+- Only adding works without a connection, not looking things up, splitting or changing. It needs HTTPS.
+
+## Loans and net worth
+
+- A loan is an account below zero with its lender, rate and EMI. It is no investment, and never counts in returns.
+- What is still owed is typed from the lender's statement. Money moved into the loan lowers it until then. The time left is worked out from rate and EMI, as an estimate.
+- An EMI bill stays an expense. The app does not split it into interest and repayment.
+- Net worth is the sum of all accounts, shown by class: what is owned, and what is owed.
+- Net worth over time is worked out from the ledger for the last day of each month. Investments count at the newest price known by then, so months before the first price are less exact.
+
+## Budgets
+
+- A budget is the most to spend in a month, for one category or for everything, in a private or family space. It starts again each month, and nothing is carried over.
+- In a family space it counts what everyone spends for the family. Owners and editors set it.
+- People are told once at 80% and once when it is over, without amounts.
+
+## Cards and bank details
+
+- Details such as account number, IFSC, branch, customer ID and card number belong to the person who saved them, also when the account is in a family space.
+- They are encrypted with a key made from `APP_SECRET` (AES-256-GCM), each tied to its own row. Lists show only the last four digits.
+- `APP_SECRET` can be changed by a server command, all at once or not at all. The database keeps a fingerprint of the one in use, and the app does not start with another.
+- There are no fields for CVV or PIN, on purpose. With them, one look would be enough to spend.
+- They can be shared with people one is connected to, for a day, a week or until stopped. Sharing ends when the two are no longer connected.
+- Opening the details takes a tap, hides again after 30 seconds, and is limited to 60 an hour. Each look is written to the log that cannot be changed. When someone else looks, the owner is told in the app, and by email within minutes if the server can send email.
+- The owner sees the whole log. Whoever it is shared with sees their own part, but not who else has it.
+- AI assistants and admins cannot reach them.
+
+## Card rewards
+
+- People enter the rates of their cards themselves, because banks change them often and no free list can be trusted. A card gives cashback in percent, or points for every so many rupees.
+- A special rate counts for categories, for shops, or both. A shop is more exact than a category, and a longer name more exact than a short one. A rate of 0 stands for what earns nothing.
+- Limits count per statement, for a special rate and for the whole card. Without a statement day, a statement is a calendar month.
+- Rewards are worked out from the payments each time and never stored. Refunds take them back. It is an estimate: past statements use the rates of today.
+- A payment for friends or a family counts in full, because the bank rewards all of it.
+- "Which card should I use?" compares what each card gives for one payment, with what its limits still allow.
+- What the bank really gave is typed in and compared. This adds no transaction, because cashback already arrives with the statement.
+- Points that were received can be used up and can expire. Those that expire first are used first. Owners are told once, a month before.
+- Only credit cards in rupees. Everyone in a space sees its cards' rates, and editors change them. AI assistants cannot.
+
+## Splitting
+
+- Groups are for friends and hold only shared expenses. Accounts, bills and goals cannot be put in one, and AI assistants cannot see them. Family spaces can be split in too.
+- An expense is split equally, by parts or by exact amounts. Paise that cannot be split go to the first people, so nothing is lost.
+- Everyone with a login has one account per group in their private space. Their share is spent from it, and money they really paid is moved into it, so its balance is what they are owed or owe.
+- Only the person themself says which of their accounts money left or reached. Others never see it. They can also say it is already in their accounts, for example from a bank statement.
+- Changing, deleting or restoring an expense changes everyone's books with it. Those transactions cannot be changed anywhere else.
+- Balances are settled with few payments. That can suggest paying someone you did not share an expense with.
+- A friend is only a name at first. An invite made for that name hands over the name and its history, once.
+- Someone who leaves keeps their books as they are, and gets their place back when they return.
+- A group can be deleted once everyone is settled.
+
+- Anyone can be split with directly. The group with exactly these people is used, or made.
+- An own expense can be split later. It then becomes the money that was paid, so an imported one still matches the bank. Its amount, date and payer are fixed, and it turns back when the shared expense is deleted.
+
+## Inviting people
+
+- People only see others they are connected to, or share a family or group with. Nobody can look through the logins of a server.
+- Anyone can ask to connect by email, and the other person has to agree. The app never says whether an email has a login. Being connected shows nothing of each other's money.
+- Someone known gets the invitation in the app and accepts or declines it there. Anyone else gets a link.
+- An own expense can be made for a family. It then counts as the family's spending, without going through a family account, and can be taken back.
+
+## Goals
+
+- A goal belongs to one space, with a target and an optional date. The app shows what is needed each month to get there.
+- Its savings are the balances of accounts used only for it, plus money noted by hand. A note moves no money.
+- Money moved into such an account from someone's own space counts as that person's share. The rest goes to the account's holder, or to "Shared money".
+- People are named by hand, so family members do not need a login.
+- An account can belong to one open goal. Finished goals can be opened again.
+
+## Reminders and notifications
+
+- Daily email digest plus a notifications tab. Phone push comes next, and Telegram is an optional add-on.
+- Default timing is 3 days before and on the day, adjustable per item, respecting timezone and quiet hours.
+- SIP reminders warn when the paying account looks short.
+- A payment is reminded of once ahead of time, once on the day, then once a week while late. If the server was off that day, the reminder comes with the next summary.
+- The oldest open payment of a bill is always the next one to pay. It can be paid with a new transaction, matched to one already there, or skipped, and the last step can be undone.
+- "Left to spend" sets aside unpaid bills, EMIs and SIPs up to the end of the month. Card payments are not set aside, because what was bought already counts as spent.
+- Bills on the 29th to 31st move to the last day of shorter months, and back again after.
+- Bills stay due until paid. Emails hide amounts by default. Family reminders go to the person responsible.
+- The notifications tab also shows AI approvals, invites, and failed imports or backups. Today it covers login security, people joining or leaving spaces, and backups.
+- People can turn off messages about people. Security and backup messages are always on.
+- Notifications never contain amounts.
+
+## Admin panel and feature flags
+
+- Admin panel: users, invites, feature flags, email test, backups, background jobs, version.
+- Blocking a login logs the person out and stops sign-in. Nothing they own is deleted. At least one working admin always remains.
+- Unfinished features start off, which also hides them from the menu.
+- It never shows anyone's private money data.
+- Feature flags are simple switches in Postgres. They hide features. Permissions protect data.
+
+## Security and privacy
+
+- Integration tokens and two-factor secrets are encrypted by the app. PAN and full folio numbers are never stored.
+- Card and bank details are encrypted too. Whoever runs the server has both the database and `APP_SECRET`, so they could still open them.
+- Someone with direct database access can read other data. The app says so plainly.
+- Daily encrypted backups, keeping 7 daily and 4 weekly copies, with optional S3-compatible storage.
+- Admins are alerted when a backup fails or is older than two days. Restore is tested in CI.
+- The backup key is shown once when backups are turned on, to be saved elsewhere. The server keeps only the half that can create backups, not open them.
+- Login sessions are left out of backups, so everyone logs in again after a restore.
+- No telemetry. Logs never contain amounts, tokens or email content.
+
+## License
+
+- AGPL-3.0, everything free, no contributor agreement.
+- Only permissively licensed libraries. Their licence texts ship with the app, at `/third-party-notices.txt`.
+
+## Build order
+
+0. Foundation: app layout, themes, login, spaces, roles, ledger, audit log, notifications, flags, admin panel, Docker, backups
+1. Daily use: accounts, transactions, CSV statement import, reminders, MCP
+2. Investments
+3. Family and goals
+4. Splitting
+5. Gmail import
+
+Each release is used for real for two weeks before the next one starts.
+
+First step: app shell, today screen and transactions table on marked sample data, then stop for review.
+
+## Production readiness
+
+`docs/PRODUCTION-CHECKLIST.md` lists what a system with people's money needs, what is done, and what is measured. No release and no merge before the owner says it is enough.
+
+## Not planned
+
+Native mobile app, envelope budgeting, plugins, built-in chat, broker connections, tax reports, moving money, WhatsApp.
+
+## Still open
+
+- CAS import is tested with made-up PDFs in the CAMS and KFintech layout. It still has to be tried with real statements.
+- Usage terms for exchange price files need checking.
+- Statements in PDF, the CAS of NSDL and CDSL, the EPF passbook and the NPS statement are tested only with made-up files in the usual layouts. Real ones, with the details removed, still have to be tried.
+- Excel files with a password cannot be opened.
+- Bank messages are read by the usual shapes, tested only with made-up ones. Real messages of each bank, with the details removed, still have to be tried.
+- Looked at in Firefly III, not decided: tags.

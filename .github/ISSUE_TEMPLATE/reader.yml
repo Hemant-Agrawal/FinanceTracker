@@ -1,0 +1,54 @@
+name: A statement or bank message is not read right
+description: For CSV, Excel and PDF statements, CAS, EPF, NPS, broker files and text messages of a bank.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public. Do not attach your real file.** Copy a few lines and replace every name, number, amount and reference with a made-up one. Keep the shape: the same columns, the same way dates and amounts are written, and where lines break.
+  - type: input
+    id: bank
+    attributes:
+      label: Which bank, card or service is it from?
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind is it?
+      options:
+        - CSV
+        - Excel
+        - PDF
+        - CAS from CAMS or KFintech
+        - CAS from NSDL or CDSL
+        - EPF passbook
+        - NPS statement
+        - Broker file
+        - Text message
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: A few lines, with everything real replaced
+      description: Include the line with the column names.
+      placeholder: |
+        Date       Narration           Withdrawal   Deposit   Balance
+        01/04/26   UPI-EXAMPLE SHOP    450.50                 9,549.50
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What did the app make of it?
+    validations:
+      required: true
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Before you send it
+      options:
+        - label: I replaced every name, number, amount and reference, and attached no real file.
+          required: true
