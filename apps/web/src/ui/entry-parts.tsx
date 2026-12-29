@@ -167,12 +167,14 @@ export function TextChips<T extends string>({ legend, options, value, onChange }
 interface CategoryChipsProps {
   names: string[] | undefined;
   value: string;
+  /** A few words under the list. */
+  hint?: string;
   onChange: (name: string) => void;
   /** Saves a new category. Left out where none can be added. */
   onAdd?: (name: string, done: () => void) => void;
 }
 
-export function CategoryChips({ names: offered, value, onChange, onAdd }: CategoryChipsProps) {
+export function CategoryChips({ names: offered, value, hint, onChange, onAdd }: CategoryChipsProps) {
   const group = useId();
   // One that was hidden since is still the one of this transaction.
   const names = offered && value && !offered.includes(value) ? [...offered, value] : offered;
@@ -198,6 +200,11 @@ export function CategoryChips({ names: offered, value, onChange, onAdd }: Catego
           />
         )}
       </div>
+      {hint && (
+        <p role="status" className="mt-1.5 text-small text-muted">
+          {hint}
+        </p>
+      )}
     </fieldset>
   );
 }

@@ -114,6 +114,16 @@ export class ImportsController {
     return wallet.importWallet(this.db, actor, body);
   }
 
+  /** For adding by hand. A POST, so what people type does not end up in the logs of a proxy. */
+  @Post('suggest')
+  @HttpCode(200)
+  async suggest(
+    @CurrentActor() actor: Actor,
+    @Body(new input.Check(input.suggestInput)) { spaceId, ...body }: z.infer<typeof input.suggestInput>
+  ): Promise<{ category: string | null }> {
+    return { category: await imports.suggestCategory(this.db, actor, spaceId, body) };
+  }
+
   @Delete(':id')
   @HttpCode(204)
   async undo(@CurrentActor() actor: Actor, @Param('id', new input.Check(input.uuid)) id: string): Promise<void> {

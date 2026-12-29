@@ -11,8 +11,10 @@ Choose **Add** from any page. On a phone it is the round button at the bottom.
 
 1. Pick **Spent**, **Received** or **Moved**.
 2. Enter the amount, and what it was for.
-3. Choose a category.
-4. Choose **Add**.
+3. Choose a category. Often one is [suggested](../categories/#suggestions) while you type.
+4. Choose **Save**.
+
+Have the receipt at hand? **Fill in from a receipt** [reads it from a photo](../read-scans/#read-a-receipt), if your server has text recognition.
 
 Date, account and space are filled in for you. Change them when they do not fit.
 

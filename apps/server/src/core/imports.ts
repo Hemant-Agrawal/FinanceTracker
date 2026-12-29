@@ -18,7 +18,7 @@ import { decimalsOf, RUPEE, rateOn, worthOf } from '@/core/currency';
 import { CoreError } from '@/core/errors';
 import { OPENING_ACCOUNT, requireRole } from '@/core/spaces';
 import { ownAmount, writableAccount } from '@/core/ledger';
-import { knownCategory, payeeKey, payeeOf } from '@/core/payee';
+import { knownCategory, namedCategory, payeeKey, payeeOf } from '@/core/payee';
 import { listRules, matchRule } from '@/core/rules';
 import { addDays, daysBetween } from '@/core/schedule';
 import { closingBalance, guessMapping, parseCsv, readRows, StatementError, type StatementRow } from '@/core/statement';
@@ -204,6 +204,8 @@ function suggest(
   const standard = knownCategory(row.bankText, kind === 'income');
   const known = standard && categories.nameOf(kind, standard);
   if (known) return { suggestion: { category: known }, isSure: true, byRule: false };
+  const own = namedCategory(row.bankText, categories.ownNames(kind));
+  if (own) return { suggestion: { category: own }, isSure: false, byRule: false };
   return { suggestion: { category: categories.nameOf(kind, FALLBACKS[kind])! }, isSure: false, byRule: false };
 }
 
@@ -257,6 +259,24 @@ export async function findKnown(db: Queryable, accountId: string, keys: string[]
 /** Writes many rows in parts, because one statement can only hold so many values. */
 export async function insertAll<T>(items: T[], insert: (chunk: T[]) => PromiseLike<unknown>): Promise<void> {
   for (let i = 0; i < items.length; i += CHUNK) await insert(items.slice(i, i + CHUNK));
+}
+
+/** A category for what someone is typing, or null when there is nothing to go by. */
+export async function suggestCategory(
+  db: Database,
+  actor: Actor,
+  spaceId: string,
+  { text, kind }: { text: string; kind: 'expense' | 'income' }
+): Promise<string | null> {
+  refuseAi(actor);
+  return db.transaction(async tx => {
+    await requireRole(tx, actor, spaceId, 'viewer');
+    const categories = await standardNames(tx, spaceId);
+    const row = { line: 0, date: '', bankText: text, amount: kind === 'income' ? 1 : -1, balance: null };
+    const found = suggest(row, text, await learnTargets(tx, spaceId), categories, await listRules(tx, actor, spaceId));
+    const { category } = found.suggestion as { category: string };
+    return !found.isSure && category === categories.nameOf(kind, FALLBACKS[kind]) ? null : category;
+  });
 }
 
 async function classify(db: Queryable, account: typeof ledgerAccount.$inferSelect, file: StatementFile) {

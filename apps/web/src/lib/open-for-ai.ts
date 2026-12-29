@@ -15,10 +15,15 @@ const FEWEST_LINES = 5;
 export type ForAi = { text: string; pictures?: undefined } | { pictures: string[]; text?: undefined };
 
 /** Gets a file ready on this device. Nothing is sent yet. */
-export async function openForAi(file: File, password: string): Promise<ForAi> {
+export async function openForAi(
+  file: File,
+  password: string,
+  /** Draws a PDF even when it has text. */
+  { asPictures = false } = {}
+): Promise<ForAi> {
   if (isPicture(file)) return { pictures: [await shrink(file)] };
   if (!isPdf(await bytesOf(file))) throw new Error('Choose a PDF or a picture.');
-  const lines = await readPdfLines(file, password);
+  const lines = asPictures ? [] : await readPdfLines(file, password);
   if (lines.length >= FEWEST_LINES) return { text: hidePersonal(laidOut(lines)) };
   const pages = await drawPages(file, password, MOST_PAGES, LONGEST);
   return { pictures: pages.map(asJpeg) };

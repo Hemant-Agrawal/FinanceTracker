@@ -8,9 +8,11 @@ import { linesOfScan } from '@/lib/scan-lines';
 // What text recognition really gave for made-up statements, photographed at an angle, in uneven light and a bit blurred.
 const { photoOfNewestFirst, photoOfCard, photoOfDrCr } = scans as unknown as Record<string, ScanPage>;
 
+const TODAY = '2026-12-29';
+
 describe('statements in a photo', () => {
   it('follows tilted lines, and checks the rows against the balance', () => {
-    const { table, doubts } = readScan([photoOfNewestFirst!], false);
+    const { table, doubts } = readScan([photoOfNewestFirst!], false, TODAY);
     expect(table.map(row => [row[0], ...row.slice(2)])).toEqual([
       ['Date', 'Withdrawal', 'Deposit', 'Balance'],
       ['2026-04-05', '700.00', '', '1300.00'],
@@ -22,7 +24,7 @@ describe('statements in a photo', () => {
 
   it('understands Dr and Cr, and a card with what came back', () => {
     expect(
-      readScan([photoOfDrCr!], false)
+      readScan([photoOfDrCr!], false, TODAY)
         .table.slice(1)
         .map(row => row.slice(2))
     ).toEqual([
@@ -30,7 +32,7 @@ describe('statements in a photo', () => {
       ['', '1000.00', '600.00'],
     ]);
     expect(
-      readScan([photoOfCard!], true)
+      readScan([photoOfCard!], true, TODAY)
         .table.slice(1)
         .map(row => row.slice(2))
     ).toEqual([
@@ -70,7 +72,7 @@ describe('statements in a photo', () => {
       [1, 'first'],
       [2, 'second'],
     ]);
-    expect(() => readScan([page()], false)).toThrow('No text was found');
-    expect(() => readScan([page([0, 10, 'TOTAL'], [90, 10, '336.00'])], false)).toThrow('Receipts cannot be read');
+    expect(() => readScan([page()], false, TODAY)).toThrow('No text was found');
+    expect(() => readScan([page([0, 10, 'Hello there'])], false, TODAY)).toThrow('No list of transactions');
   });
 });

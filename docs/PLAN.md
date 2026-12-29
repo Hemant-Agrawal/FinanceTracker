@@ -147,7 +147,13 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - The app's own statement reader does the thinking, with the same checks against the printed balance as for a PDF. A small general model (Qwen3-VL 2B) was tried in its place: it swapped money in and out, made up rows, and needed about 4 GB.
 - The browser opens the file and draws scanned pages. The server gets pictures only, passes them on, and keeps nothing.
 - FFmpeg is taken out of OpenCV while the image is built, because it is never used and brought many weaknesses. Only JPEG is accepted.
-- Not yet: receipts, and suggesting categories for unknown shops.
+- Receipts fill in the form for an expense, instead of being imported: there the person can correct the amount, split it or give it to the family. What was not found is said, never guessed.
+
+## Suggesting categories
+
+- In this order: the person's rules, where they put the same payee before, a built-in list of shops and words, and a category of their own that is named in the text. Otherwise nothing is suggested.
+- Small language models were measured against this in December 2026, with 72 made-up and real shop names the list was not written for: the old list knew 14, the longer one 43 without a mistake. The best model (bge-small) added 9 more and 3 wrong ones, so none is used. It can be measured again when real use shows what is missing.
+- What people type is sent to their own server only, and not kept until they save.
 
 ## Reading files with AI
 

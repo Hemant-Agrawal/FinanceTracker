@@ -2,11 +2,21 @@ import type { Account, EntryType } from '@richebutler/contract';
 import { House, Split, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { useAccounts, useAddCategory, useAddEntry, useCategories, useCurrentUser, useSplitNow } from '@/data/api';
+import {
+  useAccounts,
+  useAddCategory,
+  useAddEntry,
+  useCategories,
+  useCurrentUser,
+  useSplitNow,
+  useSuggestedCategory,
+} from '@/data/api';
 import type { AddStart } from '@/layout/add';
 import { today } from '@/lib/date';
+import { useSettled } from '@/lib/settled';
 import { parseMoney } from '@/lib/money';
 import { moneyOf, useForeign } from '@/pages/foreign-parts';
+import { ReceiptButton } from '@/pages/receipt-button';
 import { DivideButton, PartsEditor, useParts } from '@/pages/parts-editor';
 import { EQUAL, readShares, ShareEditor } from '@/pages/share-editor';
 import { companyOf, NOBODY, SplitWith, useSharers } from '@/pages/split-with';
@@ -45,9 +55,11 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
   const add = useAddEntry();
   const split = useSplitNow();
   const [type, setType] = useState<EntryType>(start.type ?? 'expense');
-  const [amountText, setAmountText] = useState('');
-  const [category, setCategory] = useState('');
-  const [day, setDay] = useState(today());
+  const [amountText, setAmountText] = useState(start.receipt?.amount ?? '');
+  const [description, setDescription] = useState(start.receipt?.shop ?? '');
+  const [receipt, setReceipt] = useState(start.receipt);
+  const [chosenCategory, setCategory] = useState('');
+  const [day, setDay] = useState(start.receipt?.date ?? today());
   const [fromId, setFromId] = useState('');
   const [toId, setToId] = useState('');
   /** me, split, or the id of a family. */
@@ -79,6 +91,16 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
   const categorySpace = isSplit ? own : (from?.spaceId ?? own);
   const categories = useCategories(categorySpace);
   const addCategory = useAddCategory(categorySpace);
+  const text = useSettled(description.trim());
+  const suggested = useSuggestedCategory(
+    categorySpace,
+    type === 'income' ? 'income' : 'expense',
+    type === 'transfer' ? '' : text
+  );
+  // Only until the person chooses, and only one that is on the list.
+  const offered = type === 'transfer' ? undefined : categories.data?.[type];
+  const suggestion = offered?.find(name => name === suggested.data?.category);
+  const category = chosenCategory || suggestion || '';
   const parts = useParts(null);
   // Shared expenses and other currencies have one category.
   const canDivide = type !== 'transfer' && !isSplit && !familyId && !from?.foreign;
@@ -91,7 +113,6 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
-    const description = String(new FormData(event.currentTarget).get('description'));
     if (amount <= 0) return setProblem('Enter an amount above zero, such as 450 or 1,250.50.');
     const divided = isDivided ? parts.read(amount) : undefined;
     if (typeof divided === 'string') return setProblem(divided);
@@ -149,7 +170,18 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
       <div className="flex flex-col items-center gap-1">
         <PillTabs label="Type" value={type} options={TYPES} onChange={changeType} />
         <BigAmount value={amountText} onChange={setAmountText} currency={moneyOf(from).currency} />
-        <LineInput name="description" hint={HINTS[type]} />
+        <LineInput name="description" hint={HINTS[type]} value={description} onChange={setDescription} />
+        {type === 'expense' && !from?.foreign && (
+          <ReceiptButton
+            receipt={receipt}
+            onRead={read => {
+              if (read.amount) setAmountText(read.amount);
+              if (read.shop) setDescription(read.shop);
+              if (read.date) setDay(read.date);
+              setReceipt(read);
+            }}
+          />
+        )}
       </div>
       {isDivided && (
         <PartsEditor
@@ -163,6 +195,7 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
         <CategoryChips
           names={categories.data?.[type]}
           value={category}
+          hint={!chosenCategory && suggestion ? 'Suggested. Tap another one if it does not fit.' : undefined}
           onChange={setCategory}
           onAdd={(name, done) => addCategory.mutate({ kind: type, name }, { onSuccess: done })}
         />

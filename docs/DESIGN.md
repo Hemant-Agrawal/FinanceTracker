@@ -107,6 +107,7 @@ Sign in, first setup, invites, password reset and "no connection" share one look
 - "Who is it for?" offers just me, split it, or a family. More only appears when it is needed: an equal split needs no further choice.
 - An expense that is already there can be split or given to a family from its own details, and turned back.
 
+- A receipt fills in the same sheet, and a suggested category is chosen already. A short line says so, and one tap changes it.
 - Dividing over several categories is a small link under the categories. One part may stay empty: it takes what is left.
 
 ## Calendar

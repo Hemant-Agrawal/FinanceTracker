@@ -105,6 +105,11 @@ const mapping = z
     'Choose the column with the amount.'
   );
 const statementText = z.string().min(1, 'The file is empty.').max(5_000_000, 'The file is too large.');
+export const suggestInput = z.object({
+  spaceId: z.uuid('Choose a space.'),
+  kind: z.enum(['expense', 'income']),
+  text: z.string().trim().min(1).max(200),
+});
 export const readerInput = z.object({
   provider: z.enum(['claude', 'compatible']),
   address: z.string().trim().max(300).default(''),

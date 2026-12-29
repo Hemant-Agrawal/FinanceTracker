@@ -1,6 +1,6 @@
 ---
-title: 'Read scans and photos'
-description: 'Read a scanned statement or a photo of one on your own server, without AI from outside.'
+title: 'Read scans, photos and receipts'
+description: 'Read scanned statements and photos of receipts on your own server, without AI from outside.'
 ---
 
 :::note[Next version]
@@ -29,9 +29,17 @@ Names can be misspelled. You can correct them after the import.
 This was tested with made-up statements, and photos that were tilted, blurred and darkened on purpose. Real paper may be read less well. A CSV, Excel or normal PDF from your bank is always better.
 :::
 
-## Not yet
+## Read a receipt
 
-Receipts are not read this way yet. For them, an admin can set up [AI](../read-with-ai/).
+1. Choose **Add**, then **Spent**, then **Fill in from a receipt**.
+2. Take a photo, or choose one. A PDF works too.
+3. Check the **amount**, the shop and the day. Choose the category, and save.
+
+The app looks for what was really paid, not the sum before a discount, the cash you gave or the change. If it cannot find the shop or the day, it says so. The photo is not kept.
+
+You can also split the expense or give it to your family, like any other. When the same payment comes with a bank statement later, it is recognised.
+
+Flat, evenly lit receipts work best. Faded or crumpled ones may not. Amounts are read as rupees.
 
 ## Add it to your server
 

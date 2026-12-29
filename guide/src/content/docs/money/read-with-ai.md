@@ -7,7 +7,7 @@ description: 'Let an AI model read scans, photos, receipts and unusual PDFs. Off
 This comes with the version after 0.2.0.
 :::
 
-The app reads most statements without AI, and [scans and photos](../read-scans/) too, once text recognition was added. A model can help with what is left: a receipt, or an unusual layout.
+The app reads most statements without AI, and [scans and photos](../read-scans/) too, once text recognition was added. A model can help with what is left, such as an unusual layout.
 
 It is **off** until an admin sets it up, with an own API key or a model on an own computer.
 

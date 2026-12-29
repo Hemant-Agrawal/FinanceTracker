@@ -15,3 +15,14 @@ Open **Transactions**, then **Categories**. Spending and income have their own l
 A category with an open bill or a budget has to be freed first, before you can hide it.
 
 AI assistants can use categories, but cannot change the list.
+
+## Suggestions
+
+The app suggests a category while you add something, import a statement, or get a bank message. It takes the first of these that fits:
+
+1. your [rules](../review-and-rules/)
+2. where you put the same shop last time
+3. a built-in list of well-known shops, and of words such as "bakery" or "clinic"
+4. one of your own categories that is named in the text, such as Pets for "Happy Tails Pet Shop"
+
+If nothing fits, it does not guess. All of this happens on your server, without AI.

@@ -756,6 +756,17 @@ export const useFileReader = () =>
 export const readPart = (body: { accountId: string; text?: string; picture?: string }, signal: AbortSignal) =>
   request<ReadResult>('POST', '/imports/read', body, signal);
 
+/** A category for what is being typed, from the person's own history, rules and well-known shops. */
+export const useSuggestedCategory = (spaceId: string, kind: 'expense' | 'income', text: string) =>
+  useQuery({
+    queryKey: ['suggestion', spaceId, kind, text],
+    queryFn: () => request<{ category: string | null }>('POST', '/imports/suggest', { spaceId, kind, text }),
+    enabled: text.length >= 3,
+    staleTime: 60_000,
+    // Only a help. Without an answer, people choose as before.
+    retry: false,
+  });
+
 /** Finds the text in a picture, on the server's own computers. */
 export const scanPicture = (picture: string) => request<ScanPage>('POST', '/imports/scan', { picture });
 

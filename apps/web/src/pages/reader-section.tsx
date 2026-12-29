@@ -19,8 +19,8 @@ export function ScannerSection() {
         {data && (
           <p className="max-w-prose text-muted">
             {data.canScan
-              ? 'Running. Scans and photos of statements are read on this server, and nothing is sent out.'
-              : 'Not running. It reads scans and photos of statements on this server, without AI from outside. To add it, put ml into COMPOSE_PROFILES in the server settings. It needs about 1 GB of memory.'}
+              ? 'Running. Scans of statements and photos of receipts are read on this server, and nothing is sent out.'
+              : 'Not running. It reads scans of statements and photos of receipts on this server, without AI from outside. To add it, put ml into COMPOSE_PROFILES in the server settings. It needs about 1 GB of memory.'}
           </p>
         )}
       </div>

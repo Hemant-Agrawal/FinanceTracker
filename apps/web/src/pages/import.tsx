@@ -10,7 +10,7 @@ import type {
   ScanPage,
   StatementMapping,
 } from '@richebutler/contract';
-import { ChevronRight, CircleCheck, FileUp, Sparkles, TriangleAlert } from 'lucide-react';
+import { ChevronRight, CircleCheck, FileUp, ReceiptText, Sparkles, TriangleAlert } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
@@ -25,11 +25,14 @@ import {
   type StatementFile,
 } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
-import { formatFullDay, formatTime } from '@/lib/date';
+import { formatFullDay, formatTime, today } from '@/lib/date';
 import { openStatement, PasswordNeeded, STATEMENT_FILES } from '@/lib/open-table';
 import { isPicture, openForAi } from '@/lib/open-for-ai';
 import { NoTransactions } from '@/lib/pdf-statement';
-import { readScan } from '@/lib/read-scan';
+import { useAdd } from '@/layout/add';
+import { bareData } from '@/lib/open-receipt';
+import { IsReceipt, readScan } from '@/lib/read-scan';
+import type { Receipt } from '@/lib/receipt';
 import { toCsv } from '@/lib/spreadsheet';
 import { AiReading } from '@/pages/ai-reading';
 import { PasswordForm, PickFile } from '@/pages/file-parts';
@@ -77,6 +80,8 @@ export function ImportPage() {
   const [result, setResult] = useState<ImportResult>();
   const { reader = null, canScan = false } = useFileReader().data ?? {};
   /** How many pages of a scan were read. */
+  const add = useAdd();
+  const [receipt, setReceipt] = useState<Receipt>();
   const [scanned, setScanned] = useState<{ done: number; all: number }>();
   /** A PDF that the app could not read by itself. */
   const [failed, setFailed] = useState<Picked>();
@@ -117,12 +122,12 @@ export function ImportPage() {
     try {
       for (const picture of pictures) {
         setScanned({ done: pages.length, all: pictures.length });
-        pages.push(await scanPicture(picture.slice(picture.indexOf(',') + 1)));
+        pages.push(await scanPicture(bareData(picture)));
       }
     } finally {
       setScanned(undefined);
     }
-    const { table, doubts } = readScan(pages, isCard);
+    const { table, doubts } = readScan(pages, isCard, today());
     return { text: toCsv(table), doubts, scanned: { hasBalance: table[0]!.includes('Balance') } };
   };
   const openFile = async (picked: File, password = '') => {
@@ -130,6 +135,7 @@ export function ImportPage() {
     setResult(undefined);
     setProblem(undefined);
     setFailed(undefined);
+    setReceipt(undefined);
     if (isPicture(picked) && !canScan) {
       if (reader) return setForAi({ file: picked, password: '' });
       return setProblem('This server cannot read pictures. An admin can add text recognition or AI for that.');
@@ -146,7 +152,8 @@ export function ImportPage() {
         if (!password) return;
       } else {
         setLocked(undefined);
-        if (isPicture(picked) || /\.pdf$/i.test(picked.name)) setFailed({ file: picked, password });
+        if (error instanceof IsReceipt) setReceipt(error.receipt);
+        else if (isPicture(picked) || /\.pdf$/i.test(picked.name)) setFailed({ file: picked, password });
       }
       setProblem((error as Error).message);
     } finally {
@@ -229,7 +236,6 @@ export function ImportPage() {
                   If your bank offers several kinds, take CSV or Excel. A PDF is made for reading, so check its rows
                   with more care.
                   {canScan && ' A scan or a photo of a statement works too: hold it straight, in good light.'}
-                  {reader && ' A receipt can be read with AI.'}
                 </p>
                 {scanned && (
                   <p role="status">
@@ -239,6 +245,12 @@ export function ImportPage() {
                   </p>
                 )}
                 <Problem error={problem} />
+                {receipt && (
+                  <Button onClick={() => add({ type: 'expense', receipt })}>
+                    <ReceiptText size={16} aria-hidden="true" />
+                    Add it as an expense
+                  </Button>
+                )}
                 {failed && reader && (
                   <Button onClick={() => setForAi(failed)}>
                     <Sparkles size={16} aria-hidden="true" />
