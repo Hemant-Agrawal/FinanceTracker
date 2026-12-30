@@ -6,6 +6,8 @@ What people notice in each version. The release takes its notes from here, and t
 
 ### New
 
+- **Bank mail:** connect your Gmail, and payments are read from the emails of your bank. One that also came as a text message counts once. Mail with an unconfirmed sender, second mails and unusually large payments wait for your approval.
+- **CAS from your mail:** statements of CAMS, KFintech, NSDL and CDSL are found in Gmail. With the password remembered on your device, they are read by themselves, and wait for you when something does not fit.
 - **Balance from bank messages:** when a text message of your bank names what is left in the account, the app compares it and says so when a payment may be missing.
 
 ### Fixed
@@ -14,6 +16,12 @@ What people notice in each version. The release takes its notes from here, and t
 - **CAS from CDSL:** several demat accounts in one statement are kept apart, funds show their units and cost, and less than one unit is read too.
 - **CAS from CAMS and KFintech:** funds are read when their price stands on a line of its own, or when their ISIN is broken in two.
 - **EPF passbook:** money moved from an earlier employer is counted, instead of stopping the import.
+
+## 0.3.8
+
+### New
+
+- **New versions:** admins get one notification for each, under the bell and on their phone. Turn it off under **Settings**, **Notifications**. **Check for updates** under **About** looks at once.
 
 ## 0.3.7
 

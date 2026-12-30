@@ -57,9 +57,7 @@ export async function keptPassword(userId: string, kind: PasswordKind): Promise<
   try {
     const kept = await withStore<Kept | undefined>('readonly', store => store.get(place(userId, kind)));
     if (!kept) return null;
-    return new TextDecoder().decode(
-      await crypto.subtle.decrypt({ name: 'AES-GCM', iv: kept.iv }, kept.key, kept.data)
-    );
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: kept.iv }, kept.key, kept.data));
   } catch {
     return null;
   }

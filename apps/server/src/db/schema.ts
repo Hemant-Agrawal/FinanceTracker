@@ -1311,7 +1311,7 @@ export const notification = pgTable(
     userId: text('user_id')
       .notNull()
       .references(() => authUser.id, { onDelete: 'cascade' }),
-    category: text('category', { enum: ['security', 'people', 'backup', 'bills', 'approvals'] }).notNull(),
+    category: text('category', { enum: ['security', 'people', 'backup', 'bills', 'approvals', 'updates'] }).notNull(),
     title: text('title').notNull(),
     body: text('body'),
     link: text('link'),

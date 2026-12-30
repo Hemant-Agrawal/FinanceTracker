@@ -22,7 +22,7 @@ Open **Settings**, **Device and data**, and turn on **Notifications on this devi
 - On an iPhone, add the app to your home screen first and open it from there. Safari itself cannot show them.
 - They never contain amounts. Google, Apple, Mozilla or Microsoft deliver them, depending on your browser, but cannot read them.
 - Your server needs to reach the internet to send them. They can take a minute.
-- Messages about people and backups wait until the morning. Turn off whole kinds under **Notifications**.
+- Messages about people, backups and new versions wait until the morning. Turn off whole kinds under **Notifications**.
 - Logging out ends them on that phone.
 
 Nothing arrives? Check that your phone allows notifications for RicheButler or your browser. An admin sees under **Settings**, **Email and status** whether sending works.

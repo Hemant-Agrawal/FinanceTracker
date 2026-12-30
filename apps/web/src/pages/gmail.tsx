@@ -74,7 +74,9 @@ function Connected({ connection }: { connection: GmailConnection }) {
               : t('New mail is read from now on.')}
           </p>
           {connection.problem === 'unreachable' && (
-            <p className="text-small text-due">{t('Gmail did not answer the last time. It is tried again by itself.')}</p>
+            <p className="text-small text-due">
+              {t('Gmail did not answer the last time. It is tried again by itself.')}
+            </p>
           )}
         </div>
         <Button small disabled={sync.isPending} onClick={() => sync.mutate(undefined)}>
@@ -117,13 +119,16 @@ function Connect({ connection }: { connection: GmailConnection | null }) {
         <Section title={t('Connect Gmail')}>
           <form onSubmit={begin} className="flex max-w-104 flex-col gap-4 px-4 py-4">
             <p className="text-muted">
-              {rich('Google asks you to make a client of your own first. It is free and takes about ten minutes. {link}', {
-                link: (
-                  <a href={GUIDE} target="_blank" rel="noreferrer" className={LINK}>
-                    {t('Show me each step')}
-                  </a>
-                ),
-              })}
+              {rich(
+                'Google asks you to make a client of your own first. It is free and takes about ten minutes. {link}',
+                {
+                  link: (
+                    <a href={GUIDE} target="_blank" rel="noreferrer" className={LINK}>
+                      {t('Show me each step')}
+                    </a>
+                  ),
+                }
+              )}
             </p>
             <Field
               label={t('Client ID')}

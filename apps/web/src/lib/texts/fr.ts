@@ -57,6 +57,8 @@ export default {
   '6M': '6M',
   'A group with several people is settled with as few payments as possible, so what is open can differ from the sum of these lines.':
     'Un groupe de plusieurs personnes est réglé avec le moins de paiements possible, donc ce qui reste ouvert peut différer de la somme de ces lignes.',
+  'A newer version of this app is out. Only admins get this.':
+    'Une version plus récente de cette application est sortie. Seuls les admins reçoivent cela.',
   'A payment of {amount} gives {back} back.': 'Un paiement de {amount} rend {back}.',
   'A payment of {amount} gives {points} points.': 'Un paiement de {amount} donne {points} points.',
   'A year': 'Par an',
@@ -119,6 +121,8 @@ export default {
   'Change picture': 'Changer la photo',
   'Changed the bill, fee or goals of a card': 'A modifié la facture, la cotisation ou les objectifs d’une carte',
   'Changed the profile': 'Profil modifié',
+  'Check for updates': 'Rechercher des mises à jour',
+  'Checking…': 'Recherche…',
   'Children|icon': 'Enfants',
   'Choose a currency from the list.': 'Choisissez une devise dans la liste.',
   'Choose a group or friends': 'Choisir un groupe ou des amis',
@@ -194,6 +198,7 @@ export default {
   'Gas|icon': 'Gaz',
   'Gets back': 'Récupère',
   'Gifts|icon': 'Cadeaux',
+  'GitHub could not be reached. Try again later.': 'GitHub est injoignable. Réessayez plus tard.',
   Go: 'OK',
   'Goal reached: {name}': 'Objectif atteint : {name}',
   'Goals you reached': 'Objectifs atteints',
@@ -240,6 +245,7 @@ export default {
   'It paid a loan': 'C’était pour un prêt',
   'Last 3 months': '3 derniers mois',
   'Last bill, {on}': 'Dernière facture, {on}',
+  'Last checked {time}': 'Dernière recherche : {time}',
   'Last day of the month': 'Dernier jour du mois',
   'Leave out payments that earn nothing': 'Ignorer les paiements qui ne rapportent rien',
   'less than a month': 'moins d’un mois',
@@ -270,6 +276,7 @@ export default {
   'Net worth passed {amount}': 'Patrimoine au-delà de {amount}',
   'New home: {name}': 'Nouveau logement : {name}',
   'New vehicle: {name}': 'Nouveau véhicule : {name}',
+  'New versions': 'Nouvelles versions',
   Next: 'Suivant',
   'Next 12 months: {interest} interest, {principal} of the loan':
     '12 prochains mois : {interest} d’intérêts, {principal} du prêt',
@@ -355,6 +362,7 @@ export default {
   'Report a problem': 'Signaler un problème',
   Reward: 'Récompense',
   Rewards: 'Récompenses',
+  'RicheButler {version} is out': 'RicheButler {version} est sorti',
   'Salon|icon': 'Coiffeur',
   'Save a card': 'Enregistrer une carte',
   'Saved cards': 'Cartes enregistrées',
@@ -371,6 +379,7 @@ export default {
   'Search name or category': 'Rechercher un nom ou une catégorie',
   'Search or add a category': 'Chercher ou ajouter une catégorie',
   'Search what changed, a name or a person': 'Rechercher un changement, un nom ou une personne',
+  'See what is new, and how to update.': 'Découvrez les nouveautés et comment mettre à jour.',
   'See what you earn': 'Voyez ce que vous gagnez',
   'See why': 'Voir pourquoi',
   'Sell for, in ₹': 'Vendre pour, en ₹',
@@ -428,6 +437,7 @@ export default {
   'Tickets|icon': 'Billets',
   'Train|icon': 'Train',
   'Try a shorter word, or fewer filters.': 'Essayez un mot plus court ou moins de filtres.',
+  'Turn on the update notice under Features first.': 'Activez d’abord l’avis de mise à jour dans Fonctions.',
   'Turned off under Notifications.': 'Désactivé sous Notifications.',
   'TV|icon': 'Télé',
   'Units from {bought} turn long term on {date}. Waiting for that saves about {saves}.':
@@ -2575,6 +2585,8 @@ export default {
   'The file is empty.': 'Le fichier est vide.',
   'The file is opened on this device, and only its rows are sent to the server.':
     'Le fichier est ouvert sur cet appareil, et seules ses lignes sont envoyées au serveur.',
+  'The file is opened on this device. Its password and your PAN are not sent to the server.':
+    'Le fichier est ouvert sur cet appareil. Son mot de passe et votre PAN ne sont pas envoyés au serveur.',
   'The file is opened on this device. The file, its password and your PAN are not sent to the server.':
     'Le fichier est ouvert sur cet appareil. Le fichier, son mot de passe et votre PAN ne sont pas envoyés au serveur.',
   'The file is opened on this device. The PDF, its password, your PAN, address and full account numbers are not sent to the server.':
@@ -3670,4 +3682,85 @@ export default {
   'Not what your bank says': 'Différent de votre banque',
   'The last message from your bank named another balance. Open the account to compare.':
     'Le dernier message de votre banque indiquait un autre solde. Ouvrez le compte pour comparer.',
+  'Bank mail': 'E-mails de la banque',
+  'Set up bank mail': 'Configurer les e-mails de la banque',
+  'Your bank sends an email for each payment. This server looks for them in your Gmail every 15 minutes and writes the payments down. It may only read, asks for nothing but mail of banks and investment statements, and keeps the payment but not the mail.':
+    'Votre banque envoie un e-mail pour chaque paiement. Ce serveur les cherche dans votre Gmail toutes les 15 minutes et note les paiements. Il peut seulement lire, ne demande que les e-mails de banques et les relevés de placements, et garde le paiement mais pas l’e-mail.',
+  'A payment that also came as a text message, or that you typed yourself, is added only once. Mail with an unconfirmed sender, a second mail that looks the same, and unusually large payments wait for your approval.':
+    'Un paiement aussi reçu par SMS, ou que vous avez saisi vous-même, n’est ajouté qu’une fois. Les e-mails dont l’expéditeur n’est pas confirmé, un second e-mail qui semble identique et les paiements inhabituellement élevés attendent votre accord.',
+  'What waits for you is under {link}': 'Ce qui vous attend se trouve sous {link}',
+  'Disconnect Gmail? Payments that were read stay.': 'Déconnecter Gmail ? Les paiements déjà lus restent.',
+  'Last looked {time}': 'Dernière vérification {time}',
+  'New mail is read from now on.': 'Les nouveaux e-mails sont lus à partir de maintenant.',
+  'Gmail did not answer the last time. It is tried again by itself.':
+    'Gmail n’a pas répondu la dernière fois. Un nouvel essai se fait tout seul.',
+  'Looking…': 'Recherche…',
+  'Look now': 'Vérifier maintenant',
+  'Google ended the access, so no new payments are read. Connect again below.':
+    'Google a mis fin à l’accès, aucun nouveau paiement n’est donc lu. Reconnectez-vous ci-dessous.',
+  'Connect Gmail': 'Connecter Gmail',
+  'Google asks you to make a client of your own first. It is free and takes about ten minutes. {link}':
+    'Google vous demande d’abord de créer votre propre client. C’est gratuit et prend une dizaine de minutes. {link}',
+  'Show me each step': 'Voir chaque étape',
+  'Client ID': 'ID client',
+  'Client secret': 'Code secret du client',
+  'Kept encrypted on this server.': 'Conservé chiffré sur ce serveur.',
+  'Agree at Google': 'Accepter chez Google',
+  'Open Google, choose your account and allow reading your mail.':
+    'Ouvrez Google, choisissez votre compte et autorisez la lecture de vos e-mails.',
+  'Your browser then says that a page cannot be reached. That is expected.':
+    'Votre navigateur indique ensuite qu’une page est inaccessible. C’est normal.',
+  'Copy the whole address of that page, and paste it here.':
+    'Copiez l’adresse complète de cette page et collez-la ici.',
+  'Open Google': 'Ouvrir Google',
+  'Address of that page': 'Adresse de cette page',
+  'Remember the password on this device, and read new statements from my mail by itself':
+    'Retenir le mot de passe sur cet appareil et lire tout seul les nouveaux relevés de mes e-mails',
+  'The file is from your mail.': 'Le fichier vient de vos e-mails.',
+  'Investment statements from your mail': 'Relevés de placements de vos e-mails',
+  'Should these be added?': 'Faut-il les ajouter ?',
+  'It could not be confirmed who sent it. Compare the address with an earlier one first.':
+    'L’expéditeur n’a pas pu être confirmé. Comparez d’abord l’adresse avec une précédente.',
+  'Choose once which account it goes into. The next one goes there by itself.':
+    'Choisissez une fois le compte où il va. Le suivant ira là tout seul.',
+  'It has something that was not here before.': 'Il contient quelque chose qui n’était pas ici avant.',
+  'Something that is here is missing in it.': 'Il manque quelque chose qui est ici.',
+  'Its numbers do not fit what is here.': 'Ses chiffres ne correspondent pas à ce qui est ici.',
+  'A part of it could not be read.': 'Une partie n’a pas pu être lue.',
+  'CAS from {sender}': 'CAS de {sender}',
+  'It has not been opened yet.': 'Il n’a pas encore été ouvert.',
+  'Open it': 'L’ouvrir',
+  'It could not be confirmed that this mail is from your bank. Look in the app of your bank first.':
+    'Impossible de confirmer que cet e-mail vient de votre banque. Vérifiez d’abord dans l’application de votre banque.',
+  'Another mail named the same amount on this day. It may be the same payment.':
+    'Un autre e-mail indiquait le même montant ce jour-là. C’est peut-être le même paiement.',
+  'This is far more than you usually pay from this account.':
+    'C’est bien plus que ce que vous payez d’habitude depuis ce compte.',
+  'Add it': 'L’ajouter',
+  'Connected Gmail': 'Gmail connecté',
+  'Disconnected Gmail': 'Gmail déconnecté',
+  'Gmail is not connected.': 'Gmail n’est pas connecté.',
+  'Gmail is connected already. Disconnect it first.': 'Gmail est déjà connecté. Déconnectez-le d’abord.',
+  'Start again with the first step.': 'Recommencez à la première étape.',
+  'Copy the whole address, from http up to its end.': 'Copiez l’adresse complète, de http jusqu’à la fin.',
+  'Google was not allowed to connect. Try again and agree.':
+    'La connexion n’a pas été autorisée chez Google. Réessayez et acceptez.',
+  'This address belongs to an earlier try. Start again with the first step.':
+    'Cette adresse vient d’un essai précédent. Recommencez à la première étape.',
+  'Your mail is being read right now. Wait a minute.': 'Vos e-mails sont en cours de lecture. Attendez une minute.',
+  'Google ended the access. Connect Gmail again.': 'Google a mis fin à l’accès. Reconnectez Gmail.',
+  'Gmail cannot be reached right now. Try again later.': 'Gmail est injoignable pour le moment. Réessayez plus tard.',
+  'This statement is no longer waiting.': 'Ce relevé n’est plus en attente.',
+  'The mail has no statement any more.': 'L’e-mail ne contient plus de relevé.',
+  'Google does not know this client. Check the client ID and its secret.':
+    'Google ne connaît pas ce client. Vérifiez l’ID client et son code secret.',
+  'This address was used before or is too old. Start again with the first step.':
+    'Cette adresse a déjà servi ou est trop ancienne. Recommencez à la première étape.',
+  'Google cannot be reached right now. Try again later.': 'Google est injoignable pour le moment. Réessayez plus tard.',
+  'Google gave no permission to read mail. Start again, and tick the box for it.':
+    'Google n’a pas donné la permission de lire les e-mails. Recommencez et cochez la case.',
+  'Gmail did not answer. Turn on the Gmail API for your Google project first.':
+    'Gmail n’a pas répondu. Activez d’abord l’API Gmail pour votre projet Google.',
+  'The client ID ends with .apps.googleusercontent.com.': 'L’ID client se termine par .apps.googleusercontent.com.',
+  'Enter the client secret.': 'Saisissez le code secret du client.',
 } satisfies Texts;

@@ -45,7 +45,7 @@ export interface Feature {
   isFixed: boolean;
 }
 
-export type NotificationCategory = 'security' | 'people' | 'backup' | 'bills' | 'approvals';
+export type NotificationCategory = 'security' | 'people' | 'backup' | 'bills' | 'approvals' | 'updates';
 
 export interface Notification {
   id: string;
@@ -1545,6 +1545,8 @@ export interface Release {
 
 export interface UpdateInfo {
   current: string;
+  /** When GitHub was asked last. Empty before the first time. */
+  checkedAt: string | null;
   /** Everything newer than the version that runs, the newest first. */
   newer: Release[];
 }

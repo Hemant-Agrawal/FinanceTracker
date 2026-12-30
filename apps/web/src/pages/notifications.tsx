@@ -3,6 +3,7 @@ import {
   BellOff,
   Sparkles,
   CalendarClock,
+  CircleArrowUp,
   CircleCheck,
   HardDrive,
   Mail,
@@ -32,6 +33,7 @@ const ICONS: Record<Notification['category'], LucideIcon> = {
   backup: HardDrive,
   bills: CalendarClock,
   approvals: Sparkles,
+  updates: CircleArrowUp,
 };
 
 export function NotificationsPage() {

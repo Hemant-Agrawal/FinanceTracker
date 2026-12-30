@@ -16,10 +16,7 @@ const waiting = and(eq(ledgerTransaction.needsReview, true), isNull(ledgerTransa
 export async function countReview(db: Queryable, actor: Actor): Promise<number> {
   const editable = (await listSpaces(db, actor)).filter(space => space.role !== 'viewer').map(space => space.id);
   const messages = and(eq(bankMessage.userId, actor.userId), eq(bankMessage.status, 'waiting'));
-  const statements = and(
-    eq(gmailStatement.userId, actor.userId),
-    inArray(gmailStatement.status, ['found', 'held'])
-  );
+  const statements = and(eq(gmailStatement.userId, actor.userId), inArray(gmailStatement.status, ['found', 'held']));
   return (
     (await db.$count(ledgerTransaction, and(waiting, inArray(ledgerTransaction.spaceId, editable)))) +
     (await db.$count(bankMessage, messages)) +

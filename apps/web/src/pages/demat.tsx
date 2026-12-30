@@ -289,12 +289,15 @@ function DematPart({ ending, rows, accounts, isOnly, onDone }: PartProps & { end
               look="main"
               disabled={!data || isFetching || run.isPending}
               onClick={() =>
-                run.mutate({ accountId: id, rows, ending }, {
-                  onSuccess: result => {
-                    setDone(result);
-                    onDone();
-                  },
-                })
+                run.mutate(
+                  { accountId: id, rows, ending },
+                  {
+                    onSuccess: result => {
+                      setDone(result);
+                      onDone();
+                    },
+                  }
+                )
               }
             >
               {t('Import')}

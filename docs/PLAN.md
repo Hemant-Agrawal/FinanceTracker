@@ -105,7 +105,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Tests: Vitest for logic, Playwright for key screens.
 - Shipping: Docker Compose and GitHub Actions.
 - A profile picture is made a small square on the device, and kept in the database. Only people who share a space or group with someone can load it.
-- What people notice in a version goes into `CHANGELOG.md`, under **Unreleased** until the release gives it a number. The release takes its notes from there, and fails without them. The app shows them to admins when an update is out (`updates.ts`).
+- What people notice in a version goes into `CHANGELOG.md`, under **Unreleased** until the release gives it a number. The release takes its notes from there, and fails without them. The app shows them to admins when an update is out (`updates.ts`), and notifies them once per version, never by email. After the update, that notification counts as read.
 - Branches: every change goes to `develop`. The only pull request to `master` is a release, with its version in the title.
 - Business rules and permission checks live in a plain TypeScript core. API, MCP and worker are thin callers.
 
@@ -229,7 +229,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Owners are reminded a week before something matures, on the day, and weekly until it is closed. Closing can move the money to an account, and can be undone.
 - The totals include them. The yearly return covers funds and stocks only, because the others have no list of payments.
 - Re-importing never duplicates. If units do not match the statement, the import stops and shows the mismatch.
-- The browser opens the CAS. The PDF, its password, the PAN, email and address are never sent to the server.
+- The browser opens the CAS. The PDF, its password, the PAN, email and address are never sent to the server. One found in Gmail does pass through the server, still protected, see Bank mail from Gmail.
 - The full folio number is not stored, only its last 4 digits and a fingerprint that recognises it in the next statement.
 - Every line is checked against the unit balance printed next to it, so a missing or misread line stops that fund.
 - An investment account with funds shows what they are worth, plus money moved in after the last statement.
@@ -257,6 +257,18 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Many banks print what is left in the account. The newest such balance of a bank account is kept, and compared with the app each time (`core/bank-balances.ts`). When they differ, the account says so. Nothing is corrected by itself, and no day is locked by it.
 - It also agrees when the app had that balance at any moment of that day, because the day goes on after a message. A limit left on a card is no balance and is left out.
 - There is no direct connection to banks. India's Account Aggregator network only gives data to companies under a financial regulator, and its rules for looking at one's own data forbid passing it on by itself. Checked in December 2026.
+
+## Bank mail from Gmail
+
+- Read through the Gmail API with the permission to read only. Each person makes a Google client of their own, so there is no company in between, and no client of ours that Google would have to audit. An app password would be quicker to set up, but could also send and delete mail.
+- Google sends people back to an address on their own computer, where nothing answers. They paste it into the app. So it works without HTTPS and at any address of the server.
+- Every 15 minutes, the server asks for mail of known banks and registrars, never for all mail. A mail is read by the same reader as text messages (`core/bank-mail.ts` puts it into their words) and forgotten. Only the payment and a fingerprint stay.
+- Anyone can write a mail that looks like one of a bank. So Google's own check of the sender has to fit the address of the bank. Only banks can have an address in `bank.in`.
+- A payment has at most one text message and one mail. The number of the bank decides whether two are the same, otherwise the day, amount and account.
+- These wait for a yes, and do not count before: an unconfirmed sender, a second mail that looks the same, and at least ₹10,000 that is over three times the largest payment of that account in 180 days, once there are ten.
+- Payments from before the connection are never read, because the balances have them already.
+- A CAS is found too, but the server cannot open it. The browser gets the protected PDF through the server, which keeps nothing of it, and opens it as an uploaded one. If the person wants, the password stays on the device, encrypted with a key the browser does not give out. So statements are read while the app is open, and not in the background.
+- One that only carries on what is here is imported and can be undone. It waits when something is new, gone or does not fit, or when it is not known where it goes. `readStatement` decides that on the server.
 
 ## Calendar and forecast
 
@@ -472,6 +484,7 @@ Native mobile app, envelope budgeting, plugins, built-in chat, broker connection
 - CAS import is tested with made-up PDFs in the CAMS and KFintech layout, and with lines in the variants that others who read these files describe. It still has to be tried with real statements.
 - Usage terms for exchange price files need checking.
 - Statements in PDF, the CAS of NSDL and CDSL, the EPF passbook and the NPS statement are tested only with made-up files in the usual layouts. Real ones, with the details removed, still have to be tried. Not read yet, but refused: card statements with dates without a year, and amounts without paise. In statements that centre each row, a part of a description can land at the row before. Amounts stay right.
+- Bank mail from Gmail was only tried with made-up mails, and never with a real mailbox at Google.
 - Excel files with a password cannot be opened.
 - Bank messages are read by the usual shapes, tested with made-up ones in the known wording of the larger banks. Real messages of each bank, with the details removed, still have to be tried.
 - The Hindi, German, Spanish and French texts were written by an AI and have not been read by native speakers yet.
