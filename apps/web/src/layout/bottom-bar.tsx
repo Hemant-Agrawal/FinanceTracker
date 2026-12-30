@@ -18,9 +18,11 @@ export function BottomBar({ onMenu }: { onMenu: () => void }) {
       key={item.to}
       to={item.to}
       aria-current={isWithin(item, pathname) ? 'page' : undefined}
-      className={`${TAB} aria-[current=page]:text-accent`}
+      className={`${TAB} group aria-[current=page]:font-semibold aria-[current=page]:text-accent`}
     >
-      <item.icon size={20} strokeWidth={1.75} aria-hidden="true" />
+      <span className="rounded-full px-4 py-0.5 group-aria-[current=page]:bg-accent-soft">
+        <item.icon size={20} strokeWidth={1.75} aria-hidden="true" />
+      </span>
       {item.label}
     </Link>
   );
@@ -44,7 +46,7 @@ export function BottomBar({ onMenu }: { onMenu: () => void }) {
         )}
         {PHONE_ITEMS.slice(2).map(tab)}
         <button type="button" aria-haspopup="dialog" className={TAB} onClick={onMenu}>
-          <span className="relative">
+          <span className="relative my-0.5">
             <Menu size={20} strokeWidth={1.75} aria-hidden="true" />
             {waiting > 0 && (
               <span aria-hidden="true" className="absolute -top-0.5 -right-1 size-2 rounded-full bg-accent" />

@@ -6,23 +6,23 @@
 @custom-variant tall (@media (min-height: 560px));
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* Light is warm sand instead of white, so it does not glare. It is the counterpart to the blue of the logo. */
+/* Both themes are made from the logo: bow tie blue, coin gold, and greys with a trace of its navy. Never pure white. */
 :root {
   color-scheme: light;
-  --page: #e9e4da;
-  --surface: #f5f1ea;
-  --line: #d9d1c3;
-  --field-line: #857b6c;
-  --scroll-thumb: #b9af9e;
-  --ink: #29241d;
-  --muted: #5f564a;
-  --accent: #2f49ad;
-  --on-accent: #ffffff;
-  --accent-soft: #dde2f1;
-  --hover: #e0d8ca;
-  --gain: #17663f;
-  --loss: #a32d27;
-  --due: #754c00;
+  --page: #dfe3eb;
+  --surface: #f1f3f8;
+  --line: #ccd1dd;
+  --field-line: #757e95;
+  --scroll-thumb: #a3abc0;
+  --ink: #131a2a;
+  --muted: #4d5569;
+  --accent: #3249af;
+  --on-accent: #f2f4fb;
+  --accent-soft: #dae0f8;
+  --hover: #d7dce8;
+  --gain: #1b683e;
+  --loss: #9a2925;
+  --due: #755010;
   --due-mark: #d9a441;
   --float-shadow: 0 8px 24px rgb(27 33 48 / 0.14);
 
@@ -45,22 +45,22 @@
   --menu-w-folded: 60px;
 }
 
-/* Dark is a slate with a little of the teal in it, and keeps the text and lit-window yellow of the sign-in page. */
+/* Dark has the night of the logo on its cards, and the bow tie and the coin exactly as they are drawn. */
 [data-theme='dark'] {
   color-scheme: dark;
-  --page: #070c0e;
-  --surface: #101a1d;
-  --line: #223034;
-  --field-line: #6b7b80;
-  --scroll-thumb: #3a4b50;
-  --ink: #e8eae9;
-  --muted: #9aabaf;
+  --page: #070a12;
+  --surface: #131a2a;
+  --line: #293042;
+  --field-line: #6f7a94;
+  --scroll-thumb: #3d4966;
+  --ink: #e6e9f0;
+  --muted: #a3abbe;
   --accent: #93a7ff;
-  --on-accent: #0a0e18;
-  --accent-soft: #1a2342;
-  --hover: #18262a;
-  --gain: #5cc48d;
-  --loss: #f08a80;
+  --on-accent: #131a2a;
+  --accent-soft: #222d54;
+  --hover: #1d2639;
+  --gain: #71c791;
+  --loss: #f08f84;
   --due: #f0b866;
   --due-mark: #f0b866;
   --float-shadow: 0 12px 32px rgb(0 0 0 / 0.6);
@@ -76,33 +76,32 @@
 }
 
 /*
- * The frame around every page: top bar, sidebar and the bars on phones. A teal that the blue of the logo stands out
- * on, with the gold of its coin as accent. It is lighter in dark, so it stands apart from the page there too.
+ * The frame around every page: top bar, sidebar and the bars on phones. The blue of the bow tie, so the dark icon
+ * stands out on it, with the white of the shirt on top. It is lighter in dark, to stand apart from the page there too.
  */
 .frame {
   color-scheme: dark;
-  --surface: #164f50;
-  --line: #2f6b6b;
-  --field-line: #86aeac;
-  --scroll-thumb: #4a8584;
-  --ink: #f0f8f6;
-  --muted: #bfdcd9;
-  --accent: #f3c67e;
-  --on-accent: #10292a;
-  --accent-soft: #0e3637;
-  --hover: #216162;
-  --gain: #8fe0b4;
-  --loss: #ffb8b0;
-  --due: #f3c67e;
+  --surface: #3249af;
+  --line: #5067c6;
+  --field-line: #a3b1ea;
+  --scroll-thumb: #6f84d8;
+  --ink: #f2f4fb;
+  --muted: #d3dbf8;
+  --accent: #f2f4fb;
+  --on-accent: #131a2a;
+  --accent-soft: #1f2e78;
+  --hover: #4058bd;
+  --gain: #a6e8c0;
+  --loss: #ffc6bf;
+  --due: #f7cd8a;
   color: var(--ink);
 }
 [data-theme='dark'] .frame {
-  --surface: #20696a;
-  --line: #3a8081;
-  --muted: #d3e8e6;
-  --accent: #ffdf9e;
-  --accent-soft: #10393a;
-  --hover: #2b7a7b;
+  --surface: #3f5ac1;
+  --line: #5f78d8;
+  --muted: #dde4fb;
+  --accent-soft: #23337f;
+  --hover: #4b66cc;
 }
 
 /* Touch screens get larger targets everywhere at once. */
@@ -441,7 +440,7 @@
 /* A saved card. Dark in both themes, like the sign-in scene, so white text is always readable on it. */
 .card-face {
   background: #1c2747;
-  color: #fff;
+  color: #f2f4fb;
   transition: transform 150ms ease-out;
 }
 .card-face-credit {
