@@ -264,8 +264,15 @@
     {
       "idx": 37,
       "version": "7",
-      "when": 1798660508494,
-      "tag": "0037_fresh_annihilus",
+      "when": 1798660704474,
+      "tag": "0037_open_black_bolt",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798660995017,
+      "tag": "0038_colorful_maggott",
       "breakpoints": true
     }
   ]

@@ -5,8 +5,11 @@ import { BackupService } from '@/backup/service';
 import { readConfig } from '@/config';
 import { needsSetup } from '@/core/access';
 import { createAdminFromSettings } from '@/core/first-admin';
+import { syncGmail } from '@/core/gmail';
+import { FieldCipher } from '@/core/secrets';
 import { requireSameSecret } from '@/core/secret-change';
 import { connect, runMigrations } from '@/db/client';
+import { gmailApi } from '@/gmail-api';
 import { createMailer } from '@/email';
 import { fixedAddress } from '@/http/address';
 import { createJobs } from '@/jobs';
@@ -28,6 +31,7 @@ async function start() {
     sendEmail,
     sendPush: createPushSender(config.APP_SECRET),
     appUrl: fixedAddress(config),
+    readGmail: () => syncGmail(db, new FieldCipher(config.APP_SECRET), gmailApi),
   });
   const webFolder = fileURLToPath(new URL('../../web/dist', import.meta.url));
   const app = await createApp({ config, db, backups, jobs, sendEmail, webFolder });

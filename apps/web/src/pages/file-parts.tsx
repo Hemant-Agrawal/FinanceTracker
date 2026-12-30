@@ -2,6 +2,7 @@ import { FileUp } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { FormButtons } from '@/ui/entry-parts';
 import { Field, Problem } from '@/ui/field';
+import { canKeepPasswords } from '@/lib/file-password';
 import { t } from '@/lib/i18n';
 
 interface PickFileProps {
@@ -40,16 +41,30 @@ interface PasswordFormProps {
   name: string;
   busy: boolean;
   error: string | undefined;
-  onOpen: (password: string) => void;
+  onOpen: (password: string, keep: boolean) => void;
   onCancel: () => void;
+  /** Offers to keep the password on this device. */
+  canKeep?: boolean;
+}
+
+/** For statements that arrive by mail, so the next one is read without asking. */
+export function KeepPassword() {
+  if (!canKeepPasswords) return null;
+  return (
+    <label className="flex min-h-6 cursor-pointer items-start gap-2.5 text-small">
+      <input type="checkbox" name="keep" className="mt-0.5 size-4 shrink-0 accent-(--accent)" />
+      {t('Remember the password on this device, and read new statements from my mail by itself')}
+    </label>
+  );
 }
 
 /** For a protected PDF. The password is used on this device and never sent. */
-export function PasswordForm({ name, busy, error, onOpen, onCancel }: PasswordFormProps) {
+export function PasswordForm({ name, busy, error, onOpen, onCancel, canKeep }: PasswordFormProps) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     event.stopPropagation();
-    onOpen(String(new FormData(event.currentTarget).get('password')));
+    const data = new FormData(event.currentTarget);
+    onOpen(String(data.get('password')), data.get('keep') !== null);
   };
   return (
     <form onSubmit={submit} className="flex w-full max-w-96 flex-col gap-4">
@@ -66,6 +81,7 @@ export function PasswordForm({ name, busy, error, onOpen, onCancel }: PasswordFo
           'The email with the file usually says what it is. The file is opened on this device. The file and its password are not sent to the server.'
         )}
       />
+      {canKeep && <KeepPassword />}
       <Problem error={error} />
       <FormButtons label={t('Open file')} busy={busy} onCancel={onCancel} />
     </form>
