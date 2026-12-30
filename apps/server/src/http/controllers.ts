@@ -56,7 +56,7 @@ import { authUser } from '@/db/schema';
 import { BeforeOwnPassword, CurrentActor, Public } from '@/http/guards';
 import * as input from '@/http/input';
 import { setReminderSettings } from '@/reminders';
-import { BACKUPS, CONFIG, DATABASE, SETUP_CODE } from '@/http/tokens';
+import { BACKUPS, CONFIG, DATABASE } from '@/http/tokens';
 
 const Id = (name: string) => Param(name, new input.Check(input.uuid));
 
@@ -65,8 +65,7 @@ const Id = (name: string) => Param(name, new input.Check(input.uuid));
 export class AccessController {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
-    @Inject(CONFIG) private readonly config: Config,
-    @Inject(SETUP_CODE) private readonly setupCode: access.SetupCode
+    @Inject(CONFIG) private readonly config: Config
   ) {}
 
   @Public()
@@ -78,10 +77,8 @@ export class AccessController {
   @Public()
   @Post('setup')
   @HttpCode(204)
-  async setup(
-    @Body(new input.Check(input.setupInput)) { code, ...user }: z.infer<typeof input.setupInput>
-  ): Promise<void> {
-    await access.createFirstAdmin(this.db, this.setupCode, code, user, hashPassword);
+  async setup(@Body(new input.Check(input.setupInput)) user: z.infer<typeof input.setupInput>): Promise<void> {
+    await access.createFirstAdmin(this.db, user, hashPassword);
   }
 
   // A POST, so the token stays out of addresses and logs.

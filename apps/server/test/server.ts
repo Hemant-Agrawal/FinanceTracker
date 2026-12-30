@@ -5,7 +5,6 @@ import type { z } from 'zod';
 import { createApp } from '@/app';
 import { BackupService } from '@/backup/service';
 import { readConfig } from '@/config';
-import { SetupCode } from '@/core/access';
 import type { SendEmail } from '@/email';
 import { createJobs } from '@/jobs';
 import { APP_URL, createDatabase, newUser, tokenOf } from './helpers';
@@ -22,7 +21,6 @@ export type Call = (method: string, path: string, body?: unknown) => Promise<Ans
 /** The real server on a free port, with a first admin who is logged in. */
 export async function startServer(sendEmail: SendEmail | null = null) {
   const { url, db } = await createDatabase();
-  const setupCode = new SetupCode();
   const config = readConfig({ DATABASE_URL: url, APP_SECRET: 'x'.repeat(32), APP_URL });
   const backups = new BackupService(config, db, null);
   const jobs = createJobs(db, {
@@ -31,7 +29,7 @@ export async function startServer(sendEmail: SendEmail | null = null) {
     sendPush: async () => 'sent',
     appUrl: APP_URL,
   });
-  const app = await createApp({ config, db, setupCode, backups, jobs, sendEmail });
+  const app = await createApp({ config, db, backups, jobs, sendEmail });
   await app.listen(0, '127.0.0.1');
   const base = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`;
 
@@ -65,7 +63,7 @@ export async function startServer(sendEmail: SendEmail | null = null) {
   };
 
   const first = newUser('admin');
-  await visitor('POST', '/api/setup', { code: setupCode.value, ...first });
+  await visitor('POST', '/api/setup', first);
   const admin = await login(first);
   const join = async (name: string) => {
     const { body } = await admin.call('POST', '/api/invites', {});

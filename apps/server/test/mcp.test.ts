@@ -49,7 +49,7 @@ beforeAll(async () => {
     sendPush: async () => 'sent',
     appUrl: APP_URL,
   });
-  app = await createApp({ config, db, setupCode: new access.SetupCode(), backups, jobs, sendEmail: null });
+  app = await createApp({ config, db, backups, jobs, sendEmail: null });
   await app.listen(0, '127.0.0.1');
   address = new URL(`http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}/mcp`);
 });

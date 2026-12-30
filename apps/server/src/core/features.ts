@@ -116,15 +116,23 @@ const FEATURES: Record<FeatureKey, Definition> = {
   },
 };
 
-const KEYS = Object.keys(FEATURES) as FeatureKey[];
-export const isFeature = (key: string): key is FeatureKey => (KEYS as string[]).includes(key);
+export const FEATURE_KEYS = Object.keys(FEATURES) as FeatureKey[];
+export const isFeature = (key: string): key is FeatureKey => (FEATURE_KEYS as string[]).includes(key);
+
+/** What the settings of this server decide. It wins over what an admin chose in the app, which is kept for later. */
+const fixed = new Map<FeatureKey, boolean>();
+
+/** Called once at the start. */
+export function fixFeatures(features: Partial<Record<FeatureKey, boolean>>): void {
+  fixed.clear();
+  for (const key of FEATURE_KEYS) if (features[key] !== undefined) fixed.set(key, features[key]);
+}
 
 export async function readFeatures(db: Queryable): Promise<Record<FeatureKey, boolean>> {
   const changed = new Map((await db.select().from(featureFlag)).map(row => [row.key, row.enabled]));
-  return Object.fromEntries(KEYS.map(key => [key, changed.get(key) ?? FEATURES[key].on])) as Record<
-    FeatureKey,
-    boolean
-  >;
+  return Object.fromEntries(
+    FEATURE_KEYS.map(key => [key, fixed.get(key) ?? changed.get(key) ?? FEATURES[key].on])
+  ) as Record<FeatureKey, boolean>;
 }
 
 export async function requireFeature(db: Queryable, key: FeatureKey): Promise<void> {
@@ -135,15 +143,16 @@ export async function requireFeature(db: Queryable, key: FeatureKey): Promise<vo
 export async function listFeatures(db: Queryable, actor: Actor): Promise<Feature[]> {
   await requireAdmin(db, actor);
   const enabled = await readFeatures(db);
-  return KEYS.map(key => {
+  return FEATURE_KEYS.map(key => {
     const { label, description, built } = FEATURES[key];
-    return { key, label, description, built, enabled: enabled[key] };
+    return { key, label, description, built, enabled: enabled[key], isFixed: fixed.has(key) };
   });
 }
 
 export async function setFeature(db: Database, actor: Actor, key: FeatureKey, enabled: boolean): Promise<void> {
   await db.transaction(async tx => {
     await requireAdmin(tx, actor);
+    if (fixed.has(key)) throw new CoreError('conflict', 'The settings of this server decide this. Change it there.');
     await tx
       .insert(featureFlag)
       .values({ key, enabled })

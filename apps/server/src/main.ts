@@ -1,8 +1,10 @@
 import { fileURLToPath } from 'node:url';
+import { hashPassword } from 'better-auth/crypto';
 import { createApp } from '@/app';
 import { BackupService } from '@/backup/service';
 import { readConfig } from '@/config';
-import { needsSetup, SetupCode } from '@/core/access';
+import { needsSetup } from '@/core/access';
+import { createAdminFromSettings } from '@/core/first-admin';
 import { requireSameSecret } from '@/core/secret-change';
 import { connect, runMigrations } from '@/db/client';
 import { createMailer } from '@/email';
@@ -14,7 +16,10 @@ async function start() {
   await runMigrations(config.DATABASE_URL);
   const { db, pool } = connect(config.DATABASE_URL);
   await requireSameSecret(db, config.APP_SECRET);
-  const setupCode = new SetupCode();
+  // Before the server listens, so there is no moment in which someone else could be first.
+  if (await createAdminFromSettings(db, config, hashPassword)) {
+    console.log('Created the first admin from ADMIN_EMAIL. ADMIN_PASSWORD is not needed any more, so remove it.');
+  }
   const sendEmail = createMailer(config);
   const backups = new BackupService(config, db, sendEmail);
   const jobs = createJobs(db, {
@@ -24,7 +29,7 @@ async function start() {
     appUrl: config.APP_URL,
   });
   const webFolder = fileURLToPath(new URL('../../web/dist', import.meta.url));
-  const app = await createApp({ config, db, setupCode, backups, jobs, sendEmail, webFolder });
+  const app = await createApp({ config, db, backups, jobs, sendEmail, webFolder });
   await app.listen(config.PORT);
   jobs.start();
   // After the last answer was sent. Open connections would keep the process alive until Docker kills it.
@@ -35,7 +40,7 @@ async function start() {
 
   console.log(`Ready at ${config.APP_URL}`);
   if (await needsSetup(db)) {
-    console.log(`\n  First time here? Open ${config.APP_URL} and enter this setup code:\n\n      ${setupCode.value}\n`);
+    console.log(`\n  First time here? Open ${config.APP_URL} and create your admin login.\n`);
   }
 }
 

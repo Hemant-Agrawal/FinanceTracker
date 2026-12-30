@@ -1,3 +1,5 @@
+import type { FeatureKey } from '@richebutler/contract';
+import { FEATURE_KEYS, isFeature } from '@/core/features';
 import { z } from 'zod';
 
 const MISSING_DATABASE = 'is missing. Example: postgres://user:password@host:5432/financetracker';
@@ -14,6 +16,11 @@ const schema = z
     PORT: z.coerce.number().int().min(0).max(65535).default(3000),
     /** How many reverse proxies sit in front. Wrong values let visitors fake their address and dodge login limits. */
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+
+    /** The first admin, for a server that is installed by a script. Only read while nobody has a login. */
+    ADMIN_NAME: z.string().optional(),
+    ADMIN_EMAIL: z.string().trim().optional(),
+    ADMIN_PASSWORD: z.string().optional(),
 
     /** Where encrypted backups are written. */
     BACKUP_DIR: z.string().default('./backups'),
@@ -48,13 +55,36 @@ const schema = z
     together(['SMTP_URL', 'SMTP_FROM']);
   });
 
-export type Config = z.infer<typeof schema>;
+/** Parts of the app that are always on or off here. Admins cannot change those in the app. */
+export type FixedFeatures = Partial<Record<FeatureKey, boolean>>;
+export type Config = z.infer<typeof schema> & { features: FixedFeatures };
+
+const FEATURE = 'FEATURE_';
+const onOrOff = z.stringbool('must be 1 for on, or 0 for off');
+
+/** Reads settings such as FEATURE_SPLITTING=0. A misspelled one would leave something on that was meant to be off. */
+function readFixedFeatures(given: Record<string, string | undefined>): { features: FixedFeatures; problems: string[] } {
+  const features: FixedFeatures = {};
+  const problems: string[] = [];
+  for (const [name, value] of Object.entries(given)) {
+    if (!name.startsWith(FEATURE)) continue;
+    const key = name.slice(FEATURE.length).toLowerCase();
+    const result = onOrOff.safeParse(value);
+    if (!isFeature(key)) {
+      const names = FEATURE_KEYS.map(item => FEATURE + item.toUpperCase());
+      problems.push(`${name} does not exist. There are: ${names.join(', ')}`);
+    } else if (result.success) features[key] = result.data;
+    else problems.push(`${name} ${result.error.issues[0]!.message}`);
+  }
+  return { features, problems };
+}
 
 export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
   // Docker Compose passes settings that were left out as empty text.
   const given = Object.fromEntries(Object.entries(env).filter(([, value]) => value !== ''));
+  const { features, problems } = readFixedFeatures(given);
   const result = schema.safeParse(given);
-  if (result.success) return result.data;
-  const problems = result.error.issues.map(issue => `  ${issue.path.join('.')} ${issue.message}`);
-  throw new Error(`Settings need fixing:\n${problems.join('\n')}`);
+  if (!result.success) problems.push(...result.error.issues.map(issue => `${issue.path.join('.')} ${issue.message}`));
+  if (result.success && problems.length === 0) return { ...result.data, features };
+  throw new Error(`Settings need fixing:\n${problems.map(problem => `  ${problem}`).join('\n')}`);
 }

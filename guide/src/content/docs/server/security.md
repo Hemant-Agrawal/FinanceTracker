@@ -5,7 +5,7 @@ description: 'How your data is protected, and what you have to take care of your
 
 ## What the app does
 
-- **Nobody can sign up alone.** The first admin needs a code from the server's log, everyone else an invite.
+- **Nobody can sign up alone.** The first person to open a new server becomes its admin, everyone else needs an invite. So create your login before others can reach the address.
 - **Passwords** are stored only as hashes. Two-factor codes are optional and recommended. Passkeys work instead of both.
 - **Sign-in is limited** to 5 tries a minute. Ten wrong two-factor codes lock the login for 15 minutes.
 - **Cards, bank details and the [family handover](../../together/handover/)** are encrypted one by one, with a key made from your `APP_SECRET`.

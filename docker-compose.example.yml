@@ -24,6 +24,13 @@ services:
       APP_SECRET: ''
       # CHANGE: put the password from below between the second : and the @
       DATABASE_URL: postgres://richebutler:PASSWORD@db:5432/richebutler
+      # Optional: the first admin, created at the first start. Otherwise the first person who opens the app creates it.
+      # In this file, write $$ for a $ in the password. Remove the password after the first start.
+      # ADMIN_EMAIL: you@example.com
+      # ADMIN_PASSWORD: ''
+      # Optional: parts of the app that are always on (1) or off (0). All names are under Settings in the guide.
+      # FEATURE_REWARDS: 0
+      # FEATURE_FUND_PRICES: 1
     volumes:
       - backups:/backups
     depends_on:

@@ -37,9 +37,8 @@ export async function userIdByEmail(db: Database, email: string): Promise<string
 }
 
 export async function createAdmin(db: Database): Promise<Actor> {
-  const code = new access.SetupCode();
   const user = newUser('admin');
-  await access.createFirstAdmin(db, code, code.value, user, fakeHash);
+  await access.createFirstAdmin(db, user, fakeHash);
   return { userId: await userIdByEmail(db, user.email), via: 'app' };
 }
 

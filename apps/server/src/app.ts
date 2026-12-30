@@ -14,7 +14,7 @@ import { askModel as askAiModel } from '@/ai-model';
 import type { AskModel } from '@/core/file-reader';
 import type { BackupService } from '@/backup/service';
 import type { Config } from '@/config';
-import { SetupCode } from '@/core/access';
+import { fixFeatures } from '@/core/features';
 import { MOST_BYTES } from '@/core/attachments';
 import type { Database } from '@/db/client';
 import type { SendEmail } from '@/email';
@@ -42,7 +42,7 @@ import { TagsController } from '@/http/tags-controller';
 import { HistoryController } from '@/http/history-controller';
 import { SameOriginGuard, SessionGuard } from '@/http/guards';
 import type { Jobs } from '@/jobs';
-import { ASK_MODEL, AUTH, BACKUPS, CONFIG, DATABASE, JOBS, MAILER, SETUP_CODE, SCANNER } from '@/http/tokens';
+import { ASK_MODEL, AUTH, BACKUPS, CONFIG, DATABASE, JOBS, MAILER, SCANNER } from '@/http/tokens';
 
 @Module({
   controllers: [
@@ -75,7 +75,6 @@ class AppModule {}
 interface AppParts {
   config: Config;
   db: Database;
-  setupCode: SetupCode;
   backups: BackupService;
   jobs: Jobs;
   /** Empty when email is not set up. */
@@ -86,16 +85,8 @@ interface AppParts {
   webFolder?: string;
 }
 
-export async function createApp({
-  config,
-  db,
-  setupCode,
-  backups,
-  jobs,
-  sendEmail,
-  webFolder,
-  askModel = askAiModel,
-}: AppParts) {
+export async function createApp({ config, db, backups, jobs, sendEmail, webFolder, askModel = askAiModel }: AppParts) {
+  fixFeatures(config.features);
   const auth = createAuth(db, config);
   const app = await NestFactory.create<NestExpressApplication>(
     {
@@ -104,7 +95,6 @@ export async function createApp({
         { provide: CONFIG, useValue: config },
         { provide: DATABASE, useValue: db },
         { provide: AUTH, useValue: auth },
-        { provide: SETUP_CODE, useValue: setupCode },
         { provide: BACKUPS, useValue: backups },
         { provide: JOBS, useValue: jobs },
         { provide: MAILER, useValue: sendEmail },

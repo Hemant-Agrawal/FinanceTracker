@@ -39,6 +39,8 @@ export interface Feature {
   enabled: boolean;
   /** False while the feature is only a preview page. */
   built: boolean;
+  /** The settings of the server decide it, so it cannot be changed in the app. */
+  isFixed: boolean;
 }
 
 export type NotificationCategory = 'security' | 'people' | 'backup' | 'bills' | 'approvals';

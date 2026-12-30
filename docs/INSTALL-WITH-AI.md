@@ -88,6 +88,7 @@ sed -e "s/^APP_SECRET=.*/APP_SECRET=$(openssl rand -hex 32)/" \
 Then set the answers in `.env`: `APP_URL`, `APP_PORT`, `BIND_ADDRESS`, and the optional ones. The file explains each setting. These are needed: `APP_URL`, `APP_SECRET`, and either both `COMPOSE_PROFILES=bundled-db` and `POSTGRES_PASSWORD`, or `DATABASE_URL` instead of those two.
 
 - **Own Postgres:** remove `COMPOSE_PROFILES` and `POSTGRES_PASSWORD`. Ask the user to add `DATABASE_URL` themselves.
+- **Address anyone can reach already:** offer to have the admin login created at the first start. The user fills in `ADMIN_EMAIL` and `ADMIN_PASSWORD` themselves, and removes the password after it.
 - **Email:** ask the user to fill in `SMTP_URL` and `SMTP_FROM` themselves.
 - **Backup folder:** it must exist, and user 1000 must be able to write there.
 
@@ -121,16 +122,10 @@ The app must be `healthy`, and the answer must be `{"needsSetup":true}`. If not,
 
 Tell the user:
 
-1. Open their `APP_URL`. The app asks for a setup code, which is in the log. They run this themselves in the install folder:
-
-   ```bash
-   docker compose logs app
-   ```
-
-2. They choose the admin name, email and password in the browser. Do not do this for them.
-3. **Save a copy of `.env` somewhere safe**, such as a password manager. Saved cards and bank details cannot be read without its `APP_SECRET`, not even from a backup.
-4. Turn on backups in the app under **Server admin**, **Server**, and save the backup key too.
-5. Others join only when an admin creates their login under **Server admin**, **People**.
+1. Unless they set `ADMIN_EMAIL`: open their `APP_URL` **now**, and choose the admin name, email and password in the browser. Do not do this for them. The first person to do it runs the server, so it comes before the address is reachable from the internet.
+2. **Save a copy of `.env` somewhere safe**, such as a password manager. Saved cards and bank details cannot be read without its `APP_SECRET`, not even from a backup.
+3. Turn on backups in the app under **Server admin**, **Server**, and save the backup key too.
+4. Others join only when an admin creates their login under **Server admin**, **People**.
 
 End with a short list: the folder, the address, the port, who can reach it, and what is still open. Do not include secrets.
 

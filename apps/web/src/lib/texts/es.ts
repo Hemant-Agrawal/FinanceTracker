@@ -898,7 +898,6 @@ export default {
   'Enter the rate for {name}.': 'Escribe la tasa de {name}.',
   'Enter the rates of your other cards too, to compare them.':
     'Escribe también las tasas de tus otras tarjetas para compararlas.',
-  'Enter the setup code from the server log.': 'Escribe el código de configuración del registro del servidor.',
   'Enter the shares and the price as numbers above zero.':
     'Escribe las acciones y el precio como números mayores que cero.',
   'Enter the symbol of the stock.': 'Escribe el símbolo de la acción.',
@@ -1721,7 +1720,6 @@ export default {
   'Price of one': 'Precio por acción',
   'Price of one, in rupees': 'Precio por acción, en rupias',
   'Prices of': 'Precios del',
-  'Printed in the server log when it started.': 'Se escribió en el registro del servidor al iniciarse.',
   Private: 'Privado',
   Problem: 'Problema',
   'Put aside': 'Apartar',
@@ -1905,7 +1903,6 @@ export default {
   'Settle up': 'Saldar cuentas',
   Settled: 'Saldado',
   'Settled up': 'Cuentas saldadas',
-  'Setup code': 'Código de configuración',
   'several accounts': 'varias cuentas',
   'Several transactions at once always wait.': 'Varios movimientos a la vez siempre esperan.',
   share: 'acción',
@@ -2080,8 +2077,6 @@ export default {
   'That password does not open this file. Try again.': 'Esa contraseña no abre este archivo. Inténtalo de nuevo.',
   'That password is not right.': 'Esa contraseña no es correcta.',
   'That person is not in this space.': 'Esa persona no está en este espacio.',
-  'That setup code is not right. Check the server log.':
-    'Ese código de configuración no es correcto. Mira el registro del servidor.',
   'That took too long or too many tries. Go back and sign in again.':
     'Pasó demasiado tiempo o hubo demasiados intentos. Vuelve atrás e inicia sesión de nuevo.',
   'That transaction already paid another bill.': 'Ese movimiento ya pagó otra factura.',
@@ -3228,4 +3223,7 @@ export default {
   'This account number has a typing mistake.': 'Este número de cuenta tiene un error.',
   'Enter the UPI ID in full, such as name@bank.': 'Introduce el ID de UPI completo, como name@bank.',
   'All spending': 'Todos los gastos',
+  'The settings of this server decide this. Change it there.':
+    'Esto lo deciden los ajustes de este servidor. Cámbialo allí.',
+  'Decided by {name} in the settings of this server.': 'Lo decide {name} en los ajustes de este servidor.',
 } satisfies Texts;

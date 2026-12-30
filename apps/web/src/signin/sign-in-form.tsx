@@ -7,7 +7,7 @@ import { t, translated } from '@/lib/i18n';
 
 const PASSWORD_MIN = 10;
 
-type FieldName = 'code' | 'name' | 'email' | 'password' | 'repeat';
+type FieldName = 'name' | 'email' | 'password' | 'repeat';
 type Values = Record<FieldName, string>;
 
 interface SignInFormProps {
@@ -29,7 +29,6 @@ interface SignInFormProps {
 /** Checked here instead of by the browser, so every message sits under its field and looks the same. */
 function check(name: FieldName, input: HTMLInputElement, values: Values, newPassword: boolean): string | undefined {
   const value = values[name];
-  if (name === 'code' && !value.trim()) return t('Enter the setup code from the server log.');
   if (name === 'name' && !value.trim()) return t('Enter your name.');
   if (name === 'email' && !value.trim()) return t('Enter your email.');
   if (name === 'email' && !input.validity.valid) return t('Enter a full email, such as name@example.com.');
@@ -62,7 +61,6 @@ export function SignInForm(props: SignInFormProps) {
     const data = new FormData(form);
     const read = (name: FieldName) => String(data.get(name) ?? '');
     const values: Values = {
-      code: read('code'),
       name: read('name'),
       email: read('email'),
       password: read('password'),
@@ -103,17 +101,6 @@ export function SignInForm(props: SignInFormProps) {
         <FormMessage isError>{translated(error.message)}</FormMessage>
       ) : (
         message && <FormMessage>{message}</FormMessage>
-      )}
-      {fields.includes('code') && (
-        <NightField
-          label={t('Setup code')}
-          name="code"
-          autoComplete="off"
-          spellCheck={false}
-          hint={t('Printed in the server log when it started.')}
-          error={errorOf('code')}
-          onInput={() => clear('code')}
-        />
       )}
       {fields.includes('name') && (
         <NightField

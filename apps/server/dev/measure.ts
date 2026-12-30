@@ -145,9 +145,8 @@ try {
   const url = `postgres://postgres:postgres@127.0.0.1:${port}/measure`;
   await runMigrations(url);
   const { db, pool } = connect(url);
-  const code = new access.SetupCode();
   const person = { name: 'Asha', email: 'asha@example.test', password: 'not a real password' };
-  await access.createFirstAdmin(db, code, code.value, person, async () => 'none');
+  await access.createFirstAdmin(db, person, async () => 'none');
   const actor: Actor = { userId: (await db.query.authUser.findFirst())!.id, via: 'app' };
   const space = (await listSpaces(db, actor))[0]!.id;
   const account = { spaceId: space, holder: null, openingBalance: 0, date: '2016-12-01' };

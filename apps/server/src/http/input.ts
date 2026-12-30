@@ -36,7 +36,7 @@ export const uuid = z.uuid('Not a valid id.');
 export const userId = z.string().min(1).max(100);
 const newUser = { name, email: z.email('Enter a valid email.').max(200), password };
 
-export const setupInput = z.object({ code: z.string().max(100), ...newUser });
+export const setupInput = z.object(newUser);
 export const tokenInput = z.object({ token });
 export const joinInput = z.object({ token, ...newUser });
 export const resetInput = z.object({ token, password });

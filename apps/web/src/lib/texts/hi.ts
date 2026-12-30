@@ -865,7 +865,6 @@ export default {
   'Enter the rate as a number above zero, such as 92.85.': 'दर शून्य से बड़े नंबर में डालें, जैसे 92.85।',
   'Enter the rate for {name}.': '{name} का रेट डालें।',
   'Enter the rates of your other cards too, to compare them.': 'तुलना करने के लिए अपने बाकी कार्ड के रेट भी डालें।',
-  'Enter the setup code from the server log.': 'सर्वर लॉग में दिया गया सेटअप कोड डालें।',
   'Enter the shares and the price as numbers above zero.': 'शेयर और कीमत शून्य से बड़े नंबर में डालें।',
   'Enter the symbol of the stock.': 'शेयर का सिंबल भरें।',
   'Enter the target as a number above zero, such as 1,50,000.': 'लक्ष्य की रकम शून्य से बड़े नंबर में डालें, जैसे 1,50,000।',
@@ -1662,7 +1661,6 @@ export default {
   'Price of one': 'एक की कीमत',
   'Price of one, in rupees': 'एक की कीमत, रुपये में',
   'Prices of': 'किस दिन की कीमतें',
-  'Printed in the server log when it started.': 'सर्वर शुरू होते समय उसके लॉग में लिखा गया था।',
   Private: 'निजी',
   Problem: 'समस्या',
   'Put aside': 'पैसे अलग रखें',
@@ -1843,7 +1841,6 @@ export default {
   'Settle up': 'हिसाब चुकाएँ',
   Settled: 'हिसाब पूरा',
   'Settled up': 'हिसाब चुकता',
-  'Setup code': 'सेटअप कोड',
   'several accounts': 'कई खाते',
   'Several transactions at once always wait.': 'एक साथ कई लेन-देन के लिए हमेशा मंज़ूरी चाहिए।',
   share: 'शेयर',
@@ -2014,7 +2011,6 @@ export default {
   'That password does not open this file. Try again.': 'इस पासवर्ड से यह फ़ाइल नहीं खुलती। फिर से कोशिश करें।',
   'That password is not right.': 'यह पासवर्ड सही नहीं है।',
   'That person is not in this space.': 'वह व्यक्ति इस स्पेस में नहीं है।',
-  'That setup code is not right. Check the server log.': 'यह सेटअप कोड सही नहीं है। सर्वर लॉग देखें।',
   'That took too long or too many tries. Go back and sign in again.':
     'इसमें बहुत समय लगा या बहुत बार कोशिश हुई। वापस जाएँ और फिर से साइन इन करें।',
   'That transaction already paid another bill.': 'उस लेन-देन से पहले ही एक और बिल चुकाया जा चुका है।',
@@ -3127,4 +3123,6 @@ export default {
   'This account number has a typing mistake.': 'इस खाता नंबर में टाइपिंग की गलती है।',
   'Enter the UPI ID in full, such as name@bank.': 'पूरा UPI ID डालें, जैसे name@bank।',
   'All spending': 'सारा खर्च',
+  'The settings of this server decide this. Change it there.': 'इसे इस सर्वर की सेटिंग तय करती है। वहीं बदलें।',
+  'Decided by {name} in the settings of this server.': 'इस सर्वर की सेटिंग में {name} से तय है।',
 } satisfies Texts;
