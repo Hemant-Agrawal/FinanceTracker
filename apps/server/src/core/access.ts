@@ -33,8 +33,8 @@ export interface NewUser {
 }
 
 const SETUP_LOCK = 7_264_902;
-const INVITE_DAYS = 7;
-const RESET_HOURS = 2;
+export const INVITE_DAYS = 7;
+export const RESET_HOURS = 2;
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
@@ -203,7 +203,7 @@ export async function createResetLink(
   });
 }
 
-async function insertLink(
+export async function insertLink(
   tx: Transaction,
   appUrl: string,
   hours: number,
@@ -341,6 +341,11 @@ export async function resetPassword(
   await db.transaction(async tx => {
     const { userId } = await useLink(tx, token, 'reset');
     if (!userId) throw new CoreError('missing', EXPIRED);
+    // Others that were asked for before would otherwise still open this login.
+    await tx
+      .update(accessLink)
+      .set({ usedAt: new Date() })
+      .where(and(eq(accessLink.kind, 'reset'), eq(accessLink.userId, userId), isNull(accessLink.usedAt)));
     await tx
       .update(authAccount)
       .set({ password, updatedAt: new Date() })

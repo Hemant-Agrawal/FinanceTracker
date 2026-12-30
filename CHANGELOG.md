@@ -4,7 +4,14 @@ What people notice in each version. The release takes its notes from here, and t
 
 ## Unreleased
 
-Nothing yet.
+### New
+
+- **Forgot password?** sends a link by email, when email is set up on the server.
+- **Invites and reset links** can be sent by email from **User management**. Without email, you copy the link as before.
+
+### Changed
+
+- Setting a new password with a reset link ends all other reset links for that login.
 
 ## 0.3.7
 

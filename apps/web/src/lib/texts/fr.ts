@@ -82,6 +82,7 @@ export default {
     'Une estimation selon les règles indiennes pour 2026-27, avec cess et sans surcharge. Les parts les plus anciennes sont vendues d’abord. Celles d’avant février 2018 peuvent coûter moins. Demandez à un conseiller fiscal avant de décider.',
   'Any amount': 'Tout montant',
   'Any time': 'Toutes les dates',
+  'Asked for a reset link by email': 'A demandé un lien de réinitialisation par e-mail',
   'Asks github.com once a day which versions of this app came out, and tells admins when there is a newer one. Nothing about this server or its people is sent.':
     'Demande une fois par jour à github.com quelles versions de cette application sont sorties et prévient les admins s’il y en a une plus récente. Rien n’est envoyé sur ce serveur ni sur ses utilisateurs.',
   'Audit log': 'Journal d’audit',
@@ -153,7 +154,10 @@ export default {
   'Earned in this statement': 'Gagné sur ce relevé',
   'Edit in {name}': 'Modifier dans {name}',
   'Electricity|icon': 'Électricité',
+  'Email a password reset link to {name}': 'Envoyer par e-mail à {name} un lien de réinitialisation du mot de passe',
+  'Email an invite': 'Envoyer une invitation par e-mail',
   'Email and status': 'E-mail et état',
+  'Email reset link': 'Envoyer le lien par e-mail',
   'EMI of {name}': 'Mensualité de {name}',
   'EMIs a month': 'Mensualités par mois',
   'EMIs recorded, {count}': 'Mensualités notées, {count}',
@@ -216,6 +220,8 @@ export default {
   'How much did you pay extra?': 'Combien avez-vous payé en plus ?',
   'How to update': 'Comment mettre à jour',
   Icon: 'Icône',
+  'If this email has a login here, a link is on its way. It works for 2 hours. Look in your spam folder too, or ask the person who runs this server.':
+    'Si cet e-mail a un compte ici, un lien est en route. Il fonctionne pendant 2 heures. Regardez aussi dans les indésirables, ou demandez à la personne qui gère ce serveur.',
   'In a month': 'En un mois',
   'In a quarter': 'En un trimestre',
   'In a year of the card': 'En une année de la carte',
@@ -303,6 +309,8 @@ export default {
     'Seules les espèces peuvent être comptées. Les autres soldes viennent de votre banque.',
   'Only people who share a space or a group with you see it. It is made small before it is sent.':
     'Seules les personnes qui partagent un espace ou un groupe avec vous la voient. Elle est réduite avant l’envoi.',
+  'Only server admins can send invites by email.':
+    'Seuls les admins du serveur peuvent envoyer des invitations par e-mail.',
   'Only with': 'Seulement avec',
   'Only you': 'Vous seul',
   'Open in a new tab': 'Ouvrir dans un nouvel onglet',
@@ -374,6 +382,8 @@ export default {
   'See what you earn': 'Voyez ce que vous gagnez',
   'See why': 'Voir pourquoi',
   'Sell for, in ₹': 'Vendre pour, en ₹',
+  'Send reset link': 'Envoyer le lien de réinitialisation',
+  'Sent by email. The same link is here too.': 'Envoyé par e-mail. Le même lien est aussi ici.',
   'Set due date': 'Définir l’échéance',
   'Set the due date of {name}': 'Définir l’échéance de {name}',
   'Sets the balance. It counts as neither income nor spending.':
@@ -411,6 +421,8 @@ export default {
     'Le montant et les personnes viennent d’une transaction déjà présente. Pour les modifier, supprimez ceci et ajoutez-le de nouveau.',
   'The card costs more than it gives': 'La carte coûte plus qu’elle ne rapporte',
   'The card pays for itself': 'La carte est rentable',
+  'The email could not be sent. Copy the link and send it yourself.':
+    'L’e-mail n’a pas pu être envoyé. Copiez le lien et envoyez-le vous-même.',
   'The percentages come to {total}%, not 100%.': 'Les pourcentages font {total} %, pas 100 %.',
   'The same as on {label}': 'Comme le {label}',
   'The whole history of this one is needed to work out the tax.': 'Il faut tout l’historique pour calculer l’impôt.',
@@ -491,6 +503,8 @@ export default {
   'Yearly fee waived': 'Cotisation annuelle offerte',
   'Yearly fee, in ₹': 'Cotisation annuelle, en ₹',
   'Yearly fee, waived': 'Cotisation annuelle, offerte',
+  'You get a link by email that lets you choose a new one.':
+    'Vous recevez par e-mail un lien pour en choisir un nouveau.',
   'You paid for {name}': 'Vous avez payé pour {name}',
   'You sign in with it.': 'Vous vous connectez avec.',
   'Your family and friends see it.': 'Votre famille et vos amis le voient.',
