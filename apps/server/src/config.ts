@@ -11,8 +11,15 @@ const schema = z
     APP_SECRET: z.string(BAD_SECRET).min(32, BAD_SECRET),
     /** Only read by the command change-secret. */
     APP_SECRET_OLD: z.string().optional(),
-    /** Where people open the app. Used in links, and to refuse requests sent from other sites. */
-    APP_URL: z.url({ protocol: /^https?$/, message: 'must be a full address, such as https://money.example.com' }),
+    /**
+     * Where people open the app. Only needed with a reverse proxy or email. When set, no other address works. Without it,
+     * the app works at every address that leads to it, see http/address.ts.
+     */
+    APP_URL: z
+      .url({ protocol: /^https?$/, message: 'must be a full address, such as https://money.example.com' })
+      .optional(),
+    /** The port on this computer that Docker passes on. Only used in links while there is no APP_URL. */
+    APP_PORT: z.coerce.number().int().min(1).max(65535).default(7227),
     PORT: z.coerce.number().int().min(0).max(65535).default(3000),
     /** How many reverse proxies sit in front. Wrong values let visitors fake their address and dodge login limits. */
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
@@ -53,6 +60,13 @@ const schema = z
     };
     together(['BACKUP_S3_ENDPOINT', 'BACKUP_S3_BUCKET', 'BACKUP_S3_KEY_ID', 'BACKUP_S3_SECRET']);
     together(['SMTP_URL', 'SMTP_FROM']);
+    // An email is read anywhere, so its links need an address that works there.
+    if (config.SMTP_URL && !config.APP_URL)
+      context.addIssue({
+        code: 'custom',
+        path: ['APP_URL'],
+        message: 'is needed with SMTP_URL, for the links in emails',
+      });
   });
 
 /** Parts of the app that are always on or off here. Admins cannot change those in the app. */

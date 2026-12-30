@@ -15,19 +15,19 @@ If something is wrong, the app does not start, and `docker compose logs richebut
 
 | Setting             | What it is                                                                                                                                    |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `APP_URL`           | The address people open, exactly as typed in the browser, with the port                                                                       |
 | `APP_SECRET`        | Protects logins and encrypts saved cards. At least 32 characters. Never just replace it, see [Change APP_SECRET](../../server/change-secret/) |
-| `POSTGRES_PASSWORD` | Password of the database. Letters and numbers only. Choose it before the first start                                                          |
+| `POSTGRES_PASSWORD` | Password of the database. Letters and numbers only. It is not reachable from outside. Change it only before the first start                   |
 
 Everything below is optional. Add a line to `.env` only when you want something else than the default.
 
 ## Who can open it
 
-| Setting        | Default     | What it is                                                                                          |
-| -------------- | ----------- | --------------------------------------------------------------------------------------------------- |
-| `APP_PORT`     | `7227`      | The port on this computer. Without a reverse proxy, change it in `APP_URL` too                      |
-| `BIND_ADDRESS` | `127.0.0.1` | `127.0.0.1` is only this computer. `0.0.0.0` is everyone on the network                             |
-| `TRUST_PROXY`  | `0`         | How many reverse proxies are in front, usually `1`. A wrong number lets visitors fake their address |
+| Setting        | Default   | What it is                                                                                                                                |
+| -------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_PORT`     | `7227`    | The port on this computer                                                                                                                 |
+| `BIND_ADDRESS` | `0.0.0.0` | `0.0.0.0` is everyone on the network. `127.0.0.1` is only this computer                                                                   |
+| `APP_URL`      |           | Only for [HTTPS](../../server/https/) or email. The address people open, exactly as in the browser. When set, signing in works only there |
+| `TRUST_PROXY`  | `0`       | How many reverse proxies are in front, usually `1`. A wrong number lets visitors fake their address                                       |
 
 ## First admin
 
@@ -110,7 +110,7 @@ Optional. Used for backup warnings, reminders, and a message when someone looks 
 | Setting     | What it is                                                                                                                |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `SMTP_URL`  | Such as `smtp://user:password@smtp.example.com:587`. Special characters must be percent-encoded, for example `@` as `%40` |
-| `SMTP_FROM` | The sender, such as `money@example.com`. Needed together with `SMTP_URL`                                                  |
+| `SMTP_FROM` | The sender, such as `money@example.com`. Needed together with `SMTP_URL`, and so is `APP_URL`, for the links in emails    |
 
 Send yourself a test email under **Server admin**, **Server**.
 

@@ -1551,6 +1551,8 @@ export default {
     'Settings खोलें, फिर Connectors, और एक custom connector जोड़ें।',
   'Open Shortcuts, then Automation, and add a new one for Message.':
     'Shortcuts ऐप खोलें, फिर Automation में जाएँ और Message के लिए एक नया ऑटोमेशन जोड़ें।',
+  'This address does not lead straight to the server. If it is the right one, set APP_URL to it on the server.':
+    'यह पता सीधे सर्वर तक नहीं जाता। अगर यही सही पता है, तो सर्वर पर APP_URL में इसे लिखें।',
   'Open the app at {v1}. If the address is wrong, change APP_URL on the server.':
     'ऐप को {v1} पर खोलें। अगर पता गलत है, तो सर्वर पर APP_URL बदलें।',
   'Open this if dates, names or amounts look wrong.': 'अगर तारीख, नाम या रकम गलत लगें तो इसे खोलें।',

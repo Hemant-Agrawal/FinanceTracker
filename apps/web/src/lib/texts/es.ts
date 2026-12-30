@@ -1605,6 +1605,8 @@ export default {
     'Abre Settings, luego Connectors, y añade un conector personalizado.',
   'Open Shortcuts, then Automation, and add a new one for Message.':
     'Abre Atajos, ve a Automatización y añade una nueva para Mensaje.',
+  'This address does not lead straight to the server. If it is the right one, set APP_URL to it on the server.':
+    'Esta dirección no lleva directamente al servidor. Si es la correcta, ponla en APP_URL en el servidor.',
   'Open the app at {v1}. If the address is wrong, change APP_URL on the server.':
     'Abre la app en {v1}. Si la dirección no es correcta, cambia APP_URL en el servidor.',
   'Open this if dates, names or amounts look wrong.':

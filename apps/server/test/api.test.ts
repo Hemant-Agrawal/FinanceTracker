@@ -42,7 +42,10 @@ beforeAll(async () => {
   writer = await make('write');
   const app = express();
   app.use(express.json());
-  app.use('/api/v1', createApiHandler(db, APP_URL));
+  app.use(
+    '/api/v1',
+    createApiHandler(db, () => APP_URL)
+  );
   server = app.listen(0, '127.0.0.1');
   await new Promise(done => server.once('listening', done));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1`;

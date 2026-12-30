@@ -40,7 +40,7 @@ docker compose run --rm richebutler-server node apps/server/dist/cli.js backups
 ## On a new server
 
 1. Get `docker-compose.yml` as when you [install](../../start/install/).
-2. Put your saved `.env` next to it. Change `APP_URL` if the address is new.
+2. Put your saved `.env` next to it. If it has an `APP_URL` and the address is new, change it.
 3. Put the backup file into the `BACKUP_FOLDER`, or keep the same S3 settings if you use them.
 4. Run the restore command from above, then:
 

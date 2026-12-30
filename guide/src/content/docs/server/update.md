@@ -31,14 +31,16 @@ An older version cannot use a database that a newer one has changed, so setting 
 Your `compose.yaml` keeps working, and you can leave it as it is. Newer versions have a shorter file with another name, `docker-compose.yml`. To change to it:
 
 1. [Make a backup](../../server/backups/).
-2. In the same folder, delete `compose.yaml` and save the new [`docker-compose.yml`](../../start/install/#1-create-docker-composeyml) there. Keep your `.env` as it is.
+2. In the same folder, delete `compose.yaml` and save the new [`docker-compose.yml`](../../start/install/#step-1-get-two-files) there. Keep your `.env` as it is.
 3. Start it once like this, which also removes the containers with the old names:
 
    ```bash
    docker compose pull && docker compose up -d --remove-orphans
    ```
 
-Your data stays where it is. If you changed the old file yourself, make the same changes in the new one. With your own Postgres, also [remove the one that comes with it](../../start/install/#use-your-own-postgres).
+Your data stays where it is. The new file opens the app to your whole network, unless `.env` has a `BIND_ADDRESS`. If only a reverse proxy or this computer should reach it, add `BIND_ADDRESS=127.0.0.1` before step 3. An `APP_URL` in `.env` keeps working as before. Without HTTPS and email you can delete it, and then sign in at every address.
+
+If you changed the old file yourself, make the same changes in the new one. With your own Postgres, also [remove the one that comes with it](../../start/other-ways/#use-your-own-postgres).
 
 If you installed with the single file `docker-compose.example.yml`, keep that file. Its data is under other names, so the new file would not find it.
 

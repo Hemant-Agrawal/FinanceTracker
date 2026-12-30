@@ -69,7 +69,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir release
-          cp docker-compose.yml release/
+          cp docker-compose.yml install.sh release/
           cp .env.example release/example.env
           cp docs/INSTALL-WITH-AI.md release/install-with-ai.md
           gh release create "$GITHUB_REF_NAME" release/* --verify-tag --generate-notes

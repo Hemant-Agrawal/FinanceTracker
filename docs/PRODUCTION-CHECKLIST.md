@@ -20,10 +20,10 @@ What a system that holds people's money needs before others rely on it, in this 
 
 ### Getting in
 
-- [x] No public sign-up. The first person to open a new server becomes its admin, and everyone else needs an invite. Until then, a stranger who can reach the address could be first, so the guides say to create the login before the server is open to others.
+- [x] No public sign-up. The first person to open a new server becomes its admin, and everyone else needs an invite. Until then, anyone who can reach the address could be first. Compose opens it to the home network, so the guides say to create the login right after the start.
 - [x] **Two-factor codes**, with backup codes, trusted devices and a lock after ten wrong codes.
 - [x] Sign-in is limited to 5 tries a minute for each address. Sessions can be seen and ended, and end when a password changes.
-- [x] Changes sent from other websites are refused, twice: by the cookie rules and by checking where a request comes from.
+- [x] Changes sent from other websites are refused, twice: by the cookie rules and by checking where a request comes from. Without `APP_URL`, that is compared with the address the app was opened at.
 - [ ] **Should: ask for the password again** before showing card details, when the last sign-in was long ago. Today an unlocked, signed-in phone is enough.
 - [ ] **Should: an admin rule that everyone, or every admin, must use two-factor codes.**
 - [ ] **Should: refuse passwords known from leaks.** Needs a list on the server or an outside service, so it is a choice.

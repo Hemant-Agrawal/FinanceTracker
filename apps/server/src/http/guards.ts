@@ -14,6 +14,7 @@ import type { Request } from 'express';
 import type { Auth } from '@/auth';
 import type { Config } from '@/config';
 import type { Actor } from '@/core/actor';
+import { addressOf, wrongOrigin } from '@/http/address';
 import { AUTH, CONFIG } from '@/http/tokens';
 
 type SignedInRequest = Request & { actor?: Actor; sessionId?: string };
@@ -39,22 +40,21 @@ export const CurrentSession = createParamDecorator((_: unknown, context: Executi
   return sessionId;
 });
 
-/** Refuses changes sent by a page on another site, in addition to the browser's own cookie rules. */
+/** For links back into the app, such as an invite. */
+export const OpenedAt = createParamDecorator((_: unknown, context: ExecutionContext): string => {
+  const request = context.switchToHttp().getRequest<Request>();
+  return addressOf(request.app.get('config') as Config, request.headers.host);
+});
+
+/** Refuses changes sent by a page on another site. */
 @Injectable()
 export class SameOriginGuard implements CanActivate {
-  private readonly origin: string;
-
-  constructor(@Inject(CONFIG) config: Config) {
-    this.origin = new URL(config.APP_URL).origin;
-  }
+  constructor(@Inject(CONFIG) private readonly config: Config) {}
 
   canActivate(context: ExecutionContext): boolean {
-    const { method, headers } = context.switchToHttp().getRequest<Request>();
-    if (method === 'GET' || method === 'HEAD') return true;
-    if (headers.origin === this.origin) return true;
-    throw new ForbiddenException(
-      `Open the app at ${this.origin}. If the address is wrong, change APP_URL on the server.`
-    );
+    const problem = wrongOrigin(this.config, context.switchToHttp().getRequest<Request>());
+    if (problem) throw new ForbiddenException(problem);
+    return true;
   }
 }
 

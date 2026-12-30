@@ -15,18 +15,20 @@ docker compose logs richebutler-server --tail 50
 
 ## It does not start
 
-| What you see                     | Why, and what to do                                                                                                                      |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `Settings need fixing`           | The lines below it name each setting. See [Settings](../../server/settings/)                                                             |
-| `port is already allocated`      | Another program uses the port. Choose another `APP_PORT`, and change `APP_URL` too                                                       |
-| `password authentication failed` | The database is from an earlier install with another `POSTGRES_PASSWORD`. Find that `.env`. Do not delete the volume, it holds your data |
-| Something about `APP_SECRET`     | It does not fit the data. Put the right one back, or see [Change APP_SECRET](../../server/change-secret/)                                |
+| What you see                                              | Why, and what to do                                                                                                                                                                              |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Settings need fixing`                                    | The lines below it name each setting. See [Settings](../../server/settings/)                                                                                                                     |
+| `unknown shorthand flag: 'd'`, or `'name' does not match` | Docker is too old, or came from your Linux without Compose. Install it from [Docker's own guide](https://docs.docker.com/engine/install/). The command is `docker compose`, not `docker-compose` |
+| `Fill in APP_SECRET in .env`                              | Do [step 2](../../start/install/#step-2-fill-in-the-secret), and check that the file is called `.env`, in the same folder                                                                        |
+| `port is already allocated`                               | Another program uses the port. Choose another `APP_PORT`, such as `APP_PORT=7228`                                                                                                                |
+| `password authentication failed`                          | The database is from an earlier install with another `POSTGRES_PASSWORD`. Find that `.env`. Do not delete the volume, it holds your data                                                         |
+| Something about `APP_SECRET`                              | It does not fit the data. Put the right one back, or see [Change APP_SECRET](../../server/change-secret/)                                                                                        |
 
 ## Signing in
 
-**The page opens, but signing in fails.** `APP_URL` is not exactly the address in the browser. `http` and `https`, the name and the port must all be the same.
+**The page opens, but signing in fails.** If `.env` has an `APP_URL`, it must be exactly the address in the browser: `http` or `https`, the name and the port. Without HTTPS and email you do not need it, so delete the line. Behind a reverse proxy you need it.
 
-**It works on the server, but not on other devices.** `BIND_ADDRESS` is still `127.0.0.1`, or a firewall blocks the port.
+**It works on the server, but not on other devices.** `.env` has `BIND_ADDRESS=127.0.0.1`, or a firewall blocks the port.
 
 **Someone forgot their password.** An admin creates a reset link under **Server admin**, **People**. If you are the only admin, run:
 

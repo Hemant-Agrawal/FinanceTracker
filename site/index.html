@@ -220,12 +220,23 @@
 
       <section class="wrap install" id="install" aria-labelledby="install-title">
         <h2 id="install-title">Give it a room in your house</h2>
-        <p class="lead">
-          A normal PC or a Raspberry Pi with a 64-bit system will do. It needs Docker with Compose 2.20 or newer.
-        </p>
+        <p class="lead">A normal PC or a Raspberry Pi with a 64-bit system will do. It needs Docker.</p>
         <div class="columns">
           <div>
-            <h3>Let an AI agent do it</h3>
+            <h3>Run one command</h3>
+            <p>It creates two small files and the secrets, and starts the app. Then open it and create your login.</p>
+            <pre
+              id="command"
+              tabindex="0"
+            ><code>curl -fsSL https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/install.sh | sh</code></pre>
+            <button class="button" type="button" data-copy="command" hidden>Copy</button>
+            <span class="said" role="status"></span>
+            <p>
+              <a href="docs/start/install/">Or do it by hand, in three steps</a>
+            </p>
+          </div>
+          <div>
+            <h3>Or let an AI agent do it</h3>
             <p>Give this to one that can run commands on your server, such as Claude Code. It asks before it acts.</p>
             <pre
               id="prompt"
@@ -233,16 +244,6 @@
             ><code>Download https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/install-with-ai.md with curl -L, and follow it to install RicheButler for me.</code></pre>
             <button class="button" type="button" data-copy="prompt" hidden>Copy</button>
             <span class="said" role="status"></span>
-          </div>
-          <div>
-            <h3>Or do it by hand</h3>
-            <p>
-              Copy two short files, fill in two secrets and start it with one command. Your server then opens on its
-              sign-in page, and only people you invite get in.
-            </p>
-            <p>
-              <a class="button plain" href="docs/start/install/">Open the steps</a>
-            </p>
           </div>
         </div>
       </section>

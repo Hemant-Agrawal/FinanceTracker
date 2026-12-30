@@ -1,23 +1,19 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
 import type { AiConnection, AiRequest, NewAiConnection } from '@richebutler/contract';
 import type { z } from 'zod';
-import type { Config } from '@/config';
 import type { Actor } from '@/core/actor';
 import * as ai from '@/core/ai';
 import type { Database } from '@/db/client';
-import { CurrentActor } from '@/http/guards';
+import { CurrentActor, OpenedAt } from '@/http/guards';
 import * as input from '@/http/input';
-import { CONFIG, DATABASE } from '@/http/tokens';
+import { DATABASE } from '@/http/tokens';
 
 const Id = () => Param('id', new input.Check(input.uuid));
 
 /** For the person: connecting assistants and deciding about what they ask. The assistants themselves use /mcp. */
 @Controller('api/assistants')
 export class AssistantsController {
-  constructor(
-    @Inject(DATABASE) private readonly db: Database,
-    @Inject(CONFIG) private readonly config: Config
-  ) {}
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
 
   @Get()
   list(@CurrentActor() actor: Actor): Promise<AiConnection[]> {
@@ -27,9 +23,10 @@ export class AssistantsController {
   @Post()
   connect(
     @CurrentActor() actor: Actor,
+    @OpenedAt() address: string,
     @Body(new input.Check(input.connectionInput)) body: z.infer<typeof input.connectionInput>
   ): Promise<NewAiConnection> {
-    return ai.createConnection(this.db, actor, this.config.APP_URL, body);
+    return ai.createConnection(this.db, actor, address, body);
   }
 
   @Delete(':id')

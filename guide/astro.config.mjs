@@ -21,7 +21,7 @@ export default defineConfig({
       customCss: ['./src/styles/theme.css'],
       sidebar: [
         { label: 'Overview', link: '/' },
-        group('Get started', 'start', ['what-is-richebutler', 'install', 'first-steps', 'key-ideas']),
+        group('Get started', 'start', ['what-is-richebutler', 'install', 'first-steps', 'other-ways', 'key-ideas']),
         group('Everyday money', 'money', [
           'accounts',
           'transactions',

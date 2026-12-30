@@ -24,15 +24,23 @@ The app never moves money, does not log in to your bank, and does not track you.
 
 You need Docker with Compose 2.20 or newer, on a normal PC or a 64-bit ARM computer such as a Raspberry Pi. Nothing has to be built.
 
+**With one command:** it makes a folder `richebutler`, creates the secrets and starts the app. [Read it first](install.sh), if you like.
+
+```bash
+curl -fsSL https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/install.sh | sh
+```
+
+**By hand:**
+
 1. Put [docker-compose.yml](docker-compose.yml) in a new folder. Copy its content, or download it. Nothing has to be changed.
-2. Put the content of [.env.example](.env.example) next to it, in a file named `.env`. Fill in its two secrets, each with a result of `openssl rand -hex 32`.
+2. Put the content of [.env.example](.env.example) next to it, in a file named `.env`. Put the result of `openssl rand -hex 32` after `APP_SECRET=`.
 3. Start it:
 
    ```bash
    docker compose up -d
    ```
 
-Then open http://localhost:7227 and create your login. All data stays on your server, and every feature is on. The [install guide](https://hemant-agrawal.github.io/RicheButler/docs/start/install/) says how to open it from other devices, and the [settings](https://hemant-agrawal.github.io/RicheButler/docs/server/settings/) how to turn things off.
+Then open http://localhost:7227, or port 7227 of your server from another device, and create your login right away: the first person is the admin. All data stays on your server, and every feature is on. The [settings](https://hemant-agrawal.github.io/RicheButler/docs/server/settings/) say how to turn things off.
 
 **With an AI agent:** or give this to one that can run commands on your server, such as Claude Code. It asks a few questions, then does the same.
 
@@ -45,7 +53,7 @@ The images are on GitHub as `ghcr.io/hemant-agrawal/richebutler`, and the same o
 Then read:
 
 - [First steps](https://hemant-agrawal.github.io/RicheButler/docs/start/first-steps/)
-- [HTTPS and a domain](https://hemant-agrawal.github.io/RicheButler/docs/server/https/), before anyone opens it from another device
+- [HTTPS and a domain](https://hemant-agrawal.github.io/RicheButler/docs/server/https/), before you use it with real data
 - [Backups](https://hemant-agrawal.github.io/RicheButler/docs/server/backups/) and [Restore](https://hemant-agrawal.github.io/RicheButler/docs/server/restore/)
 - [Update](https://hemant-agrawal.github.io/RicheButler/docs/server/update/), also when coming from 0.3.3 or older
 - [Troubleshooting](https://hemant-agrawal.github.io/RicheButler/docs/server/troubleshooting/)

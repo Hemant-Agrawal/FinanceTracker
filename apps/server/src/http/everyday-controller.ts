@@ -13,7 +13,6 @@ import type {
   WaitingMessage,
 } from '@richebutler/contract';
 import type { z } from 'zod';
-import type { Config } from '@/config';
 import type { Actor } from '@/core/actor';
 import * as checks from '@/core/bank-check';
 import { checkPurchase, getCalendar } from '@/core/forecast';
@@ -25,19 +24,16 @@ import * as refunds from '@/core/refunds';
 import * as review from '@/core/review';
 import * as rules from '@/core/rules';
 import type { Database } from '@/db/client';
-import { CurrentActor } from '@/http/guards';
+import { CurrentActor, OpenedAt } from '@/http/guards';
 import * as input from '@/http/input';
-import { CONFIG, DATABASE } from '@/http/tokens';
+import { DATABASE } from '@/http/tokens';
 
 const Id = () => Param('id', new input.Check(input.uuid));
 
 /** The calendar, loans, the bank check, rules, the review list, refunds, checked balances and bank messages. */
 @Controller('api')
 export class EverydayController {
-  constructor(
-    @Inject(DATABASE) private readonly db: Database,
-    @Inject(CONFIG) private readonly config: Config
-  ) {}
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
 
   @Get('calendar')
   calendar(
@@ -255,9 +251,10 @@ export class EverydayController {
   @Post('message-keys')
   addKey(
     @CurrentActor() actor: Actor,
+    @OpenedAt() address: string,
     @Body(new input.Check(input.messageKeyInput)) body: z.infer<typeof input.messageKeyInput>
   ): Promise<NewMessageKey> {
-    return messages.addMessageKey(this.db, actor, this.config.APP_URL, body.name);
+    return messages.addMessageKey(this.db, actor, address, body.name);
   }
 
   @Delete('message-keys/:id')

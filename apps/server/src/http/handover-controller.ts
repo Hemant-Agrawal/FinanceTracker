@@ -6,6 +6,7 @@ import type { Actor } from '@/core/actor';
 import * as handover from '@/core/handover';
 import { FieldCipher } from '@/core/secrets';
 import type { Database } from '@/db/client';
+import { fixedAddress } from '@/http/address';
 import { CurrentActor } from '@/http/guards';
 import * as input from '@/http/input';
 import { CONFIG, DATABASE } from '@/http/tokens';
@@ -24,7 +25,7 @@ export class HandoverController {
     @Inject(CONFIG) config: Config
   ) {
     this.cipher = new FieldCipher(config.APP_SECRET);
-    this.mail = { appUrl: config.APP_URL, emailReady: Boolean(config.SMTP_URL && config.SMTP_FROM) };
+    this.mail = { appUrl: fixedAddress(config), emailReady: Boolean(config.SMTP_URL && config.SMTP_FROM) };
   }
 
   @Get()
