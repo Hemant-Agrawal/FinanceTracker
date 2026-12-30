@@ -6,6 +6,12 @@ What people notice in each version. The release takes its notes from here, and t
 
 Nothing yet.
 
+## 0.3.8
+
+### New
+
+- **New versions:** admins get one notification for each, under the bell and on their phone. Turn it off under **Settings**, **Notifications**. **Check for updates** under **About** looks at once.
+
 ## 0.3.7
 
 ### New

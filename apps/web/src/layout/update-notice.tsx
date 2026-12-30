@@ -9,10 +9,16 @@ import { Dialog } from '@/ui/dialog';
 import { Hint } from '@/ui/hint';
 import { Notes } from '@/ui/notes';
 
+interface UpdateNoticeProps {
+  folded?: boolean;
+  /** Shows the changes at once, for someone who comes from a notification. */
+  startsOpen?: boolean;
+}
+
 /** Stands in the menu while a newer version is out. It opens what changed since the one that runs. */
-export function UpdateNotice({ folded = false }: { folded?: boolean }) {
+export function UpdateNotice({ folded = false, startsOpen = false }: UpdateNoticeProps) {
   const { data } = useUpdates();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startsOpen);
   const newest = data?.newer[0];
   if (!newest) return null;
   const label = t('Update available');

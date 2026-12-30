@@ -59,7 +59,7 @@ export const notificationQuery = z.object({
 });
 export const readInput = z.object({ read: z.boolean() });
 export const mutedInput = z.object({
-  muted: z.array(z.enum(['security', 'people', 'backup', 'bills', 'approvals'])).max(5),
+  muted: z.array(z.enum(['security', 'people', 'backup', 'bills', 'approvals', 'updates'])).max(6),
 });
 
 const base64Url = (length: number) => z.string().regex(new RegExp(`^[\\w-]{${length}}={0,2}$`), 'Not a valid key.');

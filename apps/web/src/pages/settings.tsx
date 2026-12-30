@@ -293,22 +293,28 @@ function DataSection() {
   );
 }
 
-const MUTABLE: { category: NotificationCategory; label: string; description: string }[] = [
+const MUTABLE: { category: NotificationCategory; label: string; description: string; adminOnly?: boolean }[] = [
   {
     category: 'bills',
     label: t('Bills, SIPs and deposits'),
     description: t('Payments that need you, and deposits that mature.'),
   },
   { category: 'approvals', label: t('AI assistants'), description: t('An assistant is waiting for your approval.') },
+  {
+    category: 'updates',
+    label: t('New versions'),
+    description: t('A newer version of this app is out. Only admins get this.'),
+    adminOnly: true,
+  },
   { category: 'people', label: t('People'), description: t('Someone joins or leaves, or your role changes.') },
 ];
 
 function NotificationsSection() {
-  const { muted } = useCurrentUser();
+  const { muted, role } = useCurrentUser();
   const mute = useMuteNotifications();
   return (
     <Section title={t('Notifications')}>
-      {MUTABLE.map(({ category, label, description }) => (
+      {MUTABLE.filter(item => !item.adminOnly || role === 'admin').map(({ category, label, description }) => (
         <SwitchRow
           key={category}
           label={label}

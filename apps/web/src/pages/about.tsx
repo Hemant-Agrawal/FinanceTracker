@@ -1,8 +1,11 @@
-import { BookOpen, Bug, Code, ExternalLink, Scale, Sparkles, type LucideIcon } from 'lucide-react';
+import { BookOpen, Bug, Code, ExternalLink, RefreshCw, Scale, Sparkles, type LucideIcon } from 'lucide-react';
+import { useSearchParams } from 'react-router';
 import { APP_NAME, GUIDE, SOURCE } from '@/config';
-import { useCurrentUser, useUpdates } from '@/data/api';
+import { useCheckUpdates, useCurrentUser, useUpdates } from '@/data/api';
+import { formatTime } from '@/lib/date';
 import { t } from '@/lib/i18n';
 import { UpdateNotice } from '@/layout/update-notice';
+import { Button } from '@/ui/button';
 import { Problem } from '@/ui/field';
 import { Column, Columns } from '@/ui/page';
 import { Section } from '@/ui/section';
@@ -76,6 +79,8 @@ export function AboutPage() {
 function ServerFacts() {
   const { features } = useCurrentUser();
   const updates = useUpdates();
+  const check = useCheckUpdates();
+  const isAsked = useSearchParams()[0].has('changes');
   return (
     <Section title={t('Updates')}>
       <div className="flex flex-col gap-3 p-4">
@@ -84,12 +89,25 @@ function ServerFacts() {
         ) : (
           updates.data &&
           (updates.data.newer.length > 0 ? (
-            <UpdateNotice />
+            <UpdateNotice key={String(isAsked)} startsOpen={isAsked} />
           ) : (
             <p>{t('No newer version is known. The server looks once a day.')}</p>
           ))
         )}
-        <Problem error={updates.error} />
+        {features.update_check && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Button disabled={check.isPending} onClick={() => check.mutate()}>
+              <RefreshCw size={16} aria-hidden="true" className={check.isPending ? 'animate-spin' : ''} />
+              {check.isPending ? t('Checking…') : t('Check for updates')}
+            </Button>
+            {updates.data?.checkedAt && (
+              <span role="status" className="text-small text-muted">
+                {t('Last checked {time}', { time: formatTime(updates.data.checkedAt) })}
+              </span>
+            )}
+          </div>
+        )}
+        <Problem error={updates.error ?? check.error} />
       </div>
     </Section>
   );
