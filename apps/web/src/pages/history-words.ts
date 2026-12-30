@@ -117,6 +117,7 @@ const ACTIONS: Record<string, string> = {
   'user.login': t('Logged in'),
   'user.password_used': t('Entered the right password'),
   'user.password': t('Changed the password'),
+  'user.profile': t('Changed the profile'),
   'user.create': t('Created a login'),
   'user.join': t('Got a login'),
   'user.reset': t('Set a new password with a reset link'),

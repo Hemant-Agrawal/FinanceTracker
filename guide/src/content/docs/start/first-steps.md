@@ -33,6 +33,7 @@ Open **Bills and SIPs** and add rent, electricity, your SIPs and your salary. Th
 
 ## 6. Add the rest, when you have time
 
+- **Settings**, **Profile**: your picture, name, country, and a second currency for your totals
 - [Mutual funds](../../wealth/mutual-funds/) and [stocks](../../wealth/stocks/), from one file each
 - [FD, PPF, property, gold and loans](../../wealth/net-worth/), by hand
 - [A family space](../../together/family-spaces/), for what you share

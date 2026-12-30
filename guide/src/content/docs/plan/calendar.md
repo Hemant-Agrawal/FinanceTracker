@@ -15,13 +15,27 @@ The **Calendar**, under **Plan** in the menu, answers one question first: what i
 
 So it is only as good as what you add. Without your salary, it can only go down.
 
-## The month
+## Month and week
 
-Below is the month, day by day. Tap a day to see what is planned, and what was spent. On phones it is a list.
+Choose **Month** or **Week** at the top. The week has room for everything on each day. Tap a day to see what is planned, and what was spent. On phones both are lists.
+
+Above the days you see what came in, what went out, and the **net result**. For a time that still runs, it also shows what is still planned. Below are the bills, SIPs and income that are **coming up**.
 
 A deposit that matures is shown but not counted, because the app does not know where the money goes.
 
 It is an estimate, not a promise.
+
+## Milestones
+
+The calendar also marks what you achieved, on its day:
+
+- a new home or vehicle, on the first day you entered a value for it
+- a loan that is paid off, and every prepayment
+- a goal that is reached
+- a yearly card fee that is waived, and lounge visits or bonuses your card unlocked. For that, enter the [goals of the card](../../cards/card-rewards/)
+- net worth that passes a round sum for the first time, such as 1, 5, 10 or 25 lakh. Ten lakh is a million
+
+They are worked out from what you wrote down, so a correction changes them too.
 
 ## Can I afford it?
 

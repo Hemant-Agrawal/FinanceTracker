@@ -66,6 +66,8 @@ interface HistoryQuery {
   /** Only this account, or only this one fund or stock. */
   account?: string;
   holding?: string;
+  /** Exactly these days, and not today. */
+  on?: Day[];
 }
 
 /**
@@ -75,7 +77,7 @@ interface HistoryQuery {
 export async function netWorthHistory(
   db: Queryable,
   actor: Actor,
-  { space, months = 12, today, of = 'everything', range, account: only, holding: onlyHolding }: HistoryQuery
+  { space, months = 12, today, of = 'everything', range, account: only, holding: onlyHolding, on }: HistoryQuery
 ): Promise<NetWorthPoint[]> {
   const kind = { everything: null, investments: 'investment', loans: 'loan' }[of];
   const [held] = onlyHolding
@@ -183,9 +185,11 @@ export async function netWorthHistory(
   const known = [...moves, ...[...values.values()].flat(), ...[...entries.values()].flat()]
     .filter(row => !onlyHolding || 'holdingId' in row)
     .reduce<Day | null>((earliest, row) => (!earliest || row.date < earliest ? row.date : earliest), null);
-  const days = range
-    ? daysOf(range, today, known)
-    : Array.from({ length: months }, (_, index) => endOfMonth(addMonths(first, index - months)));
+  const days = on
+    ? on
+    : range
+      ? daysOf(range, today, known)
+      : Array.from({ length: months }, (_, index) => endOfMonth(addMonths(first, index - months)));
   const points: NetWorthPoint[] = [];
   for (const date of days) {
     const point = { date, owned: 0, owed: 0 };
@@ -196,6 +200,7 @@ export async function netWorthHistory(
     }
     points.push(point);
   }
+  if (on) return points;
   // Months before anything was written down would only show a flat line.
   const start = points.findIndex(point => point.owned !== 0 || point.owed !== 0);
   const now = onlyHolding
@@ -205,6 +210,18 @@ export async function netWorthHistory(
       : await totalsOf(db, actor, space);
   if (start === -1 && now.owned + now.owed === 0) return [];
   return [...(start === -1 ? [] : points.slice(start)), { date: today, ...now }];
+}
+
+/** What everything was worth at the end of each of these days. Zero before anything was written down. */
+export async function worthOn(
+  db: Queryable,
+  actor: Actor,
+  space: SpaceFilter,
+  on: Day[],
+  today: Day
+): Promise<NetWorthPoint[]> {
+  const points = await netWorthHistory(db, actor, { space, today, on });
+  return points.length > 0 ? points : on.map(date => ({ date, owned: 0, owed: 0 }));
 }
 
 const sumOf = (books: Account[]) => ({

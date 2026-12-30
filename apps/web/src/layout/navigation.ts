@@ -1,6 +1,7 @@
 import type { FeatureKey } from '@richebutler/contract';
 import {
   History,
+  Info,
   ScrollText,
   ArrowLeftRight,
   Bell,
@@ -20,6 +21,7 @@ import {
   ToggleRight,
   TrendingUp,
   UserCog,
+  UserRound,
   Users,
   Wallet,
   Wand2,
@@ -133,10 +135,12 @@ const SETTINGS: SettingsGroup[] = [
   {
     label: t('You'),
     items: [
+      { to: '/settings/profile', label: t('Profile'), icon: UserRound, move: 'lift' },
       { to: '/settings', label: t('Login and security'), icon: KeyRound, move: 'tip', exact: true },
       { to: '/settings/notifications', label: t('Notifications'), icon: Bell, move: 'tip' },
       { to: '/settings/device', label: t('Device and data'), icon: Smartphone, move: 'dip' },
       { to: '/settings/history', label: t('History'), icon: History, move: 'turn' },
+      { to: '/settings/about', label: t('About'), icon: Info, move: 'tip' },
     ],
   },
   {

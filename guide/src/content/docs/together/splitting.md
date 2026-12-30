@@ -9,7 +9,7 @@ description: 'Share the cost of a trip, a flat or a dinner, and settle up with t
 
 Choose **Split an expense** under **Splitting**, or **Split this expense** while you add one. It opens a window of its own.
 
-1. Enter the amount and what it was for. Beside the amount, say who paid: **You** or **Someone else**.
+1. Enter the amount and what it was for. You can add up while typing, such as 100+200, or take something off with 500−120. Beside the amount, say who paid: **You** or **Someone else**.
 2. Choose **Split with**, then a group or friends. A new name is enough, and nobody needs a login.
 3. It is split equally at once. Choose another way if that does not fit:
    - **By amount:** what each one pays

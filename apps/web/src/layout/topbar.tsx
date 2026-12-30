@@ -1,8 +1,9 @@
-import { Eye, EyeOff, PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react';
 import { Link } from 'react-router';
 import { APP_NAME } from '@/config';
 import { useCurrentUser } from '@/data/api';
 import { useAdd } from '@/layout/add';
+import { LanguageMenu, ThemeMenu } from '@/layout/look-menus';
 import { Logo } from '@/layout/logo';
 import { NotificationBell } from '@/layout/notification-bell';
 import { useMenuFolded } from '@/layout/sidebar';
@@ -16,7 +17,7 @@ const ICON_LINK =
   'relative inline-flex size-(--control-h) shrink-0 items-center justify-center rounded-control transition-colors hover:bg-hover data-[state=open]:bg-accent-soft data-[state=open]:text-accent';
 
 export function Topbar({ onMenu }: { onMenu: () => void }) {
-  const { amountsHidden, toggleAmounts, toggleMenu } = usePreferences();
+  const { toggleMenu } = usePreferences();
   const isPhone = useMedia(PHONE);
   const isTablet = useMedia(TABLET);
   const folded = useMenuFolded();
@@ -61,9 +62,8 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
           {t('Add')}
         </Button>
       )}
-      <Button look="quiet" icon onClick={toggleAmounts} aria-label={t('Hide amounts')} aria-pressed={amountsHidden}>
-        {amountsHidden ? <EyeOff size={19} /> : <Eye size={19} />}
-      </Button>
+      <ThemeMenu className={ICON_LINK} />
+      <LanguageMenu className={ICON_LINK} />
       <NotificationBell className={ICON_LINK} />
       <ProfileMenu />
     </header>

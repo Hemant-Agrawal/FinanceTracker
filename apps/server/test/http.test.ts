@@ -12,6 +12,7 @@ import type { Database } from '@/db/client';
 import type { Email } from '@/email';
 import { createJobs } from '@/jobs';
 import { createDatabase, newUser, tokenOf } from './helpers';
+import { version } from '../package.json';
 
 const ORIGIN = 'http://localhost:3000';
 const admin = newUser('admin');
@@ -98,6 +99,7 @@ describe('over HTTP', () => {
     cookie = result.cookie;
     const me = await call('/api/me', { cookie });
     expect(me.body).toMatchObject({ email: admin.email, role: 'admin', spaces: [{ kind: 'private', role: 'owner' }] });
+    expect(me.body.version).toBe(version);
     expect(JSON.stringify(me.body)).not.toContain('password');
   });
 

@@ -1,7 +1,7 @@
 import type { EntryType, Paise } from '@richebutler/contract';
 import { ChevronDown, type LucideIcon } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
-import { currencyName, symbolOf, typedMoney } from '@/lib/money';
+import { useId, useRef, useState, type ReactNode } from 'react';
+import { currencyName, isSum, sumMoney, symbolOf, typedMoney } from '@/lib/money';
 import { Chip } from '@/ui/chip';
 import { MoneyInput } from '@/ui/money-input';
 import { IconTile } from '@/ui/icon-tile';
@@ -22,11 +22,15 @@ interface BigAmountProps {
   caption?: string;
   required?: boolean;
   disabled?: boolean;
+  /** Lets someone type 100+200. The form reads it with sumMoney. */
+  sums?: boolean;
 }
 
 /** The one big number of a form. Grows with what is typed. */
 export function BigAmount(props: BigAmountProps) {
-  const { value, onChange, currency = 'INR', caption, required = true, disabled } = props;
+  const { value, onChange, currency = 'INR', caption, required = true, disabled, sums } = props;
+  const input = useRef<HTMLInputElement>(null);
+  const total = sums && isSum(value) ? sumMoney(value) : null;
   const label = props.label ?? t('Amount in {currencyName}', { currencyName: currencyName(currency) });
   // Only an empty one takes the focus. Otherwise a phone would open its keyboard over what is there.
   const [startsEmpty] = useState(value === '');
@@ -39,7 +43,10 @@ export function BigAmount(props: BigAmountProps) {
           {symbolOf(currency)}
         </span>
         <MoneyInput
+          ref={input}
+          sums={sums}
           currency={currency}
+          onBlur={() => total !== null && total > 0 && onChange(typedMoney(total))}
           required={required}
           disabled={disabled}
           autoFocus={startsEmpty}
@@ -52,6 +59,32 @@ export function BigAmount(props: BigAmountProps) {
           className={`field-sizing-content max-w-full min-w-6 bg-transparent leading-[52px] font-semibold outline-none placeholder:text-field-line disabled:text-muted ${value.length > 11 ? 'text-[24px]' : 'text-[40px]'}`}
         />
       </label>
+      {sums && (
+        <div className="flex min-h-7 items-center gap-1.5">
+          {(['+', '−'] as const).map(sign => (
+            <button
+              key={sign}
+              type="button"
+              aria-label={sign === '+' ? t('Add another amount') : t('Take an amount off')}
+              // The amount keeps the cursor, so a phone keeps its keyboard.
+              onPointerDown={event => event.preventDefault()}
+              onClick={() => {
+                if (value.trim()) onChange(`${value.trim().replace(/[+\-−]$/, '')}${sign}`);
+                input.current?.focus();
+              }}
+              className="flex size-7 items-center justify-center rounded-full bg-surface text-section font-semibold text-muted hover:text-ink"
+            >
+              {sign}
+            </button>
+          ))}
+          {total !== null && (
+            <span aria-live="polite" className="pl-1 text-section font-semibold">
+              = {symbolOf(currency)}
+              {typedMoney(total)}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }

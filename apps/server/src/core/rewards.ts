@@ -467,6 +467,46 @@ export async function cardOverview(db: Queryable, actor: Actor, accountId: strin
   };
 }
 
+/** Goals of cards that were reached in a time, each on the day when enough was spent. */
+export async function cardGoalsReached(
+  db: Queryable,
+  actor: Actor,
+  filter: SpaceFilter,
+  from: Day,
+  to: Day
+): Promise<{ card: string; kind: CardGoal['kind']; label: string; date: Day }[]> {
+  const cards = await cardsOf(db, actor, filter);
+  const plans = await plansOf(
+    db,
+    cards.map(card => card.id)
+  );
+  const reached: { card: string; kind: CardGoal['kind']; label: string; date: Day }[] = [];
+  for (const card of cards) {
+    const terms = await termsOf(db, card.id);
+    if (terms.goals.length === 0) continue;
+    const plan = plans.get(card.id);
+    const spends = (await spendsOf(db, [card.id], addMonths(from, -12), to)).get(card.id)!;
+    const counted = spends
+      .filter(spend => !plan || !terms.skipsUnrewarded || (ruleFor(plan.rules, spend) ?? plan).earn > 0)
+      .sort((a, b) => a.date.localeCompare(b.date));
+    for (const goal of terms.goals) {
+      // A time can hold several months or quarters, such as a week around the first of a month.
+      for (let day = from; day <= to;) {
+        const time = timeOf(day, goal.period, terms.feeDate);
+        let spent = 0;
+        const last = counted.find(
+          spend => spend.date >= time.from && spend.date <= time.to && (spent += spend.amount) >= goal.spend
+        );
+        if (last && last.date >= from) {
+          reached.push({ card: card.name, kind: goal.kind, label: goal.label, date: last.date });
+        }
+        day = addDays(time.to, 1);
+      }
+    }
+  }
+  return reached;
+}
+
 /** What was owed when the last bill was made. Whatever was paid into the card since then pays it off. */
 async function lastBill(db: Queryable, accountId: string, on: Day): Promise<CardOverview['billed']> {
   const total = (when: SQL) => sql<number>`coalesce(sum(${posting.amount}) filter (where ${when}), 0)`.mapWith(Number);

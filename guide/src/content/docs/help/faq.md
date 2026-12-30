@@ -57,7 +57,7 @@ Yes, see [Use the API](../../server/api/).
 
 ## Which languages does it have?
 
-English, हिन्दी, Deutsch, Español and Français. Open the menu behind your picture and choose one, or use the links at the bottom of the sign-in page. Each device can have its own. Emails and notifications on a phone stay in English. The categories you start with are translated, but files you export and AI assistants use their English names. Your own categories keep the name you gave them. The texts are new, so [tell us](https://github.com/Hemant-Agrawal/RicheButler/issues) what sounds wrong.
+English, हिन्दी, Deutsch, Español and Français. Choose one at the top of every page, or under **Settings**, **Profile**, or use the links at the bottom of the sign-in page. Each device can have its own. Emails and notifications on a phone stay in English. The categories you start with are translated, but files you export and AI assistants use their English names. Your own categories keep the name you gave them. The texts are new, so [tell us](https://github.com/Hemant-Agrawal/RicheButler/issues) what sounds wrong.
 
 ## Can I get my data out?
 

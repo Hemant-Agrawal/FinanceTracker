@@ -422,6 +422,17 @@ export const calendarQuery = z.object({
   month: z.string().regex(/^20\d\d-(0[1-9]|1[0-2])$/, 'Use a month like 2026-12.'),
   today: day,
   everyday: z.stringbool().default(true),
+  /** Any day of a week, to see that week instead of the month. */
+  week: day.optional(),
+});
+export const milestonesQuery = z.object({ space: spaceFilter.default('all'), from: day, to: day, today: day });
+export const profileInput = z.object({
+  name: z.string().trim().min(1, 'Enter a name.').max(80),
+  country: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .nullable(),
+  currency: z.string().regex(/^[A-Z]{3}$/),
 });
 export const historyQuery = z.object({
   space: spaceFilter.default('all'),

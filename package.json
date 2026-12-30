@@ -1,6 +1,6 @@
 {
   "name": "richebutler",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "private": true,
   "license": "AGPL-3.0-only",
   "workspaces": [
@@ -8,8 +8,9 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "concurrently -k -n db,server,web -c blue,green,magenta \"npm:dev:db\" \"npm:dev:server\" \"npm:dev:web\"",
+    "dev": "concurrently -k -n db,ml,server,web -c blue,yellow,green,magenta \"npm:dev:db\" \"npm:dev:ml\" \"npm:dev:server\" \"npm:dev:web\"",
     "dev:db": "npm run dev:db -w @richebutler/server",
+    "dev:ml": "npm run dev:ml -w @richebutler/server",
     "dev:server": "npm run dev -w @richebutler/server",
     "dev:web": "npm run dev -w @richebutler/web",
     "dev:seed": "npm run dev:seed -w @richebutler/server",

@@ -5,7 +5,7 @@ import { useAccounts, useAddCategory, useCategories, useCurrentUser, useGroups, 
 import type { AddStart, SplitStart } from '@/layout/add';
 import { today } from '@/lib/date';
 import { t } from '@/lib/i18n';
-import { parseMoney } from '@/lib/money';
+import { sumMoney } from '@/lib/money';
 import { useSuggestedChoice } from '@/pages/suggested';
 import { ReceiptButton } from '@/pages/receipt-button';
 import { describeShares, EQUAL, readShares, ShareEditor } from '@/pages/share-editor';
@@ -67,7 +67,7 @@ function SplitForm({
     item.canEdit && item.spaceId === own && !item.foreign && ['bank', 'cash', 'card', 'other'].includes(item.kind);
   const payable = accounts.data?.filter(canPay) ?? [];
   const account = payable.find(item => item.id === accountId) ?? payable[0];
-  const amount = Math.max(0, parseMoney(amountText) ?? 0);
+  const amount = Math.max(0, sumMoney(amountText) ?? 0);
   const group = groups.data?.find(item => item.id === chosen.groupId);
   const payer = people.find(person => person.key === paidBy);
   const paidByMe = paidBy === 'me';
@@ -122,7 +122,7 @@ function SplitForm({
           </Tiles>
           <MoneyPanel type="expense">
             <div className="flex w-full flex-wrap items-center justify-center gap-x-6 gap-y-2">
-              <BigAmount value={amountText} onChange={setAmountText} />
+              <BigAmount value={amountText} onChange={setAmountText} sums />
               <div
                 role="group"
                 aria-label={t('Paid by')}

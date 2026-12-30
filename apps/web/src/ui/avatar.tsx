@@ -1,4 +1,11 @@
-const SIZES = { small: 'size-6 text-[10px]', normal: 'size-9 text-small', large: 'size-14 text-section' };
+import { usePersonPicture } from '@/ui/person-pictures';
+
+const SIZES = {
+  small: 'size-6 text-[10px]',
+  normal: 'size-9 text-small',
+  large: 'size-14 text-section',
+  huge: 'size-20 text-title',
+};
 
 /** The same name always gets the same colour, 0 to 5. */
 export function tintNumber(text: string): number {
@@ -20,6 +27,10 @@ function initials(name: string): string {
 
 /** Always shown next to the name, so screen readers can skip it. */
 export function Avatar({ name, size = 'normal' }: { name: string; size?: keyof typeof SIZES }) {
+  const picture = usePersonPicture(name);
+  if (picture) {
+    return <img src={picture} alt="" className={`inline-block shrink-0 rounded-full object-cover ${SIZES[size]}`} />;
+  }
   return (
     <span
       aria-hidden="true"

@@ -21,7 +21,7 @@ docker build -t richebutler-ml machine-learning
 docker run --rm -p 127.0.0.1:3003:3003 richebutler-ml
 ```
 
-The app in development finds it there by itself. To run the tests:
+`npm run dev` starts the published one by itself when Docker runs. Start your own first, or name it with `ML_IMAGE`. To run the tests:
 
 ```bash
 docker run --rm --network none richebutler-ml python -m unittest -v test_server

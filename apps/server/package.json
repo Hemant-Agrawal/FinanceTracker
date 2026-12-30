@@ -1,6 +1,6 @@
 {
   "name": "@richebutler/server",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
@@ -12,6 +12,7 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "dev:db": "tsx dev/postgres.ts",
+    "dev:ml": "tsx dev/reading.ts",
     "dev:seed": "tsx dev/seed.ts",
     "measure": "tsx dev/measure.ts"
   },
@@ -51,7 +52,7 @@
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "tsx": "^4.0.0",
-    "typescript": "^5.9.0",
+    "typescript": "~6.0.3",
     "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"
   }

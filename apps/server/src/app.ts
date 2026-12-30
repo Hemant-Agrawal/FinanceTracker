@@ -16,6 +16,7 @@ import type { BackupService } from '@/backup/service';
 import type { Config } from '@/config';
 import { fixFeatures } from '@/core/features';
 import { MOST_BYTES } from '@/core/attachments';
+import { MOST_PICTURE_BYTES } from '@/core/profile';
 import type { Database } from '@/db/client';
 import type { SendEmail } from '@/email';
 import { AdminController, NotificationsController } from '@/http/admin-controllers';
@@ -147,6 +148,7 @@ export async function createApp({ config, db, backups, jobs, sendEmail, webFolde
   // Statements are larger than anything else that is sent.
   app.use(['/api/imports', '/api/investments/statements', '/api/investments/trades'], express.json({ limit: '8mb' }));
   app.use('/api/transactions/:id/files', express.raw({ type: () => true, limit: MOST_BYTES }));
+  app.use('/api/me/picture', express.raw({ type: () => true, limit: MOST_PICTURE_BYTES }));
   app.use(express.json({ limit: '100kb' }));
 
   // AI assistants bring their own token instead of a login, so this stays outside the session checks below.

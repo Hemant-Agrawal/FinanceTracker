@@ -73,6 +73,30 @@ export function groupMoney(text: string, currency = 'INR'): string {
   return `${sign}${digits!.replace(groups, ',')}${fraction}`;
 }
 
+const SIGNS = /([+\-−])/;
+/** Whether something is added or taken off, and not only a sign in front. */
+export const isSum = (text: string) => SIGNS.test(text.trim().slice(1));
+
+/** The same for "1250 + 300", where each number gets its commas. */
+export function groupSum(text: string, currency = 'INR'): string {
+  const parts = text.replace(/\s/g, '').split(SIGNS);
+  return parts.map(part => groupMoney(part, currency)).join('');
+}
+
+/** Reads "1,250 + 300 - 50" as one amount. A sign at the end waits for the next number, and changes nothing yet. */
+export function sumMoney(text: string, decimals = 2): Minor | null {
+  const parts = text
+    .replace(/\s/g, '')
+    .replace(/[+\-−]$/, '')
+    .split(SIGNS);
+  let total = parseMoney(parts[0]!, decimals);
+  for (let index = 1; index < parts.length && total !== null; index += 2) {
+    const next = parseMoney(parts[index + 1]!, decimals);
+    total = next === null ? null : parts[index] === '+' ? total + next : total - next;
+  }
+  return total;
+}
+
 /** An amount as it is typed, for a field that already has one. */
 export function typedMoney(amount: Minor, decimals = 2): string {
   const digits = String(Math.abs(amount)).padStart(decimals + 1, '0');
@@ -93,6 +117,10 @@ export const typedRate = (rate: Rate): string => String(rate / 1_000_000);
 /** What a foreign amount is about worth, to show while typing. The server works out what is saved. */
 export const roughly = (amount: Minor, decimals: number, rate: Rate): Paise =>
   Math.round((amount / 10 ** decimals) * (rate / 10_000));
+
+/** What rupees are about worth in another currency, the other way round. */
+export const inCurrency = (value: Paise, decimals: number, rate: Rate): Minor =>
+  Math.round((value / 100 / (rate / 1_000_000)) * 10 ** decimals);
 
 /** Reads a typed number with up to 4 decimals, such as a share price, as whole steps of 0.0001. */
 export function parseFine(text: string): number | null {

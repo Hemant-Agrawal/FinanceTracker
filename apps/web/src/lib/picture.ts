@@ -42,3 +42,23 @@ export async function smaller(file: File): Promise<Blob> {
     );
   });
 }
+
+const SQUARE = 256;
+
+/** The middle of a picture as a small square, for the round picture beside a name. */
+export async function squareOf(file: File): Promise<Blob> {
+  const whole = await drawn(file, 1200);
+  const side = Math.min(whole.width, whole.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = SQUARE;
+  const context = canvas.getContext('2d')!;
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(whole, (whole.width - side) / 2, (whole.height - side) / 2, side, side, 0, 0, SQUARE, SQUARE);
+  return new Promise((done, fail) => {
+    canvas.toBlob(
+      blob => (blob ? done(blob) : fail(new Error('This picture could not be made smaller.'))),
+      'image/jpeg',
+      0.85
+    );
+  });
+}

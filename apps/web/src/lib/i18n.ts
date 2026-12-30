@@ -22,8 +22,19 @@ function savedLanguage(): Language {
 
 export const language: Language = savedLanguage();
 if (typeof document !== 'undefined') document.documentElement.lang = language;
+const COUNTRY = 'country';
+/** The country from the profile, remembered here because dates are written before the person is known. */
+function savedCountry(): string {
+  try {
+    return /^[A-Z]{2}$/.exec(localStorage.getItem(COUNTRY) ?? '')?.[0] ?? '';
+  } catch {
+    return '';
+  }
+}
+
+const HOME = { en: 'IN', hi: 'IN', de: 'DE', es: 'ES', fr: 'FR' }[language];
 /** For dates. Always the digits 0 to 9, so amounts line up and can be typed as they are shown. */
-export const LOCALE = { en: 'en-IN', hi: 'hi-IN-u-nu-latn', de: 'de-DE', es: 'es-ES', fr: 'fr-FR' }[language];
+export const LOCALE = `${language}-${savedCountry() || HOME}-u-ca-gregory-nu-latn`;
 /** For numbers. Rupees are grouped and shortened in lakh and crore in every language, like the amounts everywhere else. */
 export const NUMBERS = language === 'hi' ? LOCALE : 'en-IN';
 
@@ -51,6 +62,21 @@ export const setTexts = (next: Texts) => {
 
 export function changeLanguage(next: Language): void {
   localStorage.setItem(SAVED, next);
+  location.reload();
+}
+
+/** Takes effect the next time the app loads. */
+export function rememberCountry(country: string): void {
+  try {
+    localStorage.setItem(COUNTRY, country);
+  } catch {
+    // Storage can be blocked. Dates then look as they do in the home of the language.
+  }
+}
+
+export function changeCountry(country: string): void {
+  if (country === savedCountry()) return;
+  rememberCountry(country);
   location.reload();
 }
 

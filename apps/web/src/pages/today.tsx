@@ -13,6 +13,8 @@ import { DueText, PayDialog, ShortWarning } from '@/pages/bill-parts';
 import { RequestCard } from '@/pages/request-card';
 import { Amount, RollingAmount } from '@/ui/amount';
 import { Button } from '@/ui/button';
+import { HideAmounts } from '@/ui/hide-amounts';
+import { InOwnCurrency } from '@/ui/second-currency';
 import { EntryIcon } from '@/ui/entry-icon';
 import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
@@ -230,8 +232,12 @@ function MonthLine({ summary }: { summary: TodaySummary }) {
           <RollingAmount value={left} className={`mt-2 block text-hero font-semibold ${left < 0 ? 'text-loss' : ''}`} />
         </div>
         <div className="md:text-right">
-          <p className="text-muted">{t('Net worth')}</p>
+          <p className="flex items-center gap-1 text-muted md:justify-end">
+            {t('Net worth')}
+            <HideAmounts />
+          </p>
           <RollingAmount value={netWorth} format="short" className="mt-2 block text-title font-semibold" />
+          <InOwnCurrency value={netWorth} className="mt-1" />
         </div>
       </div>
       <div aria-hidden="true" className="mt-5 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-hover">

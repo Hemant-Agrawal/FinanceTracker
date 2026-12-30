@@ -2,7 +2,7 @@ import type { Paise, SharedEntry, SplitGroupDetail } from '@richebutler/contract
 import { useState, type FormEvent } from 'react';
 import { useAccounts, useCategories, useCurrentUser, useSaveShared } from '@/data/api';
 import { today } from '@/lib/date';
-import { parseMoney } from '@/lib/money';
+import { parseMoney, sumMoney } from '@/lib/money';
 import { readShares, ShareEditor, type Sharer, type Shares } from '@/pages/share-editor';
 import { BigAmount, FormButtons, LineInput, typed, MoneyPanel } from '@/ui/entry-parts';
 import { DayField } from '@/ui/day-field';
@@ -77,7 +77,7 @@ export function ExpenseForm({ group, entry, onDone }: FormProps & { entry: Share
   const [day, setDay] = useState(entry.date);
   const [shares, setShares] = useState(() => sharesOf(entry, people));
   const [problem, setProblem] = useState<string>();
-  const amount = parseMoney(amountText) ?? 0;
+  const amount = sumMoney(amountText) ?? 0;
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -92,7 +92,7 @@ export function ExpenseForm({ group, entry, onDone }: FormProps & { entry: Share
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
       <MoneyPanel type="expense">
-        <BigAmount value={amountText} onChange={setAmountText} />
+        <BigAmount value={amountText} onChange={setAmountText} sums />
         <LineInput name="description" hint={t('What was it for?')} defaultValue={entry.description} />
       </MoneyPanel>
       <DayField value={day} onChange={setDay} />
