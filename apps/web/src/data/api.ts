@@ -269,8 +269,7 @@ export async function logOut(): Promise<void> {
   location.assign('/');
 }
 
-export const setUp = (body: { code: string; name: string; email: string; password: string }) =>
-  request('POST', '/setup', body);
+export const setUp = (body: { name: string; email: string; password: string }) => request('POST', '/setup', body);
 export const join = (body: { token: string; name: string; email: string; password: string }) =>
   request('POST', '/join', body);
 export const resetPassword = (body: { token: string; password: string }) => request('POST', '/reset', body);

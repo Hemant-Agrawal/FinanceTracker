@@ -154,7 +154,7 @@ export function createAuth(db: Database, config: Config) {
     },
     emailAndPassword: {
       enabled: true,
-      // Logins are created only by the setup code or an invite, in core/access.ts.
+      // Logins are created only by the first setup or an invite, in core/access.ts.
       disableSignUp: true,
       minPasswordLength: PASSWORD_MIN,
       maxPasswordLength: PASSWORD_MAX,

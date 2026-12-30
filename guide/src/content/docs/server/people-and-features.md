@@ -42,6 +42,8 @@ Turn parts of the app on or off for everyone. Turning one off hides it. Nothing 
 
 The two that are off are the only ones that contact an outside service by themselves.
 
+A switch that cannot be moved is decided by a line such as `FEATURE_REWARDS=0` in the [settings](../../server/settings/#features) of the server.
+
 ## Server
 
 Shows [backups](../../server/backups/), [AI for reading files](../../money/read-with-ai/), a test email, background work and the version.

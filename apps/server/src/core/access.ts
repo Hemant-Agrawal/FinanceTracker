@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import type { CreatedLink, LinkInfo, SpaceRole } from '@richebutler/contract';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
@@ -37,34 +37,23 @@ const RESET_HOURS = 2;
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
-/** Printed in the server log. Whoever can read the log owns the server, and may create the first admin. */
-export class SetupCode {
-  readonly value = randomBytes(10).toString('hex').toUpperCase().match(/.{5}/g)!.join('-');
-
-  matches(attempt: string): boolean {
-    const digest = (text: string) => createHash('sha256').update(text.trim().toUpperCase()).digest();
-    return timingSafeEqual(digest(attempt), digest(this.value));
-  }
-}
-
 export async function needsSetup(db: Queryable): Promise<boolean> {
   const [first] = await db.select({ id: authUser.id }).from(authUser).limit(1);
   return !first;
 }
 
-export async function createFirstAdmin(
-  db: Database,
-  code: SetupCode,
-  attempt: string,
-  user: NewUser,
-  hash: HashPassword
-): Promise<void> {
-  if (!code.matches(attempt)) throw new CoreError('forbidden', 'That setup code is not right. Check the server log.');
+/** Whoever opens a new server first runs it. After that, there is only an invite. */
+export async function createFirstAdmin(db: Database, user: NewUser, hash: HashPassword): Promise<void> {
+  const refuseSecond = async (on: Queryable) => {
+    if (!(await needsSetup(on))) throw new CoreError('conflict', 'This server is already set up. Log in instead.');
+  };
+  // Asked first, because hashing is slow on purpose, and anyone may send this.
+  await refuseSecond(db);
   const password = await hash(user.password);
   await db.transaction(async tx => {
     // Two people submitting at once must not both become admin.
     await tx.execute(sql`SELECT pg_advisory_xact_lock(${SETUP_LOCK})`);
-    if (!(await needsSetup(tx))) throw new CoreError('conflict', 'This server is already set up. Log in instead.');
+    await refuseSecond(tx);
     const userId = await insertUser(tx, user, password, 'admin');
     await audit(tx, { userId, via: 'app' }, { action: 'server.setup', subjectId: userId });
   });

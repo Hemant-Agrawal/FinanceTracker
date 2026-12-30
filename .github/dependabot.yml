@@ -1,18 +1,25 @@
 # Proposes updates as pull requests. Nothing is merged by itself, and every proposal runs the same checks.
+# They go to develop, like all work. Security fixes always go to the main branch, GitHub does not let one choose.
 version: 2
 updates:
   - package-ecosystem: npm
     directories: [/, /guide]
+    target-branch: develop
     schedule: { interval: weekly, day: monday }
     # A harmful version of a library is usually found within days. Security fixes do not wait.
     cooldown: { default-days: 7 }
     groups:
       small-updates:
         update-types: [minor, patch]
+    ignore:
+      # They describe the Node version the app runs on, so they move together with it.
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
 
   # Changes requirements.in and the fingerprints in requirements.txt.
   - package-ecosystem: pip
     directory: /machine-learning
+    target-branch: develop
     schedule: { interval: weekly, day: monday }
     cooldown: { default-days: 7 }
     groups:
@@ -21,6 +28,7 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
+    target-branch: develop
     schedule: { interval: weekly, day: monday }
     cooldown: { default-days: 7 }
     groups:
@@ -29,6 +37,7 @@ updates:
 
   - package-ecosystem: docker
     directories: [/, /.github/scanner, /machine-learning]
+    target-branch: develop
     schedule: { interval: weekly, day: monday }
     ignore:
       # A new major version of Node is a decision, not an update.
@@ -37,6 +46,7 @@ updates:
 
   - package-ecosystem: docker-compose
     directory: /
+    target-branch: develop
     schedule: { interval: weekly, day: monday }
     ignore:
       # A new major version of Postgres cannot read the old data without moving it first.

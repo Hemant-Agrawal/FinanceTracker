@@ -17,19 +17,21 @@ import {
 } from './helpers';
 
 describe('first setup', () => {
-  it('needs the right code and makes exactly one admin, even when raced', async () => {
+  it('makes the first person the only admin, even when raced', async () => {
     const { db } = await createDatabase();
-    const code = new access.SetupCode();
-    await expect(access.createFirstAdmin(db, code, 'WRONG', newUser('x'), fakeHash)).rejects.toMatchObject({
-      kind: 'forbidden',
-    });
     expect(await access.needsSetup(db)).toBe(true);
 
     const results = await Promise.allSettled(
-      ['a', 'b', 'c'].map(name => access.createFirstAdmin(db, code, code.value.toLowerCase(), newUser(name), fakeHash))
+      ['a', 'b', 'c'].map(name => access.createFirstAdmin(db, newUser(name), fakeHash))
     );
     expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1);
     expect(await access.needsSetup(db)).toBe(false);
+
+    // Hashing a password takes long, so a stranger must not be able to ask for it again and again.
+    let hashed = 0;
+    const slowHash = async () => String(++hashed);
+    await expect(access.createFirstAdmin(db, newUser('late'), slowHash)).rejects.toMatchObject({ kind: 'conflict' });
+    expect(hashed).toBe(0);
   });
 });
 

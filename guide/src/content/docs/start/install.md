@@ -79,13 +79,9 @@ It creates its database on its own. The first start can take a minute. Check tha
 docker compose ps
 ```
 
-### 5. Find the setup code
+### 5. Create your admin login
 
-```bash
-docker compose logs app
-```
-
-Open your `APP_URL`, enter the code, and create the admin login. Then go on with [First steps](../../start/first-steps/).
+Open your `APP_URL`, and enter your name, email and a password. The first person to do this runs the server, so do it right after the start, and before you make the address reachable from the internet. Or have it created at the first start, with [`ADMIN_EMAIL` and `ADMIN_PASSWORD`](../../server/settings/#first-admin). Then go on with [First steps](../../start/first-steps/).
 
 :::danger[Save your .env file]
 Keep a copy away from the server, for example in a password manager. Saved cards and bank details cannot be read again without its `APP_SECRET`, not even from a backup.
@@ -99,7 +95,7 @@ Some tools, such as Portainer, Dockge or the one of a NAS, take a single compose
 curl -fsSLO https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/docker-compose.example.yml
 ```
 
-Change the four lines marked `CHANGE`, and start it. Then [find the setup code](#5-find-the-setup-code) as above. Everything with your secrets is in this file now, so do not share it.
+Change the four lines marked `CHANGE`, and start it. Then [create your admin login](#5-create-your-admin-login) as above. Everything with your secrets is in this file now, so do not share it.
 
 ## From Docker Hub
 

@@ -9,8 +9,7 @@ export default {
   ' It works for people who already have a login here.': ' यह उन लोगों के लिए है जिनका यहाँ पहले से लॉगिन है।',
   ' It works for people who already have a login here. New people need an admin.':
     ' यह उन लोगों के लिए है जिनका यहाँ पहले से लॉगिन है। नए लोगों के लिए एडमिन की ज़रूरत है।',
-  ' Look twice at {doubts}: an amount there is not in the text.':
-    ' {doubts} को दोबारा देखें: वहाँ की एक रकम टेक्स्ट में नहीं है।',
+  ' Look twice at {doubts}: an amount there is not in the text.': ' {doubts} को दोबारा देखें: वहाँ की एक रकम टेक्स्ट में नहीं है।',
   ' They also see every account in this family space.': ' उसे इस परिवार स्पेस के सभी खाते भी दिखेंगे।',
   ', {amount} {word} than before': ', पहले से {amount} {word}',
   ', {reward} left until the limit': ', लिमिट तक {reward} बाकी',
@@ -34,8 +33,7 @@ export default {
   ', valued on {valueDate}': ', {valueDate} की वैल्यू',
   ', worth about {amount}': ', कीमत करीब {amount}',
   '. Change it there.': '। वहीं बदलें।',
-  '. The first time, it asks which account the last digits belong to.':
-    '। पहली बार यह पूछता है कि आखिरी अंक किस खाते के हैं।',
+  '. The first time, it asks which account the last digits belong to.': '। पहली बार यह पूछता है कि आखिरी अंक किस खाते के हैं।',
   '. They go to your list to check': '। ये आपकी जाँच वाली सूची में जाएँगे',
   '{abs} {word} than {when}': '{when} के मुक़ाबले {abs} {word}',
   '{account} to {target}': '{account} से {target} में',
@@ -80,8 +78,7 @@ export default {
     '{entriesText} आपके पास पहले से मौजूद लेन-देन जैसे लगते हैं, इसलिए छोड़ दिए गए हैं। जो अलग हैं, उन पर टिक करें।',
   '{entriesText} will be added.': '{entriesText} जोड़े जाएँगे।',
   '{files} files': '{files} फ़ाइलें',
-  '{format} {word} without a date or amount left out.':
-    '{format} {word} छोड़ी गईं, क्योंकि उनमें तारीख या रकम नहीं थी।',
+  '{format} {word} without a date or amount left out.': '{format} {word} छोड़ी गईं, क्योंकि उनमें तारीख या रकम नहीं थी।',
   '{format} of {format2}': '{format2} में से {format}',
   '{from} became {to}': '{from} के {to} हो गए',
   '{from} owes {to} {amount}': '{from} को {to} को {amount} देने हैं',
@@ -103,8 +100,7 @@ export default {
   '{percent} of what was spent': 'कुल खर्च का {percent}',
   '{plural} added or changed.': 'जोड़ा या बदला गया: {plural}।',
   '{plural} added or updated.': 'जोड़ा या अपडेट किया गया: {plural}।',
-  '{plural} added. Lines you already had were not added again.':
-    '{plural}। जो लाइनें पहले से थीं, वे दोबारा नहीं जोड़ी गईं।',
+  '{plural} added. Lines you already had were not added again.': '{plural}। जो लाइनें पहले से थीं, वे दोबारा नहीं जोड़ी गईं।',
   '{plural} added. Trades you already had were not added again.':
     'नए जोड़े गए: {plural}। जो ट्रेड आपके पास पहले से थे, वे दोबारा नहीं जोड़े गए।',
   '{plural} left out: futures, options, cancelled orders, or rows that could not be read.':
@@ -115,15 +111,13 @@ export default {
   '{reward} lost to limits. Another card may give more now.':
     'लिमिट की वजह से {reward} का नुकसान हुआ। अब किसी दूसरे कार्ड पर ज़्यादा मिल सकता है।',
   '{reward} to use, worth {amount}': 'इस्तेमाल के लिए {reward}, कीमत {amount}',
-  '{rowsText} {word} labels. They are not brought over as tags.':
-    '{rowsText} में लेबल {word}। वे टैग के रूप में नहीं लाए जाते।',
+  '{rowsText} {word} labels. They are not brought over as tags.': '{rowsText} में लेबल {word}। वे टैग के रूप में नहीं लाए जाते।',
   '{rowsText} came in before and will not be added again. ': '{rowsText} पहले आ चुकी हैं और दोबारा नहीं जोड़ी जाएँगी। ',
   '{rowsText} into {account}, {createdAt}, by {by}': '{account} में {rowsText}, {createdAt}, {by} ने जोड़ा',
   '{rowsText} matched transactions you already had, so they were not added again.':
     'दोबारा नहीं जोड़ा गया, क्योंकि ये लेन-देन आपके पास पहले से थे: {rowsText}।',
   '{rowsText} to check.': 'जाँचने के लिए {rowsText}।',
-  '{rowsText} without a usable date or amount left out. ':
-    '{rowsText} छोड़ दी गईं, क्योंकि उनमें सही तारीख या रकम नहीं है। ',
+  '{rowsText} without a usable date or amount left out. ': '{rowsText} छोड़ दी गईं, क्योंकि उनमें सही तारीख या रकम नहीं है। ',
   '{shown} and {count} more days': '{shown} और बाकी {count} दिन',
   '{sign}₹{toFixed} crore': '{sign}₹{toFixed} करोड़',
   '{sign}₹{toFixed} lakh': '{sign}₹{toFixed} लाख',
@@ -143,8 +137,7 @@ export default {
   '{strong}, {rowsText} from {from} to {to}': '{strong}, {rowsText}, {from} से {to} तक',
   '{text}, and {count} more.': '{text}, और {count} अन्य।',
   '{timezone} time. No message when nothing is due.': 'समय {timezone} के हिसाब से। कुछ बकाया न हो तो मैसेज नहीं आता।',
-  '{title}, as a chart. The same numbers are in the table view.':
-    '{title}, चार्ट के रूप में। यही आँकड़े टेबल में भी हैं।',
+  '{title}, as a chart. The same numbers are in the table view.': '{title}, चार्ट के रूप में। यही आँकड़े टेबल में भी हैं।',
   '{title}, table': '{title}, टेबल',
   '{to} new for every {from} held': 'हर {from} पर {to} नए',
   '{toFixed} MB': '{toFixed} MB',
@@ -176,8 +169,7 @@ export default {
   '{v1} joined with your invite': '{v1} आपके न्योते से जुड़ गए हैं',
   '{v1} left {v2}': '{v1} ने {v2} छोड़ दिया',
   '{v1} looked at {v2}': '{v1} ने {v2} की जानकारी देखी',
-  '{v1} made it. If you did not ask for it, talk to them.':
-    'इसे {v1} ने बनाया है। अगर आपने इसे नहीं माँगा था, तो उनसे बात करें।',
+  '{v1} made it. If you did not ask for it, talk to them.': 'इसे {v1} ने बनाया है। अगर आपने इसे नहीं माँगा था, तो उनसे बात करें।',
   '{v1} matured on {v2}': '{v1} {v2} को मैच्योर हुआ',
   '{v1} matures in {v2} {v3}': '{v1} {v2} {v3} में मैच्योर होगा',
   '{v1} matures today': '{v1} आज मैच्योर हो रहा है',
@@ -201,8 +193,7 @@ export default {
   '{word} {amount} in {link}': '{link} में {word} {amount}',
   '{word} Add one to the same space first. {link}': '{word} पहले इसी स्पेस में एक जोड़ें। {link}',
   '{word} into {category}': '{category} में {word}',
-  '{word} Nothing is added before you have checked the rows.':
-    '{word} जब तक आप एंट्री जाँच नहीं लेते, कुछ नहीं जोड़ा जाता।',
+  '{word} Nothing is added before you have checked the rows.': '{word} जब तक आप एंट्री जाँच नहीं लेते, कुछ नहीं जोड़ा जाता।',
   '{word} The file stays on this device.': '{word} फ़ाइल इसी डिवाइस पर रहती है।',
   '{word} then, in {currencyName}': 'उस दिन {word}, {currencyName} में',
   '{word} today, in {currencyName}': 'आज {word}, {currencyName} में',
@@ -285,8 +276,7 @@ export default {
   'Account will be short by {amount}': 'खाते में {amount} कम पड़ेंगे',
   Accounts: 'खाते',
   'Accounts for this goal': 'इस लक्ष्य के खाते',
-  'Accounts in other currencies can only be changed in the app.':
-    'दूसरी मुद्राओं वाले खाते सिर्फ़ ऐप में बदले जा सकते हैं।',
+  'Accounts in other currencies can only be changed in the app.': 'दूसरी मुद्राओं वाले खाते सिर्फ़ ऐप में बदले जा सकते हैं।',
   'Accounts only for this goal': 'सिर्फ़ इस लक्ष्य के खाते',
   'Accounts, expenses, bills and goals': 'खाते, खर्च, बिल और लक्ष्य',
   Add: 'जोड़ें',
@@ -301,14 +291,12 @@ export default {
     'पहले कोई बैंक खाता, कार्ड या नकद जोड़ें, ताकि इसे रखने की जगह हो। {link}',
   'Add a bank account, card or cash first. Every payment is made from one. {link}':
     'पहले बैंक खाता, कार्ड या नकद जोड़ें। हर पेमेंट इन्हीं में से किसी एक से होता है। {link}',
-  'Add a bank account, card or cash with what is in it today.':
-    'बैंक खाता, कार्ड या नकद जोड़ें, और डालें कि आज उसमें कितना है।',
+  'Add a bank account, card or cash with what is in it today.': 'बैंक खाता, कार्ड या नकद जोड़ें, और डालें कि आज उसमें कितना है।',
   'Add a card': 'कार्ड जोड़ें',
   'Add a card to {v1}': '{v1} में एक कार्ड जोड़ें',
   'Add a credit card first': 'पहले एक क्रेडिट कार्ड जोड़ें',
   'Add a friend by name': 'नाम से दोस्त जोड़ें',
-  'Add a header named Authorization with the key below.':
-    'Authorization नाम का हेडर जोड़ें, जिसमें नीचे दी गई कुंजी हो।',
+  'Add a header named Authorization with the key below.': 'Authorization नाम का हेडर जोड़ें, जिसमें नीचे दी गई कुंजी हो।',
   'Add a name': 'नाम जोड़ें',
   'Add a passkey': 'पासकी जोड़ें',
   'Add a photo or PDF': 'फ़ोटो या PDF जोड़ें',
@@ -416,8 +404,7 @@ export default {
   'Android phone': 'Android फ़ोन',
   'Another day': 'कोई और दिन',
   'Another space': 'दूसरा स्पेस',
-  'Answers questions about your money. Cannot change anything.':
-    'आपके पैसे से जुड़े सवालों के जवाब देता है। कुछ बदल नहीं सकता।',
+  'Answers questions about your money. Cannot change anything.': 'आपके पैसे से जुड़े सवालों के जवाब देता है। कुछ बदल नहीं सकता।',
   Anything: 'कुछ भी',
   'API key': 'API कुंजी',
   'API keys': 'API कुंजियाँ',
@@ -468,10 +455,8 @@ export default {
   'Backup code': 'बैकअप कोड',
   'Backup settings': 'बैकअप सेटिंग',
   Backups: 'बैकअप',
-  'Backups are off. If this server breaks, all data is lost.':
-    'बैकअप बंद हैं। अगर यह सर्वर खराब हुआ, तो सारा डेटा खो जाएगा।',
-  'Backups are only on this server. Keep a copy somewhere else too.':
-    'बैकअप सिर्फ़ इसी सर्वर पर हैं। एक कॉपी कहीं और भी रखें।',
+  'Backups are off. If this server breaks, all data is lost.': 'बैकअप बंद हैं। अगर यह सर्वर खराब हुआ, तो सारा डेटा खो जाएगा।',
+  'Backups are only on this server. Keep a copy somewhere else too.': 'बैकअप सिर्फ़ इसी सर्वर पर हैं। एक कॉपी कहीं और भी रखें।',
   'Backups made until now still need your old key, so keep that one too.':
     'अब तक के बैकअप पुरानी कुंजी से ही खुलेंगे, इसलिए उसे भी संभालकर रखें।',
   'Backups need attention': 'बैकअप पर ध्यान देने की ज़रूरत है',
@@ -511,8 +496,7 @@ export default {
   Bought: 'खरीदा',
   'Bought, added by hand': 'ख़रीदा, हाथ से जोड़ा',
   Branch: 'ब्रांच',
-  'Brings in all accounts, categories and transfers from one file.':
-    'एक ही फ़ाइल से सभी खाते, श्रेणियाँ और ट्रांसफ़र ले आता है।',
+  'Brings in all accounts, categories and transfers from one file.': 'एक ही फ़ाइल से सभी खाते, श्रेणियाँ और ट्रांसफ़र ले आता है।',
   'Budget for {category}': '{category} का बजट',
   'Budget not found.': 'बजट नहीं मिला।',
   Budgets: 'बजट',
@@ -590,8 +574,7 @@ export default {
   'Changed since the statement before': 'पिछले स्टेटमेंट के बाद बदला',
   'Changes in a shared space always wait.': 'शेयर किए गए स्पेस में बदलाव हमेशा मंज़ूरी का इंतज़ार करते हैं।',
   'Changes that need your approval show up here.': 'जिन बदलावों को आपकी मंज़ूरी चाहिए, वे यहाँ दिखते हैं।',
-  'Changes to an amount, date or account always wait.':
-    'रकम, तारीख या खाते में बदलाव हमेशा मंज़ूरी का इंतज़ार करते हैं।',
+  'Changes to an amount, date or account always wait.': 'रकम, तारीख या खाते में बदलाव हमेशा मंज़ूरी का इंतज़ार करते हैं।',
   'Changes to bills always wait.': 'बिल में बदलाव हमेशा मंज़ूरी का इंतज़ार करते हैं।',
   'Changes what the balance is worth from today. Older transactions keep what they were worth.':
     'इससे आज से बैलेंस की कीमत बदलेगी। पुराने लेन-देन की कीमत वही रहेगी।',
@@ -601,8 +584,7 @@ export default {
   Check: 'जाँचें',
   'Check again': 'फिर से जाँचें',
   'Check against your bank': 'अपने बैंक से मिलाएँ',
-  'Check the columns above. Each row needs a date and an amount.':
-    'ऊपर के कॉलम जाँचें। हर लाइन में तारीख और रकम होनी चाहिए।',
+  'Check the columns above. Each row needs a date and an amount.': 'ऊपर के कॉलम जाँचें। हर लाइन में तारीख और रकम होनी चाहिए।',
   'Check the number and the price.': 'संख्या और कीमत जाँच लें।',
   'Check what is new': 'देखें कि नया क्या है',
   'Checking your invite': 'आपका न्योता जाँचा जा रहा है',
@@ -775,8 +757,7 @@ export default {
   'Disconnect {name}': '{name} को डिस्कनेक्ट करें',
   'Disconnect {name}? It loses access now, and what it is waiting for is turned down.':
     '{name} को डिस्कनेक्ट करें? इसका एक्सेस अभी बंद हो जाएगा, और इसके जो अनुरोध मंज़ूरी के इंतज़ार में हैं वे नामंज़ूर हो जाएँगे।',
-  'Disconnect an assistant you no longer use first.':
-    'पहले किसी ऐसे सहायक को डिस्कनेक्ट करें जिसे आप अब इस्तेमाल नहीं करते।',
+  'Disconnect an assistant you no longer use first.': 'पहले किसी ऐसे सहायक को डिस्कनेक्ट करें जिसे आप अब इस्तेमाल नहीं करते।',
   'Disconnect from {name}': '{name} से कनेक्शन हटाएँ',
   'Disconnect from {name}? Cards you share with each other stop being visible.':
     '{name} से कनेक्शन हटाएँ? जो कार्ड आप एक-दूसरे से शेयर करते हैं, वे दिखना बंद हो जाएँगे।',
@@ -819,16 +800,14 @@ export default {
   editor: 'एडिटर',
   'Education loan': 'एजुकेशन लोन',
   Email: 'ईमेल',
-  'Email alerts are off until SMTP is set up on the server.':
-    'जब तक सर्वर पर SMTP सेट नहीं होता, ईमेल अलर्ट बंद रहेंगे।',
+  'Email alerts are off until SMTP is set up on the server.': 'जब तक सर्वर पर SMTP सेट नहीं होता, ईमेल अलर्ट बंद रहेंगे।',
   'Email is not set up. Add SMTP_URL and SMTP_FROM on the server.':
     'ईमेल सेट अप नहीं है। सर्वर पर SMTP_URL और SMTP_FROM जोड़ें।',
   'Email is not set up. Add SMTP_URL and SMTP_FROM to the server settings to get backup warnings by email.':
     'ईमेल सेट नहीं है। बैकअप की चेतावनी ईमेल पर पाने के लिए सर्वर सेटिंग में SMTP_URL और SMTP_FROM जोड़ें।',
   'Email is set up. It is used to warn admins when backups stop working.':
     'ईमेल सेट है। बैकअप रुक जाने पर एडमिन को इसी से चेतावनी भेजी जाती है।',
-  'Email or password is not right. Check both and try again.':
-    'ईमेल या पासवर्ड सही नहीं है। दोनों जाँचें और फिर कोशिश करें।',
+  'Email or password is not right. Check both and try again.': 'ईमेल या पासवर्ड सही नहीं है। दोनों जाँचें और फिर कोशिश करें।',
   'EMI each month': 'हर महीने की EMI',
   Employer: 'नौकरी वाली कंपनी',
   'Encrypted card and account details that people can share, with a record of every look.':
@@ -841,8 +820,7 @@ export default {
   'Enter a name.': 'नाम डालें।',
   'Enter a number above zero.': 'शून्य से बड़ी संख्या भरें।',
   'Enter a number, or 0 if nothing came.': 'नंबर डालें, या कुछ नहीं मिला तो 0 डालें।',
-  'Enter a plain http or https address, without a password in it.':
-    'सीधा http या https पता भरें, जिसमें कोई पासवर्ड न हो।',
+  'Enter a plain http or https address, without a password in it.': 'सीधा http या https पता भरें, जिसमें कोई पासवर्ड न हो।',
   'Enter a price above zero.': 'शून्य से ज़्यादा कीमत भरें।',
   'Enter a rate above zero.': 'शून्य से ज़्यादा दर भरें।',
   'Enter a tag.': 'कोई टैग लिखें।',
@@ -862,8 +840,7 @@ export default {
   'Enter at least one price.': 'कम से कम एक कीमत डालें।',
   'Enter each amount as a number.': 'हर रकम नंबर में डालें।',
   'Enter how many points you used.': 'डालें कि आपने कितने पॉइंट इस्तेमाल किए।',
-  'Enter how many rupees 1 {currencyName} is, such as 92.85.':
-    'लिखें कि 1 {currencyName} कितने रुपये का है, जैसे 92.85।',
+  'Enter how many rupees 1 {currencyName} is, such as 92.85.': 'लिखें कि 1 {currencyName} कितने रुपये का है, जैसे 92.85।',
   'Enter how many rupees one {v1} is.': 'भरें कि एक {v1} कितने रुपये का है।',
   'Enter how much arrived in {name}.': '{name} में कितना पहुँचा, यह डालें।',
   'Enter how much arrived in the other account.': 'भरें कि दूसरे खाते में कितनी रकम पहुँची।',
@@ -888,11 +865,9 @@ export default {
   'Enter the rate as a number above zero, such as 92.85.': 'दर शून्य से बड़े नंबर में डालें, जैसे 92.85।',
   'Enter the rate for {name}.': '{name} का रेट डालें।',
   'Enter the rates of your other cards too, to compare them.': 'तुलना करने के लिए अपने बाकी कार्ड के रेट भी डालें।',
-  'Enter the setup code from the server log.': 'सर्वर लॉग में दिया गया सेटअप कोड डालें।',
   'Enter the shares and the price as numbers above zero.': 'शेयर और कीमत शून्य से बड़े नंबर में डालें।',
   'Enter the symbol of the stock.': 'शेयर का सिंबल भरें।',
-  'Enter the target as a number above zero, such as 1,50,000.':
-    'लक्ष्य की रकम शून्य से बड़े नंबर में डालें, जैसे 1,50,000।',
+  'Enter the target as a number above zero, such as 1,50,000.': 'लक्ष्य की रकम शून्य से बड़े नंबर में डालें, जैसे 1,50,000।',
   'Enter the usual rate as a number, or 0 if there is none.': 'आम रेट नंबर में डालें, या कुछ नहीं मिलता तो 0 डालें।',
   'Enter the whole address, such as http://192.168.1.20:11434/v1.': 'पूरा पता भरें, जैसे http://192.168.1.20:11434/v1।',
   'Enter what came': 'जो मिला, वह डालें',
@@ -923,8 +898,7 @@ export default {
   'Every statement belongs to one account.': 'हर स्टेटमेंट किसी एक खाते का होता है।',
   'Every week': 'हर हफ़्ते',
   'Every year': 'हर साल',
-  'Everyone in a shared space sees everything that is imported.':
-    'शेयर किए गए स्पेस में इंपोर्ट की गई हर चीज़ सबको दिखती है।',
+  'Everyone in a shared space sees everything that is imported.': 'शेयर किए गए स्पेस में इंपोर्ट की गई हर चीज़ सबको दिखती है।',
   'Everyone in a shared space sees it.': 'शेयर किए हुए स्पेस में इसे सभी देखते हैं।',
   'Everyone in a shared space sees the whole account.': 'शेयर किए हुए स्पेस में सभी लोग पूरा खाता देखते हैं।',
   'Everyone in it sees every account you put there. You can invite others with a link afterwards.':
@@ -934,8 +908,7 @@ export default {
   'Everyone you split with shows up here, with what is open between the two of you.':
     'आप जिनके साथ खर्च बाँटते हैं, वे सब यहाँ दिखते हैं, और यह भी कि आप दोनों के बीच कितना हिसाब बाकी है।',
   Everything: 'सब कुछ',
-  'Everything a program can ask for is described at {link}':
-    'प्रोग्राम जो कुछ माँग सकता है, वह सब यहाँ लिखा है: {link}',
+  'Everything a program can ask for is described at {link}': 'प्रोग्राम जो कुछ माँग सकता है, वह सब यहाँ लिखा है: {link}',
   'Everything else': 'बाकी सब',
   'Everything else is worth what you last entered, plus money moved in since. ':
     'बाकी सब की कीमत वह है जो आपने पिछली बार डाली, साथ में तब से ट्रांसफ़र किया गया पैसा। ',
@@ -963,8 +936,7 @@ export default {
   'File not found.': 'फ़ाइल नहीं मिली।',
   Files: 'फ़ाइलें',
   'Fill in from a receipt': 'रसीद से भरें',
-  'Filled in for {day}. Compare it with the PDF, then save.':
-    '{day} के हिसाब से भरा गया। PDF से मिलाकर देखें, फिर सेव करें।',
+  'Filled in for {day}. Compare it with the PDF, then save.': '{day} के हिसाब से भरा गया। PDF से मिलाकर देखें, फिर सेव करें।',
   'Financial year': 'वित्त वर्ष',
   'Finding the text on page {done} of {all}. This can take a few minutes.':
     'पेज {done} का टेक्स्ट ढूँढा जा रहा है, कुल {all} में से। इसमें कुछ मिनट लग सकते हैं।',
@@ -987,8 +959,7 @@ export default {
   'For every': 'हर इतने पर',
   'For example: whatever says “Kumar Stores” goes into Groceries. You can also tick “Always” while you check new payments.':
     'जैसे: जिसमें भी “Kumar Stores” लिखा हो, वह किराना में जाए। नए पेमेंट जाँचते समय आप “हमेशा” पर भी टिक कर सकते हैं।',
-  'For photos and scans, choose one that can see pictures.':
-    'फ़ोटो और स्कैन के लिए ऐसा मॉडल चुनें जो तस्वीरें देख सके।',
+  'For photos and scans, choose one that can see pictures.': 'फ़ोटो और स्कैन के लिए ऐसा मॉडल चुनें जो तस्वीरें देख सके।',
   'For something added by mistake. The account stays under Accounts, with the balance it started with and what was moved since.':
     'गलती से जोड़ी गई चीज़ के लिए। खाता “खाते” में बना रहता है, अपने शुरुआती बैलेंस और उसके बाद हुए ट्रांसफ़र के साथ।',
   'For what?': 'किसके लिए?',
@@ -1037,8 +1008,7 @@ export default {
   Goals: 'लक्ष्य',
   Goes: 'जाता है',
   'Goes into': 'किस खाते में जाता है',
-  'Goes into the Authorization header, after the word Bearer.':
-    'यह Authorization हेडर में, Bearer शब्द के बाद जाती है।',
+  'Goes into the Authorization header, after the word Bearer.': 'यह Authorization हेडर में, Bearer शब्द के बाद जाती है।',
   'goes to the empty one': 'खाली वाले में जाएगा',
   Gold: 'सोना',
   'Gold loan': 'गोल्ड लोन',
@@ -1091,8 +1061,7 @@ export default {
     'अगर यह बैंक स्टेटमेंट से आया है, तो उस लेन-देन को बदलकर ट्रांसफ़र करें और दूसरा खाता “Splitting: {groupName}” चुनें। खर्च या आमदनी रखने पर यह दो बार गिना जाएगा।',
   'If this was not you, disconnect it and change your password.':
     'अगर यह आपने नहीं किया, तो इसे डिस्कनेक्ट करें और अपना पासवर्ड बदलें।',
-  'If this was not you, remove it and change your password.':
-    'अगर यह आपने नहीं किया, तो इसे हटाएँ और अपना पासवर्ड बदलें।',
+  'If this was not you, remove it and change your password.': 'अगर यह आपने नहीं किया, तो इसे हटाएँ और अपना पासवर्ड बदलें।',
   'If your bank offers several kinds, take CSV or Excel. A PDF is made for reading, so check its rows with more care.':
     'अगर आपका बैंक कई तरह की फ़ाइलें देता है, तो CSV या Excel लें। PDF पढ़ने के लिए बनी होती है, इसलिए उसकी लाइनें ज़्यादा ध्यान से जाँचें।',
   'If your bank statement already has this, choose not to record it.':
@@ -1417,8 +1386,7 @@ export default {
     'कनेक्शन नहीं है। आप फिर भी एंट्री जोड़ सकते हैं, वह बाद में भेज दी जाएगी।',
   'No description': 'कोई विवरण नहीं',
   'No end': 'कभी खत्म नहीं',
-  'No expense of at least this amount in the last six months.':
-    'पिछले छह महीनों में कम से कम इतनी रकम का कोई खर्च नहीं है।',
+  'No expense of at least this amount in the last six months.': 'पिछले छह महीनों में कम से कम इतनी रकम का कोई खर्च नहीं है।',
   'No expenses yet': 'अभी कोई खर्च नहीं',
   'No family space yet': 'अभी कोई परिवार स्पेस नहीं',
   'No friends yet': 'अभी कोई दोस्त नहीं',
@@ -1493,8 +1461,7 @@ export default {
   'Nothing to check': 'जाँचने के लिए कुछ नहीं',
   'Nothing to compare with before this.': 'तुलना करने के लिए इससे पहले का कुछ नहीं है।',
   'Nothing to split yet': 'अभी बाँटने के लिए कुछ नहीं',
-  'Nothing was chosen. Try again, or use your password.':
-    'कुछ चुना नहीं गया। फिर कोशिश करें, या अपना पासवर्ड इस्तेमाल करें।',
+  'Nothing was chosen. Try again, or use your password.': 'कुछ चुना नहीं गया। फिर कोशिश करें, या अपना पासवर्ड इस्तेमाल करें।',
   'Nothing written yet.': 'अभी कुछ नहीं लिखा है।',
   'Nothing yet.': 'अभी कुछ नहीं है।',
   'Notification not found.': 'सूचना नहीं मिली।',
@@ -1554,8 +1521,7 @@ export default {
   'Only money received in one category can be a refund.': 'सिर्फ़ एक ही श्रेणी में मिला पैसा रिफ़ंड हो सकता है।',
   'Only once': 'सिर्फ़ एक बार',
   'Only owners can do this.': 'यह सिर्फ़ मालिक कर सकते हैं।',
-  'Only payments in rupees can be divided over several categories.':
-    'सिर्फ़ रुपये वाले पेमेंट कई श्रेणियों में बाँटे जा सकते हैं।',
+  'Only payments in rupees can be divided over several categories.': 'सिर्फ़ रुपये वाले पेमेंट कई श्रेणियों में बाँटे जा सकते हैं।',
   'Only people invited by this server’s owner can sign in.':
     'सिर्फ़ वही लोग साइन इन कर सकते हैं जिन्हें इस सर्वर के मालिक ने न्योता दिया है।',
   'Only prices were updated.': 'सिर्फ़ भाव अपडेट हुए।',
@@ -1695,7 +1661,6 @@ export default {
   'Price of one': 'एक की कीमत',
   'Price of one, in rupees': 'एक की कीमत, रुपये में',
   'Prices of': 'किस दिन की कीमतें',
-  'Printed in the server log when it started.': 'सर्वर शुरू होते समय उसके लॉग में लिखा गया था।',
   Private: 'निजी',
   Problem: 'समस्या',
   'Put aside': 'पैसे अलग रखें',
@@ -1706,8 +1671,7 @@ export default {
   'Rates of': 'रेट:',
   Reached: 'लक्ष्य पूरा',
   read: 'पढ़ा हुआ',
-  'Read {done} of {all} parts. This can take a few minutes.':
-    '{all} में से {done} भाग पढ़े गए। इसमें कुछ मिनट लग सकते हैं।',
+  'Read {done} of {all} parts. This can take a few minutes.': '{all} में से {done} भाग पढ़े गए। इसमें कुछ मिनट लग सकते हैं।',
   'Read {name} with AI': '{name} को AI से पढ़ें',
   'Read another receipt': 'दूसरी रसीद पढ़ें',
   'Read by AI, which can miss or misread a line. Compare the number of rows and some amounts with the file.':
@@ -1877,7 +1841,6 @@ export default {
   'Settle up': 'हिसाब चुकाएँ',
   Settled: 'हिसाब पूरा',
   'Settled up': 'हिसाब चुकता',
-  'Setup code': 'सेटअप कोड',
   'several accounts': 'कई खाते',
   'Several transactions at once always wait.': 'एक साथ कई लेन-देन के लिए हमेशा मंज़ूरी चाहिए।',
   share: 'शेयर',
@@ -1936,8 +1899,7 @@ export default {
     'इनमें से कुछ लेन-देन से बिल भरे गए थे। पहले बिल और SIP में जाकर वे पेमेंट वापस लें।',
   'Some of these transactions were split or shared. Undo that first.':
     'इनमें से कुछ लेन-देन बाँटे या शेयर किए गए थे। पहले उसे वापस लें।',
-  'Some rows were already imported. Read the file again.':
-    'कुछ लाइनें पहले ही इंपोर्ट हो चुकी हैं। फ़ाइल फिर से पढ़ें।',
+  'Some rows were already imported. Read the file again.': 'कुछ लाइनें पहले ही इंपोर्ट हो चुकी हैं। फ़ाइल फिर से पढ़ें।',
   someone: 'किसी',
   Someone: 'कोई',
   'Someone else': 'कोई और',
@@ -1947,8 +1909,7 @@ export default {
   'Someone with access to the server': 'सर्वर का एक्सेस रखने वाला कोई व्यक्ति',
   'Something is missing': 'कुछ छूट गया है',
   'Something went wrong on the server. Nothing was saved.': 'सर्वर पर कुछ गड़बड़ हो गई। कुछ भी सेव नहीं हुआ।',
-  'Something you own cannot become a loan. Add it separately.':
-    'आपकी अपनी चीज़ लोन नहीं बन सकती। लोन को अलग से जोड़ें।',
+  'Something you own cannot become a loan. Add it separately.': 'आपकी अपनी चीज़ लोन नहीं बन सकती। लोन को अलग से जोड़ें।',
   'Sort it once, never again': 'एक बार श्रेणी चुनें, फिर कभी नहीं',
   'Sort older ones': 'पुराने भी श्रेणी में डालें',
   'Sort the same shop into the same category by itself.': 'एक ही दुकान को हर बार अपने आप उसी श्रेणी में डालें।',
@@ -1971,8 +1932,7 @@ export default {
     'दोस्त के साथ डिनर का खर्च अभी बाँटें, या किसी ट्रिप या फ़्लैट के लिए ग्रुप बनाएँ। दोस्तों को लॉगिन की ज़रूरत नहीं, और उन्हें आपके खाते कभी नहीं दिखते।',
   'Split an expense': 'खर्च बाँटें',
   'Split by': 'इस हिसाब से बाँटें',
-  'Split by something else than what is already shown.':
-    'जो पहले से दिख रहा है, उससे अलग किसी चीज़ के हिसाब से बाँटें।',
+  'Split by something else than what is already shown.': 'जो पहले से दिख रहा है, उससे अलग किसी चीज़ के हिसाब से बाँटें।',
   'Split equally': 'बराबर बाँटा गया',
   'Split in {link}': '{link} में बाँटा गया',
   'Split in {name}': '{name} में बाँटा गया',
@@ -1996,15 +1956,13 @@ export default {
   'Still to pay until {endOfMonth}': '{endOfMonth} तक चुकाना बाकी',
   stock: 'शेयर',
   Stock: 'शेयर',
-  'Stock prices are the ones you enter, or your last trade. ':
-    'शेयर की कीमतें वे हैं जो आपने डालीं, या आपके आखिरी सौदे की हैं। ',
+  'Stock prices are the ones you enter, or your last trade. ': 'शेयर की कीमतें वे हैं जो आपने डालीं, या आपके आखिरी सौदे की हैं। ',
   stocks: 'शेयर',
   Stocks: 'शेयर',
   'Stocks and ETFs': 'शेयर और ETF',
   'Stocks in this file': 'इस फ़ाइल के शेयर',
   'Stop showing only': 'सिर्फ़ यह दिखाना बंद करें:',
-  'Stored encrypted, and shown only when you ask.':
-    'एन्क्रिप्ट करके रखी जाती है, और सिर्फ़ आपके कहने पर दिखाई जाती है।',
+  'Stored encrypted, and shown only when you ask.': 'एन्क्रिप्ट करके रखी जाती है, और सिर्फ़ आपके कहने पर दिखाई जाती है।',
   Studies: 'पढ़ाई',
   Subscription: 'सब्सक्रिप्शन',
   'Such as 5% on eating out. Enter 0 for what earns nothing, often fuel, rent and wallets.':
@@ -2053,13 +2011,11 @@ export default {
   'That password does not open this file. Try again.': 'इस पासवर्ड से यह फ़ाइल नहीं खुलती। फिर से कोशिश करें।',
   'That password is not right.': 'यह पासवर्ड सही नहीं है।',
   'That person is not in this space.': 'वह व्यक्ति इस स्पेस में नहीं है।',
-  'That setup code is not right. Check the server log.': 'यह सेटअप कोड सही नहीं है। सर्वर लॉग देखें।',
   'That took too long or too many tries. Go back and sign in again.':
     'इसमें बहुत समय लगा या बहुत बार कोशिश हुई। वापस जाएँ और फिर से साइन इन करें।',
   'That transaction already paid another bill.': 'उस लेन-देन से पहले ही एक और बिल चुकाया जा चुका है।',
   'That was a lot at once. Wait a minute.': 'एक साथ बहुत ज़्यादा हो गया। एक मिनट रुकें।',
-  'The 6 digits your authenticator app shows for RicheButler.':
-    'आपके ऑथेंटिकेटर ऐप में RicheButler के लिए दिखने वाले 6 अंक।',
+  'The 6 digits your authenticator app shows for RicheButler.': 'आपके ऑथेंटिकेटर ऐप में RicheButler के लिए दिखने वाले 6 अंक।',
   'The AI model cannot be reached right now. Try again later.':
     'AI मॉडल से अभी संपर्क नहीं हो पा रहा है। बाद में फिर कोशिश करें।',
   'The AI service has reached its limit. Try again later, or check its credit.':
@@ -2074,13 +2030,11 @@ export default {
     '{doubts} को रकमें और छपा हुआ बैलेंस मेल नहीं खाते। पहले उन दिनों को मिलाएँ: कोई लाइन छूटी या गलत पढ़ी गई हो सकती है।',
   'The amounts fit the printed balance. Compare the number of rows with the paper.':
     'रकमें छपे हुए बैलेंस से मेल खाती हैं। लाइनों की गिनती कागज़ से मिला लें।',
-  'The amounts of the categories do not add up to the whole amount.':
-    'श्रेणियों की रकम का जोड़ पूरी रकम के बराबर नहीं है।',
+  'The amounts of the categories do not add up to the whole amount.': 'श्रेणियों की रकम का जोड़ पूरी रकम के बराबर नहीं है।',
   'The answer was too long. Remove some lines, or choose a shorter period.':
     'जवाब बहुत लंबा था। कुछ लाइनें हटाएँ या छोटी अवधि चुनें।',
   'The API key was refused. An admin has to check it.': 'API कुंजी स्वीकार नहीं हुई। किसी एडमिन को इसे जाँचना होगा।',
-  'The app and the bank do not agree yet. Find the difference first.':
-    'ऐप और बैंक का हिसाब अभी मेल नहीं खाता। पहले फ़र्क ढूँढें।',
+  'The app and the bank do not agree yet. Find the difference first.': 'ऐप और बैंक का हिसाब अभी मेल नहीं खाता। पहले फ़र्क ढूँढें।',
   'The app has {amount}': 'ऐप में {amount} है',
   'The app is not allowed to write to the backup folder.': 'ऐप को बैकअप फ़ोल्डर में लिखने की अनुमति नहीं है।',
   'The backup could not be finished. The server log has details.': 'बैकअप पूरा नहीं हो सका। जानकारी सर्वर लॉग में है।',
@@ -2167,8 +2121,7 @@ export default {
   'The units do not match what is already here. Some months may be missing in between. Upload one statement that covers them all.':
     'यूनिट यहाँ पहले से मौजूद यूनिट से मेल नहीं खातीं। हो सकता है बीच के कुछ महीने छूट गए हों। ऐसा एक स्टेटमेंट अपलोड करें जिसमें सभी महीने हों।',
   'The value could not be read from this PDF. Enter it by hand.': 'इस PDF से कीमत नहीं पढ़ी जा सकी। इसे खुद भरें।',
-  'The value of the authorization header, including the word Bearer.':
-    'authorization हेडर की वैल्यू, Bearer शब्द के साथ।',
+  'The value of the authorization header, including the word Bearer.': 'authorization हेडर की वैल्यू, Bearer शब्द के साथ।',
   'the whole budget': 'पूरे बजट',
   'Their email': 'उनका ईमेल',
   'Their whole balance counts. Leave out accounts you also use otherwise.':
@@ -2211,13 +2164,11 @@ export default {
   'They see all of it when they tap “Show all details”. You are told each time, and it is written down. Stopping does not take back what they already saw.':
     '“पूरी जानकारी दिखाएँ” पर टैप करने पर उन्हें सब कुछ दिखता है। हर बार आपको सूचना मिलती है और इसका रिकॉर्ड रखा जाता है। शेयर करना बंद करने से वह वापस नहीं होता जो वे पहले देख चुके हैं।',
   'Things you own': 'आपकी अपनी चीज़ें',
-  'This account already holds an investment. Use a new one.':
-    'इस खाते में पहले से एक निवेश है। नया खाता इस्तेमाल करें।',
+  'This account already holds an investment. Use a new one.': 'इस खाते में पहले से एक निवेश है। नया खाता इस्तेमाल करें।',
   'This account already holds the demat account ending {v1}. Use another investment account for this one.':
     'इस खाते में पहले से वह डीमैट खाता है जिसके आखिरी अंक {v1} हैं। इसके लिए कोई दूसरा निवेश खाता इस्तेमाल करें।',
   'This account does not exist, or is not yours to see.': 'यह खाता मौजूद नहीं है, या आप इसे नहीं देख सकते।',
-  'This account has no bank statement to compare with.':
-    'इस खाते का कोई बैंक स्टेटमेंट नहीं है जिससे मिलान किया जा सके।',
+  'This account has no bank statement to compare with.': 'इस खाते का कोई बैंक स्टेटमेंट नहीं है जिससे मिलान किया जा सके।',
   'This account holds mutual funds. Use another investment account for stocks.':
     'इस खाते में म्यूचुअल फ़ंड हैं। शेयरों के लिए कोई दूसरा निवेश खाता चुनें।',
   'This account holds stocks. Use another investment account for mutual funds.':
@@ -2247,8 +2198,7 @@ export default {
   'This CAS is from NSDL or CDSL. Go to Net worth, Add asset or loan, Everything in demat.':
     'यह CAS, NSDL या CDSL का है। कुल संपत्ति, संपत्ति या लोन जोड़ें, डीमैट में सब कुछ पर जाएँ।',
   'This changes nothing.': 'इससे कुछ नहीं बदलता।',
-  'This comes from a shared expense. Change it under Splitting.':
-    'यह एक साझा खर्च से आया है। इसे “बाँटना” में जाकर बदलें।',
+  'This comes from a shared expense. Change it under Splitting.': 'यह एक साझा खर्च से आया है। इसे “बाँटना” में जाकर बदलें।',
   'This connection may only read.': 'यह कनेक्शन सिर्फ़ पढ़ सकता है।',
   'This could not be saved. Add it again.': 'यह सेव नहीं हो सका। इसे फिर से जोड़ें।',
   'This dashboard is full.': 'यह डैशबोर्ड भर गया है।',
@@ -2263,8 +2213,7 @@ export default {
   'This email already has a login. Log in first, then open the invite again.':
     'इस ईमेल का पहले से लॉगिन है। पहले लॉगिन करें, फिर न्योता दोबारा खोलें।',
   'This entry is already gone.': 'यह एंट्री पहले ही हटाई जा चुकी है।',
-  'This entry was not added by hand, or is already gone.':
-    'यह एंट्री खुद नहीं जोड़ी गई थी, या पहले ही हटाई जा चुकी है।',
+  'This entry was not added by hand, or is already gone.': 'यह एंट्री खुद नहीं जोड़ी गई थी, या पहले ही हटाई जा चुकी है।',
   'This Excel file could not be read. Open it in Excel, save it as CSV, and choose that file.':
     'यह Excel फ़ाइल नहीं पढ़ी जा सकी। इसे Excel में खोलें, CSV के रूप में सेव करें और वह फ़ाइल चुनें।',
   'This Excel file has a password. Open it in Excel, save it without the password, and choose that file.':
@@ -2277,8 +2226,7 @@ export default {
     'इस फ़ाइल में टेक्स्ट की कोई लाइन नहीं है। अपने बैंक या ब्रोकर की CSV या Excel फ़ाइल चुनें।',
   'This file is empty.': 'यह फ़ाइल खाली है।',
   'This file is larger than 15 MB. Check that it is the CAS.': 'यह फ़ाइल 15 MB से बड़ी है। देख लें कि यह CAS ही है।',
-  'This file is larger than 15 MB. Download a shorter period.':
-    'यह फ़ाइल 15 MB से बड़ी है। कम समय का स्टेटमेंट डाउनलोड करें।',
+  'This file is larger than 15 MB. Download a shorter period.': 'यह फ़ाइल 15 MB से बड़ी है। कम समय का स्टेटमेंट डाउनलोड करें।',
   'This file is too large.': 'यह फ़ाइल बहुत बड़ी है।',
   'This file needs its password.': 'इस फ़ाइल के लिए पासवर्ड चाहिए।',
   'This financial year': 'यह वित्त वर्ष',
@@ -2293,14 +2241,12 @@ export default {
     'यह {strong2} पर मॉडल {strong} को जाता है, जो आपके सर्वर के अपने नेटवर्क में है।',
   'This invitation is no longer open.': 'यह न्योता अब खुला नहीं है।',
   'This invite does not work': 'यह न्योता काम नहीं करता',
-  'This invite is for people who already have a login here.':
-    'यह न्योता उन लोगों के लिए है जिनका यहाँ पहले से लॉगिन है।',
+  'This invite is for people who already have a login here.': 'यह न्योता उन लोगों के लिए है जिनका यहाँ पहले से लॉगिन है।',
   'This invite is for someone new. Send it to them instead.': 'यह न्योता किसी नए व्यक्ति के लिए है। इसे उन्हें भेजें।',
   'This is a PDF. Choose a CSV or Excel file.': 'यह PDF है। कोई CSV या Excel फ़ाइल चुनें।',
   'This is already in that space.': 'यह पहले से उसी स्पेस में है।',
   'This is closed. Undo the closing first.': 'यह बंद हो चुका है। पहले इसे बंद करना वापस लें।',
-  'This is divided over several categories. Give it one category first.':
-    'यह कई श्रेणियों में बँटा है। पहले इसे एक ही श्रेणी दें।',
+  'This is divided over several categories. Give it one category first.': 'यह कई श्रेणियों में बँटा है। पहले इसे एक ही श्रेणी दें।',
   'This is divided over several categories. It can only be changed in the app.':
     'यह कई श्रेणियों में बँटा हुआ है। इसे सिर्फ़ ऐप में बदला जा सकता है।',
   'This is linked to a space you cannot change. Ask the person who moved it.':
@@ -2328,8 +2274,7 @@ export default {
     'यह लिंक इस्तेमाल हो चुका है, रद्द किया जा चुका है या इसका समय खत्म हो गया है।',
   'This login has ended. Log in again.': 'यह लॉगिन खत्म हो गया है। फिर से लॉगिन करें।',
   'This login has no two-factor codes.': 'इस लॉगिन पर दो-चरण कोड चालू नहीं हैं।',
-  'This login is blocked. Ask the person who runs this server.':
-    'यह लॉगिन ब्लॉक है। इस सर्वर को चलाने वाले व्यक्ति से बात करें।',
+  'This login is blocked. Ask the person who runs this server.': 'यह लॉगिन ब्लॉक है। इस सर्वर को चलाने वाले व्यक्ति से बात करें।',
   'This looks like a receipt, not a statement.': 'यह स्टेटमेंट नहीं, रसीद लगती है।',
   'This many shares': 'इतने शेयर',
   'This message is no longer waiting.': 'यह मैसेज अब इंतज़ार में नहीं है।',
@@ -2353,8 +2298,7 @@ export default {
   'This PDF has no text, so it is probably a scan. Download the statement from your bank instead.':
     'इस PDF में टेक्स्ट नहीं है, इसलिए यह शायद स्कैन है। इसकी जगह अपने बैंक से स्टेटमेंट डाउनलोड करें।',
   'This person already has a login here.': 'इस व्यक्ति का यहाँ पहले से लॉगिन है।',
-  'This person has a login. Remove them as a member instead.':
-    'इस व्यक्ति का अपना लॉगिन है। इसके बजाय इन्हें सदस्यों में से हटाएँ।',
+  'This person has a login. Remove them as a member instead.': 'इस व्यक्ति का अपना लॉगिन है। इसके बजाय इन्हें सदस्यों में से हटाएँ।',
   'This person is already in it.': 'यह व्यक्ति पहले से इसमें है।',
   'This picture cannot be opened here. Save it as JPG or PNG, or take a screenshot of it.':
     'यह फ़ोटो यहाँ नहीं खुल सकती। इसे JPG या PNG में सेव करें, या इसका स्क्रीनशॉट लें।',
@@ -2372,8 +2316,7 @@ export default {
     'इस स्पेस में और फ़ाइलों की जगह नहीं है। जिनकी अब ज़रूरत नहीं, उन्हें हटाएँ।',
   'This statement has no fund folios.': 'इस स्टेटमेंट में फ़ंड का कोई फ़ोलियो नहीं है।',
   'This text is sent': 'यह टेक्स्ट भेजा जाएगा',
-  'This transaction was changed again since then. Change it by hand.':
-    'उसके बाद यह लेन-देन फिर बदला गया है। इसे खुद बदलें।',
+  'This transaction was changed again since then. Change it by hand.': 'उसके बाद यह लेन-देन फिर बदला गया है। इसे खुद बदलें।',
   'This transaction was changed in the meantime. Turn the request down.':
     'इस बीच यह लेन-देन बदल दिया गया है। अनुरोध नामंज़ूर करें।',
   'This was already decided.': 'इस पर फ़ैसला पहले ही हो चुका है।',
@@ -2399,8 +2342,7 @@ export default {
   'too little': 'कम है',
   'Too many requests are waiting already. Ask the person to check them first.':
     'बहुत सारे अनुरोध पहले से इंतज़ार में हैं। पहले उस व्यक्ति से उन्हें जाँचने को कहें।',
-  'Too many reveals in an hour. Try again later.':
-    'एक घंटे में बहुत बार जानकारी देखी गई। थोड़ी देर बाद फिर कोशिश करें।',
+  'Too many reveals in an hour. Try again later.': 'एक घंटे में बहुत बार जानकारी देखी गई। थोड़ी देर बाद फिर कोशिश करें।',
   'Too many tries. Wait 10 seconds, then try again.': 'बहुत बार कोशिश हुई। 10 सेकंड रुकें, फिर कोशिश करें।',
   'Too many tries. Wait a minute, then try again.': 'बहुत ज़्यादा बार कोशिश हुई। एक मिनट रुकें, फिर कोशिश करें।',
   'Too many wrong codes. Wait 15 minutes, then try again.': 'बहुत बार गलत कोड डाला गया। 15 मिनट रुकें, फिर कोशिश करें।',
@@ -2632,8 +2574,7 @@ export default {
   'Who paid': 'किसने दिए',
   'Who put in': 'किसने डाला',
   'Who received': 'किसे मिले',
-  'Whoever opens it takes over that name and its history.':
-    'जो भी इसे खोलेगा, वह नाम और उसका पूरा हिसाब उसी का हो जाएगा।',
+  'Whoever opens it takes over that name and its history.': 'जो भी इसे खोलेगा, वह नाम और उसका पूरा हिसाब उसी का हो जाएगा।',
   'Whole window': 'पूरी विंडो',
   'Whose budget?': 'किसका बजट?',
   'Whose it is, such as Papa. They do not need a login.': 'यह किसका है, जैसे पापा का। उन्हें लॉगिन की ज़रूरत नहीं है।',
@@ -2669,8 +2610,7 @@ export default {
   'You already have a login here. This invite is for someone new.':
     'आपका यहाँ पहले से लॉगिन है। यह न्योता किसी नए व्यक्ति के लिए है।',
   'You already have everything in this file.': 'इस फ़ाइल का सब कुछ आपके पास पहले से है।',
-  'You already have your own password. Change it under Settings.':
-    'आपका अपना पासवर्ड पहले से है। इसे सेटिंग में जाकर बदलें।',
+  'You already have your own password. Change it under Settings.': 'आपका अपना पासवर्ड पहले से है। इसे सेटिंग में जाकर बदलें।',
   'You already saved details for this account. Change those instead.':
     'इस खाते की जानकारी आप पहले ही सेव कर चुके हैं। उसी को बदलें।',
   'You also get a private space that only you can see.': 'आपको एक निजी स्पेस भी मिलता है, जिसे सिर्फ़ आप देख सकते हैं।',
@@ -2734,8 +2674,7 @@ export default {
   'You were logged out on every device. Sign in with your new password.':
     'आपको हर डिवाइस से लॉग आउट कर दिया गया है। अपने नए पासवर्ड से साइन इन करें।',
   'You were removed from {v1}': 'आपको {v1} से हटा दिया गया',
-  'You will be its first admin. Everyone else joins by invite.':
-    'आप इसके पहले एडमिन होंगे। बाकी सब न्योते से जुड़ेंगे।',
+  'You will be its first admin. Everyone else joins by invite.': 'आप इसके पहले एडमिन होंगे। बाकी सब न्योते से जुड़ेंगे।',
   'You will be logged out on your other devices.': 'आप अपने बाकी डिवाइस से लॉग आउट हो जाएँगे।',
   'Your amount': 'आपकी रकम',
   'Your backup key': 'आपकी बैकअप कुंजी',
@@ -2797,11 +2736,9 @@ export default {
   'All at once': 'एक साथ',
   '{count} months': '{count} महीने',
   'Can I afford it?': 'क्या मैं यह ख़रीद सकता हूँ?',
-  'Try a purchase next to your bills, income and usual spending.':
-    'अपने बिल, आमदनी और आम ख़र्च के साथ एक ख़रीदारी आज़माएँ।',
+  'Try a purchase next to your bills, income and usual spending.': 'अपने बिल, आमदनी और आम ख़र्च के साथ एक ख़रीदारी आज़माएँ।',
   'Try it': 'आज़माएँ',
-  'For a credit card, choose the account it is paid from.':
-    'क्रेडिट कार्ड के लिए वह खाता चुनें जिससे उसका बिल भरा जाता है।',
+  'For a credit card, choose the account it is paid from.': 'क्रेडिट कार्ड के लिए वह खाता चुनें जिससे उसका बिल भरा जाता है।',
   'Yes, it fits': 'हाँ, हो जाएगा',
   'Not yet. It fits from {day}': 'अभी नहीं। {day} से हो जाएगा',
   'No, it does not fit': 'नहीं, यह नहीं हो पाएगा',
@@ -2848,8 +2785,7 @@ export default {
   'Rate {rate}': 'दर {rate}',
   'Interest of {account}': '{account} का ब्याज',
   'Enter a rate between 0.01 and 20.': '0.01 और 20 के बीच की दर डालें।',
-  'From the website of your bank. Leave it empty to stop comparing.':
-    'अपने बैंक की वेबसाइट से। तुलना बंद करने के लिए ख़ाली छोड़ें।',
+  'From the website of your bank. Leave it empty to stop comparing.': 'अपने बैंक की वेबसाइट से। तुलना बंद करने के लिए ख़ाली छोड़ें।',
   '{name} asks to read your handover': '{name} आपकी पारिवारिक फ़ाइल पढ़ना चाहते हैं',
   'Without an answer from you, it opens on {day}.': 'आपके जवाब के बिना यह {day} को खुल जाएगी।',
   'Let {name} read your handover now?': '{name} को अपनी पारिवारिक फ़ाइल अभी पढ़ने दें?',
@@ -3183,9 +3119,10 @@ export default {
   'This request could not be read. Load the page again.': 'यह अनुरोध पढ़ा नहीं जा सका। पेज फिर से लोड करें।',
   'This is too large to send.': 'यह भेजने के लिए बहुत बड़ा है।',
   'There is nothing to change.': 'बदलने को कुछ नहीं है।',
-  'Enter the mobile number with digits only, such as 98765 43210.':
-    'मोबाइल नंबर सिर्फ़ अंकों में डालें, जैसे 98765 43210।',
+  'Enter the mobile number with digits only, such as 98765 43210.': 'मोबाइल नंबर सिर्फ़ अंकों में डालें, जैसे 98765 43210।',
   'This account number has a typing mistake.': 'इस खाता नंबर में टाइपिंग की गलती है।',
   'Enter the UPI ID in full, such as name@bank.': 'पूरा UPI ID डालें, जैसे name@bank।',
   'All spending': 'सारा खर्च',
+  'The settings of this server decide this. Change it there.': 'इसे इस सर्वर की सेटिंग तय करती है। वहीं बदलें।',
+  'Decided by {name} in the settings of this server.': 'इस सर्वर की सेटिंग में {name} से तय है।',
 } satisfies Texts;

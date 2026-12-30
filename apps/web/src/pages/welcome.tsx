@@ -148,11 +148,10 @@ export function SetupPage() {
       <SignInForm
         action={t('Create admin login')}
         icon={KeyRound}
-        fields={['code', 'name', 'email']}
+        fields={['name', 'email']}
         newPassword
-        fieldFor={error => (error.status === 403 ? 'code' : undefined)}
         onSubmit={async values => {
-          await setUp({ code: values.code, name: values.name, email: values.email, password: values.password });
+          await setUp({ name: values.name, email: values.email, password: values.password });
           await logIn(values.email, values.password);
         }}
       />

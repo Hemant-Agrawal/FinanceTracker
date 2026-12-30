@@ -47,8 +47,7 @@ async function seed(db: Database) {
     console.log('The development database already has people in it. Nothing was changed.');
     return;
   }
-  const code = new access.SetupCode();
-  await access.createFirstAdmin(db, code, code.value, DEV_PEOPLE.admin, hashPassword);
+  await access.createFirstAdmin(db, DEV_PEOPLE.admin, hashPassword);
   const asha = await actorFor(db, DEV_PEOPLE.admin.email);
   const family = await createFamilySpace(db, asha, 'Family');
   const invite = await access.createInvite(db, asha, APP_URL, { spaceId: family.id, role: 'viewer' });

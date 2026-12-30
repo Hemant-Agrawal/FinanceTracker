@@ -1,6 +1,6 @@
 {
   "name": "richebutler",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": true,
   "license": "AGPL-3.0-only",
   "workspaces": [
@@ -19,7 +19,7 @@
     "test": "npm run test --workspaces --if-present"
   },
   "devDependencies": {
-    "concurrently": "^9.0.0",
-    "prettier": "^3.7.4"
+    "concurrently": "^10.1.0",
+    "prettier": "^3.10.3"
   }
 }

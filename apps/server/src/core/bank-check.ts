@@ -119,17 +119,15 @@ export function findDoubles(rows: Row[]): Found[] {
       if (before && daysBetween(before.date, row.date) <= 1) pairs.push(row);
     });
     if (pairs.length >= HABIT) return [];
-    return pairs.map(
-      (row): Found => ({
-        ...base(row),
-        key: `double:${row.id}`,
-        kind: 'double',
-        from: null,
-        amount: -row.amount,
-        expected: null,
-        actual: null,
-      })
-    );
+    return pairs.map((row): Found => ({
+      ...base(row),
+      key: `double:${row.id}`,
+      kind: 'double',
+      from: null,
+      amount: -row.amount,
+      expected: null,
+      actual: null,
+    }));
   });
 }
 

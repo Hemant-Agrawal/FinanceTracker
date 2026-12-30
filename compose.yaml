@@ -39,6 +39,27 @@ services:
       BACKUP_S3_SECRET: ${BACKUP_S3_SECRET:-}
       SMTP_URL: ${SMTP_URL:-}
       SMTP_FROM: ${SMTP_FROM:-}
+      # Only read at the first start, while nobody has a login.
+      ADMIN_NAME: ${ADMIN_NAME:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # 1 is always on, 0 is always off. Left out, admins decide in the app.
+      FEATURE_FAMILY_SPACES: ${FEATURE_FAMILY_SPACES:-}
+      FEATURE_AI: ${FEATURE_AI:-}
+      FEATURE_BILLS: ${FEATURE_BILLS:-}
+      FEATURE_INVESTMENTS: ${FEATURE_INVESTMENTS:-}
+      FEATURE_FUND_PRICES: ${FEATURE_FUND_PRICES:-}
+      FEATURE_SPLITTING: ${FEATURE_SPLITTING:-}
+      FEATURE_BUDGETS: ${FEATURE_BUDGETS:-}
+      FEATURE_VAULT: ${FEATURE_VAULT:-}
+      FEATURE_GOALS: ${FEATURE_GOALS:-}
+      FEATURE_REPORTS: ${FEATURE_REPORTS:-}
+      FEATURE_MESSAGES: ${FEATURE_MESSAGES:-}
+      FEATURE_REWARDS: ${FEATURE_REWARDS:-}
+      FEATURE_HANDOVER: ${FEATURE_HANDOVER:-}
+      FEATURE_CHECKS: ${FEATURE_CHECKS:-}
+      FEATURE_API: ${FEATURE_API:-}
+      FEATURE_EXCHANGE_RATES: ${FEATURE_EXCHANGE_RATES:-}
     # So the app can ask an AI model that runs on this same computer.
     extra_hosts: ['host.docker.internal:host-gateway']
     networks: [default, ml]

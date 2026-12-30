@@ -20,7 +20,7 @@ What a system that holds people's money needs before others rely on it, in this 
 
 ### Getting in
 
-- [x] No public sign-up. The first admin needs a code from the server log, everyone else an invite.
+- [x] No public sign-up. The first person to open a new server becomes its admin, and everyone else needs an invite. Until then, a stranger who can reach the address could be first, so the guides say to create the login before the server is open to others.
 - [x] **Two-factor codes**, with backup codes, trusted devices and a lock after ten wrong codes.
 - [x] Sign-in is limited to 5 tries a minute for each address. Sessions can be seen and ended, and end when a password changes.
 - [x] Changes sent from other websites are refused, twice: by the cookie rules and by checking where a request comes from.

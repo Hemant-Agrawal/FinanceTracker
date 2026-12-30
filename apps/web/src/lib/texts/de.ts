@@ -906,7 +906,6 @@ export default {
   'Enter the rate for {name}.': 'Gib den Satz für {name} ein.',
   'Enter the rates of your other cards too, to compare them.':
     'Gib auch die Sätze deiner anderen Karten ein, um sie zu vergleichen.',
-  'Enter the setup code from the server log.': 'Gib den Einrichtungscode aus dem Serverprotokoll ein.',
   'Enter the shares and the price as numbers above zero.': 'Gib Aktien und Kurs als Zahlen über null ein.',
   'Enter the symbol of the stock.': 'Gib das Symbol der Aktie ein.',
   'Enter the target as a number above zero, such as 1,50,000.': 'Gib das Ziel als Zahl über null ein, z. B. 1,50,000.',
@@ -1726,7 +1725,6 @@ export default {
   'Price of one': 'Kurs pro Stück',
   'Price of one, in rupees': 'Kurs pro Stück, in Rupien',
   'Prices of': 'Kurse vom',
-  'Printed in the server log when it started.': 'Steht seit dem Start im Serverprotokoll.',
   Private: 'Privat',
   Problem: 'Problem',
   'Put aside': 'Zurücklegen',
@@ -1912,7 +1910,6 @@ export default {
   'Settle up': 'Ausgleichen',
   Settled: 'Beglichen',
   'Settled up': 'Ausgeglichen',
-  'Setup code': 'Einrichtungscode',
   'several accounts': 'mehrere Konten',
   'Several transactions at once always wait.': 'Mehrere Buchungen auf einmal warten immer.',
   share: 'Aktie',
@@ -2090,8 +2087,6 @@ export default {
     'Dieses Passwort öffnet die Datei nicht. Versuche es noch einmal.',
   'That password is not right.': 'Das Passwort stimmt nicht.',
   'That person is not in this space.': 'Diese Person ist nicht in diesem Bereich.',
-  'That setup code is not right. Check the server log.':
-    'Dieser Einrichtungscode stimmt nicht. Sieh im Serverprotokoll nach.',
   'That took too long or too many tries. Go back and sign in again.':
     'Das hat zu lange gedauert oder es waren zu viele Versuche. Geh zurück und melde dich noch einmal an.',
   'That transaction already paid another bill.': 'Mit dieser Buchung wurde schon eine andere Rechnung bezahlt.',
@@ -3254,4 +3249,7 @@ export default {
   'This account number has a typing mistake.': 'Diese Kontonummer hat einen Tippfehler.',
   'Enter the UPI ID in full, such as name@bank.': 'Gib die ganze UPI-ID ein, etwa name@bank.',
   'All spending': 'Alle Ausgaben',
+  'The settings of this server decide this. Change it there.':
+    'Das legen die Einstellungen dieses Servers fest. Ändere es dort.',
+  'Decided by {name} in the settings of this server.': 'Festgelegt durch {name} in den Einstellungen dieses Servers.',
 } satisfies Texts;

@@ -256,9 +256,18 @@ function FeaturesSection() {
     <SwitchRow
       key={feature.key}
       label={t(feature.label)}
-      description={t(feature.description)}
+      description={
+        <>
+          {t(feature.description)}
+          {feature.isFixed && (
+            <span className="block font-medium text-ink">
+              {t('Decided by {name} in the settings of this server.', { name: `FEATURE_${feature.key.toUpperCase()}` })}
+            </span>
+          )}
+        </>
+      }
       checked={feature.enabled}
-      disabled={setFeature.isPending}
+      disabled={setFeature.isPending || feature.isFixed}
       onChange={enabled => setFeature.mutate({ key: feature.key, enabled })}
     />
   );

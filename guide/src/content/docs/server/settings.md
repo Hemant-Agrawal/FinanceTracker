@@ -29,6 +29,50 @@ If something is wrong, the app does not start, and `docker compose logs app` nam
 | `BIND_ADDRESS` | `127.0.0.1` | `127.0.0.1` is only this computer. `0.0.0.0` is everyone on the network                             |
 | `TRUST_PROXY`  | `0`         | How many reverse proxies are in front, usually `1`. A wrong number lets visitors fake their address |
 
+## First admin
+
+Without these, the first person who opens the app creates the admin login there. With them, the login is ready before the server answers anyone. Good for installing with a script, or when others can already reach the address.
+
+| Setting          | Default | What it is                                                                                        |
+| ---------------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `ADMIN_EMAIL`    |         | The email to log in with                                                                          |
+| `ADMIN_PASSWORD` |         | At least 10 characters. Put it in single quotes, such as `'pa$$word-123'`, or a `$` in it is lost |
+| `ADMIN_NAME`     | `Admin` | The name others see                                                                               |
+
+They count only while nobody has a login. Changing them later changes nothing: use **Settings** in the app, or a [command](../../server/commands/) if you forgot the password. Remove `ADMIN_PASSWORD` after the first start, because anyone who can read the file can read it.
+
+## Features
+
+Admins turn parts of the app on or off [in the app](../../server/people-and-features/#features). Set one here to decide it for the whole server instead: `1` is always on, `0` is always off. Admins see it, but cannot change it.
+
+```bash
+FEATURE_REWARDS=0
+FEATURE_FUND_PRICES=1
+```
+
+| Setting                  | Feature                             | Without a setting |
+| ------------------------ | ----------------------------------- | ----------------- |
+| `FEATURE_FAMILY_SPACES`  | New family spaces                   | On                |
+| `FEATURE_AI`             | AI assistants                       | On                |
+| `FEATURE_BILLS`          | Bills and SIPs                      | On                |
+| `FEATURE_INVESTMENTS`    | Investments                         | On                |
+| `FEATURE_FUND_PRICES`    | Daily price updates of mutual funds | Off               |
+| `FEATURE_SPLITTING`      | Splitting with friends              | On                |
+| `FEATURE_BUDGETS`        | Budgets                             | On                |
+| `FEATURE_VAULT`          | Cards and bank details              | On                |
+| `FEATURE_GOALS`          | Goals                               | On                |
+| `FEATURE_REPORTS`        | Reports                             | On                |
+| `FEATURE_MESSAGES`       | Bank messages                       | On                |
+| `FEATURE_REWARDS`        | Card rewards: cashback and points   | On                |
+| `FEATURE_HANDOVER`       | Family handover                     | On                |
+| `FEATURE_CHECKS`         | Bank check                          | On                |
+| `FEATURE_API`            | Access for other programs           | On                |
+| `FEATURE_EXCHANGE_RATES` | Daily exchange rates                | Off               |
+
+Turning a feature off hides it. Nothing is deleted. Remove the line, and the choice made in the app counts again.
+
+Under **Server admin**, **Features**, a switch that is set here says so. If it does not, check the spelling.
+
 ## Text recognition
 
 For [scans and photos](../../money/read-scans/). Add `ml` to `COMPOSE_PROFILES` to start it on this server.

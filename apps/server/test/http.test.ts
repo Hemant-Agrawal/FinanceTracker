@@ -5,7 +5,6 @@ import { createOTP } from '@better-auth/utils/otp';
 import { createApp } from '@/app';
 import { BackupService } from '@/backup/service';
 import { readConfig } from '@/config';
-import { SetupCode } from '@/core/access';
 import { listNotifications } from '@/core/notifications';
 import { resetPassword, createResetLink, turnOffTwoFactor } from '@/core/access';
 import { authPasskey, authRateLimit, authTwoFactor, pushDevice } from '@/db/schema';
@@ -15,7 +14,6 @@ import { createJobs } from '@/jobs';
 import { createDatabase, newUser, tokenOf } from './helpers';
 
 const ORIGIN = 'http://localhost:3000';
-const code = new SetupCode();
 const admin = newUser('admin');
 let app: NestExpressApplication;
 let base: string;
@@ -31,7 +29,6 @@ beforeAll(async () => {
   app = await createApp({
     config,
     db,
-    setupCode: code,
     backups,
     jobs: createJobs(db, {
       checkBackups: () => backups.tick(),
@@ -88,9 +85,11 @@ describe('over HTTP', () => {
 
   it('sets up, logs in and reads back who you are', async () => {
     expect((await call('/api/status')).body).toEqual({ needsSetup: true });
-    expect((await call('/api/setup', { body: { code: 'nope', ...admin } })).status).toBe(403);
-    expect((await call('/api/setup', { body: { code: code.value, ...admin } })).status).toBe(204);
-    expect((await call('/api/setup', { body: { code: code.value, ...newUser('late') } })).status).toBe(409);
+    // Another website cannot use the browser of someone who just installed it.
+    const elsewhere = await call('/api/setup', { body: admin, origin: 'https://evil.test' });
+    expect(elsewhere.status).toBe(403);
+    expect((await call('/api/setup', { body: admin })).status).toBe(204);
+    expect((await call('/api/setup', { body: newUser('late') })).status).toBe(409);
 
     const result = await login(admin);
     expect(result.status).toBe(200);
