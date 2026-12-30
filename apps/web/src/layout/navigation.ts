@@ -1,161 +1,231 @@
 import type { FeatureKey } from '@richebutler/contract';
 import {
+  History,
+  ScrollText,
   ArrowLeftRight,
+  Bell,
+  BookOpenText,
   CalendarClock,
   ChartPie,
-  CreditCard,
-  Gauge,
-  Goal,
-  HandCoins,
-  History,
+  HardDrive,
   House,
+  KeyRound,
   Landmark,
-  LayoutDashboard,
-  Scale,
-  SearchCheck,
+  MessageSquareText,
   Server,
   Settings,
+  Smartphone,
   Sparkles,
-  Split,
+  Tags,
+  ToggleRight,
   TrendingUp,
+  UserCog,
   Users,
+  Wallet,
+  Wand2,
+  Webhook,
   type LucideIcon,
 } from 'lucide-react';
 import { useCurrentUser } from '@/data/api';
 import { t } from '@/lib/i18n';
 
-interface NavTab {
+/** Small hover movement that suits the object. */
+type Move = 'tip' | 'dip' | 'lift' | 'slide' | 'turn';
+
+interface NavPage {
   to: string;
   label: string;
   /** Hidden while this feature is turned off. */
   feature?: FeatureKey;
-}
-
-interface NavEntry extends Omit<NavTab, 'to'> {
-  icon: LucideIcon;
-  /** Small hover movement that suits the object. */
-  move: 'tip' | 'dip' | 'lift' | 'slide' | 'turn';
   adminOnly?: boolean;
-  /** The page, or several that share this entry and show as tabs on each of them. */
-  pages: [NavTab, ...NavTab[]] | string;
   /** Pages that are opened from this one. The entry stays marked there, so people see where they are. */
   within?: string[];
+  /** Pages below this address have entries of their own. */
+  exact?: boolean;
 }
 
-export interface NavItem extends Omit<NavEntry, 'pages' | 'within'> {
-  to: string;
-  tabs: NavTab[];
-  /** Every address for which this entry is marked. */
-  covers: string[];
+/** A page with a picture, so it can stand alone in the menu. */
+export interface NavItem extends NavPage {
+  icon: LucideIcon;
+  move: Move;
 }
 
-export interface NavGroup<Item = NavItem> {
-  label?: string;
-  /** Stands at the bottom of the menu, for what is set up once and seldom opened. */
-  atBottom?: boolean;
-  items: Item[];
+/** Pages about the same thing. Opens to show them. */
+export interface NavGroup {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  move: Move;
+  pages: NavPage[];
 }
 
-// Home comes first and settings come last, as in most money apps. In between: what happened, what is planned, what is
-// owned, and what it adds up to.
-const NAVIGATION: NavGroup<NavEntry>[] = [
-  { items: [{ pages: '/', label: t('Home|page'), icon: House, move: 'lift' }] },
+export interface SettingsGroup {
+  label: string;
+  items: NavItem[];
+}
+
+const HOME: NavItem = { to: '/', label: t('Home|page'), icon: House, move: 'lift' };
+
+// What happened, what is planned, what is owned, what it adds up to, and with whom.
+const GROUPS: NavGroup[] = [
   {
+    id: 'money',
     label: t('Money'),
-    items: [
-      {
-        pages: '/transactions',
-        label: t('Transactions'),
-        icon: ArrowLeftRight,
-        move: 'slide',
-        within: ['/review', '/rules', '/categories', '/import'],
-      },
-      { pages: '/accounts', label: t('Accounts'), icon: Landmark, move: 'dip' },
-      {
-        pages: [
-          { to: '/cards', label: t('Cards and details'), feature: 'vault' },
-          { to: '/rewards', label: t('Card rewards'), feature: 'rewards' },
-        ],
-        label: t('Cards'),
-        icon: CreditCard,
-        move: 'tip',
-      },
-      { pages: '/splitting', label: t('Splitting'), icon: Split, move: 'turn', feature: 'splitting' },
+    icon: Wallet,
+    move: 'tip',
+    pages: [
+      { to: '/transactions', label: t('Transactions'), within: ['/review', '/import'] },
+      { to: '/accounts', label: t('Accounts'), within: ['/cards'] },
+      { to: '/splitting', label: t('Splitting'), feature: 'splitting' },
     ],
   },
   {
+    id: 'plan',
     label: t('Plan'),
-    items: [
-      { pages: '/budgets', label: t('Budgets'), icon: Gauge, move: 'turn', feature: 'budgets' },
-      {
-        pages: [
-          { to: '/bills', label: t('Bills and SIPs') },
-          { to: '/calendar', label: t('Calendar') },
-        ],
-        label: t('Bills and SIPs'),
-        icon: CalendarClock,
-        move: 'tip',
-        feature: 'bills',
-      },
-      { pages: '/goals', label: t('Goals'), icon: Goal, move: 'lift', feature: 'goals' },
+    icon: CalendarClock,
+    move: 'dip',
+    pages: [
+      { to: '/budgets', label: t('Budgets'), feature: 'budgets' },
+      { to: '/bills', label: t('Bills and SIPs'), feature: 'bills' },
+      { to: '/calendar', label: t('Calendar'), feature: 'bills' },
+      { to: '/goals', label: t('Goals'), feature: 'goals' },
     ],
   },
   {
+    id: 'wealth',
     label: t('Wealth'),
-    items: [
-      { pages: '/net-worth', label: t('Net worth'), icon: Scale, move: 'tip' },
-      { pages: '/investments', label: t('Investments'), icon: TrendingUp, move: 'lift', feature: 'investments' },
-      { pages: '/loans', label: t('Loans'), icon: HandCoins, move: 'dip', feature: 'investments' },
+    icon: TrendingUp,
+    move: 'lift',
+    pages: [
+      { to: '/net-worth', label: t('Net worth') },
+      { to: '/investments', label: t('Investments'), feature: 'investments' },
+      { to: '/loans', label: t('Loans'), feature: 'investments' },
     ],
   },
   {
+    id: 'insights',
     label: t('Insights'),
-    items: [
-      { pages: '/reports', label: t('Reports'), icon: ChartPie, move: 'turn', feature: 'reports' },
-      { pages: '/dashboards', label: t('Dashboards'), icon: LayoutDashboard, move: 'dip', feature: 'reports' },
-      { pages: '/checks', label: t('Bank check'), icon: SearchCheck, move: 'tip', feature: 'checks' },
-      { pages: '/history', label: t('History'), icon: History, move: 'turn' },
+    icon: ChartPie,
+    move: 'turn',
+    pages: [
+      { to: '/reports', label: t('Reports'), feature: 'reports' },
+      { to: '/dashboards', label: t('Custom dashboards'), feature: 'reports' },
+      { to: '/checks', label: t('Bank check'), feature: 'checks' },
     ],
   },
   {
-    atBottom: true,
-    items: [
-      {
-        pages: [
-          { to: '/people', label: t('People') },
-          { to: '/handover', label: t('Family handover'), feature: 'handover' },
-        ],
-        label: t('Family and friends'),
-        icon: Users,
-        move: 'lift',
-      },
-      { pages: '/assistants', label: t('AI assistants'), icon: Sparkles, move: 'lift', feature: 'ai' },
-      { pages: '/admin', label: t('Server admin'), icon: Server, move: 'dip', adminOnly: true },
-      { pages: '/settings', label: t('Settings'), icon: Settings, move: 'turn', within: ['/messages', '/keys'] },
+    id: 'together',
+    label: t('Family and friends'),
+    icon: Users,
+    move: 'lift',
+    pages: [
+      { to: '/people', label: t('People') },
+      { to: '/handover', label: t('Family handover'), feature: 'handover' },
     ],
   },
 ];
 
-/** The menu for this person: without features that are off, and without groups that end up empty. */
-export function useNavigation(): NavGroup[] {
-  const { role, features } = useCurrentUser();
-  const isOn = ({ feature }: { feature?: FeatureKey }) => !feature || features[feature];
-  return NAVIGATION.map(group => ({
-    ...group,
-    items: group.items.flatMap(({ pages, within = [], ...item }): NavItem[] => {
-      const tabs = typeof pages === 'string' ? [{ to: pages, label: item.label }] : pages.filter(isOn);
-      if (!tabs[0] || !isOn(item) || (item.adminOnly && role !== 'admin')) return [];
-      return [{ ...item, to: tabs[0].to, tabs, covers: [...tabs.map(tab => tab.to), ...within] }];
-    }),
-  })).filter(group => group.items.length > 0);
-}
+/** Leads to a menu of its own, with the server at its end for admins. */
+const SETTINGS_ENTRY: NavItem = { to: '/settings', label: t('Settings'), icon: Settings, move: 'turn' };
+
+/** The settings have a menu of their own, which takes the place of the one above. */
+const SETTINGS: SettingsGroup[] = [
+  {
+    label: t('You'),
+    items: [
+      { to: '/settings', label: t('Login and security'), icon: KeyRound, move: 'tip', exact: true },
+      { to: '/settings/notifications', label: t('Notifications'), icon: Bell, move: 'tip' },
+      { to: '/settings/device', label: t('Device and data'), icon: Smartphone, move: 'dip' },
+      { to: '/settings/history', label: t('History'), icon: History, move: 'turn' },
+    ],
+  },
+  {
+    label: t('Money'),
+    items: [
+      { to: '/categories', label: t('Categories'), icon: Tags, move: 'tip' },
+      { to: '/rules', label: t('Rules'), icon: Wand2, move: 'turn' },
+      { to: '/messages', label: t('Bank messages'), icon: MessageSquareText, move: 'dip', feature: 'messages' },
+    ],
+  },
+  {
+    label: t('Connections'),
+    items: [
+      { to: '/assistants', label: t('AI assistants (MCP)'), icon: Sparkles, move: 'lift', feature: 'ai' },
+      { to: '/keys', label: t('API keys'), icon: Webhook, move: 'turn', feature: 'api' },
+    ],
+  },
+  {
+    label: t('Server'),
+    items: [
+      { to: '/admin', label: t('User management'), icon: UserCog, move: 'lift', adminOnly: true, exact: true },
+      { to: '/admin/features', label: t('Features'), icon: ToggleRight, move: 'slide', adminOnly: true },
+      { to: '/admin/backups', label: t('Backups'), icon: HardDrive, move: 'dip', adminOnly: true },
+      { to: '/admin/reading', label: t('Reading files'), icon: BookOpenText, move: 'tip', adminOnly: true },
+      { to: '/admin/status', label: t('Email and status'), icon: Server, move: 'dip', adminOnly: true },
+      { to: '/admin/audit', label: t('Audit log'), icon: ScrollText, move: 'tip', adminOnly: true },
+    ],
+  },
+];
 
 /** Also for pages below, such as one account. */
-export const isWithin = ({ covers }: NavItem, pathname: string) =>
-  covers.some(to => pathname === to || (to !== '/' && pathname.startsWith(`${to}/`)));
+export const isWithin = ({ to, within = [], exact }: NavPage, pathname: string) =>
+  [to, ...within].some(path => pathname === path || (!exact && path !== '/' && pathname.startsWith(`${path}/`)));
 
-/** The three items kept within thumb reach on phones. The rest sit under Menu. */
-export function usePhoneItems(): NavItem[] {
-  const items = useNavigation().flatMap(group => group.items);
-  return ['/', '/transactions', '/accounts'].flatMap(to => items.find(item => item.to === to) ?? []);
+export const isInSettings = (pathname: string) =>
+  SETTINGS.some(group => group.items.some(item => isWithin(item, pathname)));
+
+function useIsShown() {
+  const { role, features } = useCurrentUser();
+  return ({ feature, adminOnly }: NavPage) => (!feature || features[feature]) && (!adminOnly || role === 'admin');
+}
+
+/** The menu for this person: without features that are off, and without groups that end up empty. */
+export function useNavigation() {
+  const isShown = useIsShown();
+  return {
+    home: HOME,
+    groups: GROUPS.map(group => ({ ...group, pages: group.pages.filter(isShown) })).filter(
+      group => group.pages.length > 0
+    ),
+    settings: SETTINGS_ENTRY,
+  };
+}
+
+export function useSettingsNavigation(): SettingsGroup[] {
+  const isShown = useIsShown();
+  return SETTINGS.map(group => ({ ...group, items: group.items.filter(isShown) })).filter(
+    group => group.items.length > 0
+  );
+}
+
+/** Kept within thumb reach on phones. The rest sits under Menu. */
+export const PHONE_ITEMS: NavItem[] = [
+  HOME,
+  {
+    to: '/transactions',
+    label: t('Transactions'),
+    icon: ArrowLeftRight,
+    move: 'slide',
+    within: ['/review', '/import'],
+  },
+  { to: '/accounts', label: t('Accounts'), icon: Landmark, move: 'dip', within: ['/cards'] },
+];
+
+const LAST = 'last-page';
+
+/** Remembers the page someone was on, so the way out of the settings leads back there. */
+export function rememberPage(address: string): void {
+  try {
+    sessionStorage.setItem(LAST, address);
+  } catch {
+    // Storage can be blocked. The way back then leads home.
+  }
+}
+
+export function lastPage(): string {
+  try {
+    return sessionStorage.getItem(LAST) ?? '/';
+  } catch {
+    return '/';
+  }
 }

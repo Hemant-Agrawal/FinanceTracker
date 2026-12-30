@@ -46,7 +46,7 @@ describe('own categories', () => {
       direction: 'desc',
       page: 1,
       pageSize: 10,
-      category: 'Dog',
+      category: ['Dog'],
     });
     expect(rows.map(row => row.category)).toEqual(['Dog']);
   });
@@ -294,4 +294,19 @@ describe('export', () => {
     }
     expect(new Set(pages.map(row => row.id)).size).toBe(26);
   });
+});
+
+it('keep the icon someone chose, and that of a starting category under a new name', async () => {
+  const actor = await createMember(db, admin, 'iconic');
+  const spaceId = await privateSpace(db, actor);
+  const all = () => listAllCategories(db, actor, spaceId);
+  const { id } = await addCategory(db, actor, spaceId, { kind: 'expense', name: 'Dog', icon: 'paw' });
+  expect((await all()).find(item => item.id === id)).toMatchObject({ icon: 'paw', standardName: null });
+  await changeCategory(db, actor, spaceId, id, { name: 'Bruno' });
+  expect((await all()).find(item => item.id === id)).toMatchObject({ name: 'Bruno', icon: 'paw' });
+  await changeCategory(db, actor, spaceId, id, { icon: null });
+  expect((await all()).find(item => item.id === id)).toMatchObject({ name: 'Bruno', icon: null });
+  const fuel = (await all()).find(item => item.name === 'Fuel')!;
+  await changeCategory(db, actor, spaceId, fuel.id, { name: 'Petrol' });
+  expect((await all()).find(item => item.id === fuel.id)).toMatchObject({ name: 'Petrol', standardName: 'Fuel' });
 });

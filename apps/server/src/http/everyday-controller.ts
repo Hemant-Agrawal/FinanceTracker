@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Quer
 import type {
   BankCheck,
   CalendarMonth,
+  LoanPayment,
   LoansPage,
   PrepaymentAnswer,
   PurchaseCheck,
@@ -11,12 +12,13 @@ import type {
   Reconciliation,
   Rule,
   WaitingMessage,
+  LoanStep,
 } from '@richebutler/contract';
 import type { z } from 'zod';
 import type { Actor } from '@/core/actor';
 import * as checks from '@/core/bank-check';
 import { checkPurchase, getCalendar } from '@/core/forecast';
-import { checkPrepayment, listLoans } from '@/core/loans';
+import { checkPrepayment, listLoanPayments, listLoans, loanSteps, setLoanPayment } from '@/core/loans';
 import * as messages from '@/core/messages';
 import { netWorthHistory } from '@/core/net-worth-history';
 import * as reconcile from '@/core/reconcile';
@@ -59,6 +61,30 @@ export class EverydayController {
     @Query(new input.Check(input.todayQuery)) query: z.infer<typeof input.todayQuery>
   ): Promise<LoansPage> {
     return listLoans(this.db, actor, query.space, query.today);
+  }
+
+  @Get('loans/:id/steps')
+  steps(
+    @CurrentActor() actor: Actor,
+    @Param('id', new input.Check(input.uuid)) id: string,
+    @Query(new input.Check(input.todayOnlyQuery)) query: z.infer<typeof input.todayOnlyQuery>
+  ): Promise<LoanStep[]> {
+    return loanSteps(this.db, actor, id, query.today);
+  }
+
+  @Get('loans/:id/payments')
+  payments(@CurrentActor() actor: Actor, @Id() id: string): Promise<LoanPayment[]> {
+    return listLoanPayments(this.db, actor, id);
+  }
+
+  @Put('transactions/:id/loan-payment')
+  @HttpCode(204)
+  async loanPayment(
+    @CurrentActor() actor: Actor,
+    @Id() id: string,
+    @Body(new input.Check(input.loanPaymentInput)) body: z.infer<typeof input.loanPaymentInput>
+  ): Promise<void> {
+    await setLoanPayment(this.db, actor, id, body);
   }
 
   @Post('loans/:id/prepayment')
@@ -210,6 +236,16 @@ export class EverydayController {
   @HttpCode(204)
   async unlock(@CurrentActor() actor: Actor, @Id() id: string): Promise<void> {
     await reconcile.unlockAccount(this.db, actor, id);
+  }
+
+  @Put('accounts/:id/cash')
+  @HttpCode(204)
+  async cash(
+    @CurrentActor() actor: Actor,
+    @Id() id: string,
+    @Body(new input.Check(input.cashInput)) body: z.infer<typeof input.cashInput>
+  ): Promise<void> {
+    await reconcile.setCash(this.db, actor, id, body.balance);
   }
 
   @Put('accounts/:id/endings')

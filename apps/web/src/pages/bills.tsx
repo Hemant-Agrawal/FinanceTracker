@@ -1,6 +1,8 @@
-import type { Bill, BillKind, Frequency } from '@richebutler/contract';
+import { Column, Columns } from '@/ui/page';
+import { AccountLink } from '@/ui/account-link';
+import type { Account, Bill, BillKind, Frequency } from '@richebutler/contract';
 import { CalendarClock, Check, Plus } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
   useAccounts,
@@ -23,26 +25,16 @@ import { NotFoundPage } from '@/pages/not-found';
 import { Amount, RollingAmount } from '@/ui/amount';
 import { Button } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
-import {
-  AccountSelect,
-  BigAmount,
-  CategoryChips,
-  DayChips,
-  FormButtons,
-  IconTile,
-  LineInput,
-  MoreOptions,
-  TextChips,
-  TileChoice,
-  TODAY_OR_TOMORROW,
-  typed,
-} from '@/ui/entry-parts';
-import { Field, Problem, SelectField } from '@/ui/field';
+import { AccountSelect } from '@/ui/account-select';
+import { BigAmount, FormButtons, LineInput, MoreOptions, TextChips, TileChoice, typed } from '@/ui/entry-parts';
+import { DayField, TODAY_OR_TOMORROW } from '@/ui/day-field';
+import { CategoryPicker } from '@/ui/category-picker';
+import { IconTile } from '@/ui/icon-tile';
+import { Problem, SelectField } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { lower, rich, t } from '@/lib/i18n';
 import { spaceTitle, categoryTitle } from '@/lib/wording';
 import { SharedMark } from '@/ui/shared-mark';
-import { PageTabs } from '@/layout/page-tabs';
 
 const NAME_HINTS: Record<BillKind, string> = {
   bill: t('Which bill? Such as rent'),
@@ -88,9 +80,8 @@ export function BillsPage() {
   ];
 
   return (
-    <div className="flex max-w-4xl flex-col gap-4 pb-4">
-      <PageTabs />
-      <h1 className="sr-only">{t('Bills and SIPs')}</h1>
+    <div className="page-wide flex flex-col gap-4 pb-4">
+      <h1 className="text-title font-bold">{t('Bills and SIPs')}</h1>
       <section aria-label={t('This month')} className="rounded-card border border-line bg-surface p-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -143,24 +134,34 @@ export function BillsPage() {
           </Message>
         </div>
       )}
-      {groups.map(
-        ([title, bills]) =>
-          bills.length > 0 && (
-            <section key={title} aria-label={title}>
-              <h2
-                className={`px-1 pb-1.5 text-small font-semibold ${title === t('Late') ? 'text-loss' : 'text-muted'}`}
-              >
-                {title}
-              </h2>
-              <ul className="divide-y divide-line rounded-card border border-line bg-surface">
-                {bills.map(bill => (
-                  <li key={bill.id}>
-                    <BillRow bill={bill} onOpen={() => setOpened(bill.id)} onPay={() => setPaying(bill.id)} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )
+      {groups.some(([, bills]) => bills.length > 0) && (
+        <Columns>
+          {[groups.slice(0, 2), groups.slice(2)]
+            .filter(half => half.some(([, bills]) => bills.length > 0))
+            .map((half, index) => (
+              <Column key={index}>
+                {half.map(
+                  ([title, bills]) =>
+                    bills.length > 0 && (
+                      <section key={title} aria-label={title}>
+                        <h2
+                          className={`px-1 pb-1.5 text-small font-semibold ${title === t('Late') ? 'text-loss' : 'text-muted'}`}
+                        >
+                          {title}
+                        </h2>
+                        <ul className="divide-y divide-line rounded-card border border-line bg-surface">
+                          {bills.map(bill => (
+                            <li key={bill.id}>
+                              <BillRow bill={bill} onOpen={() => setOpened(bill.id)} onPay={() => setPaying(bill.id)} />
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    )
+                )}
+              </Column>
+            ))}
+        </Columns>
       )}
 
       <PayDialog
@@ -262,16 +263,28 @@ function Details({ bill, onEdit, onDone }: Omit<DetailsDialogProps, 'bill'> & { 
   const undo = useUndoBill();
   const busy = skip.isPending || remove.isPending || undo.isPending;
   const { nextDue, last } = bill;
-  const facts = [
+  const link = (id: string, name: string) => (
+    <AccountLink id={id} className="[&:is(a)]:text-accent">
+      {name}
+    </AccountLink>
+  );
+  const facts: [string, ReactNode][] = [
     [t('Kind'), kindOf(bill.kind).label],
     [t('Next payment'), nextDue ? formatFullDay(nextDue) : t('Ended')],
     [t('Repeats'), FREQUENCIES[bill.frequency]],
-    ...(bill.endDate ? [[t('Until'), formatFullDay(bill.endDate)]] : []),
-    [bill.kind === 'income' ? t('Into') : t('From'), bill.account],
-    isTransfer(bill.kind) ? [t('To'), bill.target] : [t('Category'), categoryTitle(bill.target)],
+    ...(bill.endDate ? [[t('Until'), formatFullDay(bill.endDate)] as [string, ReactNode]] : []),
+    [bill.kind === 'income' ? t('Into') : t('From'), link(bill.accountId, bill.account)],
+    isTransfer(bill.kind) ? [t('To'), link(bill.targetId, bill.target)] : [t('Category'), categoryTitle(bill.target)],
     [t('Space'), spaceTitle(bill.spaceName)],
     [t('Reminds'), bill.responsible ?? t('Every owner of the space')],
-    ...(last ? [[last.status === 'paid' ? t('Last paid for') : t('Last skipped'), formatFullDay(last.dueDate)]] : []),
+    ...(last
+      ? [
+          [last.status === 'paid' ? t('Last paid for') : t('Last skipped'), formatFullDay(last.dueDate)] as [
+            string,
+            ReactNode,
+          ],
+        ]
+      : []),
   ];
   return (
     <>
@@ -336,14 +349,25 @@ function Details({ bill, onEdit, onDone }: Omit<DetailsDialogProps, 'bill'> & { 
   );
 }
 
-function BillForm({ bill, onDone }: { bill?: Bill; onDone: () => void }) {
+interface BillFormProps {
+  bill?: Bill;
+  /** A new one for the payment of this card. */
+  card?: Account;
+  /** What is known of a new one, such as the EMI of a loan. */
+  start?: { kind: BillKind; spaceId: string; name?: string; amount?: number; targetId?: string };
+  onDone: () => void;
+}
+
+export function BillForm({ bill, card, start, onDone }: BillFormProps) {
   const me = useCurrentUser();
   const accounts = useAccounts('all');
   const save = useSaveBill(bill?.id);
-  const [kind, setKind] = useState<BillKind>(bill?.kind ?? 'bill');
-  const [amountText, setAmountText] = useState(typed(bill?.amount));
+  const [kind, setKind] = useState<BillKind>(bill?.kind ?? (card ? 'card' : (start?.kind ?? 'bill')));
+  const [amountText, setAmountText] = useState(
+    typed(bill?.amount ?? (card && card.balance < 0 ? -card.balance : start?.amount))
+  );
   const [accountId, setAccountId] = useState(bill?.accountId);
-  const [targetId, setTargetId] = useState(bill?.targetId ?? '');
+  const [targetId, setTargetId] = useState(bill?.targetId ?? card?.id ?? start?.targetId ?? '');
   const [category, setCategory] = useState(bill && !isTransfer(bill.kind) ? bill.target : 'Bills');
   const [frequency, setFrequency] = useState<Frequency>(bill?.frequency ?? 'monthly');
   const [nextDue, setNextDue] = useState(bill?.nextDue ?? today());
@@ -361,7 +385,10 @@ function BillForm({ bill, onDone }: { bill?: Bill; onDone: () => void }) {
         (kind !== 'income' || item.kind !== 'card') &&
         // Nobody pays bills out of their funds.
         (item.kind !== 'investment' || item.id === bill?.accountId) &&
-        (!bill || item.spaceId === bill.spaceId)
+        (!bill || item.spaceId === bill.spaceId) &&
+        // A card is paid from an account of its own space, and rarely from another card.
+        (!card || (item.spaceId === card.spaceId && item.kind !== 'card')) &&
+        (!start || item.spaceId === start.spaceId)
     ) ?? [];
   const account = payable.find(item => item.id === accountId) ?? payable[0];
   const into = kind === 'sip' ? 'investment' : 'card';
@@ -428,16 +455,18 @@ function BillForm({ bill, onDone }: { bill?: Bill; onDone: () => void }) {
       : t('Reminder {remind} {word} before', { remind, word: remind === 1 ? t('day') : t('days') });
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
-      <TileChoice
-        legend={t('What is it?')}
-        tiles={KINDS}
-        value={kind}
-        onChange={next => {
-          // Spending and income have different categories.
-          if ((next === 'income') !== (kind === 'income')) setCategory(next === 'income' ? 'Salary' : 'Bills');
-          setKind(next);
-        }}
-      />
+      {!card && !start && (
+        <TileChoice
+          legend={t('What is it?')}
+          tiles={KINDS}
+          value={kind}
+          onChange={next => {
+            // Spending and income have different categories.
+            if ((next === 'income') !== (kind === 'income')) setCategory(next === 'income' ? 'Salary' : 'Bills');
+            setKind(next);
+          }}
+        />
+      )}
       <div className="flex flex-col gap-1">
         <BigAmount
           value={amountText}
@@ -445,10 +474,15 @@ function BillForm({ bill, onDone }: { bill?: Bill; onDone: () => void }) {
           label={t('Usual amount in rupees')}
           caption={t('How much is it usually?')}
         />
-        <LineInput name="name" hint={NAME_HINTS[kind]} maxLength={100} defaultValue={bill?.name} />
+        <LineInput
+          name="name"
+          hint={NAME_HINTS[kind]}
+          maxLength={100}
+          defaultValue={bill?.name ?? (card && t('{name} bill', { name: card.name })) ?? start?.name}
+        />
       </div>
-      <DayChips
-        legend={kind === 'income' ? t('When is it next?') : t('Next payment')}
+      <DayField
+        label={kind === 'income' ? t('When is it next?') : t('Next payment')}
         value={nextDue}
         onChange={setNextDue}
         quick={TODAY_OR_TOMORROW()}
@@ -489,7 +523,9 @@ function BillForm({ bill, onDone }: { bill?: Bill; onDone: () => void }) {
           />
         ))}
       {!isTransfer(kind) && (
-        <CategoryChips
+        <CategoryPicker
+          kind={kind === 'income' ? 'income' : 'expense'}
+          spaceId={account?.spaceId}
           names={kind === 'income' ? categories.data?.income : categories.data?.expense}
           value={category}
           onChange={setCategory}
@@ -519,7 +555,14 @@ function BillForm({ bill, onDone }: { bill?: Bill; onDone: () => void }) {
           </SelectField>
         )}
         {frequency !== 'once' && (
-          <Field label={t('Until (optional)')} name="endDate" type="date" defaultValue={bill?.endDate ?? undefined} />
+          <DayField
+            look="field"
+            label={t('Until (optional)')}
+            name="endDate"
+            optional
+            quick={[]}
+            defaultValue={bill?.endDate ?? undefined}
+          />
         )}
       </MoreOptions>
       <Problem error={problem ?? categories.error ?? members.error ?? save.error} />

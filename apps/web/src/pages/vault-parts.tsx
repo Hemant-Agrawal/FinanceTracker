@@ -26,7 +26,8 @@ const CARD_TYPES: { value: CardType; label: string }[] = [
   { value: 'credit', label: t('Credit card') },
   { value: 'prepaid', label: t('Prepaid or forex') },
 ];
-const cardTypeLabel = (type: CardType | null) => CARD_TYPES.find(item => item.value === type)?.label ?? t('Card');
+export const cardTypeLabel = (type: CardType | null) =>
+  CARD_TYPES.find(item => item.value === type)?.label ?? t('Card');
 
 const NAMES: Record<keyof VaultFields, string> = {
   number: t('Card number'),

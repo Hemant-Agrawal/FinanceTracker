@@ -1,3 +1,4 @@
+import { Split } from '@/ui/page';
 import type { MessageKey } from '@richebutler/contract';
 import { MessageSquareText, Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -21,7 +22,7 @@ export function MessagesPage() {
   const [adding, setAdding] = useState(false);
   if (!features.messages) return <NotFoundPage />;
   return (
-    <div className="flex max-w-3xl flex-col gap-3 pb-4">
+    <div className="page-wide flex flex-col gap-4 pb-4">
       <div className="flex min-h-(--control-h) flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h1 className="text-title font-bold">{t('Bank messages')}</h1>
         <Button look="main" onClick={() => setAdding(true)}>
@@ -29,32 +30,39 @@ export function MessagesPage() {
           {t('Add phone')}
         </Button>
       </div>
-      <p className="max-w-prose text-muted">
-        {t(
-          'Your bank sends a text message for each payment. Your phone can pass it on, and the payment is written down by itself. This server reads only the amount, shop, date and last digits, asks no outside service, and does not keep the message. Codes and offers are ignored.'
-        )}
-      </p>
-      <Problem error={keys.error} />
-      <Section title={t('Phones')}>
-        {keys.data?.length === 0 && (
-          <Message icon={MessageSquareText} title={t('No phone yet')}>
-            {t('Add your phone, then follow the steps for iPhone or Android. It takes about five minutes.')}
-          </Message>
-        )}
-        {keys.data?.map(item => (
-          <KeyRow key={item.id} item={item} />
-        ))}
-      </Section>
-      <p className="text-muted">
-        {rich('New payments wait under {link}', {
-          link: (
-            <Link to="/review" className="font-semibold text-accent underline underline-offset-4">
-              {t('To check')}
-            </Link>
-          ),
-        })}
-        {t('. The first time, it asks which account the last digits belong to.')}
-      </p>
+      <Split
+        side={
+          <>
+            <p className="max-w-prose text-muted">
+              {t(
+                'Your bank sends a text message for each payment. Your phone can pass it on, and the payment is written down by itself. This server reads only the amount, shop, date and last digits, asks no outside service, and does not keep the message. Codes and offers are ignored.'
+              )}
+            </p>
+            <p className="text-muted">
+              {rich('New payments wait under {link}', {
+                link: (
+                  <Link to="/review" className="font-semibold text-accent underline underline-offset-4">
+                    {t('To check')}
+                  </Link>
+                ),
+              })}
+              {t('. The first time, it asks which account the last digits belong to.')}
+            </p>
+          </>
+        }
+      >
+        <Problem error={keys.error} />
+        <Section title={t('Phones')}>
+          {keys.data?.length === 0 && (
+            <Message icon={MessageSquareText} title={t('No phone yet')}>
+              {t('Add your phone, then follow the steps for iPhone or Android. It takes about five minutes.')}
+            </Message>
+          )}
+          {keys.data?.map(item => (
+            <KeyRow key={item.id} item={item} />
+          ))}
+        </Section>
+      </Split>
       <Dialog title={t('Add phone')} open={adding} onOpenChange={setAdding}>
         <AddPhone onDone={() => setAdding(false)} />
       </Dialog>

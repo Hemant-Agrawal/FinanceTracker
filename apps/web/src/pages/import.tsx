@@ -163,7 +163,7 @@ export function ImportPage() {
   };
 
   return (
-    <div className="flex max-w-6xl flex-col gap-3 pb-4">
+    <div className="page-wide flex flex-col gap-4 pb-4">
       <div>
         <h1 className="text-title font-bold">{t('Import a statement')}</h1>
         <p className="mt-1 max-w-prose text-muted">

@@ -37,7 +37,7 @@ async function person(name: string) {
       description,
       tags: names,
     });
-  const list = (query: { tag?: string } = {}) =>
+  const list = (query: { tag?: string[]; only?: ['files'] } = {}) =>
     listTransactions(db, actor, {
       space: 'all',
       search: '',
@@ -64,7 +64,7 @@ describe('tags', () => {
       ['work', 1],
     ]);
     expect((await list()).rows.map(row => row.tags)).toEqual([['Goa trip', 'work'], ['Goa trip'], []]);
-    expect((await list({ tag: 'GOA trip' })).rows.map(row => row.description)).toEqual(['Hotel', 'Taxi']);
+    expect((await list({ tag: ['GOA trip'] })).rows.map(row => row.description)).toEqual(['Hotel', 'Taxi']);
   });
 
   it('stay when something else is changed, and go when the last one is taken off', async () => {
@@ -132,6 +132,7 @@ describe('files', () => {
     const { actor, spend, list } = await person('files');
     const id = await spend('Laptop', 50_000);
     const file = await attachments.addAttachment(db, actor, id, { name: '../../bill\u202e<1>.png', data: PNG });
+    expect((await list({ only: ['files'] })).rows.map(row => row.id)).toEqual([id]);
     expect(await attachments.listAttachments(db, actor, id)).toMatchObject([
       { id: file.id, name: '.. .. bill 1 .png', type: 'image/png', size: PNG.length },
     ]);

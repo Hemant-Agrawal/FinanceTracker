@@ -1,7 +1,7 @@
-import type { RewardCard, RewardCycle, RewardKind, RewardOffer } from '@richebutler/contract';
-import { BadgePercent, Gift, Star, Trash2, Trophy } from 'lucide-react';
+import type { RewardCard, RewardCycle, RewardKind, RewardOffer, RewardPlan, RewardRate } from '@richebutler/contract';
+import { AccountLink } from '@/ui/account-link';
+import { BadgePercent, Settings2, Star, Trash2, Trophy } from 'lucide-react';
 import { useDeferredValue, useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
 import {
   useAddRewardEntry,
   useBestCards,
@@ -10,123 +10,109 @@ import {
   useRemoveRewardEntry,
   useRewardCycles,
   useRewardEntries,
-  useRewards,
 } from '@/data/api';
 import { formatDay, formatFullDay, today } from '@/lib/date';
 import { parseMoney, typedMoney } from '@/lib/money';
-import { usePreferences } from '@/lib/preferences';
-import { NotFoundPage } from '@/pages/not-found';
 import { RewardForm } from '@/pages/reward-form';
 import { Amount } from '@/ui/amount';
-import { Button, LINK_BUTTON } from '@/ui/button';
+import { Button } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
-import { DayChips, FormButtons, IconTile } from '@/ui/entry-parts';
+import { FormButtons } from '@/ui/entry-parts';
+import { DayField } from '@/ui/day-field';
+import { IconTile } from '@/ui/icon-tile';
 import { Field, Problem, SelectField } from '@/ui/field';
-import { Message } from '@/ui/message';
+import { Reward } from '@/ui/reward';
 import { Section } from '@/ui/section';
 import { rich, t, translated } from '@/lib/i18n';
-import { spaceTitle, categoryTitle, categoryTitles } from '@/lib/wording';
-import { PageTabs } from '@/layout/page-tabs';
+import { categoryTitle, categoryTitles } from '@/lib/wording';
 
-const number = new Intl.NumberFormat('en-IN');
-
-/** Cashback is money. Points are counted, and hidden together with the amounts. */
-function Reward({ kind, value, className }: { kind: RewardKind; value: number; className?: string }) {
-  const { amountsHidden } = usePreferences();
-  if (kind === 'cashback') return <Amount value={value} className={className} />;
-  return (
-    <span className={className}>
-      {amountsHidden ? '••••' : number.format(value)} {value === 1 ? t('point') : t('points')}
-    </span>
-  );
-}
-
-type Open = { card: RewardCard; view: 'rates' | 'received' | 'used' | 'history' };
-const TITLES: Record<Open['view'], string> = {
+type View = 'rates' | 'received' | 'used' | 'history';
+const TITLES: Record<View, string> = {
   rates: t('Rates of'),
   received: t('What the bank gave for'),
   used: t('Use points of'),
   history: t('Rewards of'),
 };
 
-/** What credit cards give back, and which one to use. */
-export function RewardsPage() {
-  const { features } = useCurrentUser();
-  const { data, error } = useRewards('all');
-  const [open, setOpen] = useState<Open>();
-  if (!features.rewards) return <NotFoundPage />;
-  const withRates = data?.filter(card => card.plan) ?? [];
-  const without = data?.filter(card => !card.plan) ?? [];
-  const close = () => setOpen(undefined);
+/** What one card gives back, on the page of that card. Its rates are entered here too. */
+export function RewardsSection({ card, statementDay }: { card: RewardCard; statementDay: number | null }) {
+  const [view, setView] = useState<View>();
+  const close = () => setView(undefined);
   return (
-    <div className="flex max-w-4xl flex-col gap-4 pb-4">
-      <PageTabs />
-      <h1 className="text-title font-bold">{t('Card rewards')}</h1>
-      <Problem error={error} />
-      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-60 rounded-card" />}
-      {data?.length === 0 && (
-        <div className="rounded-card border border-line bg-surface">
-          <Message
-            icon={Gift}
-            title={t('Add a credit card first')}
-            action={
-              <Link to="/accounts" className={LINK_BUTTON}>
-                {t('Go to Accounts')}
-              </Link>
-            }
-          >
-            {t(
-              'Add it as an account of the kind card. Then enter what it gives back, and see what you earn with each payment.'
-            )}
-          </Message>
-        </div>
-      )}
-      {withRates.length > 0 && <Picker cards={withRates} />}
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        {withRates.map(card => (
-          <CardRewards key={card.accountId} card={card} onOpen={view => setOpen({ card, view })} />
-        ))}
-      </div>
-      {without.length > 0 && (
-        <Section
-          title={withRates.length > 0 ? t('Cards without rates') : t('Which of your cards gives something back?')}
-        >
-          {without.map(card => (
-            <div key={card.accountId} className="flex items-center gap-3 px-4 py-2.5">
-              <IconTile icon={BadgePercent} tint={0} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{card.account}</p>
-                <p className="text-small text-muted">{spaceTitle(card.spaceName)}</p>
-              </div>
-              {card.canEdit && (
-                <Button
-                  aria-label={t('Add rates for {account}', { account: card.account })}
-                  onClick={() => setOpen({ card, view: 'rates' })}
-                >
-                  {t('Add rates')}
-                </Button>
-              )}
-            </div>
-          ))}
-        </Section>
-      )}
-      <Dialog
-        title={open ? `${TITLES[open.view]} ${open.card.account}` : ''}
-        open={open !== undefined}
-        onOpenChange={close}
-      >
-        {open?.view === 'rates' && <RewardForm card={open.card} onDone={close} />}
-        {open?.view === 'received' && <ReceivedForm card={open.card} onDone={close} />}
-        {open?.view === 'used' && <UsedForm card={open.card} onDone={close} />}
-        {open?.view === 'history' && <History card={open.card} />}
+    <Section
+      title={t('Rewards')}
+      action={
+        card.canEdit &&
+        card.plan && (
+          <Button small onClick={() => setView('rates')}>
+            <Settings2 size={14} aria-hidden="true" />
+            {t('Change rates')}
+          </Button>
+        )
+      }
+    >
+      {card.plan ? <CardRewards card={card} onOpen={setView} /> : <Start card={card} onOpen={() => setView('rates')} />}
+      <Dialog title={view ? `${TITLES[view]} ${card.account}` : ''} open={view !== undefined} onOpenChange={close}>
+        {view === 'rates' && <RewardForm card={card} statementDay={statementDay} onDone={close} />}
+        {view === 'received' && <ReceivedForm card={card} onDone={close} />}
+        {view === 'used' && <UsedForm card={card} onDone={close} />}
+        {view === 'history' && <History card={card} />}
       </Dialog>
+    </Section>
+  );
+}
+
+const STEPS = [
+  {
+    title: t('Enter the rates once'),
+    text: t(
+      'Choose Add rates on a card, and copy from the page of your bank: such as 1% on everything, 5% on eating out.'
+    ),
+  },
+  {
+    title: t('Pay as usual'),
+    text: t('Add or import your payments. Each one gets the rate of its category or shop by itself.'),
+  },
+  {
+    title: t('See what you earn'),
+    text: t('Each payment shows its cashback or points, and the card what a whole bill gives.'),
+  },
+];
+
+/** For a card without rates: what they are good for, and the way to enter them. */
+function Start({ card, onOpen }: { card: RewardCard; onOpen: () => void }) {
+  return (
+    <div className="flex flex-col items-start gap-4 p-4">
+      <ol className="flex flex-col gap-3">
+        {STEPS.map(({ title, text }, index) => (
+          <li key={title} className="flex gap-3">
+            <span
+              aria-hidden="true"
+              className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft font-semibold text-accent"
+            >
+              {index + 1}
+            </span>
+            <span>
+              <span className="block font-semibold">{title}</span>
+              <span className="block text-muted">{text}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      {card.canEdit && (
+        <Button look="main" onClick={onOpen}>
+          <BadgePercent size={16} aria-hidden="true" />
+          {t('Add rates')}
+        </Button>
+      )}
     </div>
   );
 }
 
 const USUAL_AMOUNT = '1000';
 
-function Picker({ cards }: { cards: RewardCard[] }) {
+/** The question behind it: which card to use now. */
+export function CardPicker({ cards }: { cards: RewardCard[] }) {
   const { spaces } = useCurrentUser();
   const own = spaces.find(item => item.kind === 'private');
   const categories = useCategories(own?.id ?? '');
@@ -138,7 +124,7 @@ function Picker({ cards }: { cards: RewardCard[] }) {
   const { data, error } = useBestCards({ space: 'all', category, text: useDeferredValue(text), amount });
   return (
     <Section title={t('Which card should I use?')}>
-      <div className="grid gap-3 px-4 py-4 sm:grid-cols-3">
+      <div className="grid gap-3 px-4 py-4 sm:grid-cols-3 lg:grid-cols-1">
         <SelectField label={t('For')} value={category} onChange={event => setCategory(event.target.value)}>
           <option value="">{t('Anything')}</option>
           {categories.data?.expense.map(name => (
@@ -157,7 +143,7 @@ function Picker({ cards }: { cards: RewardCard[] }) {
         />
         <Field
           label={t('Amount, in ₹')}
-          inputMode="decimal"
+          money
           autoComplete="off"
           value={amountText}
           onChange={event => setAmountText(event.target.value)}
@@ -187,7 +173,7 @@ function Offer({ offer, amount, isBest }: { offer: RewardOffer; amount: number; 
       <IconTile icon={isBest ? Trophy : offer.kind === 'points' ? Star : BadgePercent} tint={isBest ? 3 : 0} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">
-          {offer.account}
+          <AccountLink id={offer.accountId}>{offer.account}</AccountLink>
           {isBest && <span className="ml-2 text-small text-accent">{t('Best')}</span>}
         </p>
         <p className="text-small text-muted">
@@ -207,24 +193,25 @@ function Offer({ offer, amount, isBest }: { offer: RewardOffer; amount: number; 
   );
 }
 
-function CardRewards({ card, onOpen }: { card: RewardCard; onOpen: (view: Open['view']) => void }) {
+function CardRewards({ card, onOpen }: { card: RewardCard; onOpen: (view: View) => void }) {
   const { plan, now, last, points } = card;
   if (!plan || !now) return null;
   const { kind } = plan;
   const isUnchecked = last !== null && last.earned > 0 && last.received === null;
   return (
-    <section aria-label={card.account} className="rounded-card border border-line bg-surface">
+    <>
       <div className="p-4">
-        <h2 className="truncate text-section font-semibold">{card.account}</h2>
+        <p className="text-small text-muted">{t('Earned in this statement')}</p>
+        <Reward kind={kind} value={now.earned} className="block text-title font-semibold text-gain" />
         <p className="text-small text-muted">
-          {rich('Since {from}, {amount} spent', { from: formatDay(now.from), amount: <Amount value={now.spent} /> })}
-        </p>
-        <Reward kind={kind} value={now.earned} className="mt-2 block text-title font-semibold" />
-        <p className="text-small text-muted">
-          {t('earned in this statement')}
+          {rich('{from} to {to}, {amount} spent', {
+            from: formatDay(now.from),
+            to: formatDay(now.to),
+            amount: <Amount value={now.spent} />,
+          })}
           {kind === 'points' && <>{rich(', worth about {amount}', { amount: <Amount value={now.worth} /> })}</>}
         </p>
-        <Parts cycle={now} kind={kind} />
+        <Parts cycle={now} plan={plan} />
         {now.lost > 0 && (
           <p className="mt-2 text-small text-due">
             {rich('{reward} lost to limits. Another card may give more now.', {
@@ -280,59 +267,92 @@ function CardRewards({ card, onOpen }: { card: RewardCard; onOpen: (view: Open['
         <Button small onClick={() => onOpen('history')}>
           {t('Past statements')}
         </Button>
-        {card.canEdit && (
-          <Button small onClick={() => onOpen('rates')}>
-            {t('Change rates')}
-          </Button>
-        )}
         {card.canEdit && !isUnchecked && kind === 'points' && (
           <Button small onClick={() => onOpen('received')}>
             {t('Add points')}
           </Button>
         )}
       </div>
-    </section>
+    </>
   );
 }
 
-function Parts({ cycle, kind }: { cycle: RewardCycle; kind: RewardKind }) {
+/** Such as "5%" or "4 points for every ₹150". */
+function RateText({ rate, kind }: { rate: RewardRate; kind: RewardKind }) {
+  if (kind === 'cashback') return `${Number(((rate.earn / rate.per) * 100).toFixed(2))}%`;
+  return rich('{points} for every {amount}', {
+    points: <Reward kind="points" value={rate.earn} />,
+    amount: <Amount value={rate.per} />,
+  });
+}
+
+/** How it was worked out: what was spent, at which rate, and what that gave. */
+function Parts({ cycle, plan }: { cycle: RewardCycle; plan: RewardPlan }) {
+  const { kind } = plan;
+  if (cycle.parts.length === 0) {
+    return (
+      <p className="mt-3 rounded-control bg-hover px-3 py-2 text-muted">
+        {t('No payment with this card in this statement yet.')}
+      </p>
+    );
+  }
   return (
-    <ul className="mt-3 flex flex-col gap-2.5">
-      {cycle.parts.map(part => {
-        const used = part.cap === null ? 0 : Math.min(100, Math.max(0, (part.earned / part.cap) * 100));
-        return (
-          <li key={categoryTitles(translated(part.label))}>
-            <div className="flex justify-between gap-3">
-              <span className="min-w-0 truncate">{categoryTitles(translated(part.label))}</span>
-              <span className="shrink-0">
-                <Reward kind={kind} value={part.earned} />
+    <table className="mt-3 w-full">
+      <caption className="sr-only">{t('How it was worked out')}</caption>
+      <thead>
+        <tr className="text-small text-muted">
+          <th scope="col" className="pb-1 text-left font-medium">
+            {t('Paid for')}
+          </th>
+          <th scope="col" className="pb-1 pl-3 text-right font-medium">
+            {t('Spent')}
+          </th>
+          <th scope="col" className="pb-1 pl-3 text-right font-medium">
+            {t('Earned')}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {cycle.parts.map(part => {
+          const label = categoryTitles(translated(part.label));
+          const used = part.cap === null ? 0 : Math.min(100, Math.max(0, (part.earned / part.cap) * 100));
+          return (
+            <tr key={part.label} className="border-t border-line align-top">
+              <td className="py-2">
+                <span className="block font-medium wrap-anywhere">{label}</span>
+                <span className="block text-small text-muted">
+                  <RateText rate={plan.rules.find(rule => rule.label === part.label) ?? plan} kind={kind} />
+                  {part.cap !== null && (
+                    <>{rich(', at most {reward}', { reward: <Reward kind={kind} value={part.cap} /> })}</>
+                  )}
+                </span>
                 {part.cap !== null && (
-                  <span className="text-muted">
-                    {' '}
-                    {rich('of {reward}', { reward: <Reward kind={kind} value={part.cap} /> })}
+                  <span
+                    role="progressbar"
+                    aria-label={t('Limit of {label}', { label })}
+                    aria-valuenow={Math.round(used)}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    className="mt-1.5 block h-1.5 w-full max-w-48 overflow-hidden rounded-full bg-hover"
+                  >
+                    <span
+                      className={`block h-full rounded-full ${used >= 100 ? 'bg-due-mark' : 'bg-accent'}`}
+                      style={{ width: `${used}%` }}
+                    />
                   </span>
                 )}
-              </span>
-            </div>
-            {part.cap !== null && (
-              <span
-                role="progressbar"
-                aria-label={t('Limit of {label}', { label: categoryTitles(translated(part.label)) })}
-                aria-valuenow={Math.round(used)}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                className="mt-1 block h-1.5 w-full overflow-hidden rounded-full bg-hover"
-              >
-                <span
-                  className={`block h-full rounded-full ${used >= 100 ? 'bg-due-mark' : 'bg-accent'}`}
-                  style={{ width: `${used}%` }}
-                />
-              </span>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+              </td>
+              <td className="py-2 pl-3 text-right whitespace-nowrap">
+                <Amount value={part.spent} />
+              </td>
+              <td className="py-2 pl-3 text-right font-semibold whitespace-nowrap">
+                <Reward kind={kind} value={part.earned} />
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }
 
@@ -400,6 +420,7 @@ function ReceivedForm({ card, onDone }: FormProps) {
         label={kind === 'cashback' ? t('The bank gave, in ₹') : t('Points you got')}
         name="amount"
         inputMode="decimal"
+        money={kind === 'cashback'}
         autoComplete="off"
         required
         defaultValue={start}
@@ -415,12 +436,14 @@ function ReceivedForm({ card, onDone }: FormProps) {
           {t('They are for that statement')}
         </label>
       )}
-      <DayChips legend={t('When did they come?')} value={day} onChange={setDay} max={today()} />
+      <DayField label={t('When did they come?')} value={day} onChange={setDay} max={today()} />
       {kind === 'points' && (
-        <Field
+        <DayField
+          look="field"
           label={t('They expire on (optional)')}
           name="expiresOn"
-          type="date"
+          optional
+          quick={[]}
           min={day}
           hint={
             card.plan!.validMonths
@@ -461,7 +484,7 @@ function UsedForm({ card, onDone }: FormProps) {
         required
         hint={t('Those that expire first are taken first.')}
       />
-      <DayChips value={day} onChange={setDay} max={today()} />
+      <DayField value={day} onChange={setDay} max={today()} />
       <Problem error={problem ?? add.error} />
       <FormButtons label={t('Save')} busy={add.isPending} />
     </form>

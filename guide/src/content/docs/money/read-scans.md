@@ -45,7 +45,7 @@ Flat, evenly lit receipts work best. Faded or crumpled ones may not. Amounts are
 
 It starts together with the app, unless you turned it off or installed before it was included. You need a 64-bit system and about 1 GB of free memory. The download is about 200 MB.
 
-Under **Server admin**, **Server**, you see whether **Text recognition** is running. If it is not, look for the part `richebutler-machine-learning` in your `docker-compose.yml`, add it from the [install page](../../start/install/) if it is missing, and run `docker compose up -d`. In an older file with `profiles: [ml]`, add `ml` to the line `COMPOSE_PROFILES` in `.env` instead.
+Under **Settings**, **Reading files**, you see whether **Text recognition** is running. If it is not, look for the part `richebutler-machine-learning` in your `docker-compose.yml`, add it from the [install page](../../start/install/) if it is missing, and run `docker compose up -d`. In an older file with `profiles: [ml]`, add `ml` to the line `COMPOSE_PROFILES` in `.env` instead.
 
 ### Turn it off
 

@@ -9,7 +9,7 @@ A category says what kind of spending it was. A tag says what it belonged to, su
 
 - Open a transaction and type under **Tags**. A comma or Enter ends a tag. Ones you used before can be tapped.
 - When you add an expense, tags are under **More options**.
-- To see everything with a tag, open **Categories**, choose the tag, then **See its transactions**. A [dashboard](../dashboards/) can add them up.
+- To see everything with a tag, open **Settings**, then **Categories**, choose the tag, then **See its transactions**. A [dashboard](../dashboards/) can add them up.
 - There you can also rename or delete it. With the name of another tag, the two become one.
 
 In a family space, everyone sees and uses the same tags.

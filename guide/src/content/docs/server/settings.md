@@ -51,28 +51,29 @@ FEATURE_REWARDS=0
 FEATURE_FUND_PRICES=0
 ```
 
-| Setting                  | Feature                             |
-| ------------------------ | ----------------------------------- |
-| `FEATURE_FAMILY_SPACES`  | New family spaces                   |
-| `FEATURE_AI`             | AI assistants                       |
-| `FEATURE_BILLS`          | Bills and SIPs                      |
-| `FEATURE_INVESTMENTS`    | Investments                         |
-| `FEATURE_FUND_PRICES`    | Daily price updates of mutual funds |
-| `FEATURE_SPLITTING`      | Splitting with friends              |
-| `FEATURE_BUDGETS`        | Budgets                             |
-| `FEATURE_VAULT`          | Cards and bank details              |
-| `FEATURE_GOALS`          | Goals                               |
-| `FEATURE_REPORTS`        | Reports                             |
-| `FEATURE_MESSAGES`       | Bank messages                       |
-| `FEATURE_REWARDS`        | Card rewards: cashback and points   |
-| `FEATURE_HANDOVER`       | Family handover                     |
-| `FEATURE_CHECKS`         | Bank check                          |
-| `FEATURE_API`            | Access for other programs           |
-| `FEATURE_EXCHANGE_RATES` | Daily exchange rates                |
+| Setting                  | Feature                              |
+| ------------------------ | ------------------------------------ |
+| `FEATURE_FAMILY_SPACES`  | New family spaces                    |
+| `FEATURE_AI`             | AI assistants                        |
+| `FEATURE_BILLS`          | Bills and SIPs                       |
+| `FEATURE_INVESTMENTS`    | Investments                          |
+| `FEATURE_FUND_PRICES`    | Daily price updates of mutual funds  |
+| `FEATURE_SPLITTING`      | Splitting with friends               |
+| `FEATURE_BUDGETS`        | Budgets                              |
+| `FEATURE_VAULT`          | Cards and bank details               |
+| `FEATURE_GOALS`          | Goals                                |
+| `FEATURE_REPORTS`        | Reports                              |
+| `FEATURE_MESSAGES`       | Bank messages                        |
+| `FEATURE_REWARDS`        | Card rewards: cashback and points    |
+| `FEATURE_HANDOVER`       | Family handover                      |
+| `FEATURE_CHECKS`         | Bank check                           |
+| `FEATURE_API`            | Access for other programs            |
+| `FEATURE_EXCHANGE_RATES` | Daily exchange rates                 |
+| `FEATURE_UPDATE_CHECK`   | Notice for admins about new versions |
 
 Turning a feature off hides it. Nothing is deleted. Remove the line, and the choice made in the app counts again.
 
-Under **Server admin**, **Features**, a switch that is set here says so. If it does not, check the spelling.
+Under **Settings**, **Features**, a switch that is set here says so. If it does not, check the spelling.
 
 ## Text recognition
 
@@ -122,7 +123,7 @@ Optional. Used for backup warnings, reminders, and a message when someone looks 
 | `SMTP_URL`  | Such as `smtp://user:password@smtp.example.com:587`. Special characters must be percent-encoded, for example `@` as `%40` |
 | `SMTP_FROM` | The sender, such as `money@example.com`. Needed together with `SMTP_URL`, and so is `APP_URL`, for the links in emails    |
 
-Send yourself a test email under **Server admin**, **Server**.
+Send yourself a test email under **Settings**, **Email and status**.
 
 ## Only while changing the secret
 

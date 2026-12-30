@@ -20,6 +20,7 @@ import {
   authVerification,
   space,
   splitPerson,
+  ledgerAccount,
 } from '@/db/schema';
 
 /** Turns a password into a stored hash. Supplied by the login library, so there is only one method in use. */
@@ -78,7 +79,9 @@ async function insertUser(
   await tx
     .insert(authAccount)
     .values({ id: newId(), userId: id, accountId: id, providerId: 'credential', password: passwordHash });
-  await openSpace(tx, id, 'private', 'Private');
+  const spaceId = await openSpace(tx, id, 'private', 'Private');
+  // Everyone has a wallet, so it is there from the start.
+  await tx.insert(ledgerAccount).values({ spaceId, name: 'Cash', kind: 'cash' });
   return id;
 }
 

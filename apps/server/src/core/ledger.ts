@@ -5,6 +5,7 @@ import type {
   Day,
   EntryPart,
   EntryType,
+  LoanPaymentKind,
   Minor,
   Page,
   Paise,
@@ -12,6 +13,7 @@ import type {
   SortKey,
   SpaceFilter,
   Transaction as TransactionRow,
+  TransactionMark,
   TransactionQuery,
 } from '@richebutler/contract';
 import {
@@ -39,14 +41,17 @@ import { refuseFarAhead } from '@/core/day';
 import { CoreError } from '@/core/errors';
 import { investmentValues } from '@/core/holdings';
 import { refuseSplit } from '@/core/split-guard';
+import { followLoanPayment, loanPaymentsOf } from '@/core/loan-payments';
 import { canEdit, OPENING_ACCOUNT, requireRole, visibleSpaces } from '@/core/spaces';
 import { tagsOf, withTag, writeTags } from '@/core/tags';
 import type { Queryable, Transaction } from '@/db/client';
 import {
+  attachment,
   authUser,
   billEvent,
   ledgerAccount,
   ledgerTransaction,
+  loanPayment,
   MONEY_KINDS,
   posting,
   space,
@@ -54,9 +59,11 @@ import {
   splitAccount,
   splitEntry,
   splitLink,
+  splitPerson,
+  splitShare,
 } from '@/db/schema';
 
-const isMoney = (kind: string): kind is AccountKind => (MONEY_KINDS as readonly string[]).includes(kind);
+export const isMoney = (kind: string): kind is AccountKind => (MONEY_KINDS as readonly string[]).includes(kind);
 
 export interface NewAccount {
   spaceId: string;
@@ -93,6 +100,8 @@ export interface NewEntry {
   description: string;
   /** Left out to keep the ones it has. */
   tags?: string[];
+  /** For money moved into a loan. */
+  loanPayment?: LoanPaymentKind;
 }
 
 /** Amounts in the accounts' own currencies. Empty for rupees. Both have the sign of their side. */
@@ -203,9 +212,21 @@ export async function createAccount(db: Queryable, actor: Actor, input: NewAccou
   });
 }
 
+/** The accounts people really have. What is open with a splitting group is not one of them, see listBooks. */
 export async function listAccounts(db: Queryable, actor: Actor, filter: SpaceFilter): Promise<Account[]> {
+  return (await listBooks(db, actor, filter)).filter(account => account.holds !== 'split');
+}
+
+/** Accounts, and what splitting groups owe. For everything that adds up what someone has. */
+export async function listBooks(db: Queryable, actor: Actor, filter: SpaceFilter): Promise<Account[]> {
   const spaceIds = await visibleSpaces(db, actor, filter);
-  const own = and(inArray(ledgerAccount.spaceId, spaceIds), inArray(ledgerAccount.kind, [...MONEY_KINDS]));
+  // A group is only deleted once everyone is settled. What is left in the books then is money nobody recorded, not a debt.
+  const liveGroups = db.select({ id: splitAccount.accountId }).from(splitAccount);
+  const own = and(
+    inArray(ledgerAccount.spaceId, spaceIds),
+    inArray(ledgerAccount.kind, [...MONEY_KINDS]),
+    or(eq(ledgerAccount.forSplitting, false), inArray(ledgerAccount.id, liveGroups))
+  );
   // Different names, because the outer query would not know which `total` is meant.
   const total = (name: string) => sql<string>`sum(${ownAmount})`.as(name);
   // Everything that was ever booked comes from one index. Deleted entries are few, and are taken off again. Both are
@@ -235,6 +256,7 @@ export async function listAccounts(db: Queryable, actor: Actor, filter: SpaceFil
       currency: ledgerAccount.currency,
       lockedUntil: ledgerAccount.lockedUntil,
       endings: ledgerAccount.endings,
+      forSplitting: ledgerAccount.forSplitting,
       balance: sql<string>`coalesce(${booked.total}, 0) - coalesce(${deleted.total}, 0)`,
     })
     .from(ledgerAccount)
@@ -248,6 +270,8 @@ export async function listAccounts(db: Queryable, actor: Actor, filter: SpaceFil
       asc(space.name),
       // Everyday accounts first. The first one is preselected when adding a transaction.
       sql`${ledgerAccount.kind} in ('investment', 'loan')`,
+      // Everyone has cash from the start, but most payments come from a bank account or card.
+      sql`${ledgerAccount.kind} = 'cash'`,
       sql`${ledgerAccount.currency} <> ${RUPEE}`,
       asc(ledgerAccount.name)
     );
@@ -256,16 +280,11 @@ export async function listAccounts(db: Queryable, actor: Actor, filter: SpaceFil
     db,
     rows.filter(row => row.kind === 'investment' || row.kind === 'loan').map(row => row.id)
   );
-  const splitting = await db
-    .select({ id: splitAccount.accountId })
-    .from(splitAccount)
-    .where(eq(splitAccount.userId, actor.userId));
-  const isSplitting = new Set(splitting.map(row => row.id));
   const rates = await ratesFor(
     db,
     rows.filter(row => row.currency !== RUPEE).map(row => row.id)
   );
-  return rows.map(({ role, kind, balance, currency, ...row }) => {
+  return rows.map(({ role, kind, balance, currency, forSplitting, ...row }) => {
     const rate = rates.get(row.id);
     const own = Number(balance);
     return {
@@ -275,7 +294,7 @@ export async function listAccounts(db: Queryable, actor: Actor, filter: SpaceFil
       foreign: rate
         ? { ...foreignAmount(currency, own), rate: rate.rate, rateDate: rate.date, byHand: rate.byHand }
         : null,
-      holds: values.get(row.id)?.holds ?? (isSplitting.has(row.id) ? 'split' : null),
+      holds: values.get(row.id)?.holds ?? (forSplitting ? 'split' : null),
       canEdit: canEdit(role),
     };
   });
@@ -296,6 +315,15 @@ export async function listCategories(db: Queryable, actor: Actor, spaceId: strin
     .orderBy(asc(sql`lower(${ledgerAccount.name})`));
   const named = (kind: string) => rows.filter(row => row.kind === kind).map(row => row.name);
   return { expense: named('expense'), income: named('income') };
+}
+
+/** Where income goes that nobody sorted. Can have another name in this space. */
+export async function otherIncome(tx: Transaction, spaceId: string): Promise<string> {
+  const rows = await tx
+    .select({ id: ledgerAccount.id, standardName: ledgerAccount.standardName })
+    .from(ledgerAccount)
+    .where(and(eq(ledgerAccount.spaceId, spaceId), eq(ledgerAccount.kind, 'income')));
+  return (rows.find(row => row.standardName === 'Other income') ?? rows[0])!.id;
 }
 
 const FALLBACK = 'Other spending';
@@ -460,6 +488,7 @@ export async function writeEntry(
   const details = { id: input.id, spaceId, date, description, type, ...more };
   const id = await post(tx, actor, details, accountId, targets, amount, foreign);
   if (input.tags?.length) await writeTags(tx, spaceId, id, input.tags);
+  await followLoanPayment(tx, id, input);
   await audit(tx, actor, { action: 'transaction.add', spaceId, subjectId: id });
   return id;
 }
@@ -568,8 +597,11 @@ export async function listTransactions(
     query.from ? gte(ledgerTransaction.date, query.from) : undefined,
     query.to ? lte(ledgerTransaction.date, query.to) : undefined,
     query.review ? eq(ledgerTransaction.needsReview, true) : undefined,
-    query.category ? await inCategory(db, spaceIds, query.category) : undefined,
-    query.tag ? withTag(db, [query.tag]) : undefined,
+    query.category?.length ? await inCategory(db, spaceIds, query.category) : undefined,
+    query.account?.length ? bookedIn(db, query.account) : undefined,
+    ofSize(db, query.min, query.max),
+    query.only?.length ? or(...query.only.map(mark => MARKS[mark](db, actor))) : undefined,
+    query.tag?.length ? withTag(db, query.tag) : undefined,
     query.search.trim() ? await containsText(db, spaceIds, query.search.trim(), query.searchCategories) : undefined
   );
   const total = await db.$count(ledgerTransaction, matches);
@@ -603,6 +635,82 @@ export async function listTransactions(
   return { rows: await readRows(db, actor, matches, order, query.pageSize, offset), total, page, pageCount };
 }
 
+/** One of them, as the list shows it. */
+export async function getTransaction(db: Queryable, actor: Actor, id: string): Promise<TransactionRow> {
+  const matches = and(
+    eq(ledgerTransaction.id, id),
+    isNull(ledgerTransaction.voidedAt),
+    inArray(ledgerTransaction.spaceId, await visibleSpaces(db, actor, 'all'))
+  );
+  const [found] = await readRows(db, actor, matches, [asc(ledgerTransaction.id)], 1);
+  if (!found) throw new CoreError('missing', 'Transaction not found.');
+  return found;
+}
+
+/** On either side, so money moved into an account is there too. An EMI that is spending still belongs to its loan. */
+function bookedIn(db: Queryable, accountIds: string[]): SQL {
+  const booked = db.select({ id: posting.transactionId }).from(posting).where(inArray(posting.accountId, accountIds));
+  const forLoan = db
+    .select({ id: loanPayment.transactionId })
+    .from(loanPayment)
+    .where(inArray(loanPayment.accountId, accountIds));
+  return or(inArray(ledgerTransaction.id, booked), inArray(ledgerTransaction.id, forLoan))!;
+}
+
+function ofSize(db: Queryable, min?: Paise, max?: Paise): SQL | undefined {
+  if (min === undefined && max === undefined) return undefined;
+  const size = sql`abs(${posting.amount})`;
+  const fits = db
+    .select({ id: posting.transactionId })
+    .from(posting)
+    .where(
+      and(
+        eq(posting.position, 0),
+        min === undefined ? undefined : gte(size, min),
+        max === undefined ? undefined : lte(size, max)
+      )
+    );
+  return inArray(ledgerTransaction.id, fits);
+}
+
+const MARKS: Record<TransactionMark, (db: Queryable, actor: Actor) => SQL | undefined> = {
+  split: (db, actor) =>
+    inArray(
+      ledgerTransaction.id,
+      db
+        .select({ id: splitLink.transactionId })
+        .from(splitLink)
+        .innerJoin(splitEntry, and(eq(splitEntry.id, splitLink.entryId), isNull(splitEntry.voidedAt)))
+        .where(and(eq(splitLink.userId, actor.userId), isNotNull(splitLink.transactionId)))
+    ),
+  // Money moved between two spaces, where the family has it as an expense. Both halves fit.
+  family: db => {
+    const spent = alias(ledgerTransaction, 'spent');
+    return inArray(
+      ledgerTransaction.moveId,
+      db
+        .select({ id: spent.moveId })
+        .from(spent)
+        .where(and(eq(spent.type, 'expense'), isNotNull(spent.moveId)))
+    );
+  },
+  refund: db => {
+    const back = alias(ledgerTransaction, 'back');
+    return or(
+      isNotNull(ledgerTransaction.refundOf),
+      inArray(
+        ledgerTransaction.id,
+        db
+          .select({ id: back.refundOf })
+          .from(back)
+          .where(and(isNotNull(back.refundOf), isNull(back.voidedAt)))
+      )
+    );
+  },
+  files: db => inArray(ledgerTransaction.id, db.select({ id: attachment.transactionId }).from(attachment)),
+  review: () => eq(ledgerTransaction.needsReview, true),
+};
+
 /** Holds a text, in capitals or not. Typed % and _ are searched for as themselves. */
 export const ilikeText = (column: AnyPgColumn, text: string): SQL =>
   ilike(column, `%${text.replace(/[\\%_]/g, '\\$&')}%`);
@@ -616,8 +724,8 @@ async function bookedOn(db: Queryable, spaceIds: string[], name: SQL): Promise<s
   return found.map(row => row.id);
 }
 
-async function inCategory(db: Queryable, spaceIds: string[], category: string): Promise<SQL | undefined> {
-  const ids = await bookedOn(db, spaceIds, eq(ledgerAccount.name, category));
+async function inCategory(db: Queryable, spaceIds: string[], categories: string[]): Promise<SQL | undefined> {
+  const ids = await bookedOn(db, spaceIds, inArray(ledgerAccount.name, categories));
   const booked = db
     .select({ id: posting.transactionId })
     .from(posting)
@@ -720,8 +828,10 @@ async function readRows(
     rows.map(row => row.id)
   );
   const { parts, refundOf, refunded } = await partsAndRefunds(db, rows);
+  const people = await peopleIn(db, actor, rows, shared);
   const ids = rows.map(row => row.id);
   const tags = await tagsOf(db, ids);
+  const loans = await loanPaymentsOf(db, rows);
   const files = await countFiles(db, ids);
   return rows.map(({ role, moveId, currency, foreignAmount: ownForeign, toCurrency, toForeignAmount, ...row }) => ({
     ...row,
@@ -732,6 +842,8 @@ async function readRows(
     split: shared.splits.get(row.id) ?? null,
     family: shared.families.get(row.id) ?? null,
     parts: parts.get(row.id) ?? null,
+    people: people(row),
+    loanPayment: loans.get(row.id) ?? null,
     refundOf: refundOf.get(row.id) ?? null,
     refunded: refunded.get(row.id) ?? 0,
     tags: tags.get(row.id) ?? [],
@@ -762,21 +874,24 @@ async function partsAndRefunds(db: Queryable, rows: { id: string; type: string }
     parts.set(id, [...(parts.get(id) ?? []), { category, amount: Math.abs(amount) }]);
   }
   const back = alias(ledgerTransaction, 'back');
+  const spent = alias(posting, 'spent');
   const links = await db
     .select({
       backId: back.id,
       id: ledgerTransaction.id,
       description: ledgerTransaction.description,
       date: ledgerTransaction.date,
-      amount: posting.amount,
+      amount: spent.amount,
+      cameBack: posting.amount,
     })
     .from(back)
     .innerJoin(ledgerTransaction, eq(ledgerTransaction.id, back.refundOf))
+    .innerJoin(spent, and(eq(spent.transactionId, ledgerTransaction.id), eq(spent.position, 0)))
     .innerJoin(posting, and(eq(posting.transactionId, back.id), eq(posting.position, 0)))
     .where(and(isNull(back.voidedAt), or(inArray(back.id, ids), inArray(back.refundOf, ids))));
-  for (const { backId, amount, ...expense } of links) {
+  for (const { backId, cameBack, ...expense } of links) {
     refundOf.set(backId, expense);
-    refunded.set(expense.id, (refunded.get(expense.id) ?? 0) + amount);
+    refunded.set(expense.id, (refunded.get(expense.id) ?? 0) + cameBack);
   }
   return { parts, refundOf, refunded };
 }
@@ -784,19 +899,24 @@ async function partsAndRefunds(db: Queryable, rows: { id: string; type: string }
 /** Where these transactions are shared: split in a group, or paid for a family the person belongs to. */
 async function sharedIn(db: Queryable, actor: Actor, ids: string[]) {
   const splits = new Map<string, { groupId: string; name: string }>();
+  const entries = new Map<string, string>();
   const families = new Map<string, string>();
-  if (ids.length === 0) return { splits, families };
+  const familyIds = new Map<string, string>();
+  if (ids.length === 0) return { splits, entries, families, familyIds };
   const links = await db
-    .select({ id: splitLink.transactionId, groupId: space.id, name: space.name })
+    .select({ id: splitLink.transactionId, entryId: splitEntry.id, groupId: space.id, name: space.name })
     .from(splitLink)
     .innerJoin(splitEntry, and(eq(splitEntry.id, splitLink.entryId), isNull(splitEntry.voidedAt)))
     .innerJoin(space, eq(space.id, splitEntry.spaceId))
     .where(and(inArray(splitLink.transactionId, ids), eq(splitLink.userId, actor.userId)));
-  for (const { id, ...group } of links) splits.set(id!, group);
+  for (const { id, entryId, ...group } of links) {
+    splits.set(id!, group);
+    entries.set(id!, entryId);
+  }
 
   const half = alias(ledgerTransaction, 'half');
   const spent = await db
-    .select({ id: ledgerTransaction.id, name: space.name })
+    .select({ id: ledgerTransaction.id, familyId: space.id, name: space.name })
     .from(ledgerTransaction)
     .innerJoin(
       half,
@@ -806,6 +926,59 @@ async function sharedIn(db: Queryable, actor: Actor, ids: string[]) {
     // The name of a space is only for its members.
     .innerJoin(spaceMember, and(eq(spaceMember.spaceId, space.id), eq(spaceMember.userId, actor.userId)))
     .where(inArray(ledgerTransaction.id, ids));
-  for (const { id, name } of spent) families.set(id, name);
-  return { splits, families };
+  for (const { id, familyId, name } of spent) {
+    families.set(id, name);
+    familyIds.set(id, familyId);
+  }
+  return { splits, entries, families, familyIds };
+}
+
+/** Who has a part in each row: those of a split expense, everyone in the family it is for, or only its owner. */
+async function peopleIn(
+  db: Queryable,
+  actor: Actor,
+  rows: { id: string; spaceId: string }[],
+  { splits, entries, familyIds }: Awaited<ReturnType<typeof sharedIn>>
+) {
+  const inEntry = new Map<string, Set<string>>();
+  const inSpace = new Map<string, Set<string>>();
+  const add = (to: Map<string, Set<string>>, id: string, name: string) =>
+    to.set(id, (to.get(id) ?? new Set()).add(name));
+
+  // An assistant or program that may see one space learns nobody's name from another.
+  const seesSpace = (id: string | undefined) => id !== undefined && (!actor.spaces || actor.spaces.includes(id));
+  const entryIds = [
+    ...new Set(rows.flatMap(row => (seesSpace(splits.get(row.id)?.groupId) ? entries.get(row.id)! : []))),
+  ];
+  if (entryIds.length > 0) {
+    const shares = db
+      .select({ entryId: splitShare.entryId, personId: splitShare.personId })
+      .from(splitShare)
+      .where(inArray(splitShare.entryId, entryIds));
+    const payers = db
+      .select({ entryId: splitEntry.id, personId: splitEntry.paidById })
+      .from(splitEntry)
+      .where(inArray(splitEntry.id, entryIds));
+    const part = shares.union(payers).as('part');
+    const found = await db
+      .select({ entryId: part.entryId, name: splitPerson.name })
+      .from(part)
+      .innerJoin(splitPerson, eq(splitPerson.id, part.personId))
+      .orderBy(desc(sql`coalesce(${splitPerson.userId} = ${actor.userId}, false)`), asc(splitPerson.createdAt));
+    for (const { entryId, name } of found) add(inEntry, entryId, name);
+  }
+  const spaceIds = [...new Set([...rows.map(row => row.spaceId), ...familyIds.values()])].filter(seesSpace);
+  if (spaceIds.length > 0) {
+    const found = await db
+      .select({ spaceId: spaceMember.spaceId, name: authUser.name })
+      .from(spaceMember)
+      .innerJoin(authUser, eq(authUser.id, spaceMember.userId))
+      .where(inArray(spaceMember.spaceId, spaceIds))
+      .orderBy(desc(sql`${spaceMember.userId} = ${actor.userId}`), asc(authUser.name));
+    for (const { spaceId, name } of found) add(inSpace, spaceId, name);
+  }
+  return ({ id, spaceId }: { id: string; spaceId: string }): string[] => {
+    const found = inEntry.get(entries.get(id) ?? '') ?? inSpace.get(familyIds.get(id) ?? '') ?? inSpace.get(spaceId);
+    return [...(found ?? [])];
+  };
 }

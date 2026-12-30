@@ -9,7 +9,7 @@ import { decimalsOf, RUPEE } from '@/core/currency';
 import { readFeatures } from '@/core/features';
 import { listGoalEntries, listGoals } from '@/core/goals';
 import { getPortfolio, listHoldingEntries } from '@/core/holdings';
-import { eachTransaction, listAccounts } from '@/core/ledger';
+import { eachTransaction, listBooks } from '@/core/ledger';
 import { listRewardEntries, listRewards } from '@/core/rewards';
 import { listSpaces, visibleSpaces } from '@/core/spaces';
 import { getGroup, listGroups, listShared } from '@/core/splitting';
@@ -158,7 +158,7 @@ export function exportEverything(db: Database, actor: Actor, today: Day): Promis
       },
       person,
       spaces,
-      accounts: await listAccounts(tx, actor, 'all'),
+      accounts: await listBooks(tx, actor, 'all'),
       categories,
       transactions: await allTransactions(tx, actor),
       bills: await listBills(tx, actor, 'all'),

@@ -1,3 +1,4 @@
+import { Column, Columns } from '@/ui/page';
 import type { NetWorthGroup } from '@richebutler/contract';
 import {
   Banknote,
@@ -20,18 +21,17 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { useCurrentUser, useNetWorth, useNetWorthHistory } from '@/data/api';
+import { useCurrentUser, useNetWorth } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
 import { lookOf } from '@/lib/account-look';
-import { formatFullDay } from '@/lib/date';
+import { useWorthChart } from '@/pages/worth-chart';
 import { AddWorth } from '@/pages/add-worth';
 import { Amount, RollingAmount } from '@/ui/amount';
 import { Button } from '@/ui/button';
-import { IconTile } from '@/ui/entry-parts';
+import { IconTile } from '@/ui/icon-tile';
 import { Problem } from '@/ui/field';
-import { LineChart } from '@/ui/line-chart';
 import { Message } from '@/ui/message';
-import { rich, t } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
 import { SpacePills } from '@/ui/space-pills';
 
 const GROUPS: Record<NetWorthGroup['key'], { label: string; icon: LucideIcon; tint: number }> = {
@@ -61,43 +61,53 @@ export function NetWorthPage() {
   const isEmpty = data && data.owned.length + data.owed.length === 0;
 
   return (
-    <div className="flex max-w-4xl flex-col gap-4 pb-4">
-      <h1 className="sr-only">{t('Net worth')}</h1>
+    <div className="page-wide flex flex-col gap-4 pb-4">
+      <h1 className="text-title font-bold">{t('Net worth')}</h1>
       <SpacePills />
       <Problem error={error} />
       {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-48 rounded-card" />}
       {data && (
-        <section aria-label={t('Overall')} className="rounded-card border border-line bg-surface p-5">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-muted">{t('Net worth')}</p>
-              <RollingAmount value={data.net} className="mt-2 block text-hero font-semibold" />
-            </div>
-            {canAdd && (
-              <Button look="main" onClick={() => setAdding(true)}>
-                <Plus size={16} />
-                {t('Add asset or loan')}
-              </Button>
-            )}
-          </div>
+        <Columns>
+          <Column>
+            <section aria-label={t('Overall')} className="rounded-card border border-line bg-surface p-5">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <p className="text-muted">{t('Net worth')}</p>
+                  <RollingAmount value={data.net} className="mt-2 block text-hero font-semibold" />
+                </div>
+                {canAdd && (
+                  <Button look="main" onClick={() => setAdding(true)}>
+                    <Plus size={16} />
+                    {t('Add asset or loan')}
+                  </Button>
+                )}
+              </div>
+              {!isEmpty && (
+                <div className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,150px),1fr))] gap-3">
+                  <div className="rounded-control bg-hover px-3 py-3">
+                    <p className="text-small text-muted">{t('You own')}</p>
+                    <Amount value={data.totalOwned} className="text-section font-semibold text-gain" />
+                  </div>
+                  <div className="rounded-control bg-hover px-3 py-3">
+                    <p className="text-small text-muted">{t('You owe')}</p>
+                    <Amount
+                      value={data.totalOwed}
+                      className={`text-section font-semibold ${data.totalOwed > 0 ? 'text-loss' : ''}`}
+                    />
+                  </div>
+                </div>
+              )}
+            </section>
+            {!isEmpty && <History />}
+          </Column>
           {!isEmpty && (
-            <div className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,150px),1fr))] gap-3">
-              <div className="rounded-control bg-hover px-3 py-3">
-                <p className="text-small text-muted">{t('You own')}</p>
-                <Amount value={data.totalOwned} className="text-section font-semibold text-gain" />
-              </div>
-              <div className="rounded-control bg-hover px-3 py-3">
-                <p className="text-small text-muted">{t('You owe')}</p>
-                <Amount
-                  value={data.totalOwed}
-                  className={`text-section font-semibold ${data.totalOwed > 0 ? 'text-loss' : ''}`}
-                />
-              </div>
-            </div>
+            <Column>
+              {data.owned.length > 0 && <Side title={t('What you own')} groups={data.owned} total={data.totalOwned} />}
+              {data.owed.length > 0 && <Side title={t('What you owe')} groups={data.owed} total={data.totalOwed} />}
+            </Column>
           )}
-        </section>
+        </Columns>
       )}
-      {!isEmpty && <History />}
       {isEmpty && (
         <div className="rounded-card border border-line bg-surface">
           <Message icon={Scale} title={t('Everything you own, less what you owe')}>
@@ -105,29 +115,19 @@ export function NetWorthPage() {
           </Message>
         </div>
       )}
-      {data && data.owned.length > 0 && <Side title={t('What you own')} groups={data.owned} total={data.totalOwned} />}
-      {data && data.owed.length > 0 && <Side title={t('What you owe')} groups={data.owed} total={data.totalOwed} />}
       <AddWorth open={adding} onClose={() => setAdding(false)} />
     </div>
   );
 }
 
 function History() {
-  const space = useChosenSpace();
-  const { data } = useNetWorthHistory(space, 24);
-  if (!data || data.length < 2) return null;
-  const net = data.map(point => ({ label: formatFullDay(point.date), value: point.owned - point.owed }));
-  const change = net.at(-1)!.value - net[0]!.value;
+  const chart = useWorthChart({ space: useChosenSpace() });
+  if (!chart) return null;
   return (
     <section aria-label={t('Over time')} className="rounded-card border border-line bg-surface p-5">
       <h2 className="mb-1 text-section font-semibold">{t('Over time')}</h2>
-      <LineChart title={t('Net worth since {label}', { label: net[0]!.label })} points={net}>
-        {rich('{amount} {word} than on {label}. Investments count at the prices known by then.', {
-          amount: <Amount value={Math.abs(change)} className="font-semibold text-ink" />,
-          word: change < 0 ? t('less') : t('more'),
-          label: net[0]!.label,
-        })}
-      </LineChart>
+      {chart}
+      <p className="mt-3 text-small text-muted">{t('Investments count at the prices known by then.')}</p>
     </section>
   );
 }
@@ -170,7 +170,10 @@ function Group({ group, total }: { group: NetWorthGroup; total: number }) {
       <ul className="border-t border-line bg-page/40 py-1">
         {group.items.map(item => (
           <li key={item.accountId}>
-            <Link to={`/accounts/${item.accountId}`} className="flex items-center gap-3 py-2 pr-4 pl-16 hover:bg-hover">
+            <Link
+              to={item.groupId ? `/splitting/${item.groupId}` : `/accounts/${item.accountId}`}
+              className="flex items-center gap-3 py-2 pr-4 pl-16 hover:bg-hover"
+            >
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{item.name}</span>
                 <span className="block text-small text-muted">

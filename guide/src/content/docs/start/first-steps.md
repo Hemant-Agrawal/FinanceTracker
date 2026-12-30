@@ -13,13 +13,13 @@ Or add a **passkey** there: then your finger, face or screen lock is enough to l
 
 ## 2. Turn on backups
 
-Open **Server admin**, then the **Server** tab, and choose **Create backup key**. Save the key in a password manager. Without it, nobody can open your backups. More under [Backups](../../server/backups/).
+Open **Settings**, then **Backups**, and choose **Create backup key**. Save the key in a password manager. Without it, nobody can open your backups. More under [Backups](../../server/backups/).
 
 ## 3. Add your first account
 
 ![Accounts with balances, grouped by kind](../../../assets/accounts.webp)
 
-Open **Accounts** and choose **Add account**. Start with the bank account you use most, and enter what is in it today. Add cash and credit cards the same way. For a card, enter what you owe on it.
+Open **Accounts** and choose **Add account**. Start with the bank account you use most, and enter what is in it today. Add credit cards the same way. For a card, enter what you owe on it.
 
 ## 4. Bring in a statement
 

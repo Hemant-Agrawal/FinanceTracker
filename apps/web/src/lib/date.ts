@@ -23,6 +23,10 @@ export const formatMonth = (value: string) => month.format(toDate(`${value}-01`)
 const shortMonth = new Intl.DateTimeFormat(LOCALE, { month: 'short' });
 export const formatShortMonth = (value: string) => shortMonth.format(toDate(`${value}-01`));
 
+/** Monday first. */
+export const WEEKDAYS = [t('Mon'), t('Tue'), t('Wed'), t('Thu'), t('Fri'), t('Sat'), t('Sun')];
+export const weekdayOf = (day: Day) => (toDate(day).getDay() + 6) % 7;
+
 /** For first days of a month, which every month has. */
 export function addMonths(day: Day, months: number): Day {
   const date = toDate(day);

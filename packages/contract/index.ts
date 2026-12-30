@@ -25,6 +25,7 @@ export type FeatureKey =
   | 'budgets'
   | 'vault'
   | 'exchange_rates'
+  | 'update_check'
   | 'messages'
   | 'reports'
   | 'rewards'
@@ -229,8 +230,14 @@ export interface Transaction {
   family: string | null;
   /** Set when it is divided over several categories. `category` is then the largest. */
   parts: EntryPart[] | null;
+  /** Everyone who sees it or has a share in it, the person asking first. Only them for private money. */
+  people: string[];
+  /** What the card gave for it, by the rates someone entered. Left out where nobody asked, and for anything else. */
+  reward?: { kind: RewardKind; /** Paise, or points. */ amount: number; worth: Paise } | null;
+  /** The loan it paid. The kind is empty until someone says what it was. */
+  loanPayment: { accountId: string; kind: LoanPaymentKind | null } | null;
   /** The expense this money came back for. It counts as less spent, not as income. */
-  refundOf: { id: string; description: string; date: Day } | null;
+  refundOf: { id: string; description: string; date: Day; amount: Paise } | null;
   /** What came back for this expense so far. */
   refunded: Paise;
   /** Added by a machine that was not sure. Waits for a look. */
@@ -567,6 +574,55 @@ export interface HoldingEntry {
   price: Price | null;
   /** Added by hand, so it can be removed on its own. */
   byHand: boolean;
+}
+
+/** equity: shares, and funds that hold mostly Indian shares. debt: funds of bonds and the like. */
+export type TaxKind = 'equity' | 'debt';
+
+export interface TaxPart {
+  units: Units;
+  cost: Paise;
+  value: Paise;
+  gain: Paise;
+}
+
+/** What selling now would cost in tax, by the rules of India. An estimate, with the oldest units sold first. */
+export interface TaxEstimate {
+  /** Taxed at the short-term rate, or at the income tax rate for debt funds. */
+  short: TaxPart;
+  long: TaxPart;
+  /** In hundredths of a percent. */
+  shortRate: number;
+  longRate: number;
+  /** Long-term gain that is free of tax. */
+  exempt: Paise;
+  /** With cess, without surcharge. */
+  tax: Paise;
+  /** What stays after tax. */
+  left: Paise;
+  /** The next units that turn long term, and what waiting for that saves. */
+  next: { date: Day; units: Units; gain: Paise; saves: Paise } | null;
+}
+
+/** One EMI that is still to come. */
+/** An EMI is the usual payment. A prepayment is extra, and makes the loan smaller at once. */
+export type LoanPaymentKind = 'emi' | 'prepayment';
+
+export interface LoanPayment {
+  id: string;
+  date: Day;
+  description: string;
+  amount: Paise;
+  kind: LoanPaymentKind | null;
+  canEdit: boolean;
+}
+
+export interface LoanStep {
+  date: Day;
+  interest: Paise;
+  /** What makes the loan smaller. */
+  principal: Paise;
+  left: Paise;
 }
 
 export type HoldingKind = 'fund' | 'stock';
@@ -945,6 +1001,8 @@ export interface LoanItem {
   /** Empty when the rate or EMI is missing, or the EMI does not even cover the interest. */
   plan: LoanPlan | null;
   endsOn: Day | null;
+  /** What was owed on the first day that was entered, and when that was. */
+  start: { amount: Paise; date: Day };
 }
 
 export interface LoansPage {
@@ -1047,6 +1105,8 @@ export interface NetWorthGroup {
   total: Paise;
   items: {
     accountId: string;
+    /** For what is open with a splitting group, which is no account. */
+    groupId: string | null;
     name: string;
     holder: string | null;
     spaceName: string;
@@ -1106,6 +1166,16 @@ export interface SplitPerson {
   balance: Paise;
 }
 
+/** An own transaction that could be a payment of a group. */
+export interface MoneyMatch {
+  id: string;
+  date: Day;
+  description: string;
+  account: string;
+  /** Below zero when it was paid. */
+  amount: Paise;
+}
+
 /** One payment that would help settle a group. */
 export interface Debt {
   from: string;
@@ -1156,6 +1226,21 @@ export interface SharedEntry {
   addedBy: string;
   /** Whether you said which of your accounts your money left or reached. none: no money of yours moved. */
   money: 'none' | 'todo' | 'done';
+}
+
+/** Something that changed what is open between you and one friend. */
+export interface FriendEntry {
+  id: string;
+  kind: 'expense' | 'payment';
+  date: Day;
+  description: string;
+  category: string;
+  /** The whole expense or payment. */
+  amount: Paise;
+  paidByMe: boolean;
+  /** What they owe you more because of it. Below zero, what you owe them more. */
+  effect: Paise;
+  group: { id: string; name: string };
 }
 
 export interface CasScheme {
@@ -1310,6 +1395,9 @@ export interface AiRequest {
 
 export type SortKey = 'date' | 'description' | 'category' | 'account' | 'amount';
 
+/** split: in a group. family: paid for one. refund: money that came back, and what it came back for. */
+export type TransactionMark = 'split' | 'family' | 'refund' | 'files' | 'review';
+
 export interface TransactionQuery {
   space: SpaceFilter;
   search: string;
@@ -1321,12 +1409,19 @@ export interface TransactionQuery {
   /** First and last day to include. */
   from?: Day;
   to?: Day;
-  /** Only this category, by its exact name. */
-  category?: string;
+  /** Only these categories, by their exact names. */
+  category?: string[];
+  /** Only these accounts, on either side. */
+  account?: string[];
+  /** How large it is, whether money came or went. */
+  min?: Paise;
+  max?: Paise;
+  /** Only what is special in one of these ways. */
+  only?: TransactionMark[];
   /** Categories that fit the search too, for an app that shows them in another language. */
   searchCategories?: string[];
-  /** Only with this tag. */
-  tag?: string;
+  /** Only with one of these tags. */
+  tag?: string[];
   /** Only what still waits for a look. */
   review?: boolean;
 }
@@ -1337,6 +1432,10 @@ export interface Category {
   name: string;
   /** No longer offered for new transactions. Older ones keep it. */
   hidden: boolean;
+  /** The picture someone chose. */
+  icon: string | null;
+  /** What a starting category was called at first, also when it has another name now. */
+  standardName: string | null;
   /** Everything that fits nowhere else ends up here, so it always stays. */
   isFallback: boolean;
 }
@@ -1396,6 +1495,27 @@ export interface CalendarMonth {
   /** Accounts that would go below zero. */
   short: { accountId: string; name: string; date: Day; by: Paise; because: string | null }[];
 }
+
+/** What a line over time is about. */
+export type WealthPart = 'everything' | 'investments' | 'loans';
+
+/** One version that came out, for admins. */
+export interface Release {
+  /** Such as "0.3.5". */
+  version: string;
+  date: Day;
+  /** What changed, as Markdown. */
+  notes: string;
+}
+
+export interface UpdateInfo {
+  current: string;
+  /** Everything newer than the version that runs, the newest first. */
+  newer: Release[];
+}
+
+/** How far back a chart goes. */
+export type ChartRange = '1d' | '1w' | '1m' | '6m' | '1y' | '5y' | 'all';
 
 export interface NetWorthPoint {
   date: Day;
@@ -1656,6 +1776,64 @@ export interface RewardPlan extends RewardRate {
   /** How long points are valid. Empty when they do not expire. */
   validMonths: number | null;
   rules: RewardRule[];
+}
+
+/** fee: the yearly fee is not charged. lounge: visits at the airport. bonus: extra points or money. */
+export type CardGoalKind = 'fee' | 'lounge' | 'bonus' | 'other';
+
+/** Something a bank gives once enough was paid with a card in some time. */
+export interface CardGoal {
+  kind: CardGoalKind;
+  /** Such as "2 domestic lounge visits". Can be empty for the fee. */
+  label: string;
+  spend: Paise;
+  /** Calendar months and quarters. A year runs from one yearly fee to the next. */
+  period: 'month' | 'quarter' | 'year';
+  /** What it is worth, when that can be said. For the fee it is the fee itself. */
+  worth: Paise | null;
+}
+
+export interface CardTerms {
+  /** Day the bill is made. Empty for calendar months. */
+  statementDay: number | null;
+  /** Zero for a card that is free. */
+  annualFee: Paise;
+  /** Any day on which the fee is charged. Without one, a year is the financial year. */
+  feeDate: Day | null;
+  /** Payments that earn nothing, often fuel, rent and wallets, do not count towards goals. */
+  skipsUnrewarded: boolean;
+  goals: CardGoal[];
+}
+
+export interface CardSpent {
+  from: Day;
+  to: Day;
+  spent: Paise;
+}
+
+/** Everything about one card that depends on how much is paid with it. */
+export interface CardOverview {
+  terms: CardTerms;
+  /** The bill that is running now. */
+  statement: CardSpent;
+  /** The last bill, and what of it is not paid yet. */
+  billed: { on: Day; amount: Paise; open: Paise };
+  month: CardSpent;
+  quarter: CardSpent;
+  /** From one yearly fee to the next. */
+  year: CardSpent;
+  financialYear: CardSpent;
+  goals: (CardGoal & CardSpent & { left: Paise; isReached: boolean })[];
+  /** Whether the card pays for itself in this year of the card. */
+  value: {
+    /** Worth of all rewards. Empty without rates. */
+    earned: Paise | null;
+    /** Worth of what was reached, without the fee. */
+    goals: Paise;
+    fee: Paise;
+    isFeeWaived: boolean;
+    net: Paise;
+  };
 }
 
 /** One statement of a card. What was earned is worked out from the payments and rules here, as an estimate. */

@@ -12,7 +12,7 @@ import {
   Undo2,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { Navigate, useNavigate } from 'react-router';
 import {
   useCategoriesIn,
   useCreateDashboard,
@@ -32,6 +32,7 @@ import { useDraft } from '@/dashboards/use-draft';
 import { entriesOf, PERIODS, titleOf } from '@/dashboards/words';
 import { RequestError } from '@/lib/http';
 import { PHONE, useMedia } from '@/lib/media';
+import { useNamed } from '@/lib/use-named';
 import { NotFoundPage } from '@/pages/not-found';
 import { Button } from '@/ui/button';
 import { ChoiceMenu } from '@/ui/choice-menu';
@@ -62,8 +63,8 @@ function FirstDashboard() {
       onSuccess: ({ id }) => navigate(`/dashboards/${id}`),
     });
   return (
-    <div className="flex max-w-3xl flex-col gap-3">
-      <h1 className="text-title font-bold">{t('Dashboards')}</h1>
+    <div className="page-wide flex flex-col gap-4">
+      <h1 className="text-title font-bold">{t('Custom dashboards')}</h1>
       <div className="rounded-card border border-line bg-surface">
         <Message
           icon={LayoutDashboard}
@@ -91,10 +92,11 @@ function FirstDashboard() {
 
 export function DashboardPage() {
   const { features } = useCurrentUser();
-  const { id = '' } = useParams();
-  const { data, error } = useDashboard(id);
-  if (!features.reports) return <NotFoundPage />;
-  if (!data) return error ? <Problem error={error} /> : <Loading />;
+  const list = useDashboards();
+  const id = useNamed(list.data);
+  const { data, error } = useDashboard(id ?? undefined);
+  if (!features.reports || id === null) return <NotFoundPage />;
+  if (!data) return (error ?? list.error) ? <Problem error={error ?? list.error} /> : <Loading />;
   return <OneDashboard key={id} saved={data} />;
 }
 
@@ -308,7 +310,7 @@ function Chooser({ current }: { current: Dashboard }) {
   return (
     <h1 className="flex max-w-full min-w-0">
       <ChoiceMenu
-        label={t('Dashboards')}
+        label={t('Custom dashboards')}
         value={current.id}
         options={[...options, { value: NEW, label: t('New dashboard'), icon: Plus }]}
         onChange={choose}

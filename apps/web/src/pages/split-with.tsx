@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { useState, type KeyboardEvent } from 'react';
+import { useId, useState, type KeyboardEvent } from 'react';
 import { useContacts, useCurrentUser, useFriends, useGroup, useGroups, type SplitNow } from '@/data/api';
 import type { Sharer } from '@/pages/share-editor';
 import { Avatar, tintOf } from '@/ui/avatar';
@@ -144,6 +144,38 @@ export function SplitWith({ value, onChange }: SplitWithProps) {
         <FriendChips chosen={value.friends} onChange={friends => onChange({ friends })} />
       </div>
     </div>
+  );
+}
+
+/** Who paid, as faces to tap. */
+export function PaidBy({
+  people,
+  value,
+  onChange,
+}: {
+  people: Sharer[];
+  value: string;
+  onChange: (key: string) => void;
+}) {
+  const name = useId();
+  return (
+    <fieldset>
+      <legend className="mb-1.5 font-semibold">{t('Paid by')}</legend>
+      <div className="flex flex-wrap gap-2">
+        {people.map(person => (
+          <Chip
+            key={person.key}
+            type="radio"
+            name={name}
+            checked={value === person.key}
+            onChange={() => onChange(person.key)}
+          >
+            <Avatar name={person.name} size="small" />
+            {person.key === 'me' ? t('You') : person.name}
+          </Chip>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 

@@ -7,7 +7,9 @@ import { parseMoney } from '@/lib/money';
 import { Amount } from '@/ui/amount';
 import { Button } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
-import { AccountSelect, BigAmount, DayChips, FormButtons, typed } from '@/ui/entry-parts';
+import { AccountSelect } from '@/ui/account-select';
+import { BigAmount, FormButtons, typed } from '@/ui/entry-parts';
+import { DayField } from '@/ui/day-field';
 import { Problem } from '@/ui/field';
 import { rich, t } from '@/lib/i18n';
 
@@ -111,7 +113,7 @@ function PayForm({ bill, dueDate: opened, onDone }: { bill: Bill; dueDate: Day; 
       {accounts.data && (
         <form onSubmit={submit} className="flex flex-col gap-5">
           <BigAmount value={amountText} onChange={setAmountText} />
-          <DayChips legend={isIncome ? t('Received on') : t('Paid on')} value={day} onChange={setDay} />
+          <DayField label={isIncome ? t('Received on') : t('Paid on')} value={day} onChange={setDay} />
           <AccountSelect
             label={isIncome ? t('Into') : t('Paid from')}
             accounts={choices}

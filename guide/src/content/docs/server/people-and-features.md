@@ -3,9 +3,9 @@ title: 'People and features'
 description: 'Create logins, reset passwords, and turn parts of the app on or off.'
 ---
 
-Admins have a **Server admin** page with three tabs. It never shows anyone's money.
+Open **Settings** at the bottom of the menu. The menu then changes to all settings. Admins find those of the server at its end. **Back to the app** brings the usual menu back. Nothing here shows anyone's money.
 
-## People
+## User management
 
 Nobody can sign up alone.
 
@@ -39,11 +39,14 @@ Turn parts of the app on or off for everyone. Turning one off hides it. Nothing 
 | Bank check                | On       |                                                             |
 | Access for other programs | On       | Off stops every [API key](../../server/api/)                |
 | Daily exchange rates      | On       | Downloads rates from the European Central Bank              |
+| Update notice             | On       | Asks github.com once a day for newer versions               |
 
-**Daily price updates** and **Daily exchange rates** are the only ones that contact an outside service by themselves. They download public lists, and send nothing about you.
+**Daily price updates**, **Daily exchange rates** and **Update notice** are the only ones that contact an outside service by themselves. They download public lists, and send nothing about you.
 
 A switch that cannot be moved is decided by a line such as `FEATURE_REWARDS=0` in the [settings](../../server/settings/#features) of the server.
 
-## Server
+## The rest of the server
 
-Shows [backups](../../server/backups/), [AI for reading files](../../money/read-with-ai/), a test email, background work and the version.
+- **[Backups](../../server/backups/)**
+- **Reading files:** [text recognition](../../money/read-scans/) and [AI for reading files](../../money/read-with-ai/)
+- **Email and status:** a test email, background work and the version

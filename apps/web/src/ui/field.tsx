@@ -1,5 +1,6 @@
 import { useId, type ComponentProps, type ReactNode } from 'react';
 import { translated } from '@/lib/i18n';
+import { MoneyInput, type MoneyInputProps } from '@/ui/money-input';
 
 const BOX =
   'h-(--control-h) w-full rounded-control border border-field-line bg-surface px-3 placeholder:text-muted disabled:opacity-50 max-md:text-base';
@@ -9,14 +10,24 @@ interface Shared {
   hint?: ReactNode;
 }
 
-export function Field({ label, hint, ...props }: Shared & ComponentProps<'input'>) {
+interface FieldProps {
+  /** For an amount: gets commas while typing. Rupees, or another currency by its three letters. */
+  money?: boolean | string;
+}
+
+export function Field({ label, hint, money, ...props }: Shared & FieldProps & ComponentProps<'input'>) {
   const id = useId();
+  const shared = { id, 'aria-describedby': hint ? `${id}-hint` : undefined, className: BOX };
   return (
     <div>
       <label htmlFor={id} className="mb-1 block font-semibold">
         {label}
       </label>
-      <input id={id} aria-describedby={hint ? `${id}-hint` : undefined} className={BOX} {...props} />
+      {money ? (
+        <MoneyInput {...shared} {...(props as MoneyInputProps)} currency={money === true ? undefined : money} />
+      ) : (
+        <input {...shared} {...props} />
+      )}
       {hint && (
         <p id={`${id}-hint`} className="mt-1 text-small text-muted">
           {hint}

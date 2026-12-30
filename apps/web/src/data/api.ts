@@ -21,6 +21,9 @@ import type {
   CalendarMonth,
   CardData,
   CasPreview,
+  CardOverview,
+  ChartRange,
+  CardTerms,
   Category,
   ConnectionRequest,
   Contact,
@@ -41,6 +44,7 @@ import type {
   FileReader,
   Frequency,
   Friend,
+  FriendEntry,
   Goal,
   GoalEntry,
   GoalInput,
@@ -56,9 +60,13 @@ import type {
   Invitation,
   LinkInfo,
   LoansPage,
+  LoanPayment,
+  LoanPaymentKind,
+  LoanStep,
   Me,
   Member,
   MessageKey,
+  MoneyMatch,
   Minor,
   NetWorth,
   NetWorthPoint,
@@ -110,6 +118,10 @@ import type {
   TradePreview,
   Transaction,
   TransactionQuery,
+  TaxEstimate,
+  TaxKind,
+  UpdateInfo,
+  WealthPart,
   UsualSpending,
   VaultAccess,
   VaultFields,
@@ -129,9 +141,12 @@ import {
   useQuery,
   useQueries,
   useQueryClient,
+  useInfiniteQuery,
 } from '@tanstack/react-query';
 import { useRef } from 'react';
-import { today } from '@/lib/date';
+import { addDays, today } from '@/lib/date';
+import { readEntrySlug } from '@/lib/slug';
+import { actionsWith } from '@/pages/history-words';
 import { request, RequestError } from '@/lib/http';
 import { smaller } from '@/lib/picture';
 import { addPasskey, askForPasskey, type Passkey } from '@/lib/passkey';
@@ -321,11 +336,21 @@ export const useCalendar = (space: SpaceFilter, month: string, everyday: boolean
   });
 };
 
-export const useNetWorthHistory = (space: SpaceFilter, months: number) => {
-  const params = { space, months: String(months), today: today() };
+export interface WorthQuery {
+  space?: SpaceFilter;
+  of?: WealthPart;
+  /** Only this account, or only this one fund or stock. */
+  account?: string;
+  holding?: string;
+}
+/** The line stays while another time loads. */
+export const useWorthHistory = (query: WorthQuery, range: ChartRange) => {
+  const params = { ...query, range, today: today() };
   return useQuery({
-    queryKey: ['net-worth-history', params],
+    queryKey: ['net-worth-history', query, params],
     queryFn: () => request<NetWorthPoint[]>('GET', `/net-worth/history?${new URLSearchParams(params)}`),
+    placeholderData: (previous, before) =>
+      JSON.stringify(before?.queryKey[1]) === JSON.stringify(query) ? previous : undefined,
   });
 };
 
@@ -362,7 +387,7 @@ export const useCurrencies = () =>
   useQuery({ queryKey: ['currencies'], queryFn: () => request<Currency[]>('GET', '/currencies') });
 
 /** Categories of every space a filter covers. The same name in two spaces is there twice. */
-export function useCategoriesIn(space: SpaceFilter): Category[] {
+export function useCategoriesIn(space: SpaceFilter): (Category & { spaceId: string })[] {
   const { spaces } = useCurrentUser();
   const ids = space === 'all' ? spaces.map(item => item.id) : [space];
   return useQueries({
@@ -370,13 +395,17 @@ export function useCategoriesIn(space: SpaceFilter): Category[] {
       queryKey: ['categories', id, 'all'],
       queryFn: () => request<Category[]>('GET', `/spaces/${id}/categories/all`),
     })),
-  }).flatMap(result => result.data ?? []);
+  }).flatMap((result, index) => result.data?.map(item => ({ ...item, spaceId: ids[index]! })) ?? []);
 }
 
 export const useDashboards = () =>
   useQuery({ queryKey: ['dashboards'], queryFn: () => request<DashboardName[]>('GET', '/dashboards') });
-export const useDashboard = (id: string) =>
-  useQuery({ queryKey: ['dashboards', id], queryFn: () => request<Dashboard>('GET', `/dashboards/${id}`) });
+export const useDashboard = (id: string | undefined) =>
+  useQuery({
+    queryKey: ['dashboards', id],
+    queryFn: () => request<Dashboard>('GET', `/dashboards/${id}`),
+    enabled: id !== undefined,
+  });
 
 /** Only the question decides what is asked, so moving a card or giving it another look loads nothing. */
 export function useCardData(card: DashboardCard, page: { period: DashboardPeriod; space: SpaceFilter }) {
@@ -421,11 +450,14 @@ export function useToday(space: SpaceFilter) {
   });
 }
 
-export function useTransactions(query: TransactionQuery) {
+export function useTransactions(query: TransactionQuery, enabled = true) {
   const also = categoriesWith(query.search);
-  const asked: TransactionQuery = also.length > 0 ? { ...query, searchCategories: also } : query;
-  const params = Object.entries(asked).flatMap(([name, value]) => (value === undefined ? [] : [[name, String(value)]]));
+  const params = Object.entries(query).flatMap(([name, value]) =>
+    value === undefined ? [] : [value].flat().map(item => [name, String(item)])
+  );
+  if (also.length > 0) params.push(['searchCategories', also.join(',')]);
   return useQuery({
+    enabled,
     queryKey: ['transactions', query],
     queryFn: () => request<Page<Transaction>>('GET', `/transactions?${new URLSearchParams(params)}`),
     // Keep rows on screen while turning pages, but never rows from a space that was just left.
@@ -433,6 +465,51 @@ export function useTransactions(query: TransactionQuery) {
       const before = previousQuery?.queryKey[1] as TransactionQuery | undefined;
       return before?.space === query.space ? keepPreviousData(previous) : undefined;
     },
+  });
+}
+
+/** Categories by how often the last transactions had them, the most used first. */
+export function useOftenUsed(spaceId: string | undefined, kind: 'expense' | 'income'): string[] {
+  const { data } = useTransactions({
+    space: spaceId ?? 'all',
+    search: '',
+    type: kind,
+    sort: 'date',
+    direction: 'desc',
+    page: 1,
+    pageSize: 100,
+  });
+  const counts = new Map<string, number>();
+  for (const { category } of data?.rows ?? []) counts.set(category, (counts.get(category) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1]).map(([name]) => name);
+}
+
+/** One of them, for a link to it. Nothing is asked without one. */
+export const useTransaction = (link: string | undefined) =>
+  useQuery({
+    queryKey: ['transactions', 'one', link],
+    queryFn: async () => {
+      const named = readEntrySlug(link!);
+      if (!named) return request<Transaction>('GET', `/transactions/${link}`);
+      const { date, tail } = named;
+      const params = new URLSearchParams({ from: date, to: date, pageSize: '500' });
+      const { rows } = await request<Page<Transaction>>('GET', `/transactions?${params}`);
+      const found = rows.find(row => row.id.endsWith(tail));
+      if (!found) throw new Error('Transaction not found.');
+      return found;
+    },
+    enabled: link !== undefined,
+    retry: false,
+  });
+
+/** Versions that came out since. Only admins are asked, and nobody else is told. */
+export function useUpdates() {
+  const { role, features } = useCurrentUser();
+  return useQuery({
+    queryKey: ['updates'],
+    queryFn: () => request<UpdateInfo>('GET', '/admin/updates'),
+    enabled: role === 'admin' && features.update_check,
+    staleTime: 60 * 60_000,
   });
 }
 
@@ -521,16 +598,44 @@ export const useNotifications = (unread: boolean, pages: number) =>
 
 const HISTORY_PER_PAGE = 50;
 
-export const useHistory = (filter: { space?: string; subject?: string; ofServer?: boolean }, pages: number) =>
-  useQuery({
-    queryKey: ['history', filter, pages],
-    queryFn: () => {
-      const { ofServer, space, subject } = filter;
-      const params = new URLSearchParams({ pageSize: String(pages * HISTORY_PER_PAGE) });
+export interface HistoryFilter {
+  space?: string;
+  subject?: string;
+  /** For an account: also what was changed about its transactions. */
+  entries?: boolean;
+  /** What was done to the server and to logins, for admins. */
+  ofServer?: boolean;
+  search?: string;
+  area?: string[];
+  via?: HistoryItem['via'];
+  from?: string;
+  to?: string;
+}
+
+/** Newest first, read on from the last line that is there. */
+export const useHistory = (filter: HistoryFilter) =>
+  useInfiniteQuery({
+    queryKey: ['history', filter],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => {
+      const { ofServer, space, subject, entries, search, area = [], via, from, to } = filter;
+      const params = new URLSearchParams({ pageSize: String(HISTORY_PER_PAGE) });
       if (!ofServer && space) params.set('space', space);
       if (subject) params.set('subject', subject);
+      if (entries) params.set('entries', 'true');
+      if (search?.trim()) {
+        params.set('search', search.trim());
+        for (const action of actionsWith(search)) params.append('searchActions', action);
+      }
+      for (const name of area) params.append('area', name);
+      if (via) params.set('via', via);
+      // Days begin at midnight here, not where the server is.
+      if (from) params.set('from', new Date(`${from}T00:00:00`).toISOString());
+      if (to) params.set('until', new Date(`${addDays(to, 1)}T00:00:00`).toISOString());
+      if (pageParam) params.set('before', String(pageParam));
       return request<Page<HistoryItem>>('GET', `${ofServer ? '/admin' : ''}/history?${params}`);
     },
+    getNextPageParam: last => (last.rows.length < HISTORY_PER_PAGE ? undefined : last.rows.at(-1)!.id),
     placeholderData: previous => previous,
   });
 
@@ -613,6 +718,8 @@ export interface NewEntry {
   description: string;
   /** Left out to keep the ones it has. */
   tags?: string[];
+  /** For money moved into a loan. */
+  loanPayment?: LoanPaymentKind;
 }
 
 export const useAddAccount = () => useChange((body: NewAccount) => request<{ id: string }>('POST', '/accounts', body));
@@ -620,11 +727,11 @@ export const useSetRate = (accountId: string) =>
   useChange((body: { rate: Rate; date: Day }) => request('PUT', `/accounts/${accountId}/rate`, body));
 
 export const useAddCategory = (spaceId: string) =>
-  useChange((body: { kind: Category['kind']; name: string }) =>
+  useChange((body: { kind: Category['kind']; name: string; icon?: string | null }) =>
     request<{ id: string }>('POST', `/spaces/${spaceId}/categories`, body)
   );
 export const useChangeCategory = (spaceId: string) =>
-  useChange(({ id, ...body }: { id: string; name?: string; hidden?: boolean }) =>
+  useChange(({ id, ...body }: { id: string; name?: string; hidden?: boolean; icon?: string | null }) =>
     request('PATCH', `/spaces/${spaceId}/categories/${id}`, body)
   );
 export const useRemoveCategory = (spaceId: string) =>
@@ -643,6 +750,8 @@ export const useUnlinkRefund = () => useChange((id: string) => request('DELETE',
 export const useLockAccount = (id: string) =>
   useChange((body: Reconciliation) => request('PUT', `/accounts/${id}/lock`, body));
 export const useUnlockAccount = (id: string) => useChange(() => request('DELETE', `/accounts/${id}/lock`));
+export const useSetCash = (id: string) =>
+  useChange((balance: Paise) => request('PUT', `/accounts/${id}/cash`, { balance }));
 export const useSetEndings = (id: string) =>
   useChange((endings: string[]) => request('PUT', `/accounts/${id}/endings`, { endings }));
 
@@ -1085,6 +1194,18 @@ export const useAddGoalEntry = (id: string) =>
 export const useRemoveGoalEntry = (id: string) =>
   useChange((entryId: string) => request('DELETE', `/goals/${id}/entries/${entryId}`));
 
+/** What the two of you paid for each other. Grows like the entries of a group. */
+export const useBetween = (friend: string | undefined, pageSize: number) =>
+  useQuery({
+    queryKey: ['between', friend, pageSize],
+    queryFn: () =>
+      request<Page<FriendEntry>>(
+        'GET',
+        `/splitting/between?${new URLSearchParams({ friend: friend!, pageSize: String(pageSize) })}`
+      ),
+    enabled: friend !== undefined,
+    placeholderData: keepPreviousData,
+  });
 export const useGroups = () =>
   useQuery({ queryKey: ['groups'], queryFn: () => request<SplitGroup[]>('GET', '/splitting/groups') });
 export const useGroup = (id: string, enabled = true) =>
@@ -1118,7 +1239,15 @@ export const useSetSharedDeleted = () =>
     deleted ? request('DELETE', `/splitting/entries/${id}`) : request('POST', `/splitting/entries/${id}/restore`)
   );
 export const useRecordMoney = (id: string) =>
-  useChange((accountId: string | null) => request('PUT', `/splitting/entries/${id}/money`, { accountId }));
+  useChange((body: { accountId: string | null } | { transactionId: string }) =>
+    request('PUT', `/splitting/entries/${id}/money`, body)
+  );
+/** Own bank transactions that could be this payment. */
+export const useMoneyMatches = (id: string) =>
+  useQuery({
+    queryKey: ['money-matches', id],
+    queryFn: () => request<MoneyMatch[]>('GET', `/splitting/entries/${id}/matches`),
+  });
 export const useForgetMoney = (id: string) => useChange(() => request('DELETE', `/splitting/entries/${id}/money`));
 
 // Family and friends
@@ -1255,6 +1384,15 @@ export function useBestCards({ amount, ...rest }: BestCardQuery) {
   });
 }
 
+export const useCardOverview = (accountId: string, enabled = true) =>
+  useQuery({
+    queryKey: ['card-overview', accountId, today()],
+    queryFn: () =>
+      request<CardOverview>('GET', `/rewards/${accountId}/overview?${new URLSearchParams({ today: today() })}`),
+    enabled,
+  });
+export const useSaveCardTerms = (accountId: string) =>
+  useChange((body: CardTerms) => request('PUT', `/rewards/${accountId}/terms`, body));
 export const useRewardCycles = (accountId: string) =>
   useQuery({
     queryKey: ['reward-cycles', accountId],
@@ -1374,14 +1512,72 @@ export const useSetSavingsRate = () =>
     request('PUT', `/checks/rates/${accountId}`, { rate })
   );
 
-export function useLoans() {
-  const params = { space: 'all', today: today() };
+/** Every EMI to come of each of these loans, in the same order. */
+export const useLoanSteps = (ids: string[]) =>
+  useQueries({
+    queries: ids.map(id => ({
+      queryKey: ['loan-steps', id, today()],
+      queryFn: () => request<LoanStep[]>('GET', `/loans/${id}/steps?${new URLSearchParams({ today: today() })}`),
+    })),
+  }).map(result => result.data);
+
+export interface TaxQuery {
+  kind: TaxKind;
+  /** In hundredths of a percent. */
+  incomeRate: number;
+  used: Paise;
+  amount?: Paise;
+}
+/** Asked again while someone types, so the last answer stays until the next is there. */
+export const useHoldingTax = (id: string, query: TaxQuery) =>
+  useQuery({
+    queryKey: ['holding-tax', id, query],
+    queryFn: () => {
+      const params = Object.entries({ ...query, today: today() }).filter(([, value]) => value !== undefined);
+      return request<TaxEstimate>(
+        'GET',
+        `/investments/holdings/${id}/tax?${new URLSearchParams(params.map(([name, value]) => [name, String(value)]))}`
+      );
+    },
+    placeholderData: (previous, before) => (before?.queryKey[1] === id ? previous : undefined),
+    retry: false,
+  });
+
+/** The names of everyone in each space, the person themself first. */
+export function usePeopleOf(): (spaceId: string) => string[] {
+  const { id, name, spaces } = useCurrentUser();
+  const members = useQueries({
+    queries: spaces
+      .filter(space => space.kind !== 'private')
+      .map(space => ({
+        queryKey: ['members', space.id],
+        queryFn: () => request<Member[]>('GET', `/spaces/${space.id}/members`),
+      })),
+  });
+  const shared = spaces.filter(space => space.kind !== 'private');
+  return spaceId => {
+    const found = members[shared.findIndex(space => space.id === spaceId)]?.data;
+    return [name, ...(found?.filter(member => member.userId !== id).map(member => member.name) ?? [])];
+  };
+}
+
+export function useLoans(space: SpaceFilter = 'all') {
+  const params = { space, today: today() };
   return useQuery({
     queryKey: ['loans', params],
     queryFn: () => request<LoansPage>('GET', `/loans?${new URLSearchParams(params)}`),
   });
 }
 /** Asked again while someone types, so the last answer stays until the next is there. */
+export const useLoanPayments = (loanId: string) =>
+  useQuery({
+    queryKey: ['loan-payments', loanId],
+    queryFn: () => request<LoanPayment[]>('GET', `/loans/${loanId}/payments`),
+  });
+export const useSetLoanPayment = () =>
+  useChange(({ id, ...body }: { id: string; loanId: string; kind: LoanPaymentKind | null }) =>
+    request('PUT', `/transactions/${id}/loan-payment`, body)
+  );
 export const usePrepayment = (loanId: string, input: Prepayment) =>
   useQuery({
     queryKey: ['prepayment', loanId, input],

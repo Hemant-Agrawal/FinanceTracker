@@ -13,7 +13,16 @@ import { changeMember, createFamilySpace } from '@/core/spaces';
 import { saveVaultItem } from '@/core/vault';
 import type { Database } from '@/db/client';
 import { auditLog, authUser, emailOutbox, handoverPlan, handoverTrustee } from '@/db/schema';
-import { APP_URL, createAdmin, createDatabase, createMember, openAccount, privateSpace, tokenOf } from './helpers';
+import {
+  APP_URL,
+  createAdmin,
+  createDatabase,
+  createMember,
+  openAccount,
+  privateSpace,
+  tokenOf,
+  textOf,
+} from './helpers';
 
 const cipher = new FieldCipher('test-secret-test-secret-test-secret');
 const mail = { appUrl: APP_URL, emailReady: true };
@@ -114,7 +123,7 @@ describe('what is written down', () => {
       ...(await db.execute(sql`select * from handover_plan`)).rows,
     ];
     expect(JSON.stringify(rows)).not.toMatch(/Ravi|Blue folder|Locker|cupboard|Meera/);
-    expect(JSON.stringify(await db.select().from(auditLog))).not.toMatch(/Ravi|Blue folder|Locker|50100/);
+    expect(textOf(await db.select().from(auditLog))).not.toMatch(/Ravi|Blue folder|Locker|50100/);
   });
 
   it('belongs to one person only', async () => {

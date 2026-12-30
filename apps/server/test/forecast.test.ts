@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Actor } from '@/core/actor';
 import * as assets from '@/core/assets';
@@ -6,9 +7,9 @@ import { importCas } from '@/core/cas-import';
 import { getCalendar } from '@/core/forecast';
 import { addEntry, createAccount } from '@/core/ledger';
 import { getNetWorth } from '@/core/net-worth';
-import { netWorthHistory } from '@/core/net-worth-history';
+import { daysOf, netWorthHistory } from '@/core/net-worth-history';
 import type { Database } from '@/db/client';
-import { fundPrice } from '@/db/schema';
+import { fundPrice, holding } from '@/db/schema';
 import { createAdmin, createDatabase, createMember, openAccount, privateSpace } from './helpers';
 
 let db: Database;
@@ -205,6 +206,29 @@ describe('net worth over time', () => {
     ]);
     const now = await getNetWorth(db, actor, spaceId);
     expect(points.at(-1)).toMatchObject({ owned: now.totalOwned, owed: now.totalOwed });
+
+    const week = await netWorthHistory(db, actor, { space: spaceId, range: '1w', today: TODAY });
+    expect(week.map(point => point.date)).toEqual([21, 22, 23, 24, 25, 26, 27, 28].map(number => `2026-12-${number}`));
+    expect(week.at(-1)).toEqual(points.at(-1));
+    const one = (more: object) => netWorthHistory(db, actor, { space: 'all', range: 'all', today: TODAY, ...more });
+    const account = await one({ account: funds });
+    expect(account.at(-1)!.owned).toBe(1_200_00);
+    const [fund] = await db.select().from(holding).where(eq(holding.accountId, funds));
+    const held = await one({ holding: fund!.id });
+    expect(held[0]).toEqual({ date: '2026-10-05', owned: 1_000_00, owed: 0 });
+    expect(held.at(-1)).toEqual({ date: TODAY, owned: 1_200_00, owed: 0 });
+    await expect(
+      netWorthHistory(db, admin, { space: 'all', range: 'all', today: TODAY, holding: fund!.id })
+    ).rejects.toMatchObject({ kind: 'missing' });
+  });
+
+  it('spreads days evenly, and never starts before anything was known', () => {
+    expect(daysOf('1d', TODAY, '2020-01-01')).toEqual(['2026-12-27']);
+    const long = daysOf('5y', TODAY, '2020-01-01');
+    expect([long.length, long[0]]).toEqual([60, '2021-12-28']);
+    expect(daysOf('all', TODAY, '2026-12-26')).toEqual(['2026-12-26', '2026-12-27']);
+    expect(daysOf('1y', TODAY, TODAY)).toEqual([]);
+    expect(daysOf('1y', TODAY, null)).toEqual([]);
   });
 
   it('has nothing to show without accounts', async () => {

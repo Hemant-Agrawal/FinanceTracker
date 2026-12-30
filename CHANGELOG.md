@@ -1,0 +1,47 @@
+# Changelog
+
+What people notice in each version. The release takes its notes from here, and the app shows them to admins when an update is out. New changes go under **Unreleased**, which gets its number with the release.
+
+## Unreleased
+
+Nothing yet.
+
+## 0.3.6
+
+### New
+
+- **A new look:** pages use the whole width, the menu has groups, and settings have a menu of their own.
+- **Transactions:** filters as in a shop, colours for money in, out and moved, faces of everyone it concerns, and **Repeat** for doing the same again.
+- **Accounts:** cards and loans beside your accounts, a Cash account for everyone, and a page for each account with search, dates and its history.
+- **Cards:** each payment shows its cashback or points. Enter the yearly fee and what the bank gives for enough spending, and see how much is missing.
+- **Splitting:** a window of its own, with shares by amount, percentage, parts or adjustment. See who owes what at a glance, and open a page for each friend.
+- **Investments and loans:** one list with search and charts, and a page for each one, with upcoming SIPs and EMIs, tax on selling, what paying extra saves, and its history.
+- **EMIs and prepayments:** record a prepayment on the page of a loan, and mark any payment as an EMI or a prepayment. EMIs paid through a bill show with their loan by themselves.
+- **Charts** of what you own go from one day to everything.
+- **Commas while you type** an amount, as each currency has them.
+- **Notifications** open in a small window under the bell, where each can be marked as read or unread.
+- **Categories** can have an icon, and are found by typing.
+- **History** can be searched and filtered. What was done to the server is in an audit log for admins.
+- **Update notice:** admins see when a newer version is out, and what changed. Turn it off with `FEATURE_UPDATE_CHECK=0`.
+
+### Changed
+
+- A payment for several categories shows their pictures on top of each other.
+- Splitting groups no longer show as accounts. What friends owe you still counts in your net worth.
+- Addresses show names, such as `/accounts/hdfc-savings`. Old links still work.
+
+## 0.3.5
+
+- Settings are named as in other self-hosted apps, such as `DB_PASSWORD`, and every file uses the name RicheButler.
+
+## 0.3.4
+
+- Install with one command, and open the app from any device at home.
+
+## 0.3.3
+
+- Set up the first admin without a code, and turn features on or off in the settings file.
+
+## 0.3.2
+
+- History, family handover, bank check and loans.

@@ -11,6 +11,8 @@ export interface Spend {
   text: string;
   category: string;
   amount: Paise;
+  /** The transaction it is a part of. */
+  id?: string;
 }
 
 /** The statement a day belongs to: from the day after one statement until the day of the next. */
@@ -62,13 +64,23 @@ export interface Earned {
   earned: number;
   lost: number;
   parts: { label: string; spent: Paise; earned: number; cap: number | null }[];
+  /** What each payment gave, after all limits. Together they are `earned`. */
+  each: { spend: Spend; earned: number }[];
 }
 
 /** Goes through the payments of one statement in order, so that caps are used up as they are at the bank. */
 export function earnedIn(plan: RewardPlan, spends: Spend[]): Earned {
   const base = { label: BASE_LABEL, spent: 0, earned: 0, cap: null as number | null };
   const parts = new Map(plan.rules.map(rule => [rule, { label: rule.label, spent: 0, earned: 0, cap: rule.cap }]));
+  const each: Earned['each'] = [];
   let lost = 0;
+  let running = 0;
+  const limit = (value: number) => (plan.cap === null ? value : Math.min(value, plan.cap));
+  const note = (spend: Spend, given: number) => {
+    // The limit of the whole card is used up by the first payments.
+    each.push({ spend, earned: limit(running + given) - limit(running) });
+    running += given;
+  };
   for (const spend of [...spends].sort((a, b) => a.date.localeCompare(b.date))) {
     const rule = ruleFor(plan.rules, spend);
     const part = rule ? parts.get(rule)! : base;
@@ -77,14 +89,21 @@ export function earnedIn(plan: RewardPlan, spends: Spend[]): Earned {
     const room = part.cap === null ? Infinity : Math.max(0, part.cap - part.earned);
     const given = Math.min(reward, room);
     part.earned += given;
-    if (given === reward) continue;
+    if (given === reward) {
+      note(spend, given);
+      continue;
+    }
     if (rule!.baseAfterCap) {
       // Only the part of the payment above the cap earns the usual rate.
       const above = Math.round((spend.amount * (reward - given)) / reward);
       const rest = Math.min(rewardOf(above, plan, plan.kind), reward - given);
       base.earned += rest;
       lost += reward - given - rest;
-    } else lost += reward - given;
+      note(spend, given + rest);
+    } else {
+      lost += reward - given;
+      note(spend, given);
+    }
   }
   const all = [...parts.values(), base];
   const total = all.reduce((sum, part) => sum + part.earned, 0);
@@ -94,6 +113,7 @@ export function earnedIn(plan: RewardPlan, spends: Spend[]): Earned {
     earned,
     lost: lost + total - earned,
     parts: all.filter(part => part.spent !== 0 || part.earned !== 0),
+    each,
   };
 }
 

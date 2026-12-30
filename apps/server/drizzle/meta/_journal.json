@@ -218,6 +218,41 @@
       "when": 1798571744000,
       "tag": "0030_change_history",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798639456952,
+      "tag": "0031_cash_and_splitting",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798640185091,
+      "tag": "0032_category_icons",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798650655492,
+      "tag": "0033_card_terms",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798654955827,
+      "tag": "0034_loan_payment",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798655529306,
+      "tag": "0035_link_emis",
+      "breakpoints": true
     }
   ]
 }

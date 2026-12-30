@@ -22,6 +22,7 @@ const ACTIONS: Record<string, string> = {
   'import.undo': t('Undid an import'),
   'account.create': t('Added an account'),
   'account.rate': t('Changed the exchange rate'),
+  'account.count': t('Counted the cash'),
   'account.lock': t('Checked an account against the bank'),
   'account.unlock': t('Opened a checked account again'),
   'account.endings': t('Changed the last digits of an account'),
@@ -68,6 +69,7 @@ const ACTIONS: Record<string, string> = {
   'holdings.undo': t('Undid an import'),
   'reward.save': t('Saved card rewards'),
   'reward.remove': t('Removed card rewards'),
+  'reward.terms': t('Changed the bill, fee or goals of a card'),
   'reward.entry': t('Noted received or used rewards'),
   'reward.entry_remove': t('Deleted a note of rewards'),
   'split.add': t('Added a shared expense'),
@@ -137,6 +139,14 @@ const ACTIONS: Record<string, string> = {
 
 export const sentenceOf = ({ action }: HistoryItem) => ACTIONS[action] ?? t('Changed something');
 
+/** Actions whose words hold a text, because the server does not know the language of the app. */
+export function actionsWith(text: string): string[] {
+  const typed = text.trim().toLowerCase();
+  return Object.keys(ACTIONS)
+    .filter(action => ACTIONS[action]!.toLowerCase().includes(typed))
+    .slice(0, 50);
+}
+
 type Format = (value: ChangeValue, change: Change) => string;
 
 const text: Format = value => fixedName(String(value));
@@ -180,6 +190,7 @@ const FIELDS: Record<string, { label: string; format?: Format }> = {
   account: { label: t('Account'), format: text },
   accounts: { label: t('Accounts'), format: text },
   amount: { label: t('Amount'), format: money },
+  annualFee: { label: t('Yearly fee'), format: money },
   cap: { label: t('Limit') },
   carry: { label: t('Move what is left to the next month'), format: yesNo },
   category: { label: t('Category'), format: category },
@@ -190,9 +201,12 @@ const FIELDS: Record<string, { label: string; format?: Format }> = {
   endDate: { label: t('Ends on'), format: day },
   endings: { label: t('Last digits'), format: text },
   exchangeRate: { label: t('Exchange rate'), format: value => `₹${Number(value) / 1_000_000}` },
+  feeDate: { label: t('Fee was charged on'), format: day },
   frequency: { label: t('How often'), format: frequency },
+  goals: { label: t('Goals'), format: money },
   hidden: { label: t('Hidden'), format: yesNo },
   invested: { label: t('Invested'), format: money },
+  loanPayment: { label: t('Payment for a loan'), format: words({ emi: t('EMI'), prepayment: t('Prepayment') }) },
   lockedUntil: { label: t('Checked until'), format: day },
   maturesOn: { label: t('Matures on'), format: day },
   maturityValue: { label: t('Value at maturity'), format: money },

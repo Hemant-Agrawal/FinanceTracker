@@ -1,4 +1,8 @@
 import type {
+  CardGoal,
+  CardOverview,
+  CardSpent,
+  CardTerms,
   Day,
   Paise,
   RewardCard,
@@ -8,19 +12,22 @@ import type {
   RewardOffer,
   RewardPlan,
   SpaceFilter,
+  Transaction as TransactionRow,
 } from '@richebutler/contract';
-import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, ne, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { RUPEE } from '@/core/currency';
 import { CoreError } from '@/core/errors';
-import { requireFeature } from '@/core/features';
-import { cycleOf, earnedIn, pointsLeft, previousCycle, worthOf, type Spend } from '@/core/reward-math';
-import { addMonths } from '@/core/schedule';
+import { readFeatures, requireFeature } from '@/core/features';
+import { cycleOf, earnedIn, pointsLeft, previousCycle, ruleFor, worthOf, type Spend } from '@/core/reward-math';
+import { addDays, addMonths, endOfMonth } from '@/core/schedule';
 import { canEdit, listSpaces, requireRole, visibleSpaces } from '@/core/spaces';
 import { refuseFuture } from '@/core/day';
 import type { Database, Queryable, Transaction } from '@/db/client';
 import {
+  cardGoal,
+  cardTerms,
   ledgerAccount,
   ledgerTransaction,
   posting,
@@ -52,6 +59,7 @@ async function spendsOf(db: Queryable, accountIds: string[], from: Day, to: Day)
     lte(ledgerTransaction.date, to)
   );
   const shared = {
+    id: ledgerTransaction.id,
     accountId: posting.accountId,
     date: ledgerTransaction.date,
     description: ledgerTransaction.description,
@@ -85,15 +93,19 @@ async function spendsOf(db: Queryable, accountIds: string[], from: Day, to: Day)
     .innerJoin(category, eq(category.id, other.accountId))
     .where(and(inTime, eq(ledgerTransaction.type, 'transfer'), lt(posting.amount, 0)));
   const rows = [...own, ...[...split, ...family].map(row => ({ ...row, amount: -row.amount }))];
-  for (const { accountId, date, description, bankText, category: name, amount } of rows) {
-    spends.get(accountId)!.push({ date, text: `${description} ${bankText ?? ''}`, category: name, amount });
+  for (const { id, accountId, date, description, bankText, category: name, amount } of rows) {
+    spends.get(accountId)!.push({ id, date, text: `${description} ${bankText ?? ''}`, category: name, amount });
   }
   return spends;
 }
 
 async function plansOf(db: Queryable, accountIds: string[]): Promise<Map<string, RewardPlan>> {
   if (accountIds.length === 0) return new Map();
-  const plans = await db.select().from(rewardPlan).where(inArray(rewardPlan.accountId, accountIds));
+  const plans = await db
+    .select({ plan: rewardPlan, statementDay: cardTerms.statementDay })
+    .from(rewardPlan)
+    .leftJoin(cardTerms, eq(cardTerms.accountId, rewardPlan.accountId))
+    .where(inArray(rewardPlan.accountId, accountIds));
   const rules = await db
     .select()
     .from(rewardRule)
@@ -114,7 +126,7 @@ async function plansOf(db: Queryable, accountIds: string[]): Promise<Map<string,
           )
           .orderBy(asc(ledgerAccount.name));
   return new Map(
-    plans.map(({ accountId, kind, earn, per, statementDay, cap, pointValue, validMonths }) => [
+    plans.map(({ statementDay, plan: { accountId, kind, earn, per, cap, pointValue, validMonths } }) => [
       accountId,
       {
         kind,
@@ -157,7 +169,7 @@ function describe(
   spends: Spend[],
   entries: EntryRow[]
 ): RewardCycle {
-  const found = earnedIn(
+  const { spent, earned, lost, parts } = earnedIn(
     plan,
     spends.filter(spend => spend.date >= from && spend.date <= to)
   );
@@ -165,8 +177,11 @@ function describe(
   return {
     from,
     to,
-    ...found,
-    worth: worthOf(found.earned, plan),
+    spent,
+    earned,
+    lost,
+    parts,
+    worth: worthOf(earned, plan),
     received: received.length === 0 ? null : received.reduce((sum, entry) => sum + entry.amount, 0),
   };
 }
@@ -313,6 +328,187 @@ export async function bestCards(
   return offers.sort((a, b) => b.worth - a.worth || b.earned - a.earned || a.account.localeCompare(b.account));
 }
 
+/** Says on each payment by card what it gave. Limits count, so the other payments of the same statement are looked at too. */
+export async function withRewards<T extends Pick<TransactionRow, 'id' | 'accountId' | 'date'>>(
+  db: Queryable,
+  rows: T[]
+): Promise<(T & Pick<TransactionRow, 'reward'>)[]> {
+  if (rows.length === 0 || !(await readFeatures(db)).rewards) return rows;
+  const plans = await plansOf(db, [...new Set(rows.map(row => row.accountId))]);
+  if (plans.size === 0) return rows;
+  const cycles = rows.flatMap(row => {
+    const plan = plans.get(row.accountId);
+    return plan ? [cycleOf(row.date, plan.statementDay)] : [];
+  });
+  const from = cycles.reduce((first, cycle) => (cycle.from < first ? cycle.from : first), cycles[0]!.from);
+  const to = cycles.reduce((last, cycle) => (cycle.to > last ? cycle.to : last), cycles[0]!.to);
+  const spends = await spendsOf(db, [...plans.keys()], from, to);
+  const given = new Map<string, number>();
+  for (const [accountId, plan] of plans) {
+    for (const { spend, earned } of eachReward(plan, spends.get(accountId)!)) {
+      given.set(spend.id!, (given.get(spend.id!) ?? 0) + earned);
+    }
+  }
+  return rows.map(row => {
+    const plan = plans.get(row.accountId);
+    const amount = given.get(row.id);
+    return plan && amount !== undefined
+      ? { ...row, reward: { kind: plan.kind, amount, worth: worthOf(amount, plan) } }
+      : row;
+  });
+}
+
+/** Limits start again with each statement, so each is worked out by itself. */
+function eachReward(plan: RewardPlan, spends: Spend[]) {
+  const cycles = Map.groupBy(spends, spend => cycleOf(spend.date, plan.statementDay).to);
+  return [...cycles.values()].flatMap(cycle => earnedIn(plan, cycle).each);
+}
+
+const NO_TERMS: CardTerms = { statementDay: null, annualFee: 0, feeDate: null, skipsUnrewarded: true, goals: [] };
+
+async function termsOf(db: Queryable, accountId: string): Promise<CardTerms> {
+  const [found] = await db.select().from(cardTerms).where(eq(cardTerms.accountId, accountId));
+  if (!found) return NO_TERMS;
+  const goals = await db
+    .select()
+    .from(cardGoal)
+    .where(eq(cardGoal.accountId, accountId))
+    .orderBy(asc(cardGoal.position));
+  const { statementDay, annualFee, feeDate, skipsUnrewarded } = found;
+  return {
+    statementDay,
+    annualFee,
+    feeDate,
+    skipsUnrewarded,
+    goals: goals.map(({ kind, label, spend, period, worth }) => ({ kind, label, spend, period, worth })),
+  };
+}
+
+type Time = Pick<CardSpent, 'from' | 'to'>;
+
+/** From one yearly fee to the day before the next. Without a day for the fee, from April to March. */
+function yearOf(day: Day, feeDate: Day | null): Time {
+  const start = feeDate ?? '2000-04-01';
+  const years = Number(day.slice(0, 4)) - Number(start.slice(0, 4));
+  const own = addMonths(start, 12 * years);
+  const from = own <= day ? own : addMonths(start, 12 * (years - 1));
+  const next = own <= day ? addMonths(start, 12 * (years + 1)) : own;
+  return { from, to: addDays(next, -1) };
+}
+
+function timeOf(day: Day, period: CardGoal['period'], feeDate: Day | null): Time {
+  if (period === 'year') return yearOf(day, feeDate);
+  const month = Number(day.slice(5, 7));
+  const first = period === 'month' ? month : month - ((month - 1) % 3);
+  const from = `${day.slice(0, 5)}${String(first).padStart(2, '0')}-01`;
+  return { from, to: endOfMonth(period === 'month' ? from : addMonths(from, 2)) };
+}
+
+/** What was paid with a card in the times banks look at, how far each goal is, and whether the card pays for itself. */
+export async function cardOverview(db: Queryable, actor: Actor, accountId: string, today: Day): Promise<CardOverview> {
+  await requireFeature(db, 'rewards');
+  if (!(await cardsOf(db, actor, 'all')).some(card => card.id === accountId)) throw missing();
+  const terms = await termsOf(db, accountId);
+  const plan = (await plansOf(db, [accountId])).get(accountId);
+  const { feeDate, statementDay } = terms;
+  const statement = cycleOf(today, statementDay);
+  const [year, financialYear] = [yearOf(today, feeDate), yearOf(today, null)];
+  const start = [year.from, financialYear.from, statement.from].sort()[0]!;
+  // The first statement of the year can begin before it, and its limits count from there.
+  const spends = (await spendsOf(db, [accountId], addMonths(start, -1), today)).get(accountId)!;
+  const sum = (list: Spend[], { from, to }: Time) =>
+    list.reduce((total, spend) => (spend.date >= from && spend.date <= to ? total + spend.amount : total), 0);
+  const spentIn = (time: Time): CardSpent => ({ ...time, spent: sum(spends, time) });
+  const counted =
+    plan && terms.skipsUnrewarded ? spends.filter(spend => (ruleFor(plan.rules, spend) ?? plan).earn > 0) : spends;
+
+  const goals = terms.goals.map(goal => {
+    const time = timeOf(today, goal.period, feeDate);
+    const spent = sum(counted, time);
+    const left = Math.max(0, goal.spend - spent);
+    return { ...goal, ...time, spent, left, isReached: left === 0 };
+  });
+  // A goal of a month or quarter can be reached several times in a year.
+  const reached = terms.goals.map(goal => {
+    let times = 0;
+    for (let day = year.from; day <= today;) {
+      const time = timeOf(day, goal.period, feeDate);
+      if (sum(counted, time) >= goal.spend) times += 1;
+      day = addDays(time.to, 1);
+    }
+    return goal.kind === 'fee' ? 0 : times * (goal.worth ?? 0);
+  });
+  const earned = plan
+    ? worthOf(
+        eachReward(plan, spends)
+          .filter(({ spend }) => spend.date >= year.from)
+          .reduce((total, item) => total + item.earned, 0),
+        plan
+      )
+    : null;
+  const isFeeWaived = goals.some(goal => goal.kind === 'fee' && goal.isReached);
+  const worth = reached.reduce((total, item) => total + item, 0);
+  return {
+    terms,
+    statement: spentIn(statement),
+    billed: await lastBill(db, accountId, addDays(statement.from, -1)),
+    month: spentIn(timeOf(today, 'month', null)),
+    quarter: spentIn(timeOf(today, 'quarter', null)),
+    year: spentIn(year),
+    financialYear: spentIn(financialYear),
+    goals,
+    value: {
+      earned,
+      goals: worth,
+      fee: terms.annualFee,
+      isFeeWaived,
+      net: (earned ?? 0) + worth - (isFeeWaived ? 0 : terms.annualFee),
+    },
+  };
+}
+
+/** What was owed when the last bill was made. Whatever was paid into the card since then pays it off. */
+async function lastBill(db: Queryable, accountId: string, on: Day): Promise<CardOverview['billed']> {
+  const total = (when: SQL) => sql<number>`coalesce(sum(${posting.amount}) filter (where ${when}), 0)`.mapWith(Number);
+  const [found] = await db
+    .select({
+      balance: total(sql`${ledgerTransaction.date} <= ${on}`),
+      paid: total(sql`${ledgerTransaction.date} > ${on} and ${posting.amount} > 0`),
+    })
+    .from(posting)
+    .innerJoin(ledgerTransaction, eq(ledgerTransaction.id, posting.transactionId))
+    .where(and(eq(posting.accountId, accountId), isNull(ledgerTransaction.voidedAt)));
+  const amount = Math.max(0, -found!.balance);
+  return { on, amount, open: Math.max(0, amount - found!.paid) };
+}
+
+export async function saveCardTerms(
+  db: Database,
+  actor: Actor,
+  accountId: string,
+  { goals, ...terms }: CardTerms
+): Promise<void> {
+  if (goals.some(goal => goal.kind === 'fee') && terms.annualFee === 0) {
+    throw new CoreError('invalid', 'Enter the yearly fee first.');
+  }
+  if (goals.filter(goal => goal.kind === 'fee').length > 1) {
+    throw new CoreError('invalid', 'The yearly fee can only have one goal.');
+  }
+  await db.transaction(async tx => {
+    const { spaceId } = await lockCard(tx, actor, accountId);
+    const before = await pictureOf(tx, 'reward', spaceId, accountId);
+    await tx
+      .insert(cardTerms)
+      .values({ accountId, ...terms })
+      .onConflictDoUpdate({ target: cardTerms.accountId, set: terms });
+    await tx.delete(cardGoal).where(eq(cardGoal.accountId, accountId));
+    if (goals.length > 0) {
+      await tx.insert(cardGoal).values(goals.map((goal, position) => ({ accountId, position, ...goal })));
+    }
+    await audit(tx, actor, { action: 'reward.terms', spaceId, subjectId: accountId, before });
+  });
+}
+
 /** Checks that someone may change this card, and holds back other changes to it until this one is done. */
 async function lockCard(tx: Transaction, actor: Actor, accountId: string) {
   refuseAi(actor);
@@ -328,7 +524,7 @@ export async function saveRewardPlan(
   db: Database,
   actor: Actor,
   accountId: string,
-  { rules, ...input }: RewardPlan
+  { rules, statementDay, ...input }: RewardPlan
 ): Promise<void> {
   await db.transaction(async tx => {
     const { spaceId } = await lockCard(tx, actor, accountId);
@@ -358,6 +554,10 @@ export async function saveRewardPlan(
       .insert(rewardPlan)
       .values({ accountId, ...values })
       .onConflictDoUpdate({ target: rewardPlan.accountId, set: values });
+    await tx
+      .insert(cardTerms)
+      .values({ accountId, statementDay })
+      .onConflictDoUpdate({ target: cardTerms.accountId, set: { statementDay } });
     await tx.delete(rewardRule).where(eq(rewardRule.accountId, accountId));
     const names = [...new Set(rules.flatMap(rule => rule.categories))];
     const categories =

@@ -33,16 +33,9 @@ import { Avatar, AvatarStack } from '@/ui/avatar';
 import { Button } from '@/ui/button';
 import { Chip } from '@/ui/chip';
 import { Dialog } from '@/ui/dialog';
-import {
-  BigAmount,
-  DayChips,
-  FormButtons,
-  IconTile,
-  LineInput,
-  MoreOptions,
-  TileChoice,
-  typed,
-} from '@/ui/entry-parts';
+import { BigAmount, FormButtons, LineInput, MoreOptions, TileChoice, typed } from '@/ui/entry-parts';
+import { DayField } from '@/ui/day-field';
+import { IconTile } from '@/ui/icon-tile';
 import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { PillTabs } from '@/ui/pill-tabs';
@@ -71,8 +64,8 @@ export function GoalsPage() {
   const monthly = open.reduce((sum, item) => sum + (item.monthly ?? 0), 0);
 
   return (
-    <div className="flex max-w-4xl flex-col gap-4 pb-4">
-      <h1 className="sr-only">{t('Goals')}</h1>
+    <div className="page-wide flex flex-col gap-4 pb-4">
+      <h1 className="text-title font-bold">{t('Goals')}</h1>
       <Problem error={error} />
       {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
       {data && (
@@ -108,7 +101,7 @@ export function GoalsPage() {
         </div>
       )}
       {open.length > 0 && (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {open.map(item => (
             <li key={item.id}>
               <GoalCard item={item} onOpen={() => setOpenedId(item.id)} />
@@ -404,7 +397,7 @@ function EntryForm({ item, onDone }: { item: Goal; onDone: () => void }) {
           />
         </div>
       </fieldset>
-      <DayChips value={day} onChange={setDay} />
+      <DayField value={day} onChange={setDay} />
       <Problem error={problem ?? add.error} />
       <FormButtons label={t('Save')} busy={add.isPending} onCancel={onDone} />
       <p className="text-small text-muted">
@@ -496,8 +489,8 @@ function GoalForm({ item, onDone }: { item?: Goal; onDone: () => void }) {
           caption={t('How much do you need?')}
         />
       </div>
-      <DayChips
-        legend={t('By when?')}
+      <DayField
+        label={t('By when?')}
         value={day}
         onChange={setDay}
         quick={[

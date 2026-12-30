@@ -1,3 +1,4 @@
+import { Column, Columns } from '@/ui/page';
 import type { Invitation, Space, SpaceRole } from '@richebutler/contract';
 import { ChevronDown, HousePlus, Link2, UserPlus, Users } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -33,8 +34,7 @@ import { Message } from '@/ui/message';
 import { Section } from '@/ui/section';
 import { rich, t } from '@/lib/i18n';
 import { spaceTitle } from '@/lib/wording';
-import { spaceParam } from '@/data/space';
-import { PageTabs } from '@/layout/page-tabs';
+import { useSpaceParam } from '@/data/space';
 
 const ROLES: { value: SpaceRole; label: string; hint: string }[] = [
   { value: 'viewer', label: t('Can look'), hint: t('Sees everything, changes nothing') },
@@ -48,8 +48,7 @@ export function PeoplePage() {
   const [open, setOpen] = useState<'join' | 'family' | 'connect'>();
   const families = spaces.filter(item => item.kind === 'family');
   return (
-    <div className="flex max-w-4xl flex-col gap-4 pb-4">
-      <PageTabs />
+    <div className="page-wide flex flex-col gap-4 pb-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-title font-bold">{t('Family and friends')}</h1>
@@ -72,22 +71,28 @@ export function PeoplePage() {
           )}
         </div>
       </div>
-      <Invitations />
-      <Requests />
-      {families.map(space => (
-        <FamilyCard key={space.id} space={space} />
-      ))}
-      {families.length === 0 && (
-        <div className="rounded-card border border-line bg-surface">
-          <Message icon={Users} title={t('No family space yet')}>
-            {t(
-              'Make one and invite your family, or join theirs with a link they send you. Your private space always stays yours alone.'
-            )}
-          </Message>
-        </div>
-      )}
-      {features.splitting && <Friends />}
-      <Connections />
+      <Columns>
+        <Column>
+          <Invitations />
+          <Requests />
+          {families.map(space => (
+            <FamilyCard key={space.id} space={space} />
+          ))}
+          {families.length === 0 && (
+            <div className="rounded-card border border-line bg-surface">
+              <Message icon={Users} title={t('No family space yet')}>
+                {t(
+                  'Make one and invite your family, or join theirs with a link they send you. Your private space always stays yours alone.'
+                )}
+              </Message>
+            </div>
+          )}
+        </Column>
+        <Column>
+          {features.splitting && <Friends />}
+          <Connections />
+        </Column>
+      </Columns>
       <Dialog
         title={t('Connect with someone')}
         open={open === 'connect'}
@@ -264,6 +269,7 @@ function InvitationCard({ item }: { item: Invitation }) {
 }
 
 function FamilyCard({ space }: { space: Space }) {
+  const inSpace = useSpaceParam();
   const me = useCurrentUser();
   const members = useMembers(space.id);
   const change = useChangeMember(space.id);
@@ -284,7 +290,7 @@ function FamilyCard({ space }: { space: Space }) {
       action={
         <span className="flex items-center gap-2">
           <Link
-            to={`/transactions?${new URLSearchParams(spaceParam(space.id))}`}
+            to={`/transactions?${new URLSearchParams(inSpace(space.id))}`}
             className="inline-flex min-h-(--control-h-small) items-center px-2 font-semibold text-accent"
           >
             {t('Transactions')}

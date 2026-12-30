@@ -6,23 +6,41 @@ import { addDays, formatDay, formatFullDay, today } from '@/lib/date';
 import { parseMoney, typedMoney } from '@/lib/money';
 import { Amount } from '@/ui/amount';
 import { Button } from '@/ui/button';
-import { AccountSelect, DayChips, FormButtons } from '@/ui/entry-parts';
+import { AccountSelect } from '@/ui/account-select';
+import { FormButtons } from '@/ui/entry-parts';
+import { DayField } from '@/ui/day-field';
 import { Field, Problem } from '@/ui/field';
 import { rich, t } from '@/lib/i18n';
 
 /** Money that comes back lowers what was spent, instead of looking like income. */
-export function RefundActions({ row, onDone }: { row: Transaction; onDone: () => void }) {
+export function RefundActions({
+  row,
+  onDone,
+  onOpen,
+}: {
+  row: Transaction;
+  onDone: () => void;
+  onOpen: (row: NonNullable<Transaction['refundOf']>) => void;
+}) {
   const [open, setOpen] = useState(false);
   const unlink = useUnlinkRefund();
-  if (row.refundOf) {
+  const { refundOf } = row;
+  if (refundOf) {
     return (
       <div className="mt-3 flex flex-col gap-2 rounded-control bg-hover px-3 py-2">
         <div className="flex items-center gap-3">
           <Undo2 size={16} aria-hidden="true" className="shrink-0 text-muted" />
           <p className="min-w-0 flex-1">
             {rich('Came back for {description}, {date}. It counts as less spent.', {
-              description: row.refundOf.description,
-              date: formatFullDay(row.refundOf.date),
+              description: (
+                <button
+                  className="font-semibold text-accent underline underline-offset-4"
+                  onClick={() => onOpen(refundOf)}
+                >
+                  {refundOf.description}
+                </button>
+              ),
+              date: formatFullDay(refundOf.date),
             })}
           </p>
           {row.canEdit && (
@@ -90,13 +108,13 @@ function CameBack({ row, left, onDone, onCancel }: FormProps & { left: number })
     <form onSubmit={submit} className={CARD}>
       <Field
         label={t('How much came back?')}
-        inputMode="decimal"
+        money
         autoComplete="off"
         required
         value={text}
         onChange={event => setText(event.target.value)}
       />
-      <DayChips value={day} onChange={setDay} />
+      <DayField value={day} onChange={setDay} />
       {usable && usable.length > 0 && (
         <AccountSelect label={t('Into')} accounts={usable} value={account?.id ?? ''} onChange={setAccountId} />
       )}

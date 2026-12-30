@@ -1,13 +1,11 @@
-import type { Account, Paise } from '@richebutler/contract';
-import { CalendarDays, ChevronDown, Plus, type LucideIcon } from 'lucide-react';
+import type { EntryType, Paise } from '@richebutler/contract';
+import { ChevronDown, type LucideIcon } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
-import { formatDay, formatFullDay, toDay, today } from '@/lib/date';
 import { currencyName, symbolOf, typedMoney } from '@/lib/money';
-import { CategoryIcon } from '@/ui/category-icon';
 import { Chip } from '@/ui/chip';
-import { SelectField } from '@/ui/field';
+import { MoneyInput } from '@/ui/money-input';
+import { IconTile } from '@/ui/icon-tile';
 import { t } from '@/lib/i18n';
-import { spaceTitle, categoryTitle, categoryName } from '@/lib/wording';
 
 // Pieces for adding and changing money: one big number, and choices to tap.
 
@@ -40,9 +38,8 @@ export function BigAmount(props: BigAmountProps) {
         <span aria-hidden="true" className="text-[28px] font-semibold text-muted">
           {symbolOf(currency)}
         </span>
-        <input
-          inputMode="decimal"
-          autoComplete="off"
+        <MoneyInput
+          currency={currency}
           required={required}
           disabled={disabled}
           autoFocus={startsEmpty}
@@ -81,17 +78,6 @@ export function LineInput({ name, hint, defaultValue, maxLength = 200, value, on
       {...(onChange ? { value, onChange: event => onChange(event.target.value) } : { defaultValue })}
       className="h-11 w-full rounded-control border border-field-line bg-surface px-3 text-center text-section placeholder:text-muted"
     />
-  );
-}
-
-export function IconTile({ icon: Icon, tint, small }: { icon: LucideIcon; tint: number; small?: boolean }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`tint-${tint} inline-flex shrink-0 items-center justify-center rounded-control ${small ? 'size-7' : 'size-9'}`}
-    >
-      <Icon size={small ? 15 : 18} strokeWidth={1.75} />
-    </span>
   );
 }
 
@@ -167,186 +153,6 @@ export function TextChips<T extends string>({ legend, options, value, onChange }
   );
 }
 
-interface CategoryChipsProps {
-  names: string[] | undefined;
-  value: string;
-  /** A few words under the list. */
-  hint?: string;
-  onChange: (name: string) => void;
-  /** Saves a new category. Left out where none can be added. */
-  onAdd?: (name: string, done: () => void) => void;
-}
-
-export function CategoryChips({ names: offered, value, hint, onChange, onAdd }: CategoryChipsProps) {
-  const group = useId();
-  // One that was hidden since is still the one of this transaction.
-  const names = offered && value && !offered.includes(value) ? [...offered, value] : offered;
-  return (
-    <fieldset>
-      <legend className="mb-1.5 font-semibold">{t('Category')}</legend>
-      {!names && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-20" />}
-      <div className="flex flex-wrap gap-2">
-        {names?.map(name => (
-          <Chip key={name} type="radio" name={group} checked={value === name} onChange={() => onChange(name)}>
-            <CategoryIcon name={name} small />
-            {categoryTitle(name)}
-          </Chip>
-        ))}
-        {names && onAdd && (
-          <NewCategory
-            onAdd={(name, done) =>
-              onAdd(name, () => {
-                onChange(name);
-                done();
-              })
-            }
-          />
-        )}
-      </div>
-      {hint && (
-        <p role="status" className="mt-1.5 text-small text-muted">
-          {hint}
-        </p>
-      )}
-    </fieldset>
-  );
-}
-
-/** Becomes a small field right where the category was missing. It is not a form, because it sits inside one. */
-function NewCategory({ onAdd }: { onAdd: (name: string, done: () => void) => void }) {
-  const [name, setName] = useState<string>();
-  if (name === undefined) {
-    return (
-      <button
-        type="button"
-        onClick={() => setName('')}
-        className="inline-flex min-h-(--control-h) items-center gap-1.5 rounded-full border border-dashed border-field-line px-3.5 text-muted hover:bg-hover hover:text-ink"
-      >
-        <Plus size={16} aria-hidden="true" />
-        {t('New|category')}
-      </button>
-    );
-  }
-  const save = () => name.trim() && onAdd(categoryName(name), () => setName(undefined));
-  return (
-    <span className="inline-flex items-center gap-2">
-      <input
-        autoFocus
-        aria-label={t('Name of the new category')}
-        placeholder={t('Such as Pets')}
-        maxLength={80}
-        value={name}
-        onChange={event => setName(event.target.value)}
-        onKeyDown={event => {
-          if (event.key === 'Enter') {
-            event.preventDefault();
-            save();
-          }
-          if (event.key === 'Escape') {
-            // Only leaves this field, not the dialog around it.
-            event.stopPropagation();
-            setName(undefined);
-          }
-        }}
-        className="h-(--control-h) w-40 rounded-full border border-field-line bg-surface px-3.5 placeholder:text-muted max-md:text-base"
-      />
-      <button type="button" onClick={save} className="min-h-(--control-h) px-1 font-semibold text-accent">
-        {t('Add')}
-      </button>
-    </span>
-  );
-}
-
-function daysFromToday(days: number): string {
-  const now = new Date();
-  return toDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days));
-}
-
-interface DayChipsProps {
-  legend?: string;
-  value: string;
-  onChange: (day: string) => void;
-  /** Days to tap. Today and yesterday when left out. */
-  quick?: { label: string; day: string }[];
-  disabled?: boolean;
-  max?: string;
-}
-
-export const TODAY_OR_TOMORROW = () => [
-  { label: t('Today'), day: today() },
-  { label: t('Tomorrow'), day: daysFromToday(1) },
-];
-
-/** `value` may be empty when no day is needed. */
-export function DayChips({ legend = t('When'), value, onChange, quick, disabled, max }: DayChipsProps) {
-  const id = useId();
-  const days = quick ?? [
-    { label: t('Today'), day: today() },
-    { label: t('Yesterday'), day: daysFromToday(-1) },
-  ];
-  const isOther = days.every(item => item.day !== value);
-  const inThisYear = value.slice(0, 4) === today().slice(0, 4);
-  return (
-    <fieldset disabled={disabled} className="disabled:opacity-60">
-      <legend className="mb-1.5 font-semibold">{legend}</legend>
-      <div className="flex flex-wrap gap-2">
-        {days.map(({ label, day }) => (
-          <Chip key={label} type="radio" name={`${id}day`} checked={value === day} onChange={() => onChange(day)}>
-            <span className="pl-2">{label}</span>
-          </Chip>
-        ))}
-        <label
-          htmlFor={id}
-          className={`relative inline-flex min-h-(--control-h) items-center gap-2 rounded-full border px-3.5 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${isOther && value ? 'border-accent bg-accent-soft font-semibold text-accent' : 'border-line bg-surface'}`}
-        >
-          <CalendarDays size={16} aria-hidden="true" />
-          <span aria-hidden="true">
-            {isOther && value ? (inThisYear ? formatDay(value) : formatFullDay(value)) : t('Pick a day')}
-          </span>
-          <span className="sr-only">{t('Another day')}</span>
-          <input
-            id={id}
-            type="date"
-            max={max}
-            value={value}
-            onChange={event => event.target.value && onChange(event.target.value)}
-            onClick={event => event.currentTarget.showPicker?.()}
-            className="absolute inset-0 cursor-pointer opacity-0"
-          />
-        </label>
-      </div>
-    </fieldset>
-  );
-}
-
-interface AccountSelectProps {
-  label: string;
-  accounts: Account[];
-  value: string;
-  onChange: (id: string) => void;
-  hint?: ReactNode;
-  disabled?: boolean;
-}
-
-export function AccountSelect({ label, accounts, value, onChange, hint, disabled }: AccountSelectProps) {
-  const several = new Set(accounts.map(item => item.spaceId)).size > 1;
-  return (
-    <SelectField
-      label={label}
-      value={value}
-      disabled={disabled}
-      onChange={event => onChange(event.target.value)}
-      hint={hint}
-    >
-      {accounts.map(item => (
-        <option key={item.id} value={item.id}>
-          {several ? `${item.name} (${spaceTitle(item.spaceName)})` : item.name}
-        </option>
-      ))}
-    </SelectField>
-  );
-}
-
 /** Settings that most people never need. Its fields are sent along even while it is closed. */
 export function MoreOptions({ children, summary }: { children: ReactNode; summary?: string }) {
   return (
@@ -362,6 +168,34 @@ export function MoreOptions({ children, summary }: { children: ReactNode; summar
       </summary>
       <div className="flex flex-col gap-4 border-t border-line p-3">{children}</div>
     </details>
+  );
+}
+
+const TONES = { expense: 'row-out', income: 'row-in', transfer: 'row-moved' };
+
+/** The top of a form about money: how much and what for, in the colour the transaction gets in the list. */
+export function MoneyPanel({ type, children }: { type: EntryType; children: ReactNode }) {
+  return (
+    <div
+      data-wide
+      className={`flex flex-col items-center gap-2 rounded-card px-4 pt-4 pb-5 transition-colors ${TONES[type]}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Choices next to each other where there is room, such as the day and the account. */
+export function Tiles({ children }: { children: ReactNode }) {
+  return <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">{children}</div>;
+}
+
+/** Stays in reach at the bottom of a long form. */
+export function FormEnd({ children }: { children: ReactNode }) {
+  return (
+    <div className="sticky -bottom-5 z-10 -mx-5 -mb-5 flex flex-col gap-3 border-t border-line bg-surface px-5 py-3">
+      {children}
+    </div>
   );
 }
 

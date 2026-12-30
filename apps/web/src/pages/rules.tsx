@@ -1,3 +1,4 @@
+import { Columns } from '@/ui/page';
 import type { Rule } from '@richebutler/contract';
 import { Plus, Wand2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -5,7 +6,8 @@ import { useAddRule, useApplyRule, useCategories, useCurrentUser, useRemoveRule,
 import { Button } from '@/ui/button';
 import { CategoryIcon } from '@/ui/category-icon';
 import { Dialog } from '@/ui/dialog';
-import { CategoryChips, FormButtons, TextChips } from '@/ui/entry-parts';
+import { FormButtons, TextChips } from '@/ui/entry-parts';
+import { CategoryPicker } from '@/ui/category-picker';
 import { Field, Problem, SelectField } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Section } from '@/ui/section';
@@ -20,7 +22,7 @@ export function RulesPage() {
   const editable = spaces.filter(item => item.role !== 'viewer');
   const shown = spaces.filter(item => data?.some(rule => rule.spaceId === item.id));
   return (
-    <div className="flex max-w-3xl flex-col gap-3 pb-4">
+    <div className="page-wide flex flex-col gap-4 pb-4">
       <div className="flex min-h-(--control-h) items-center justify-between gap-3">
         <h1 className="text-title font-bold">{t('Rules')}</h1>
         {editable.length > 0 && (
@@ -46,15 +48,19 @@ export function RulesPage() {
           </Message>
         </div>
       )}
-      {shown.map(space => (
-        <Section key={space.id} title={space.kind === 'private' ? t('Just you') : space.name}>
-          {data!
-            .filter(rule => rule.spaceId === space.id)
-            .map(rule => (
-              <RuleRow key={rule.id} rule={rule} canEdit={space.role !== 'viewer'} />
-            ))}
-        </Section>
-      ))}
+      {shown.length > 0 && (
+        <Columns>
+          {shown.map(space => (
+            <Section key={space.id} title={space.kind === 'private' ? t('Just you') : space.name}>
+              {data!
+                .filter(rule => rule.spaceId === space.id)
+                .map(rule => (
+                  <RuleRow key={rule.id} rule={rule} canEdit={space.role !== 'viewer'} />
+                ))}
+            </Section>
+          ))}
+        </Columns>
+      )}
       <Dialog title={t('Add rule')} open={adding} onOpenChange={setAdding}>
         <RuleForm onDone={() => setAdding(false)} />
       </Dialog>
@@ -82,7 +88,7 @@ function RuleRow({ rule, canEdit }: { rule: Rule; canEdit: boolean }) {
   const busy = remove.isPending || apply.isPending;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
-      <CategoryIcon name={rule.category} />
+      <CategoryIcon name={rule.category} spaceId={rule.spaceId} />
       <div className="min-w-0 flex-1 basis-40">
         <p className="font-semibold break-words">“{rule.text}”</p>
         <p className="text-small text-muted">
@@ -159,7 +165,13 @@ function RuleForm({ onDone }: { onDone: () => void }) {
         placeholder={t('Kumar Stores')}
         hint={t('A part of what the bank writes is enough. Capital letters do not matter.')}
       />
-      <CategoryChips names={categories.data?.[kind]} value={category} onChange={setCategory} />
+      <CategoryPicker
+        kind={kind}
+        spaceId={spaceId}
+        names={categories.data?.[kind]}
+        value={category}
+        onChange={setCategory}
+      />
       <Field
         label={t('Call it (optional)')}
         name="rename"

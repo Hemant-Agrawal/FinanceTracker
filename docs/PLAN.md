@@ -31,11 +31,13 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Reports follow April to March, with calendar year as an option.
 - One rupee expense or income can be divided over several categories. Shared expenses and other currencies keep one.
 - A refund belongs to its expense and lowers what was spent there, up to the full amount. It is not income. After a divided expense it goes to the largest part. An expense that was refunded has to lose its refunds before it is changed.
+- Each transaction names who has a part in it: those of a split expense, the members of the family it is for, or only its owner. A program or assistant limited to some spaces learns no names from others.
 - An account can be checked against the bank. Once both agree, the balance of that day is locked, and the database itself refuses whatever would change it. Names and categories can still change. Unlocking is one button, and is logged.
 
 ## Categories
 
 - Every private and family space has its own categories. Owners and editors add, rename, hide and delete them. AI assistants cannot.
+- Every category can have an icon. Only its name is saved (`ledger_account.icon`), from the list in `ui/category-icons.tsx`, so a key there never changes. Without one, a starting category keeps its usual icon also after it was renamed.
 - Hiding stops offering a category. Its transactions keep it. Only one that was never used can be deleted.
 - A category with an open bill or a budget has to be freed first. "Other spending" and "Other income" can be renamed, but always stay, because everything unknown goes there.
 - A starting category is still recognised after it was renamed, so imports and shared expenses keep finding it. In a space without the category, a shared expense becomes other spending.
@@ -102,6 +104,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Animation: CSS only. No animation library.
 - Tests: Vitest for logic, Playwright for key screens.
 - Shipping: Docker Compose and GitHub Actions.
+- What people notice in a version goes into `CHANGELOG.md`, under **Unreleased** until the release gives it a number. The release takes its notes from there, and fails without them. The app shows them to admins when an update is out (`updates.ts`).
 - Branches: every change goes to `develop`. The only pull request to `master` is a release, with its version in the title.
 - Business rules and permission checks live in a plain TypeScript core. API, MCP and worker are thin callers.
 
@@ -229,6 +232,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - The full folio number is not stored, only its last 4 digits and a fingerprint that recognises it in the next statement.
 - Every line is checked against the unit balance printed next to it, so a missing or misread line stops that fund.
 - An investment account with funds shows what they are worth, plus money moved in after the last statement.
+- Tax on selling is worked out by `core/tax.ts` from each purchase, with the rates since 23 July 2024. Look at them again after each budget. It is an estimate and no advice, and the page says so.
 - Cost sells the oldest units first. The yearly return needs the full history and 90 days, otherwise it stays empty.
 - Fund names and prices from a statement are only used for that person's holding. Shared prices come only from AMFI.
 - Daily AMFI prices start on. AMFI allows its site for personal, non-commercial use, so an admin whom that does not fit turns them off. Only prices of funds held on the server are kept.
@@ -280,11 +284,12 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - A loan is an account below zero with its lender, rate and EMI. It is no investment, and never counts in returns.
 - What is still owed is typed from the lender's statement. Money moved into the loan lowers it until then. The time left is worked out from rate and EMI, as an estimate.
 - An EMI bill stays an expense. The app does not split it into interest and repayment.
+- A payment can be marked as an EMI or a prepayment (`loan_payment`). An EMI can stay spending. A prepayment always moves money into the loan, so spending that is marked as one is turned into that. Moved money of exactly the EMI counts as one without a mark, and so does an EMI bill when only one loan has that EMI. The loan lists them all.
 - Loans have a page of their own, with the interest still to come for each and the dearest first.
 - A prepayment can be tried out: once, with every EMI, now or later, to finish sooner or for a smaller EMI, less the fee of the lender. It shows what waiting costs. Interest is worked out with a monthly rest, as banks in India do.
 - What could be spared is the lowest point of each bank account in the next 60 days, less another month of everyday spending. The app says what a payment saves and what it compares to, and gives no advice on investing instead.
 - Net worth is the sum of all accounts, shown by class: what is owned, and what is owed.
-- Net worth over time is worked out from the ledger for the last day of each month. Investments count at the newest price known by then, so months before the first price are less exact.
+- Net worth over time is worked out from the ledger for the last day of each month. Investments count at the newest price known by then, so months before the first price are less exact. Charts ask for a range instead of months, and get at most 60 days spread evenly over it.
 
 ## Budgets
 
@@ -321,23 +326,34 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Limits count per statement, for a special rate and for the whole card. Without a statement day, a statement is a calendar month.
 - Rewards are worked out from the payments each time and never stored. Refunds take them back. It is an estimate: past statements use the rates of today.
 - A payment for friends or a family counts in full, because the bank rewards all of it.
+- Each payment shows its own reward (`withRewards`). It is worked out with the whole statement, so limits count, and all of them add up to the statement.
+- The day of the bill, the yearly fee and the goals belong to the card (`card_terms`, `card_goal`), also without rates. A year runs from one fee to the next, months and quarters are those of the calendar. Payments that earn nothing can be left out of goals, as most banks do.
 - "Which card should I use?" compares what each card gives for one payment, with what its limits still allow.
 - What the bank really gave is typed in and compared. This adds no transaction, because cashback already arrives with the statement.
 - Points that were received can be used up and can expire. Those that expire first are used first. Owners are told once, a month before.
 - Only credit cards in rupees. Everyone in a space sees its cards' rates, and editors change them. AI assistants cannot.
 
+## Accounts and cards
+
+- Every login starts with an account **Cash**, empty. No bank says what it holds, so its owner counts it, which moves the opening balance. It comes after bank accounts and cards, so it is never chosen by itself. Families start without one.
+- Accounts shows own accounts on the left, and what is owed on the right: credit cards with the day their bill is due, and loans with their EMI. Investments and property are a single row on the left, Others, which opens to show each of them, because their pages are under Wealth. What belongs to families, and cards others share, comes last, each with a badge that names where it is from.
+- The day a card is due comes from the bill that pays it off, so there is one place for it and one reminder.
+- Cards are a part of Accounts: credit cards with what is owed, and saved cards. What one card gives, and its bill, fee and goals, are on the page of that card. **All cards** only has what is about several: which one to use, and the saved details.
+
 ## Splitting
 
 - Groups are for friends and hold only shared expenses. Accounts, bills and goals cannot be put in one, and AI assistants cannot see them. They only see the total with each friend, when they may read the private space. Family spaces can be split in too.
+- Percentages and adjustments are worked out in the app, and saved as exact amounts.
 - An expense is split equally, by parts or by exact amounts. Paise that cannot be split go to the first people, so nothing is lost.
-- Everyone with a login has one account per group in their private space. Their share is spent from it, and money they really paid is moved into it, so its balance is what they are owed or owe.
-- Only the person themself says which of their accounts money left or reached. Others never see it. They can also say it is already in their accounts, for example from a bank statement.
+- A group is no account. Everyone with a login has one hidden place per group in their books (`forSplitting`). Their share is spent from it, and money they really paid is moved into it, so its balance is what they are owed or owe. Without it, paying for others would look like losing money. It is never listed as an account: `listAccounts` leaves it out, and only what adds everything up uses `listBooks`, such as net worth and the export. It stops counting once the group is deleted, because everyone was settled then.
+- Only the person themself says which of their accounts money left or reached. Others never see it. If it came with a bank statement, the app offers the transactions that fit, up to 10 days apart, and turns the chosen one into money moved. Undoing makes it ordinary income or spending again.
 - Changing, deleting or restoring an expense changes everyone's books with it. Those transactions cannot be changed anywhere else.
 - Balances are settled with few payments. That can suggest paying someone you did not share an expense with.
 - A friend is only a name at first. An invite made for that name hands over the name and its history, once.
 - Someone who leaves keeps their books as they are, and gets their place back when they return.
 - A group can be deleted once everyone is settled.
 
+- A friend has a page over all groups (`listBetween`): what is open in each, and what the two paid for each other. It only looks at groups the person is in, and leaves out what a third one paid.
 - Anyone can be split with directly. The group with exactly these people is used, or made.
 - An own expense can be split later. It then becomes the money that was paid, so an imported one still matches the bank. Its amount, date and payer are fixed, and it turns back when the shared expense is deleted.
 
@@ -390,6 +406,9 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Feature flags are simple switches in Postgres. They hide features. Permissions protect data.
 
 ## History
+
+- What people did with their own money is under Settings, **History**. What was done to the server is a log of its own for admins, **Audit log**. Neither ever shows in the other.
+- Both are read on from the last line seen (`before`), not by page number, so new lines on top never shift or repeat others. Only the lines in sight are drawn.
 
 - Every change writes a line to `audit_log` in the same database transaction. That log is permanent and holds no amounts.
 - `history_detail` holds the name of the thing and its old and new values, in names instead of ids (`core/picture.ts`). It cannot be changed or deleted either, but goes with its space.

@@ -8,6 +8,7 @@ import {
   parseRate,
   roughly,
   symbolOf,
+  groupMoney,
   typedMoney,
   typedRate,
 } from '@/lib/money';
@@ -80,6 +81,19 @@ describe('other currencies', () => {
       [1_00_000_00, 2],
     ] as const)
       expect(parseMoney(typedMoney(amount, decimals), decimals)).toBe(amount);
+  });
+
+  it('puts commas where the currency has them, while typing', () => {
+    const typed = (text: string) => [groupMoney(text), groupMoney(text, 'USD')];
+    expect(typed('125000')).toEqual(['1,25,000', '125,000']);
+    expect(typed('1,25,0000')).toEqual(['12,50,000', '1,250,000']);
+    expect(typed('123456789.5')).toEqual(['12,34,56,789.5', '123,456,789.5']);
+    expect(typed('999')).toEqual(['999', '999']);
+    expect(typed('1000.')).toEqual(['1,000.', '1,000.']);
+    expect(typed('-₹ 1000.50')).toEqual(['-1,000.50', '-1,000.50']);
+    expect(typed('.5')).toEqual(['.5', '.5']);
+    expect(typed('about 1000')).toEqual(['about 1000', 'about 1000']);
+    expect(typed('')).toEqual(['', '']);
   });
 
   it('reads rates exactly', () => {

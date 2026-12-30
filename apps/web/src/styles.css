@@ -181,6 +181,12 @@
     }
   }
 }
+/* Every page uses the whole width. Only very wide screens stop, where the eye would lose the line. */
+@utility page-wide {
+  width: 100%;
+  max-width: 1760px;
+  margin-inline: auto;
+}
 /* For short rows that scroll sideways, such as tabs. Their cut-off end shows that there is more. */
 @utility no-scrollbar {
   scrollbar-width: none;
@@ -193,6 +199,16 @@
 @keyframes appear {
   from {
     opacity: 0;
+  }
+}
+@keyframes from-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes from-left {
+  from {
+    transform: translateX(-100%);
   }
 }
 @keyframes roll {
@@ -240,6 +256,14 @@
 .float-enter {
   animation: appear 120ms ease-out;
 }
+@media (min-width: 768px) {
+  .drawer-enter {
+    animation: from-right 220ms cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+.side-enter {
+  animation: from-left 220ms cubic-bezier(0.2, 0, 0, 1);
+}
 .skeleton {
   border-radius: 4px;
   background: var(--line);
@@ -250,6 +274,13 @@
     transform 200ms cubic-bezier(0.2, 0, 0, 1),
     width 200ms cubic-bezier(0.2, 0, 0, 1),
     opacity 120ms;
+}
+
+/* The menu that leaves stays visible until it is out of sight. */
+.menu-slide {
+  transition:
+    translate 280ms cubic-bezier(0.2, 0, 0, 1),
+    visibility 280ms;
 }
 
 /* One digit: a strip of 0 to 9 moved up by --digit steps. */
@@ -351,6 +382,23 @@
 .tint-5 {
   background: light-dark(#e0eff5, #1c3743);
   color: light-dark(#1b5f7a, #8bcbe4);
+}
+
+/* Rows of money that came, went or only moved. The sign of the amount says the same without colour. */
+.row-in {
+  --row: var(--gain);
+}
+.row-out {
+  --row: var(--loss);
+}
+.row-moved {
+  --row: var(--accent);
+}
+:is(.row-in, .row-out, .row-moved) {
+  background: color-mix(in srgb, var(--row) 13%, transparent);
+}
+:is(tr, li):is(.row-in, .row-out, .row-moved):hover {
+  background: color-mix(in srgb, var(--row) 21%, transparent);
 }
 
 /* A saved card. Dark in both themes, like the sign-in scene, so white text is always readable on it. */

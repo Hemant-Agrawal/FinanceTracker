@@ -1,25 +1,62 @@
 import type { VaultItem } from '@richebutler/contract';
-import { ContactRound, Landmark, LockKeyhole, Plus } from 'lucide-react';
-import { useState } from 'react';
-import { useAccounts, useCurrentUser, useVault } from '@/data/api';
+import { ArrowLeft, ContactRound, Landmark, LockKeyhole, Plus } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { useAccounts, useCurrentUser, useRewards, useVault } from '@/data/api';
 import { NotFoundPage } from '@/pages/not-found';
+import { CardPicker } from '@/pages/rewards';
 import { CardFace, VaultDialog, VaultForm } from '@/pages/vault-parts';
 import { Button } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
-import { IconTile } from '@/ui/entry-parts';
+import { IconTile } from '@/ui/icon-tile';
 import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
+import { Split } from '@/ui/page';
 import { Section } from '@/ui/section';
 import { t } from '@/lib/i18n';
-import { PageTabs } from '@/layout/page-tabs';
 
+/** All cards at once: which one to use now, and their saved details. Everything else is on the page of each card. */
 export function CardsPage() {
   const { features } = useCurrentUser();
+  const [adding, setAdding] = useState(false);
+  if (!features.vault && !features.rewards) return <NotFoundPage />;
+  return (
+    <div className="page-wide flex flex-col gap-4 pb-4">
+      <Link to="/accounts" className="inline-flex min-h-7 items-center gap-1 self-start text-muted hover:text-ink">
+        <ArrowLeft size={14} aria-hidden="true" />
+        {t('Accounts')}
+      </Link>
+      <div className="flex min-h-(--control-h) flex-wrap items-center justify-between gap-3">
+        <h1 className="text-title font-bold">{t('Cards')}</h1>
+        {features.vault && (
+          <Button onClick={() => setAdding(true)}>
+            <Plus size={16} />
+            {t('Save a card')}
+          </Button>
+        )}
+      </div>
+      <Compared>{features.vault && <Details />}</Compared>
+      <Dialog title={t('Add card')} open={adding} onOpenChange={setAdding}>
+        <VaultForm kind="card" accountId={null} onDone={() => setAdding(false)} />
+      </Dialog>
+    </div>
+  );
+}
+
+/** With rates for a card, the comparison stands next to the cards. What one card gives is on its own page. */
+function Compared({ children }: { children: ReactNode }) {
+  const { features } = useCurrentUser();
+  const { data } = useRewards('all');
+  const withRates = (features.rewards && data?.filter(card => card.plan)) || [];
+  if (withRates.length === 0) return children;
+  return <Split side={<CardPicker cards={withRates} />}>{children}</Split>;
+}
+
+/** Saved cards and bank details, own ones and those others share. */
+function Details() {
   const { data, error } = useVault();
   const accounts = useAccounts('all');
-  const [adding, setAdding] = useState(false);
   const [openedId, setOpenedId] = useState<string>();
-  if (!features.vault) return <NotFoundPage />;
 
   const nameOf = (id: string | null) => accounts.data?.find(item => item.id === id)?.name;
   const mine = data?.filter(item => item.isMine) ?? [];
@@ -27,7 +64,7 @@ export function CardsPage() {
   const cards = (items: VaultItem[]) => items.filter(item => item.kind === 'card');
   const details = (items: VaultItem[]) => items.filter(item => item.kind === 'account');
   const faces = (items: VaultItem[]) => (
-    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-4">
       {items.map(item => (
         <li key={item.id}>
           <CardFace item={item} linkedTo={nameOf(item.accountId)} onOpen={() => setOpenedId(item.id)} />
@@ -54,20 +91,13 @@ export function CardsPage() {
     ));
 
   return (
-    <div className="flex max-w-4xl flex-col gap-4 pb-4">
-      <PageTabs />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-title font-bold">{t('Cards and bank details')}</h1>
-          <p className="flex items-center gap-1.5 text-muted">
-            <LockKeyhole size={14} aria-hidden="true" />
-            {t('Stored encrypted, and shown only when you ask.')}
-          </p>
-        </div>
-        <Button look="main" onClick={() => setAdding(true)}>
-          <Plus size={16} />
-          {t('Add card')}
-        </Button>
+    <>
+      <div>
+        <h2 className="text-section font-semibold">{t('Saved cards')}</h2>
+        <p className="flex items-center gap-1.5 text-muted">
+          <LockKeyhole size={14} aria-hidden="true" />
+          {t('Stored encrypted, and shown only when you ask.')}
+        </p>
       </div>
       <Problem error={error ?? accounts.error} />
       {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
@@ -81,7 +111,11 @@ export function CardsPage() {
         </div>
       )}
       {cards(mine).length > 0 && faces(cards(mine))}
-      {details(mine).length > 0 && <Section title={t('Bank details')}>{rows(details(mine))}</Section>}
+      {details(mine).length > 0 && (
+        <Section title={t('Bank details')} columns>
+          {rows(details(mine))}
+        </Section>
+      )}
       {shared.length > 0 && (
         <section aria-label={t('Shared with you')} className="flex flex-col gap-3">
           <h2 className="text-section font-semibold">{t('Shared with you')}</h2>
@@ -94,9 +128,6 @@ export function CardsPage() {
         </section>
       )}
       <VaultDialog item={data?.find(item => item.id === openedId)} onClose={() => setOpenedId(undefined)} />
-      <Dialog title={t('Add card')} open={adding} onOpenChange={setAdding}>
-        <VaultForm kind="card" accountId={null} onDone={() => setAdding(false)} />
-      </Dialog>
-    </div>
+    </>
   );
 }

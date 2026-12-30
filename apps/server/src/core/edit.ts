@@ -5,6 +5,7 @@ import { CoreError } from '@/core/errors';
 import { refuseSplit } from '@/core/split-guard';
 import { shiftOpening } from '@/core/imports';
 import { refuseRefunded, resolveEntry, sidesOf, type NewEntry } from '@/core/ledger';
+import { followLoanPayment } from '@/core/loan-payments';
 import { requireRole } from '@/core/spaces';
 import { tagsOf, writeTags } from '@/core/tags';
 import type { Queryable, Transaction } from '@/db/client';
@@ -123,6 +124,7 @@ export async function updateEntry(db: Queryable, actor: Actor, id: string, input
     await tx.delete(posting).where(eq(posting.transactionId, id));
     await tx.insert(posting).values(sides);
     if (input.tags) await writeTags(tx, spaceId, id, input.tags);
+    await followLoanPayment(tx, id, input);
     const fields = [
       'type',
       'date',

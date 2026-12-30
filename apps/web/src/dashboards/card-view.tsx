@@ -2,7 +2,7 @@ import type { CardData, DashboardCard, DashboardPeriod, SpaceFilter } from '@ric
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useCardData } from '@/data/api';
-import { spaceParam } from '@/data/space';
+import { useSpaceParam } from '@/data/space';
 import { useColours } from '@/dashboards/colours';
 import { useNumbers } from '@/dashboards/numbers';
 import { isTime, labelOf, seriesOf, titleOf } from '@/dashboards/words';
@@ -188,7 +188,7 @@ function BigNumber({ card, data }: ContentProps) {
 }
 
 /** The transactions behind a row, when the filters of that page can say which those are. */
-function linkFor({ card, data, page }: ContentProps, label: string): string | null {
+function linkFor({ card, data }: ContentProps, inSpace: Record<string, string>, label: string): string | null {
   const isListed = label !== 'Other' && ['category', 'payee', 'tag'].includes(card.group);
   const isFiltered =
     card.accounts.length > 0 ||
@@ -197,7 +197,7 @@ function linkFor({ card, data, page }: ContentProps, label: string): string | nu
     (card.group !== 'tag' && card.tags.length > 0);
   if (!isListed || isFiltered || card.measure === 'kept') return null;
   return `/transactions?${new URLSearchParams({
-    ...spaceParam(page.space),
+    ...inSpace,
     type: card.measure === 'received' ? 'income' : 'expense',
     ...(card.group === 'payee' ? { q: label } : { [card.group]: label }),
     from: data.from,
@@ -206,6 +206,7 @@ function linkFor({ card, data, page }: ContentProps, label: string): string | nu
 }
 
 function Bars(props: ContentProps) {
+  const inSpace = useSpaceParam()(props.page.space);
   const { card, data, isStill } = props;
   const { full } = useNumbers(data.unit);
   const sums = data.labels.map((_, index) => data.series.reduce((sum, series) => sum + series.values[index]!, 0));
@@ -217,7 +218,7 @@ function Bars(props: ContentProps) {
       {card.compare && <Compared data={data} />}
       <ul className="-mx-2 min-h-0 flex-1 overflow-y-auto">
         {data.labels.map((label, index) => {
-          const link = !isStill ? linkFor(props, label) : null;
+          const link = !isStill ? linkFor(props, inSpace, label) : null;
           const row = (
             <>
               <span className="flex items-baseline justify-between gap-3">

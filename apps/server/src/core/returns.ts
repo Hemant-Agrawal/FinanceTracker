@@ -23,7 +23,18 @@ const MIN_DAYS = 90;
  * one day never reach the demat account, so a sale takes that day's purchases before anything older.
  */
 export function remainingCost(entries: ReturnEntry[]): Paise | null {
-  const lots: { date: Day; units: Units; cost: Paise }[] = [];
+  return lotsOf(entries)?.reduce((sum, lot) => sum + lot.cost, 0) ?? null;
+}
+
+export interface Lot {
+  date: Day;
+  units: Units;
+  cost: Paise;
+}
+
+/** The units still held, by the day they were bought, the oldest first. */
+export function lotsOf(entries: ReturnEntry[]): Lot[] | null {
+  const lots: Lot[] = [];
   for (const { date, type, units, amount } of entries) {
     if (type === 'opening') return null;
     if (!units) continue;
@@ -53,7 +64,7 @@ export function remainingCost(entries: ReturnEntry[]): Paise | null {
       if (lot.units === 0) lots.splice(lots.indexOf(lot), 1);
     }
   }
-  return lots.reduce((sum, lot) => sum + lot.cost, 0);
+  return lots;
 }
 
 /** Money that really went in or came out. Reinvested payouts did neither. Empty when the history is not complete. */

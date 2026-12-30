@@ -356,6 +356,7 @@ describe('over HTTP', () => {
         { name: 'backups' },
         { name: 'rates' },
         { name: 'prices' },
+        { name: 'updates' },
         { name: 'cleanup' },
       ],
     });

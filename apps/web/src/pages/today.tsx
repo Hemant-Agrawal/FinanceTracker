@@ -1,4 +1,6 @@
 import type { DueItem, Paise, TodaySummary, Transaction } from '@richebutler/contract';
+import { entrySlug } from '@/lib/slug';
+import { AccountLink } from '@/ui/account-link';
 import { CalendarClock, Coins, Landmark, ShoppingBag, Split, TriangleAlert, Upload, WalletCards } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -11,7 +13,7 @@ import { DueText, PayDialog, ShortWarning } from '@/pages/bill-parts';
 import { RequestCard } from '@/pages/request-card';
 import { Amount, RollingAmount } from '@/ui/amount';
 import { Button } from '@/ui/button';
-import { CategoryIcon } from '@/ui/category-icon';
+import { EntryIcon } from '@/ui/entry-icon';
 import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Section } from '@/ui/section';
@@ -28,7 +30,7 @@ export function TodayPage() {
   const waiting = useAiRequests().data?.filter(item => item.canDecide) ?? [];
 
   return (
-    <div className="max-w-6xl pb-4">
+    <div className="page-wide pb-4">
       <h1 className="text-title font-bold">
         {greeting()}, {name.split(' ')[0]}
       </h1>
@@ -42,7 +44,7 @@ export function TodayPage() {
         <ToCheck />
       </div>
       {data ? (
-        <div className="mt-2 grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div className="mt-2 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
           <MonthLine summary={data} />
           {waiting.length > 0 && (
             <Section
@@ -60,13 +62,13 @@ export function TodayPage() {
             </Section>
           )}
           {features.bills && (
-            <Section title={t('Due in the next 7 days')} wide>
+            <Section title={t('Due in the next 7 days')}>
               <Dues items={data.dues} />
             </Section>
           )}
           <Section
             title={t('Latest transactions')}
-            wide
+            wide={!features.bills}
             action={
               data.recent.length > 0 && (
                 <Link to="/transactions" className={`-mr-2 flex h-(--control-h) items-center px-2 ${LINK}`}>
@@ -157,7 +159,7 @@ function BackupWarning() {
       <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-due" />
       <span>
         {translated(data.warning.message)}{' '}
-        <Link to="/admin?tab=server" className={LINK}>
+        <Link to="/admin/backups" className={LINK}>
           {t('Backup settings')}
         </Link>
       </span>
@@ -187,7 +189,10 @@ function Dues({ items }: { items: DueItem[] }) {
       {items.map(item => (
         <div key={`${item.billId}${item.dueDate}`} className="flex items-center gap-3 px-4 py-2">
           <Details title={item.name}>
-            {rich('{duetext}, from {account}', { duetext: <DueText dueDate={item.dueDate} />, account: item.account })}
+            {rich('{duetext}, from {account}', {
+              duetext: <DueText dueDate={item.dueDate} />,
+              account: <AccountLink name={item.account} spaceId={item.spaceId} />,
+            })}
             <SharedMark spaceId={item.spaceId} />
             <ShortWarning shortBy={item.shortBy} />
           </Details>
@@ -263,9 +268,24 @@ function SumPart({ label, value, mark }: { label: string; value: Paise; mark?: s
 function RecentRow({ item }: { item: Transaction }) {
   return (
     <div className="flex items-center gap-3 px-4 py-2">
-      <CategoryIcon name={item.type === 'transfer' ? '' : item.category} />
-      <Details title={item.description}>
-        {item.type === 'transfer' ? `${item.account}, ${categoryOf(item)}` : `${categoryOf(item)}, ${accountOf(item)}`}
+      <EntryIcon row={item} />
+      <Details
+        title={
+          <Link to={`/transactions?open=${encodeURIComponent(entrySlug(item))}`} className="hover:underline">
+            {item.description}
+          </Link>
+        }
+      >
+        {item.type === 'transfer' ? (
+          <>
+            <AccountLink id={item.accountId}>{accountOf(item)}</AccountLink> →{' '}
+            <AccountLink id={item.targetId}>{categoryOf(item)}</AccountLink>
+          </>
+        ) : (
+          <>
+            {categoryOf(item)}, <AccountLink id={item.accountId}>{accountOf(item)}</AccountLink>
+          </>
+        )}
         <SharedMark spaceId={item.spaceId} />
       </Details>
       <span className="text-right">
@@ -281,7 +301,7 @@ function RecentRow({ item }: { item: Transaction }) {
   );
 }
 
-function Details({ title, children }: { title: string; children: ReactNode }) {
+function Details({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
     <div className="min-w-0 flex-1">
       <p className="truncate font-semibold">{title}</p>
@@ -303,7 +323,10 @@ function TodaySkeleton() {
         <div className="skeleton mt-6 h-2.5 w-full" />
       </div>
       {cards.map(card => (
-        <div key={card} className={'h-[152px] rounded-card border border-line bg-surface p-4 lg:col-span-2'}>
+        <div
+          key={card}
+          className={`h-[152px] rounded-card border border-line bg-surface p-4 ${cards.length === 1 ? 'lg:col-span-2' : ''}`}
+        >
           <div className="skeleton h-4 w-40" />
           <div className="skeleton mt-8 h-4 w-full" />
           <div className="skeleton mt-6 h-4 w-full" />

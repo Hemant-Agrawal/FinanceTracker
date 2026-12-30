@@ -1,9 +1,11 @@
+import { Split } from '@/ui/page';
+import { AccountLink } from '@/ui/account-link';
 import type { CalendarDay, CalendarMonth, ExpectedItem } from '@richebutler/contract';
 import { CalendarClock, ChevronLeft, ChevronRight, CircleCheck, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useCalendar, useCurrentUser } from '@/data/api';
-import { addMonths, daysBetween, formatDay, formatFullDay, formatMonth, today } from '@/lib/date';
+import { addMonths, daysBetween, formatDay, formatFullDay, formatMonth, today, WEEKDAYS, weekdayOf } from '@/lib/date';
 import { PHONE, useMedia } from '@/lib/media';
 import { PayDialog } from '@/pages/bill-parts';
 import { NotFoundPage } from '@/pages/not-found';
@@ -16,12 +18,7 @@ import { Message } from '@/ui/message';
 import { SwitchRow } from '@/ui/switch-row';
 import { rich, t } from '@/lib/i18n';
 import { SharedMark } from '@/ui/shared-mark';
-import { PageTabs } from '@/layout/page-tabs';
 import { Afford } from '@/pages/afford';
-
-const WEEKDAYS = [t('Mon'), t('Tue'), t('Wed'), t('Thu'), t('Fri'), t('Sat'), t('Sun')];
-/** 0 for Monday. */
-const weekdayOf = (day: string) => (new Date(`${day}T00:00:00`).getDay() + 6) % 7;
 
 /** What comes, what goes, and whether it is enough: from bills, SIPs, expected income and usual spending. */
 export function CalendarPage() {
@@ -38,36 +35,43 @@ export function CalendarPage() {
   const day = data?.days.find(item => item.date === opened);
 
   return (
-    <div className="flex max-w-5xl flex-col gap-4 pb-4">
-      <PageTabs />
-      <h1 className="sr-only">{t('Calendar')}</h1>
+    <div className="page-wide flex flex-col gap-4 pb-4">
+      <h1 className="text-title font-bold">{t('Calendar')}</h1>
       <Problem error={error} />
       {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-80 rounded-card" />}
       {data && (
-        <div aria-busy={isPlaceholderData} className={`flex flex-col gap-4 ${isPlaceholderData ? 'opacity-60' : ''}`}>
-          <Outlook data={data} everyday={everyday} onEveryday={setEveryday} />
-          {data.lowest && <Afford />}
-          <section aria-label={formatMonth(month)} className="rounded-card border border-line bg-surface">
-            <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
-              <div className="flex items-center gap-1">
-                <Button small icon aria-label={t('Earlier')} onClick={() => step(-1)}>
-                  <ChevronLeft size={16} />
-                </Button>
-                <h2 className="min-w-0 px-1 text-center sm:min-w-36 sm:px-2 text-section font-semibold">
-                  {formatMonth(month)}
-                </h2>
-                <Button small icon aria-label={t('Later')} onClick={() => step(1)}>
-                  <ChevronRight size={16} />
-                </Button>
+        <div aria-busy={isPlaceholderData} className={isPlaceholderData ? 'opacity-60' : ''}>
+          <Split
+            wide
+            side={
+              <>
+                <Outlook data={data} everyday={everyday} onEveryday={setEveryday} />
+                {data.lowest && <Afford />}
+              </>
+            }
+          >
+            <section aria-label={formatMonth(month)} className="rounded-card border border-line bg-surface">
+              <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
+                <div className="flex items-center gap-1">
+                  <Button small icon aria-label={t('Earlier')} onClick={() => step(-1)}>
+                    <ChevronLeft size={16} />
+                  </Button>
+                  <h2 className="min-w-0 px-1 text-center sm:min-w-36 sm:px-2 text-section font-semibold">
+                    {formatMonth(month)}
+                  </h2>
+                  <Button small icon aria-label={t('Later')} onClick={() => step(1)}>
+                    <ChevronRight size={16} />
+                  </Button>
+                </div>
+                {month !== today().slice(0, 7) && (
+                  <Button small onClick={() => setParams({})}>
+                    {t('Today')}
+                  </Button>
+                )}
               </div>
-              {month !== today().slice(0, 7) && (
-                <Button small onClick={() => setParams({})}>
-                  {t('Today')}
-                </Button>
-              )}
-            </div>
-            {isPhone ? <DayList data={data} onOpen={setOpened} /> : <Grid data={data} onOpen={setOpened} />}
-          </section>
+              {isPhone ? <DayList data={data} onOpen={setOpened} /> : <Grid data={data} onOpen={setOpened} />}
+            </section>
+          </Split>
         </div>
       )}
       <Dialog
@@ -137,7 +141,11 @@ function Outlook({ data, everyday, onEveryday }: OutlookProps) {
                     ? '{strong} would be {amount} short on {date}, when {because} is due.'
                     : '{strong} would be {amount} short on {date}.',
                   {
-                    strong: <strong>{item.name}</strong>,
+                    strong: (
+                      <AccountLink id={item.accountId} className="font-bold">
+                        {item.name}
+                      </AccountLink>
+                    ),
                     amount: <Amount value={item.by} className="font-semibold" />,
                     date: formatDay(item.date),
                     because: item.because,
@@ -356,9 +364,14 @@ function DayDetails({ day, items, onPay }: DayDetailsProps) {
                 <span className="block font-semibold">{item.name}</span>
                 <span className="block text-small text-muted">
                   {item.isLate && <span className="text-loss">{t('Late.')} </span>}
-                  {item.isCounted
-                    ? `${item.amount > 0 ? t('Into') : t('From')} ${item.account}`
-                    : t('Matures. Not counted, because it is not known where the money goes')}
+                  {item.isCounted ? (
+                    <>
+                      {item.amount > 0 ? t('Into') : t('From')}{' '}
+                      <AccountLink name={item.account ?? ''} spaceId={item.spaceId} />
+                    </>
+                  ) : (
+                    t('Matures. Not counted, because it is not known where the money goes')
+                  )}
                   <SharedMark spaceId={item.spaceId} />
                 </span>
               </span>

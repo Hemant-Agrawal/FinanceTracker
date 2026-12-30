@@ -8,15 +8,10 @@ import { parseMoney } from '@/lib/money';
 import { Amount } from '@/ui/amount';
 import { Button } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
-import {
-  AccountSelect,
-  BigAmount,
-  DayChips,
-  FormButtons,
-  IconTile,
-  TextChips,
-  TODAY_OR_TOMORROW,
-} from '@/ui/entry-parts';
+import { AccountSelect } from '@/ui/account-select';
+import { BigAmount, FormButtons, TextChips } from '@/ui/entry-parts';
+import { DayField, TODAY_OR_TOMORROW } from '@/ui/day-field';
+import { IconTile } from '@/ui/icon-tile';
 import { Problem } from '@/ui/field';
 
 const PARTS = ['1', '3', '6', '9', '12'].map(value => ({
@@ -70,7 +65,7 @@ function AffordForm() {
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
       <BigAmount value={text} onChange={change(setText)} />
-      <DayChips value={date} onChange={change(setDate)} quick={TODAY_OR_TOMORROW()} />
+      <DayField value={date} onChange={change(setDate)} quick={TODAY_OR_TOMORROW()} />
       <TextChips legend={t('Paid')} options={PARTS} value={months} onChange={change(setMonths)} />
       <AccountSelect
         label={t('From')}

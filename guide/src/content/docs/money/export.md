@@ -3,7 +3,7 @@ title: 'Your data as a file'
 description: 'Download your transactions as CSV, or everything as JSON.'
 ---
 
-Your data is yours. Open **Settings**, then **Your data**:
+Your data is yours. Open **Settings**, then **Device and data**:
 
 | File             | For                                                                                    |
 | ---------------- | -------------------------------------------------------------------------------------- |

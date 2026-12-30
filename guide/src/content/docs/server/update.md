@@ -3,6 +3,8 @@ title: 'Update'
 description: 'Get the newest version, stay on one, or go back.'
 ---
 
+Admins see **Update available** in the menu when a newer version is out. It opens what changed since yours. For that, the server asks github.com once a day, and sends nothing about itself. **Update notice** under **Settings**, **Features** turns it off.
+
 1. [Make a backup](../../server/backups/), and look at what changed in the [releases](https://github.com/Hemant-Agrawal/RicheButler/releases).
 2. Then run this in the folder with `docker-compose.yml`:
 
@@ -19,7 +21,7 @@ Do this at least once a month, also when there is no new version of the app. It 
 Set it in `.env`:
 
 ```ini
-APP_VERSION=0.3.5
+APP_VERSION=0.3.6
 ```
 
 ## Go back
@@ -71,7 +73,7 @@ If the app asks you to create the first login, it did not find your data. Nothin
 
 If you installed with the single file `docker-compose.example.yml`, write `richebutler` instead of `financetracker` everywhere above. You had no `.env` then, so create one, and copy `APP_SECRET` and the password from the old file.
 
-Since 0.3.4, daily fund prices from amfiindia.com and daily exchange rates from the European Central Bank are on, unless an admin has chosen. Turn them off under **Server admin**, **Features**.
+Since 0.3.4, daily fund prices from amfiindia.com and daily exchange rates from the European Central Bank are on, unless an admin has chosen. Turn them off under **Settings**, **Features**.
 
 ### Coming from 0.1.0
 

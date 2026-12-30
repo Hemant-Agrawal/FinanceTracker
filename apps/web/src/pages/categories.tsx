@@ -1,10 +1,11 @@
 import type { Category, Space } from '@richebutler/contract';
 import { ChevronRight, Plus } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useAddCategory, useAllCategories, useChangeCategory, useCurrentUser, useRemoveCategory } from '@/data/api';
 import { Button, LINK_BUTTON } from '@/ui/button';
 import { CategoryIcon } from '@/ui/category-icon';
+import { ICONS, STANDARD } from '@/ui/category-icons';
 import { Dialog } from '@/ui/dialog';
 import { FormButtons, LineInput } from '@/ui/entry-parts';
 import { Problem } from '@/ui/field';
@@ -26,7 +27,7 @@ export function CategoriesPage() {
   const { spaces } = useCurrentUser();
   const [kind, setKind] = useState<Kind>('expense');
   return (
-    <div className="flex max-w-3xl flex-col gap-3 pb-4">
+    <div className="page-wide flex flex-col gap-4 pb-4">
       <div className="flex min-h-(--control-h) items-center justify-between gap-3">
         <h1 className="text-title font-bold">{t('Categories')}</h1>
         <Link to="/rules" className={LINK_BUTTON}>
@@ -34,10 +35,12 @@ export function CategoriesPage() {
         </Link>
       </div>
       <PillTabs label={t('Kind')} value={kind} options={KINDS} onChange={setKind} />
-      {spaces.map(space => (
-        <SpaceCategories key={space.id} space={space} kind={kind} />
-      ))}
-      <TagsSection />
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+        {spaces.map(space => (
+          <SpaceCategories key={space.id} space={space} kind={kind} />
+        ))}
+        <TagsSection />
+      </div>
     </div>
   );
 }
@@ -74,7 +77,7 @@ function SpaceCategories({ space, kind }: { space: Space; kind: Kind }) {
           className="flex w-full items-center gap-3 px-4 py-2 text-left enabled:hover:bg-hover"
         >
           <span className={item.hidden ? 'opacity-50' : ''}>
-            <CategoryIcon name={item.name} />
+            <CategoryIcon name={item.name} spaceId={space.id} />
           </span>
           <span className={`min-w-0 flex-1 truncate font-semibold ${item.hidden ? 'text-muted' : ''}`}>
             {categoryTitle(item.name)}
@@ -110,18 +113,20 @@ function CategoryForm({ spaceId, kind, item, onDone }: CategoryFormProps) {
   const change = useChangeCategory(spaceId);
   const remove = useRemoveCategory(spaceId);
   const [name, setName] = useState(item ? categoryTitle(item.name) : '');
+  const usual = item?.standardName ? STANDARD[item.standardName] : undefined;
+  const [icon, setIcon] = useState(item?.icon ?? usual ?? 'tag');
   const busy = add.isPending || change.isPending || remove.isPending;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const saved = categoryName(name);
-    if (item) change.mutate({ id: item.id, name: saved }, { onSuccess: onDone });
-    else add.mutate({ kind, name: saved }, { onSuccess: onDone });
+    if (item) change.mutate({ id: item.id, name: saved, icon }, { onSuccess: onDone });
+    else add.mutate({ kind, name: saved, icon }, { onSuccess: onDone });
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
       <div className="flex items-center gap-3">
-        <CategoryIcon name={categoryName(name) || t('New|category')} />
+        <CategoryIcon name={categoryName(name) || t('New|category')} icon={icon} />
         <LineInput
           name="name"
           hint={kind === 'expense' ? t('Such as Pets or School fees') : t('Such as Rent or Freelance')}
@@ -130,9 +135,10 @@ function CategoryForm({ spaceId, kind, item, onDone }: CategoryFormProps) {
           onChange={setName}
         />
       </div>
+      <IconChoice value={icon} onChange={setIcon} />
       {item && <p className="text-small text-muted">{t('A new name also shows on older transactions.')}</p>}
       <Problem error={add.error ?? change.error ?? remove.error} />
-      <FormButtons label={item ? t('Save name') : t('Add category')} busy={busy} />
+      <FormButtons label={item ? t('Save') : t('Add category')} busy={busy} />
       {item && !item.isFallback && (
         <div className="flex flex-col gap-2 border-t border-line pt-4">
           <p className="text-small text-muted">
@@ -161,5 +167,34 @@ function CategoryForm({ spaceId, kind, item, onDone }: CategoryFormProps) {
         </p>
       )}
     </form>
+  );
+}
+
+function IconChoice({ value, onChange }: { value: string; onChange: (icon: string) => void }) {
+  const group = useId();
+  return (
+    <fieldset>
+      <legend className="mb-1.5 font-semibold">{t('Icon')}</legend>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(40px,1fr))] gap-1.5">
+        {Object.entries(ICONS).map(([key, { icon: Icon, label }]) => (
+          <label
+            key={key}
+            title={label}
+            className="flex h-10 cursor-pointer items-center justify-center rounded-control border border-line text-muted transition-colors hover:bg-hover hover:text-ink has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-accent"
+          >
+            <input
+              type="radio"
+              name={group}
+              value={key}
+              checked={value === key}
+              onChange={() => onChange(key)}
+              className="sr-only"
+            />
+            <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+            <span className="sr-only">{label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }

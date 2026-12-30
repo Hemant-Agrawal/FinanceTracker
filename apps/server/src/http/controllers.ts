@@ -46,6 +46,7 @@ import { exportEverything, exportTransactions } from '@/core/export';
 import { readFeatures } from '@/core/features';
 import * as invitations from '@/core/invitations';
 import { addForFamily, addTransaction, shareWithFamily, takeBackFromFamily } from '@/core/moves';
+import { withRewards } from '@/core/rewards';
 import * as ledger from '@/core/ledger';
 import { spendingReport } from '@/core/report';
 import * as spaces from '@/core/spaces';
@@ -384,11 +385,18 @@ export class LedgerController {
   }
 
   @Get('transactions')
-  transactions(
+  async transactions(
     @CurrentActor() actor: Actor,
     @Query(new input.Check(input.transactionQuery)) query: z.infer<typeof input.transactionQuery>
   ): Promise<Page<Transaction>> {
-    return ledger.listTransactions(this.db, actor, query);
+    const found = await ledger.listTransactions(this.db, actor, query);
+    return { ...found, rows: await withRewards(this.db, found.rows) };
+  }
+
+  @Get('transactions/:id')
+  async transaction(@CurrentActor() actor: Actor, @Id('id') id: string): Promise<Transaction> {
+    const [found] = await withRewards(this.db, [await ledger.getTransaction(this.db, actor, id)]);
+    return found!;
   }
 
   @Post('transactions')

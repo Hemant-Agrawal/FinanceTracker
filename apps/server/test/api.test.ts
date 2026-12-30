@@ -132,7 +132,7 @@ describe('the API', () => {
   it('stays in the spaces that were chosen', async () => {
     expect((await call('/spaces', reader)).body.map((item: { name: string }) => item.name)).toEqual(['Private']);
     expect((await call(`/accounts?space=${family}`, reader)).status).toBe(404);
-    expect((await call('/accounts', reader)).body).toHaveLength(1);
+    expect((await call('/accounts', reader)).body.map((item: { name: string }) => item.name)).toEqual(['HDFC', 'Cash']);
     expect((await call('/transactions', writer, 'POST', { ...lunch(), accountId: joint })).status).toBe(404);
     const moved = { type: 'transfer', accountId: bank, toAccountId: joint, amount: 100, date: '2026-12-20' };
     expect((await call('/transactions', writer, 'POST', { ...moved, description: 'x' })).status).toBe(404);

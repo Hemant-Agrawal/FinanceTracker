@@ -4,7 +4,8 @@ import { useAddHandEntry, useSetPrices } from '@/data/api';
 import { today } from '@/lib/date';
 import { parseFine, parseMoney } from '@/lib/money';
 import { Button } from '@/ui/button';
-import { DayChips, FormButtons, TextChips } from '@/ui/entry-parts';
+import { FormButtons, TextChips } from '@/ui/entry-parts';
+import { DayField } from '@/ui/day-field';
 import { Field, Problem } from '@/ui/field';
 import { t } from '@/lib/i18n';
 
@@ -68,7 +69,7 @@ export function EntryForm({
         />
       )}
       <div>
-        <DayChips legend={isRatio ? t('Ex-date') : t('When')} value={day} onChange={setDay} max={today()} />
+        <DayField label={isRatio ? t('Ex-date') : t('When')} value={day} onChange={setDay} max={today()} />
         {isRatio && (
           <p className="mt-1 text-small text-muted">{t('The first day the share traded at its new price.')}</p>
         )}
@@ -108,17 +109,11 @@ export function EntryForm({
             required
             placeholder="10"
           />
-          <Field label={t('Price of one, in rupees')} name="price" inputMode="decimal" autoComplete="off" required />
+          <Field label={t('Price of one, in rupees')} name="price" money autoComplete="off" required />
         </div>
       )}
       {type === 'payout' && (
-        <Field
-          label={t('Received in total, in rupees')}
-          name="amount"
-          inputMode="decimal"
-          autoComplete="off"
-          required
-        />
+        <Field label={t('Received in total, in rupees')} name="amount" money autoComplete="off" required />
       )}
       <Problem error={problem ?? error} />
       <FormButtons label={t('Add')} busy={busy ?? false} onCancel={onCancel} />
@@ -185,13 +180,13 @@ export function PricesForm({ stocks, onDone }: { stocks: Holding[]; onDone: () =
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
-      <Field label={t('Prices of')} name="date" type="date" required max={today()} defaultValue={today()} />
+      <DayField look="field" label={t('Prices of')} name="date" max={today()} defaultValue={today()} />
       {stocks.map(item => (
         <Field
           key={item.id}
           label={item.name}
           name={item.id}
-          inputMode="decimal"
+          money
           autoComplete="off"
           placeholder={(item.price / 10_000).toFixed(2)}
         />

@@ -30,19 +30,17 @@ export function Avatar({ name, size = 'normal' }: { name: string; size?: keyof t
   );
 }
 
-const SHOWN = 4;
-
-export function AvatarStack({ names }: { names: string[] }) {
+export function AvatarStack({ names, shown = 4 }: { names: string[]; shown?: number }) {
   return (
-    <span className="flex shrink-0 -space-x-2" aria-hidden="true">
-      {names.slice(0, SHOWN).map((name, index) => (
+    <span className="flex shrink-0 -space-x-1" aria-hidden="true">
+      {names.slice(0, shown).map((name, index) => (
         <span key={`${name}${index}`} className="rounded-full ring-2 ring-surface">
           <Avatar name={name} size="small" />
         </span>
       ))}
-      {names.length > SHOWN && (
+      {names.length > shown && (
         <span className="inline-flex size-6 items-center justify-center rounded-full bg-hover text-[10px] font-semibold text-muted ring-2 ring-surface">
-          +{names.length - SHOWN}
+          +{names.length - shown}
         </span>
       )}
     </span>

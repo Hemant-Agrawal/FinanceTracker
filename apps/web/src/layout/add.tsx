@@ -1,18 +1,39 @@
 import { createContext, use, useCallback, useState, type ReactNode } from 'react';
-import type { EntryType } from '@richebutler/contract';
+import type { Account, EntryType, Transaction } from '@richebutler/contract';
 import { useSearchParams } from 'react-router';
 import type { Receipt } from '@/lib/receipt';
+import type { Pick } from '@/pages/split-with';
 import { AddSheet } from '@/pages/add-sheet';
+import { SplitSheet } from '@/pages/split-sheet';
+
+/** What is known already, such as what was typed before someone chose to split it. */
+export interface SplitStart {
+  groupId?: string;
+  friends?: Pick[];
+  amount?: string;
+  description?: string;
+  category?: string;
+  day?: string;
+  accountId?: string;
+}
 
 export interface AddStart {
   type?: EntryType;
-  /** Opens with splitting chosen, for one group when its id is known. */
-  split?: { groupId?: string };
+  /** Opens the window for splitting instead, for one group when its id is known. */
+  split?: SplitStart;
+  /** Opens with this account chosen. */
+  account?: Account;
+  /** The same again, for today. */
+  repeat?: Transaction;
   /** What was read from a receipt. */
   receipt?: Receipt;
 }
 
 const AddContext = createContext<((start?: AddStart) => void) | null>(null);
+
+/** A split belongs to its group, and one half of money moved between spaces is not the whole. */
+export const canRepeat = (row: Transaction) =>
+  row.canEdit && row.type !== 'opening' && !row.split && !row.acrossSpaces && !row.refundOf;
 
 /** Adding money works the same from every page, so the sheet lives above all of them. */
 export function AddProvider({ children }: { children: ReactNode }) {
@@ -30,7 +51,8 @@ export function AddProvider({ children }: { children: ReactNode }) {
   return (
     <AddContext value={open}>
       {children}
-      <AddSheet start={start} onClose={close} />
+      <AddSheet start={start?.split ? undefined : start} onClose={close} onSplit={split => open({ split })} />
+      {start?.split && <SplitSheet start={start} onClose={close} />}
     </AddContext>
   );
 }

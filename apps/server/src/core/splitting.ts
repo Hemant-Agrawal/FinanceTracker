@@ -1,6 +1,8 @@
 import type {
+  FriendEntry,
   Day,
   Friend,
+  MoneyMatch,
   Page,
   Paise,
   SharedEntry,
@@ -9,7 +11,7 @@ import type {
   SplitInput,
   SplitPerson,
 } from '@richebutler/contract';
-import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, ne, sql, or } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
 import { requireFeature } from '@/core/features';
@@ -24,16 +26,31 @@ import {
   landAll,
   landEntry,
   landMoney,
+  linkMoney,
   moneyOf,
   privateSpaceOf,
 } from '@/core/split-books';
 import { settle, splitAmount } from '@/core/split-math';
 import type { Database, Queryable, Transaction } from '@/db/client';
-import { authUser, space, spaceMember, splitEntry, splitLink, splitPerson, splitShare } from '@/db/schema';
+import {
+  authUser,
+  billEvent,
+  ledgerAccount,
+  ledgerTransaction,
+  posting,
+  space,
+  spaceMember,
+  splitEntry,
+  splitLink,
+  splitPerson,
+  splitShare,
+} from '@/db/schema';
 import { refuseFarAhead } from '@/core/day';
 import { pictureOf } from '@/core/picture';
 
 const missing = () => new CoreError('missing', 'Group not found.');
+/** How far a bank's day may be from the day people settled up. */
+const DAYS_APART = 10;
 
 /** Groups and family spaces can be split in. A private space has no one to split with. */
 async function requireGroup(db: Queryable, actor: Actor, spaceId: string, role: 'viewer' | 'editor' | 'owner') {
@@ -190,6 +207,9 @@ export async function groupWith(
 }
 
 /** Everyone this person splits with, and where the two of them stand over all groups together. */
+/** The same person in several groups. Without a login, only the name can tell. */
+const keyOf = (person: { userId: string | null; name: string }) => person.userId ?? person.name.trim().toLowerCase();
+
 export async function listFriends(db: Queryable, actor: Actor): Promise<Friend[]> {
   const groups = await listGroups(db, actor);
   const people = await balancesOf(
@@ -202,7 +222,7 @@ export async function listFriends(db: Queryable, actor: Actor): Promise<Friend[]
     const me = own.find(person => person.userId === actor.userId);
     const debts = settle(own.map(person => ({ personId: person.id, balance: person.balance })));
     for (const person of own.filter(item => item !== me)) {
-      const key = person.userId ?? person.name.trim().toLowerCase();
+      const key = keyOf(person);
       const friend = friends.get(key) ?? { key, name: person.name, userId: person.userId, balance: 0, groups: [] };
       const between = debts
         .filter(debt => [debt.from, debt.to].includes(person.id) && [debt.from, debt.to].includes(me?.id ?? ''))
@@ -213,6 +233,71 @@ export async function listFriends(db: Queryable, actor: Actor): Promise<Friend[]
     }
   }
   return [...friends.values()].sort((a, b) => b.balance - a.balance || a.name.localeCompare(b.name));
+}
+
+/**
+ * What two people paid for each other, in every group both are in. Only groups the person belongs to are looked at. What a
+ * third one paid is left out, because it changes nothing between these two.
+ */
+export async function listBetween(
+  db: Queryable,
+  actor: Actor,
+  key: string,
+  query: { page: number; pageSize: number }
+): Promise<Page<FriendEntry>> {
+  const groups = await listGroups(db, actor);
+  const people = await balancesOf(
+    db,
+    groups.map(item => item.id)
+  );
+  const mine = people.filter(person => person.userId === actor.userId).map(person => person.id);
+  const theirs = people
+    .filter(person => person.userId !== actor.userId && keyOf(person) === key)
+    .map(person => person.id);
+  if (theirs.length === 0) throw new CoreError('missing', 'Friend not found.');
+  if (mine.length === 0) return { rows: [], total: 0, page: 1, pageCount: 1 };
+  // One of the two paid, and the other one has a share.
+  const paidBy = (payers: string[], sharers: string[]) =>
+    and(inArray(splitEntry.paidById, payers), inArray(splitShare.personId, sharers));
+  const matches = and(isNull(splitEntry.voidedAt), or(paidBy(mine, theirs), paidBy(theirs, mine)));
+  const joined = eq(splitShare.entryId, splitEntry.id);
+  const [counted] = await db
+    .select({ total: sql<number>`count(*)`.mapWith(Number) })
+    .from(splitEntry)
+    .innerJoin(splitShare, joined)
+    .where(matches);
+  const { total } = counted!;
+  const pageCount = Math.max(1, Math.ceil(total / query.pageSize));
+  const page = Math.min(query.page, pageCount);
+  const rows = await db
+    .select({ entry: splitEntry, share: splitShare.amount })
+    .from(splitEntry)
+    .innerJoin(splitShare, joined)
+    .where(matches)
+    .orderBy(desc(splitEntry.date), desc(splitEntry.createdAt), desc(splitEntry.id))
+    .limit(query.pageSize)
+    .offset((page - 1) * query.pageSize);
+  return {
+    rows: rows.map(({ entry, share }) => {
+      const paidByMe = mine.includes(entry.paidById);
+      const { id, kind, date, description, category, amount } = entry;
+      const { name } = groups.find(group => group.id === entry.spaceId)!;
+      return {
+        id,
+        kind,
+        date,
+        description,
+        category,
+        amount,
+        paidByMe,
+        effect: paidByMe ? share : -share,
+        group: { id: entry.spaceId, name },
+      };
+    }),
+    total,
+    page,
+    pageCount,
+  };
 }
 
 /**
@@ -473,6 +558,72 @@ async function recordOwnMoney(
   if (amount === null) throw new CoreError('invalid', 'You did not pay or receive money here.');
   await forgetMoney(tx, entry.id, actor.userId);
   await landMoney(tx, actor, entry, actor.userId, amount, accountId);
+}
+
+/** Bank transactions of the person asking that could be this payment. */
+export async function moneyMatches(db: Queryable, actor: Actor, id: string): Promise<MoneyMatch[]> {
+  refuseAi(actor);
+  const gone = () => new CoreError('missing', 'Shared expense not found.');
+  const [entry] = await db.select().from(splitEntry).where(eq(splitEntry.id, id));
+  if (!entry || entry.voidedAt) throw gone();
+  await requireGroup(db, actor, entry.spaceId, 'viewer').catch((error: unknown) => {
+    throw error instanceof CoreError && error.kind === 'missing' ? gone() : error;
+  });
+  const me = (await activePeople(db, entry.spaceId)).find(person => person.userId === actor.userId);
+  const amount = me ? await moneyOf(db, entry, me.id) : null;
+  if (amount === null) return [];
+  return db
+    .select({
+      id: ledgerTransaction.id,
+      date: ledgerTransaction.date,
+      description: ledgerTransaction.description,
+      account: ledgerAccount.name,
+      amount: posting.amount,
+    })
+    .from(ledgerTransaction)
+    .innerJoin(posting, and(eq(posting.transactionId, ledgerTransaction.id), eq(posting.position, 0)))
+    .innerJoin(ledgerAccount, eq(ledgerAccount.id, posting.accountId))
+    .where(
+      and(
+        eq(ledgerTransaction.spaceId, await privateSpaceOf(db, actor.userId)),
+        eq(ledgerTransaction.type, amount < 0 ? 'expense' : 'income'),
+        eq(posting.amount, amount),
+        isNull(posting.foreignAmount),
+        isNull(ledgerTransaction.voidedAt),
+        isNull(ledgerTransaction.moveId),
+        isNull(ledgerTransaction.refundOf),
+        eq(ledgerAccount.forSplitting, false),
+        // An own expense keeps its day when it is split. Between people, a bank can take a few days.
+        entry.kind === 'expense'
+          ? eq(ledgerTransaction.date, entry.date)
+          : sql`abs(${ledgerTransaction.date} - ${entry.date}::date) <= ${DAYS_APART}`,
+        sql`not exists (select 1 from ${splitLink} where ${splitLink.transactionId} = ${ledgerTransaction.id})`
+      )
+    )
+    .orderBy(sql`abs(${ledgerTransaction.date} - ${entry.date}::date)`, asc(ledgerTransaction.id))
+    .limit(5);
+}
+
+/** The payment is a transaction that is already there, for example from a bank statement. So it is not counted twice. */
+export async function recordMatch(db: Database, actor: Actor, id: string, transactionId: string): Promise<void> {
+  await db.transaction(async tx => {
+    const entry = await lockEntry(tx, actor, id, 'viewer');
+    if (entry.voidedAt) throw new CoreError('missing', 'Shared expense not found.');
+    await tx
+      .select({ id: ledgerTransaction.id })
+      .from(ledgerTransaction)
+      .where(eq(ledgerTransaction.id, transactionId))
+      .for('update');
+    if (!(await moneyMatches(tx, actor, id)).some(match => match.id === transactionId)) {
+      throw new CoreError('missing', 'Transaction not found.');
+    }
+    await forgetMoney(tx, id, actor.userId);
+    if (entry.kind === 'expense') return adopt(tx, actor, entry, transactionId);
+    if ((await tx.$count(billEvent, eq(billEvent.transactionId, transactionId))) > 0) {
+      throw new CoreError('conflict', 'This paid a bill. Undo the payment under Bills and SIPs first.');
+    }
+    await linkMoney(tx, entry, actor.userId, transactionId);
+  });
 }
 
 /** Says which own account the money left or reached. Without one, it is already recorded some other way. */

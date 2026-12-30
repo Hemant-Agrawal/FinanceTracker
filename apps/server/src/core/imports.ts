@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type {
+  AddedBy,
   Day,
   ImportBatch,
   ImportChoice,
@@ -501,7 +502,8 @@ export async function shiftOpening(
   spaceId: string,
   accountId: string,
   change: Minor,
-  notAfter?: Day
+  notAfter?: Day,
+  addedBy: AddedBy = 'import'
 ): Promise<void> {
   if (change === 0) return;
   const [opening] = await tx
@@ -550,7 +552,7 @@ export async function shiftOpening(
     date: started,
     description: OPENING_ACCOUNT,
     type: 'opening',
-    addedBy: 'import',
+    addedBy,
     createdBy: actor.userId,
   });
   await tx.insert(posting).values([

@@ -31,7 +31,7 @@ export function lookOf({ kind, holds }: Pick<Account, 'kind' | 'holds'>): {
 } {
   if (holds === 'fund') return { label: t('Mutual funds'), icon: TrendingUp, tint: 1 };
   if (holds === 'stock') return { label: t('Stocks and ETFs'), icon: ChartCandlestick, tint: 3 };
-  if (holds === 'split') return { label: t('Between you and the others'), icon: Split, tint: 5 };
+  if (holds === 'split') return { label: t('Splitting'), icon: Split, tint: 5 };
   if (holds) return ASSET_KINDS[holds];
   return ACCOUNT_KINDS.find(item => item.value === kind) ?? { label: t('Loan'), icon: HandCoins, tint: 4 };
 }

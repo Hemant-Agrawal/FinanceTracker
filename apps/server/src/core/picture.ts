@@ -12,7 +12,10 @@ import {
   holding,
   ledgerAccount,
   ledgerTransaction,
+  loanPayment,
   posting,
+  cardGoal,
+  cardTerms,
   rewardPlan,
   rewardRule,
   rule,
@@ -60,6 +63,7 @@ const transaction: Reader = async (db, id) => {
     .innerJoin(tag, eq(tag.id, transactionTag.tagId))
     .where(eq(transactionTag.transactionId, id))
     .orderBy(asc(tag.name));
+  const [paid] = await db.select().from(loanPayment).where(eq(loanPayment.transactionId, id));
   const [main, ...others] = sides;
   const isTransfer = found.type === 'transfer';
   return {
@@ -74,6 +78,7 @@ const transaction: Reader = async (db, id) => {
       account: main?.name ?? null,
       ...(isTransfer ? { toAccount: others[0]?.name ?? null } : { category: others.map(side => side.name) }),
       ...(!isTransfer && others.length > 1 && { parts: others.map(side => Math.abs(side.amount)) }),
+      ...(paid && { loanPayment: paid.kind }),
       tags: tags.map(item => item.name),
     },
   };
@@ -181,15 +186,23 @@ const reward: Reader = async (db, id): Promise<Picture | null> => {
   if (!base) return null;
   const [plan] = await db.select().from(rewardPlan).where(eq(rewardPlan.accountId, id));
   const { spaceId, name } = base;
-  if (!plan) return { spaceId, name, fields: {} };
+  const [terms] = await db.select().from(cardTerms).where(eq(cardTerms.accountId, id));
+  const goals = await db.select().from(cardGoal).where(eq(cardGoal.accountId, id)).orderBy(asc(cardGoal.position));
+  const about = {
+    statementDay: terms?.statementDay ?? null,
+    annualFee: terms?.annualFee ?? 0,
+    feeDate: terms?.feeDate ?? null,
+    goals: goals.map(goal => goal.spend),
+  };
+  if (!plan) return { spaceId, name, fields: about };
   const rules = await db
     .select()
     .from(rewardRule)
     .where(eq(rewardRule.accountId, id))
     .orderBy(asc(rewardRule.position));
-  const { earn, per, statementDay, cap, pointValue, validMonths } = plan;
+  const { earn, per, cap, pointValue, validMonths } = plan;
   const labels = rules.map(item => item.label);
-  return { spaceId, name, fields: { earn, per, statementDay, cap, pointValue, validMonths, rules: labels } };
+  return { spaceId, name, fields: { ...about, earn, per, cap, pointValue, validMonths, rules: labels } };
 };
 
 const holdingPicture: Reader = async (db, id) => {

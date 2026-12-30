@@ -27,6 +27,8 @@ export async function listAllCategories(db: Queryable, actor: Actor, spaceId: st
     kind: row.kind as Kind,
     name: row.name,
     hidden: row.hiddenAt !== null,
+    icon: row.icon,
+    standardName: row.standardName,
     isFallback: isFallback(row),
   }));
 }
@@ -88,14 +90,14 @@ export async function addCategory(
   db: Database,
   actor: Actor,
   spaceId: string,
-  { kind, name }: { kind: Kind; name: string }
+  { kind, name, icon = null }: { kind: Kind; name: string; icon?: string | null }
 ): Promise<{ id: string }> {
   return db.transaction(async tx => {
     await lockSpace(tx, actor, spaceId);
     await requireFreeName(tx, spaceId, kind, name);
     const [created] = await tx
       .insert(ledgerAccount)
-      .values({ spaceId, kind, name })
+      .values({ spaceId, kind, name, icon })
       .returning({ id: ledgerAccount.id });
     await audit(tx, actor, { action: 'category.add', spaceId, subjectId: created!.id });
     return created!;
@@ -136,7 +138,7 @@ export async function changeCategory(
   actor: Actor,
   spaceId: string,
   id: string,
-  { name, hidden }: { name?: string; hidden?: boolean }
+  { name, hidden, icon }: { name?: string; hidden?: boolean; icon?: string | null }
 ): Promise<void> {
   await db.transaction(async tx => {
     const found = await lockCategory(tx, actor, spaceId, id);
@@ -148,7 +150,7 @@ export async function changeCategory(
     }
     await tx
       .update(ledgerAccount)
-      .set({ name, hiddenAt: hidden === undefined ? undefined : hidden ? new Date() : null })
+      .set({ name, icon, hiddenAt: hidden === undefined ? undefined : hidden ? new Date() : null })
       .where(eq(ledgerAccount.id, id));
     await audit(tx, actor, { action: 'category.change', spaceId, subjectId: id, before });
   });

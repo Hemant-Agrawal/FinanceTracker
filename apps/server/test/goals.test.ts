@@ -45,7 +45,9 @@ async function couple(names: [string, string], role: 'editor' | 'viewer' = 'edit
       description: 'For the trip',
     });
   const balances = async (actor: Actor) =>
-    Object.fromEntries((await listAccounts(db, actor, 'all')).map(item => [item.name, item.balance]));
+    Object.fromEntries(
+      (await listAccounts(db, actor, 'all')).filter(item => item.kind !== 'cash').map(item => [item.name, item.balance])
+    );
   const rows = async (actor: Actor) =>
     (
       await listTransactions(db, actor, {

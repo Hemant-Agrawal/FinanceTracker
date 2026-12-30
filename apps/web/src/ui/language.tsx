@@ -4,7 +4,7 @@ import { changeLanguage, language, LANGUAGES, type Language } from '@/lib/i18n';
 export function LanguageLinks() {
   const others = (Object.entries(LANGUAGES) as [Language, string][]).filter(([value]) => value !== language);
   return (
-    <span className="mt-1 flex flex-wrap gap-x-4">
+    <span className="mt-1 flex flex-wrap justify-center gap-x-4">
       {others.map(([value, label]) => (
         <button
           key={value}

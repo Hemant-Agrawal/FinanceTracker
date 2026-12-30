@@ -5,7 +5,7 @@ import type { Actor } from '@/core/actor';
 import { getEntry } from '@/core/edit';
 import { previewImport, runImport, undoImport, listImports } from '@/core/imports';
 import { declineInvitation, listContacts, listInvitations } from '@/core/invitations';
-import { addEntry, listAccounts, listTransactions, setDeleted } from '@/core/ledger';
+import { addEntry, listBooks, listTransactions, setDeleted } from '@/core/ledger';
 import { addForFamily, shareWithFamily, takeBackFromFamily } from '@/core/moves';
 import { listNotifications } from '@/core/notifications';
 import { createFamilySpace, listMembers, listSpaces } from '@/core/spaces';
@@ -45,7 +45,9 @@ async function family(names: [string, string]) {
     });
   const rows = async (actor: Actor, space = 'all') => (await listTransactions(db, actor, { ...all, space })).rows;
   const balances = async (actor = one) =>
-    Object.fromEntries((await listAccounts(db, actor, 'all')).map(item => [item.name, item.balance]));
+    Object.fromEntries(
+      (await listBooks(db, actor, 'all')).filter(item => item.kind !== 'cash').map(item => [item.name, item.balance])
+    );
   const spent = async (actor: Actor, space = 'all') => (await getToday(db, actor, space, TODAY)).spent;
   return { one, two, own, bank, home, spend, rows, balances, spent };
 }

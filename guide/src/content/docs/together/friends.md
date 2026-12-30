@@ -5,7 +5,7 @@ description: 'Connect with someone on the same server to split, save and share c
 
 Being on the same server shows you nothing about each other. **Connect** first to do things together.
 
-1. Open **Family and friends** and choose **Connect**.
+1. Open **Family and friends**, then **People**, and choose **Connect**.
 2. Enter their email, and choose **Ask to connect**.
 3. They find your request when they sign in, and decide.
 

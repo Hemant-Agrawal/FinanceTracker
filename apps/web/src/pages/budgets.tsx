@@ -10,7 +10,8 @@ import { Button } from '@/ui/button';
 import { CategoryIcon } from '@/ui/category-icon';
 import { Chip } from '@/ui/chip';
 import { Dialog } from '@/ui/dialog';
-import { BigAmount, FormButtons, IconTile, typed } from '@/ui/entry-parts';
+import { BigAmount, FormButtons, typed } from '@/ui/entry-parts';
+import { IconTile } from '@/ui/icon-tile';
 import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { SwitchRow } from '@/ui/switch-row';
@@ -30,7 +31,7 @@ export function BudgetsPage() {
   const daysLeft = daysBetween(today(), endOfMonth(today())) + 1;
 
   return (
-    <div className="flex max-w-4xl flex-col gap-4 pb-4">
+    <div className="page-wide flex flex-col gap-4 pb-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-title font-bold">{t('Budgets')}</h1>
@@ -67,7 +68,7 @@ export function BudgetsPage() {
           <h2 className="px-1 pb-1.5 text-small font-semibold text-muted">
             {items[0]!.isShared ? t('{spaceName}, together', { spaceName: items[0]!.spaceName }) : t('Just you')}
           </h2>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {items.map(item => (
               <li key={item.id}>
                 <BudgetCard item={item} daysLeft={daysLeft} onOpen={() => setForm({ budget: item })} />
@@ -106,7 +107,11 @@ function BudgetCard({ item, daysLeft, onOpen }: { item: Budget; daysLeft: number
       className="flex h-full w-full flex-col gap-3 rounded-card border border-line bg-surface p-4 text-left transition-colors enabled:hover:bg-hover"
     >
       <span className="flex w-full items-center gap-3">
-        {item.category ? <CategoryIcon name={item.category} /> : <IconTile icon={Gauge} tint={0} />}
+        {item.category ? (
+          <CategoryIcon name={item.category} spaceId={item.spaceId} />
+        ) : (
+          <IconTile icon={Gauge} tint={0} />
+        )}
         <span className="min-w-0 flex-1">
           <span className="block truncate text-section font-semibold">{titleOf(item) ?? EVERYTHING}</span>
           <span className="block text-small text-muted">

@@ -26,13 +26,25 @@ Later, import a newer statement the same way. Only what is new is added. The new
 
 ## Prices
 
-Prices come from your statements, and once a day from the public list on amfiindia.com. AMFI's [terms of use](https://www.amfiindia.com/terms-of-use) allow personal, non-commercial use. If that does not fit you, an admin can turn off **Daily price updates** under **Server admin**, **Features**.
+Prices come from your statements, and once a day from the public list on amfiindia.com. AMFI's [terms of use](https://www.amfiindia.com/terms-of-use) allow personal, non-commercial use. If that does not fit you, an admin can turn off **Daily price updates** under **Settings**, **Features**.
 
 ## Returns
 
 ![Investments with their worth and gain](../../../assets/investments.webp)
 
 The yearly return (XIRR) appears once your funds have 90 days and their full history. It counts when each rupee went in, not only how much.
+
+## The page of a fund
+
+**Investments** lists everything you own, with its category, what you put in and what it is worth. Search it, or filter by kind or by whose it is. Open a fund or stock to see:
+
+- **Coming up:** the next SIPs into its account, and **Add SIP**
+- **Tax if you sell:** what the tax would be today, for everything or a part of it. It takes the oldest units first, and says when waiting saves tax
+- **What could it become?** with an amount added each month and a growth you choose. This is only a calculation
+- **Value over time,** from one day to everything
+- every purchase, sale and payout, and behind the clock its history
+
+The tax follows the Indian rules for the financial year 2026-27: 20% on shares and equity funds held up to a year, and 12.5% after that, above ₹1,25,000 of gains a year. Debt funds bought since April 2023 are taxed like income, at the rate you enter. Cess is counted, surcharge is not. It is an estimate, so ask a tax adviser before you decide.
 
 :::caution
 The reader was tested with made-up files in the layouts of CAMS and KFintech. Compare the units and values with your statement.

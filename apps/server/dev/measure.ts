@@ -90,7 +90,7 @@ async function measure(db: Database, actor: Actor, space: string, bank: string):
     'Search, a category': () => listTransactions(db, actor, { ...list, search: 'groceries' }),
     'Search, two letters': () => listTransactions(db, actor, { ...list, search: '42' }),
     'Category of a month': () =>
-      listTransactions(db, actor, { ...list, category: 'Groceries', from: '2026-11-01', to: '2026-11-30' }),
+      listTransactions(db, actor, { ...list, category: ['Groceries'], from: '2026-11-01', to: '2026-11-30' }),
     'Report, month': () => spendingReport(db, actor, { space, period: 'month', day: TODAY, today: TODAY }),
     'Report, year': () => spendingReport(db, actor, { space, period: 'fy', day: TODAY, today: TODAY }),
     'Add an expense': () =>

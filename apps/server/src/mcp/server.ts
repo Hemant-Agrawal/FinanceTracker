@@ -228,7 +228,7 @@ export function createMcpServer(db: Database, connection: Connection): McpServer
           pageSize: per_page,
           from,
           to,
-          tag,
+          tag: tag ? [tag] : undefined,
         });
         return {
           total: found.total,

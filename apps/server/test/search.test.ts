@@ -14,7 +14,7 @@ let all: Transaction[];
 
 const read = async (query: {
   search?: string;
-  category?: string;
+  category?: string[];
   type?: EntryType;
   sort?: SortKey;
   direction?: 'asc' | 'desc';
@@ -132,16 +132,16 @@ describe('search', () => {
   });
 
   it('shows a category without the account of the same name', async () => {
-    const found = await read({ category: 'Groceries' });
+    const found = await read({ category: ['Groceries'] });
     expect(found.rows.map(row => row.id)).toEqual(
       all.filter(row => row.type === 'expense' && row.category === 'Groceries').map(row => row.id)
     );
     expect(
-      (await read({ category: 'Groceries', search: 'milk' })).rows.every(row => /milk/i.test(row.description))
+      (await read({ category: ['Groceries'], search: 'milk' })).rows.every(row => /milk/i.test(row.description))
     ).toBe(true);
-    expect(await read({ category: 'Nothing' })).toMatchObject({ total: 0, rows: [] });
+    expect(await read({ category: ['Nothing'] })).toMatchObject({ total: 0, rows: [] });
     // Only the exact name.
-    expect((await read({ category: 'groceries' })).total).toBe(0);
+    expect((await read({ category: ['groceries'] })).total).toBe(0);
   });
 });
 

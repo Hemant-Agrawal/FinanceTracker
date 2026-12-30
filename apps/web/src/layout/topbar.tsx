@@ -1,33 +1,59 @@
-import { Bell, Eye, EyeOff, Plus } from 'lucide-react';
-import { Link, NavLink } from 'react-router';
+import { Eye, EyeOff, PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react';
+import { Link } from 'react-router';
 import { APP_NAME } from '@/config';
-import { useCurrentUser, useUnreadCount } from '@/data/api';
+import { useCurrentUser } from '@/data/api';
 import { useAdd } from '@/layout/add';
+import { Logo } from '@/layout/logo';
+import { NotificationBell } from '@/layout/notification-bell';
+import { useMenuFolded } from '@/layout/sidebar';
 import { ProfileMenu } from '@/layout/profile-menu';
+import { PHONE, TABLET, useMedia } from '@/lib/media';
 import { usePreferences } from '@/lib/preferences';
 import { Button } from '@/ui/button';
 import { t } from '@/lib/i18n';
 
 const ICON_LINK =
-  'relative inline-flex size-(--control-h) shrink-0 items-center justify-center rounded-control transition-colors hover:bg-hover aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent';
+  'relative inline-flex size-(--control-h) shrink-0 items-center justify-center rounded-control transition-colors hover:bg-hover data-[state=open]:bg-accent-soft data-[state=open]:text-accent';
 
-export function Topbar() {
-  const { amountsHidden, toggleAmounts } = usePreferences();
+export function Topbar({ onMenu }: { onMenu: () => void }) {
+  const { amountsHidden, toggleAmounts, toggleMenu } = usePreferences();
+  const isPhone = useMedia(PHONE);
+  const isTablet = useMedia(TABLET);
+  const folded = useMenuFolded();
   const { spaces } = useCurrentUser();
-  const unread = useUnreadCount();
   const add = useAdd();
   const canAdd = spaces.some(item => item.role !== 'viewer');
   return (
     <header className="flex h-(--topbar-h) shrink-0 items-center gap-1 border-b border-line bg-surface px-4">
-      {/* The menu at the side has it on larger screens. */}
-      <Link
-        to="/"
-        aria-label={t('{APP_NAME}, home', { APP_NAME })}
-        className="flex min-w-0 items-center gap-2 rounded-control text-section font-bold md:hidden"
-      >
-        <img src="/icon.svg" alt="" className="size-8 shrink-0" />
-        <span className="truncate">{APP_NAME}</span>
-      </Link>
+      {isPhone ? (
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={t('Open menu')}
+          onClick={onMenu}
+          className="-ml-1.5 flex size-11 shrink-0 items-center justify-center rounded-control hover:bg-hover"
+        >
+          <img src="/icon.svg" alt="" className="size-8" />
+        </button>
+      ) : (
+        <>
+          <Link to="/" aria-label={t('{APP_NAME}, home', { APP_NAME })} className="min-w-0 rounded-control">
+            <Logo />
+          </Link>
+          {!isTablet && (
+            <Button
+              look="quiet"
+              icon
+              className="ml-2"
+              onClick={toggleMenu}
+              aria-label={folded ? t('Open menu') : t('Fold menu')}
+              aria-expanded={!folded}
+            >
+              {folded ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+            </Button>
+          )}
+        </>
+      )}
       <span className="flex-1" />
       {canAdd && (
         <Button look="main" className="mr-1 max-md:hidden" onClick={() => add()}>
@@ -38,21 +64,7 @@ export function Topbar() {
       <Button look="quiet" icon onClick={toggleAmounts} aria-label={t('Hide amounts')} aria-pressed={amountsHidden}>
         {amountsHidden ? <EyeOff size={19} /> : <Eye size={19} />}
       </Button>
-      <NavLink
-        to="/notifications"
-        aria-label={unread > 0 ? t('Notifications, {unread} unread', { unread }) : t('Notifications')}
-        className={ICON_LINK}
-      >
-        <Bell size={19} aria-hidden="true" />
-        {unread > 0 && (
-          <span
-            aria-hidden="true"
-            className="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] leading-4 font-semibold text-on-accent"
-          >
-            {unread > 9 ? '9+' : unread}
-          </span>
-        )}
-      </NavLink>
+      <NotificationBell className={ICON_LINK} />
       <ProfileMenu />
     </header>
   );

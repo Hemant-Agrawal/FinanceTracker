@@ -1,43 +1,42 @@
-import {
-  ArrowLeftRight,
-  BriefcaseBusiness,
-  Coins,
-  Fuel,
-  HeartPulse,
-  House,
-  Percent,
-  Receipt,
-  Shapes,
-  ShoppingBag,
-  ShoppingBasket,
-  Tag,
-  Ticket,
-  TramFront,
-  Utensils,
-  type LucideIcon,
-} from 'lucide-react';
+import { ArrowLeftRight, IndianRupee, Tag } from 'lucide-react';
 import { tintNumber } from '@/ui/avatar';
+import { ICONS, usePicture } from '@/ui/category-icons';
 
-const LOOKS: Record<string, [LucideIcon, number]> = {
-  Bills: [Receipt, 0],
-  'Eating out': [Utensils, 2],
-  Fuel: [Fuel, 4],
-  Fun: [Ticket, 3],
-  Groceries: [ShoppingBasket, 1],
-  Health: [HeartPulse, 4],
-  Home: [House, 5],
-  'Other spending': [Shapes, 0],
-  Shopping: [ShoppingBag, 3],
-  Travel: [TramFront, 5],
-  Interest: [Percent, 1],
-  'Other income': [Coins, 1],
-  Salary: [BriefcaseBusiness, 1],
-  'Opening balance': [ArrowLeftRight, 5],
+const TINTS: Record<string, number> = {
+  Bills: 0,
+  'Eating out': 2,
+  Fuel: 4,
+  Fun: 3,
+  Groceries: 1,
+  Health: 4,
+  Home: 5,
+  'Other spending': 0,
+  Shopping: 3,
+  Travel: 5,
+  Interest: 1,
+  'Other income': 1,
+  Salary: 1,
+  'Opening balance': 2,
 };
 
-/** A small picture for a category. People's own ones share a tag, each with its own colour. No name is money that moved. */
-export function CategoryIcon({ name, small }: { name: string; small?: boolean }) {
-  const [Icon, tint] = LOOKS[name] ?? (name ? [Tag, tintNumber(name)] : [ArrowLeftRight, 5]);
+interface CategoryIconProps {
+  name: string;
+  /** Spaces can have different pictures for the same name. */
+  spaceId?: string;
+  /** Shown instead of the saved one, while someone chooses. */
+  icon?: string | null;
+  small?: boolean;
+}
+
+/** A small picture for a category, each with its own colour. No name is money that moved. */
+export function CategoryIcon({ name, spaceId, icon, small }: CategoryIconProps) {
+  const saved = usePicture(name, spaceId);
+  const Icon = !name
+    ? ArrowLeftRight
+    : name === 'Opening balance'
+      ? IndianRupee
+      : (ICONS[icon ?? saved ?? '']?.icon ?? Tag);
+  const tint = TINTS[name] ?? (name ? tintNumber(name) : 5);
   return (
     <span
       aria-hidden="true"

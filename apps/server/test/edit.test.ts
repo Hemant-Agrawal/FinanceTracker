@@ -169,7 +169,8 @@ it('keeps what the bank reported, and undoing the import still restores every ba
     keepBalance: true,
     choices: rows.map(row => ({ line: row.line, action: 'add', target: row.suggestion })),
   });
-  const balances = async () => (await listAccounts(db, actor, 'all')).map(item => [item.name, item.balance]);
+  const balances = async () =>
+    (await listAccounts(db, actor, 'all')).filter(item => item.kind !== 'cash').map(item => [item.name, item.balance]);
   const list = async () =>
     (
       await listTransactions(db, actor, {

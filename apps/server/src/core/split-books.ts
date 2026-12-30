@@ -3,7 +3,7 @@ import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { audit, type Actor } from '@/core/actor';
 import { RUPEE } from '@/core/currency';
 import { CoreError } from '@/core/errors';
-import { post, redirect, spendingCategory } from '@/core/ledger';
+import { isMoney, otherIncome, post, redirect, sidesOf, spendingCategory } from '@/core/ledger';
 import type { Queryable, Transaction } from '@/db/client';
 import {
   ledgerAccount,
@@ -18,9 +18,10 @@ import {
   splitShare,
 } from '@/db/schema';
 
-// How shared expenses reach people's own books. Everyone with a login has one account per group in their private space.
-// Their share is spent from it, and what they really paid is moved into it. So its balance is what the group owes them,
-// or below zero, what they owe.
+// How shared expenses reach people's own books. Money paid for others has to go somewhere, or a balance would be wrong. So
+// everyone with a login has one place per group in their private space: their share is spent from it, and what they really
+// paid is moved into it. Its balance is what the group owes them, or below zero, what they owe. It is a row like an
+// account, marked with `forSplitting`, and is never shown as one.
 
 /** People of a space who can log in and still belong to it. Books of someone who left stay as they are. */
 export async function activePeople(db: Queryable, spaceId: string) {
@@ -43,7 +44,7 @@ export async function privateSpaceOf(db: Queryable, userId: string): Promise<str
   return found!.id;
 }
 
-/** The person's own account for one group. Made when it is first needed. */
+/** The person's place for one group. Made when it is first needed. */
 export async function ownAccount(tx: Transaction, groupId: string, userId: string) {
   const spaceId = await privateSpaceOf(tx, userId);
   const [found] = await tx
@@ -56,7 +57,7 @@ export async function ownAccount(tx: Transaction, groupId: string, userId: strin
     const name = `Splitting: ${group!.name}${attempt > 1 ? ` ${attempt}` : ''}`;
     const [created] = await tx
       .insert(ledgerAccount)
-      .values({ spaceId, name, kind: 'other' })
+      .values({ spaceId, name, kind: 'other', forSplitting: true })
       .onConflictDoNothing()
       .returning({ id: ledgerAccount.id });
     if (!created) continue;
@@ -146,6 +147,7 @@ type Link = typeof splitLink.$inferSelect;
 async function landAdopted(tx: Transaction, entry: Entry, link: Link): Promise<boolean> {
   const own = await ownAccount(tx, entry.spaceId, link.userId);
   const id = link.transactionId!;
+  if (entry.kind === 'payment') return landLinked(tx, entry, link, own);
   if (entry.voidedAt) {
     const targetId = await spendingCategory(tx, own.spaceId, entry.category);
     await redirect(tx, id, { type: 'expense', targetId });
@@ -174,6 +176,98 @@ async function landAdopted(tx: Transaction, entry: Entry, link: Link): Promise<b
   }
   await redirect(tx, id, { type: 'transfer', targetId: own.accountId });
   return true;
+}
+
+/**
+ * The same for a payment between people that came with a bank statement. The bank's day can be another one, so only the
+ * amount and the person have to stay.
+ */
+async function landLinked(
+  tx: Transaction,
+  entry: Entry,
+  link: Link,
+  own: { spaceId: string; accountId: string }
+): Promise<boolean> {
+  const id = link.transactionId!;
+  if (entry.voidedAt) {
+    await release(tx, own.spaceId, id);
+    return true;
+  }
+  const [current] = await tx.select().from(ledgerTransaction).where(eq(ledgerTransaction.id, id));
+  const me = (await activePeople(tx, entry.spaceId)).find(person => person.userId === link.userId);
+  const amount = me ? await moneyOf(tx, entry, me.id) : null;
+  const bank = await bankSide(tx, id, own.accountId);
+  if (current!.voidedAt) {
+    await tx.delete(splitLink).where(eq(splitLink.id, link.id));
+    return false;
+  }
+  if (amount === null || bank.amount !== amount) {
+    throw new CoreError(
+      'conflict',
+      'The amount and the people come from a transaction that was already there. To change them, delete this and add it again.'
+    );
+  }
+  await settleWith(tx, own, id, bank);
+  return true;
+}
+
+/** The side of a transaction that is a real account of the person: what it gained, or below zero, lost. */
+async function bankSide(tx: Transaction, id: string, placeId: string) {
+  const sides = await tx
+    .select({ accountId: posting.accountId, amount: posting.amount, kind: ledgerAccount.kind })
+    .from(posting)
+    .innerJoin(ledgerAccount, eq(ledgerAccount.id, posting.accountId))
+    .where(eq(posting.transactionId, id));
+  return sides.find(side => side.accountId !== placeId && isMoney(side.kind))!;
+}
+
+/** Makes it money moved to or from the group. The account, day, amount and what the bank wrote stay as they are. */
+async function settleWith(
+  tx: Transaction,
+  own: { spaceId: string; accountId: string },
+  id: string,
+  bank: { accountId: string; amount: Paise }
+): Promise<void> {
+  const [from, to] = bank.amount < 0 ? [bank.accountId, own.accountId] : [own.accountId, bank.accountId];
+  const amount = Math.abs(bank.amount);
+  await rewrite(tx, own.spaceId, id, 'transfer', from, to, -amount);
+}
+
+/** Makes it ordinary income or spending again. */
+async function release(tx: Transaction, spaceId: string, id: string): Promise<void> {
+  const [current] = await tx.select().from(ledgerTransaction).where(eq(ledgerTransaction.id, id));
+  if (current!.type !== 'transfer') return;
+  const sides = await tx
+    .select({ accountId: posting.accountId, amount: posting.amount, isPlace: ledgerAccount.forSplitting })
+    .from(posting)
+    .innerJoin(ledgerAccount, eq(ledgerAccount.id, posting.accountId))
+    .where(eq(posting.transactionId, id));
+  const bank = sides.find(side => !side.isPlace)!;
+  const isIncome = bank.amount > 0;
+  const category = isIncome ? await otherIncome(tx, spaceId) : await spendingCategory(tx, spaceId, '');
+  await rewrite(tx, spaceId, id, isIncome ? 'income' : 'expense', bank.accountId, category, bank.amount);
+}
+
+async function rewrite(
+  tx: Transaction,
+  spaceId: string,
+  id: string,
+  type: 'transfer' | 'income' | 'expense',
+  from: string,
+  to: string,
+  amount: Paise
+): Promise<void> {
+  await tx.update(ledgerTransaction).set({ type, needsReview: false }).where(eq(ledgerTransaction.id, id));
+  await tx.delete(posting).where(eq(posting.transactionId, id));
+  const targets = [{ accountId: to, amount: Math.abs(amount) }];
+  await tx.insert(posting).values(sidesOf(spaceId, id, from, targets, amount, { from: null, to: null }));
+}
+
+/** Uses a bank transaction that is already in someone's books as the payment they made or received. */
+export async function linkMoney(tx: Transaction, entry: Entry, userId: string, transactionId: string): Promise<void> {
+  const own = await ownAccount(tx, entry.spaceId, userId);
+  await settleWith(tx, own, transactionId, await bankSide(tx, transactionId, own.accountId));
+  await tx.insert(splitLink).values({ entryId: entry.id, userId, part: 'money', transactionId, adopted: true });
 }
 
 /** Uses an expense that is already in someone's books as the money they paid. */
@@ -245,10 +339,19 @@ export async function forgetMoney(tx: Transaction, entryId: string, userId: stri
     .select()
     .from(splitLink)
     .where(and(eq(splitLink.entryId, entryId), eq(splitLink.userId, userId), eq(splitLink.part, 'money')));
-  if (links.some(link => link.adopted)) {
-    throw new CoreError('conflict', 'You split this from your own expense. Delete the shared expense to undo that.');
+  const adopted = links.filter(link => link.adopted);
+  if (adopted.length > 0) {
+    const [entry] = await tx.select().from(splitEntry).where(eq(splitEntry.id, entryId));
+    if (entry!.kind !== 'payment') {
+      throw new CoreError('conflict', 'You split this from your own expense. Delete the shared expense to undo that.');
+    }
+    // It was there before, so it stays, as ordinary income or spending.
+    for (const link of adopted) await release(tx, await privateSpaceOf(tx, userId), link.transactionId!);
   }
-  await undo(tx, links);
+  await undo(
+    tx,
+    links.map(link => (link.adopted ? { id: link.id, transactionId: null } : link))
+  );
   return links.length > 0;
 }
 

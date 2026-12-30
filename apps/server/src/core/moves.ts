@@ -14,6 +14,7 @@ import {
   writeEntry,
   type NewEntry,
 } from '@/core/ledger';
+import { followLoanPayment } from '@/core/loan-payments';
 import { requireRole } from '@/core/spaces';
 import { writeTags } from '@/core/tags';
 import type { Database, Queryable, Transaction } from '@/db/client';
@@ -61,6 +62,8 @@ export async function addTransaction(db: Database, actor: Actor, input: NewEntry
       to: arrived,
     });
     if (input.tags?.length) await writeTags(tx, from.spaceId, sent, input.tags);
+    // The loan is on the other side, so only people there see what it was.
+    await followLoanPayment(tx, received, input);
     await audit(tx, actor, { action: 'transaction.add', spaceId: from.spaceId, subjectId: sent });
     await audit(tx, actor, { action: 'transaction.add', spaceId: to.spaceId, subjectId: received });
     return sent;

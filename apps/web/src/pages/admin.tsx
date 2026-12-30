@@ -1,6 +1,7 @@
+import { Columns, Split } from '@/ui/page';
 import type { OpenLink, Person, ServerRole } from '@richebutler/contract';
-import { useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router';
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { Navigate, useSearchParams } from 'react-router';
 import {
   useCancelLink,
   useCreateLogin,
@@ -24,45 +25,92 @@ import { SharedLink } from '@/pages/shared-link';
 import { Button } from '@/ui/button';
 import { CopyField } from '@/ui/copy-field';
 import { Field, Problem } from '@/ui/field';
-import { PillTabs } from '@/ui/pill-tabs';
 import { Section } from '@/ui/section';
 import { SwitchRow } from '@/ui/switch-row';
 import { rich, t } from '@/lib/i18n';
 
-const TABS = [
-  { value: 'people', label: t('People'), about: t('Who can sign in to this server. You never see their money here.') },
-  { value: 'features', label: t('Features'), about: t('What everyone on this server gets to see.') },
-  { value: 'server', label: t('Server'), about: t('Backups, reading files, email and background work.') },
-] as const;
+interface AdminLayoutProps {
+  title: string;
+  about: string;
+  children: ReactNode;
+}
 
-export function AdminPage() {
+function AdminLayout({ title, about, children }: AdminLayoutProps) {
   const { role } = useCurrentUser();
-  const [params, setParams] = useSearchParams();
   // The server refuses non-admins anyway. This only avoids showing them an empty page.
   if (role !== 'admin') return <NotFoundPage />;
-  const tab = TABS.find(item => item.value === params.get('tab')) ?? TABS[0];
   return (
-    <div className="flex max-w-3xl flex-col gap-3 pb-4">
-      <h1 className="text-title font-bold">{t('Server admin')}</h1>
-      <PillTabs label={t('Part')} value={tab.value} options={[...TABS]} onChange={next => setParams({ tab: next })} />
-      <p className="text-muted">{tab.about}</p>
-      {tab.value === 'people' && (
-        <>
-          <InviteSection />
-          <PeopleSection />
-          <LinksSection />
-        </>
-      )}
-      {tab.value === 'features' && <FeaturesSection />}
-      {tab.value === 'server' && (
-        <>
-          <BackupsSection />
-          <ScannerSection />
-          <ReaderSection />
-          <ServerSection />
-        </>
-      )}
+    <div className="page-wide flex flex-col gap-4 pb-4">
+      <div>
+        <h1 className="text-title font-bold">{title}</h1>
+        <p className="text-muted">{about}</p>
+      </div>
+      {children}
     </div>
+  );
+}
+
+/** Older notifications and bookmarks still name a tab of the page this once was. */
+const OLD_TABS: Record<string, string> = { features: '/admin/features', server: '/admin/backups' };
+
+export function UsersPage() {
+  const [params] = useSearchParams();
+  const moved = OLD_TABS[params.get('tab') ?? ''];
+  if (moved) return <Navigate to={moved} replace />;
+  return (
+    <AdminLayout
+      title={t('User management')}
+      about={t('Who can sign in to this server. You never see their money here.')}
+    >
+      <Split
+        side={
+          <>
+            <InviteSection />
+            <LinksSection />
+          </>
+        }
+      >
+        <PeopleSection />
+      </Split>
+    </AdminLayout>
+  );
+}
+
+export function FeaturesPage() {
+  return (
+    <AdminLayout title={t('Features')} about={t('What everyone on this server gets to see.')}>
+      <FeaturesSection />
+    </AdminLayout>
+  );
+}
+
+export function BackupsPage() {
+  return (
+    <AdminLayout title={t('Backups')} about={t('Everything on this server, saved once a day and encrypted.')}>
+      <BackupsSection />
+    </AdminLayout>
+  );
+}
+
+export function ReadingPage() {
+  return (
+    <AdminLayout title={t('Reading files')} about={t('What helps to read scans, photos and statements.')}>
+      <Columns>
+        <ScannerSection />
+        <ReaderSection />
+      </Columns>
+    </AdminLayout>
+  );
+}
+
+export function StatusPage() {
+  return (
+    <AdminLayout
+      title={t('Email and status')}
+      about={t('Whether this server can send email, and what it does by itself.')}
+    >
+      <ServerSection />
+    </AdminLayout>
   );
 }
 
@@ -97,7 +145,7 @@ function InviteSection() {
         <p className="text-muted">
           {t('They get their own login and a private space that you cannot open. Nobody can sign up on their own.')}
         </p>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
           <Field label={t('Name')} name="name" required maxLength={80} autoComplete="off" />
           <Field label={t('Email')} name="email" type="email" required maxLength={200} autoComplete="off" />
         </div>
@@ -273,7 +321,7 @@ function FeaturesSection() {
   );
   return (
     <>
-      <Section title={t('Ready to use')}>
+      <Section title={t('Ready to use')} columns>
         <ErrorRow error={error ?? setFeature.error} />
         {data?.filter(feature => feature.built).map(row)}
       </Section>
@@ -292,7 +340,7 @@ function ServerSection() {
   const { email } = useCurrentUser();
   const test = useTestEmail();
   return (
-    <>
+    <Columns>
       <Section title={t('Email')}>
         <ErrorRow error={error} />
         {data && (
@@ -341,6 +389,6 @@ function ServerSection() {
           </p>
         )}
       </Section>
-    </>
+    </Columns>
   );
 }

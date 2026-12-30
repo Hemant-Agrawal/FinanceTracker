@@ -1,9 +1,10 @@
-import type { Day, Paise, ReportPeriod, SpendingReport, SpaceFilter } from '@richebutler/contract';
+import { Column, Columns } from '@/ui/page';
+import type { Day, Paise, ReportPeriod, SpendingReport } from '@richebutler/contract';
 import { ChartPie, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useCurrentUser, useReport } from '@/data/api';
-import { spaceParam, useChosenSpace } from '@/data/space';
+import { useChosenSpace, useSpaceParam } from '@/data/space';
 import { useAdd } from '@/layout/add';
 import { addMonths, formatDay, formatFullDay, formatMonth, formatShortMonth, today } from '@/lib/date';
 import { NotFoundPage } from '@/pages/not-found';
@@ -42,6 +43,7 @@ function startOf(period: ReportPeriod, day: Day): Day {
 export function ReportsPage() {
   const { features } = useCurrentUser();
   const space = useChosenSpace();
+  const inSpace = useSpaceParam();
   const add = useAdd();
   const [params, setParams] = useSearchParams();
   const period = PERIODS.find(item => item.value === params.get('period'))?.value ?? 'month';
@@ -50,12 +52,15 @@ export function ReportsPage() {
   const { data, error, isPlaceholderData } = useReport(space, period, from);
   if (!features.reports) return <NotFoundPage />;
 
-  const show = (next: ReportPeriod, start: Day) => setParams({ ...spaceParam(space), period: next, from: start });
+  const show = (next: ReportPeriod, start: Day) => setParams({ ...inSpace(space), period: next, from: start });
   const step = (direction: 1 | -1) => show(period, addMonths(from, direction * (period === 'month' ? 1 : 12)));
   const isLatest = from === startOf(period, today());
   const isEmpty = data && data.spent === 0 && data.received === 0;
+  const months = data && (
+    <Months data={data} current={period === 'month' ? from.slice(0, 7) : undefined} onOpen={show} />
+  );
   return (
-    <div className="flex max-w-4xl flex-col gap-4 pb-4">
+    <div className="page-wide flex flex-col gap-4 pb-4">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-title font-bold">{t('Reports')}</h1>
         <SpacePills />
@@ -109,15 +114,20 @@ export function ReportsPage() {
               </Message>
             </div>
           ) : (
-            <>
-              <Spending data={data} />
-              <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-                <Payees data={data} />
+            <Columns>
+              {data.spending.length > 0 && (
+                <Column>
+                  <Spending data={data} />
+                </Column>
+              )}
+              <Column>
+                {months}
                 <Income data={data} />
-              </div>
-            </>
+                <Payees data={data} />
+              </Column>
+            </Columns>
           )}
-          <Months data={data} current={period === 'month' ? from.slice(0, 7) : undefined} onOpen={show} />
+          {isEmpty && months}
         </div>
       )}
     </div>
@@ -160,8 +170,8 @@ function Figure({ label, value }: { label: string; value: Paise }) {
 }
 
 /** Where the transactions behind a number are listed. */
-const listOf = (data: SpendingReport, space: SpaceFilter, filter: Record<string, string>) =>
-  `/transactions?${new URLSearchParams({ ...spaceParam(space), ...filter, from: data.from, to: data.to })}`;
+const listOf = (data: SpendingReport, inSpace: Record<string, string>, filter: Record<string, string>) =>
+  `/transactions?${new URLSearchParams({ ...inSpace, ...filter, from: data.from, to: data.to })}`;
 
 function Row({ to, icon, name, detail, value, share }: RowProps) {
   return (
@@ -197,6 +207,7 @@ const percent = (share: number) => (share < 0.01 ? t('Under 1%') : `${Math.round
 
 function Spending({ data }: { data: SpendingReport }) {
   const space = useChosenSpace();
+  const inSpace = useSpaceParam();
   if (data.spending.length === 0) return null;
   return (
     <Section title={t('Where it went')}>
@@ -206,7 +217,7 @@ function Spending({ data }: { data: SpendingReport }) {
         return (
           <Row
             key={item.name}
-            to={listOf(data, space, { type: 'expense', category: item.name })}
+            to={listOf(data, inSpace(space), { type: 'expense', category: item.name })}
             icon={<CategoryIcon name={item.name} />}
             name={categoryTitle(item.name)}
             value={item.amount}
@@ -233,13 +244,14 @@ function Spending({ data }: { data: SpendingReport }) {
 
 function Payees({ data }: { data: SpendingReport }) {
   const space = useChosenSpace();
+  const inSpace = useSpaceParam();
   if (data.payees.length === 0) return null;
   return (
     <Section title={t('Most spent on')}>
       {data.payees.map(item => (
         <Row
           key={item.name}
-          to={listOf(data, space, { type: 'expense', q: item.name })}
+          to={listOf(data, inSpace(space), { type: 'expense', q: item.name })}
           name={item.name}
           value={item.amount}
           detail={item.count === 1 ? t('Once') : t('{count} times', { count: item.count })}
@@ -251,13 +263,14 @@ function Payees({ data }: { data: SpendingReport }) {
 
 function Income({ data }: { data: SpendingReport }) {
   const space = useChosenSpace();
+  const inSpace = useSpaceParam();
   if (data.income.length === 0) return null;
   return (
     <Section title={t('Where it came from')}>
       {data.income.map(item => (
         <Row
           key={item.name}
-          to={listOf(data, space, { type: 'income', category: item.name })}
+          to={listOf(data, inSpace(space), { type: 'income', category: item.name })}
           icon={<CategoryIcon name={item.name} />}
           name={categoryTitle(item.name)}
           value={item.amount}

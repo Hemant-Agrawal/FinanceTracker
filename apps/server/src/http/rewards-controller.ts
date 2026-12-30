@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Query } from '@nestjs/common';
-import type { RewardCard, RewardCycle, RewardEntry, RewardOffer } from '@richebutler/contract';
+import type { CardOverview, RewardCard, RewardCycle, RewardEntry, RewardOffer } from '@richebutler/contract';
 import type { z } from 'zod';
 import type { Actor } from '@/core/actor';
 import * as rewards from '@/core/rewards';
@@ -45,6 +45,25 @@ export class RewardsController {
   @HttpCode(204)
   async remove(@CurrentActor() actor: Actor, @Id() id: string): Promise<void> {
     await rewards.removeRewardPlan(this.db, actor, id);
+  }
+
+  @Get(':id/overview')
+  overview(
+    @CurrentActor() actor: Actor,
+    @Id() id: string,
+    @Query(new input.Check(input.todayOnlyQuery)) query: z.infer<typeof input.todayOnlyQuery>
+  ): Promise<CardOverview> {
+    return rewards.cardOverview(this.db, actor, id, query.today);
+  }
+
+  @Put(':id/terms')
+  @HttpCode(204)
+  async terms(
+    @CurrentActor() actor: Actor,
+    @Id() id: string,
+    @Body(new input.Check(input.cardTermsInput)) body: z.infer<typeof input.cardTermsInput>
+  ): Promise<void> {
+    await rewards.saveCardTerms(this.db, actor, id, body);
   }
 
   @Get(':id/cycles')

@@ -29,7 +29,7 @@ docker compose logs richebutler-server --tail 50
 
 **It works on the server, but not on other devices.** The port in `docker-compose.yml` starts with `127.0.0.1:`, `.env` has `BIND_ADDRESS=127.0.0.1` from an older version, or a firewall blocks the port.
 
-**Someone forgot their password.** An admin creates a reset link under **Server admin**, **People**. If you are the only admin, run:
+**Someone forgot their password.** An admin creates a reset link under **Settings**, **User management**. If you are the only admin, run:
 
 ```bash
 docker compose exec richebutler-server node apps/server/dist/cli.js reset-password you@example.com
@@ -59,7 +59,7 @@ docker compose exec richebutler-server node apps/server/dist/cli.js two-factor-o
 
 **Bank messages do not arrive.** Open the address on your phone, without Wi-Fi. If the app does not open, the messages cannot get through either. In **Settings**, **Bank messages** you see when the last one came.
 
-**Emails do not arrive.** Send a test under **Server admin**, **Server**, and look in spam.
+**Emails do not arrive.** Send a test under **Settings**, **Email and status**, and look in spam.
 
 ## The icon or a page looks old
 
@@ -67,4 +67,4 @@ Browsers keep them for a while. Close the tab and open it again. An installed ap
 
 ## Still stuck?
 
-[Open an issue](https://github.com/Hemant-Agrawal/RicheButler/issues) with what you did, what you saw, and the version from **Server admin**. Remove names, addresses, amounts and secrets from logs first.
+[Open an issue](https://github.com/Hemant-Agrawal/RicheButler/issues) with what you did, what you saw, and the version from **Settings**, **Email and status**. Remove names, addresses, amounts and secrets from logs first.
