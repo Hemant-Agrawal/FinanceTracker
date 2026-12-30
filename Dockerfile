@@ -26,6 +26,8 @@ COPY LICENSE ./
 # Owned by the app's user, so a new Docker volume mounted here can be written to.
 RUN mkdir /backups && chown node:node /backups
 ENV BACKUP_DIR=/backups
+# The name of the container in docker-compose.yml. The app looks if it is there, and works without it.
+ENV ML_URL=http://richebutler-machine-learning:3003
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s \

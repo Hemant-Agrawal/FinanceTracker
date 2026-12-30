@@ -1488,8 +1488,8 @@ export default {
   'Not known': 'Sin datos',
   'Not linked': 'Sin vincular',
   'Not now': 'Ahora no',
-  'Not running. It reads scans of statements and photos of receipts on this server, without AI from outside. To add it, put ml into COMPOSE_PROFILES in the server settings. It needs about 1 GB of memory.':
-    'Parado. Lee extractos escaneados y fotos de recibos en este servidor, sin IA externa. Para añadirlo, pon ml en COMPOSE_PROFILES en la configuración del servidor. Necesita alrededor de 1 GB de memoria.',
+  'Not running. It reads scans of statements and photos of receipts on this server, without AI from outside. How to start it is in the guide, under “Read scans, photos and receipts”. It needs about 1 GB of memory.':
+    'Parado. Lee extractos escaneados y fotos de recibos en este servidor, sin IA externa. Cómo iniciarlo está en la guía, en «Read scans, photos and receipts». Necesita alrededor de 1 GB de memoria.',
   'Not split': 'Sin dividir',
   'Not sure. Goes to your review list': 'No es seguro. Irá a Por revisar',
   'Not taken: {problem}': 'No aceptado: {problem}',

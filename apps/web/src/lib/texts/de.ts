@@ -1493,8 +1493,8 @@ export default {
   'Not known': 'Nicht bekannt',
   'Not linked': 'Nicht verknüpft',
   'Not now': 'Nicht jetzt',
-  'Not running. It reads scans of statements and photos of receipts on this server, without AI from outside. To add it, put ml into COMPOSE_PROFILES in the server settings. It needs about 1 GB of memory.':
-    'Läuft nicht. Sie liest Scans von Kontoauszügen und Fotos von Belegen auf diesem Server, ohne KI von außen. Zum Hinzufügen trage ml in den Servereinstellungen bei COMPOSE_PROFILES ein. Sie braucht etwa 1 GB Arbeitsspeicher.',
+  'Not running. It reads scans of statements and photos of receipts on this server, without AI from outside. How to start it is in the guide, under “Read scans, photos and receipts”. It needs about 1 GB of memory.':
+    'Läuft nicht. Sie liest Scans von Kontoauszügen und Fotos von Belegen auf diesem Server, ohne KI von außen. Wie du sie startest, steht in der Anleitung unter „Read scans, photos and receipts“. Sie braucht etwa 1 GB Arbeitsspeicher.',
   'Not split': 'Nicht aufgeteilt',
   'Not sure. Goes to your review list': 'Unsicher. Kommt auf die Liste „Zu prüfen“',
   'Not taken: {problem}': 'Nicht angenommen: {problem}',

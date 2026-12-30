@@ -5,15 +5,15 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { ReadableStream } from 'node:stream/web';
 import { AwsClient } from 'aws4fetch';
-import { FILE_NAME } from '@/backup/format';
+import { FILE_NAME, FILE_PREFIXES, timeOf } from '@/backup/format';
 import type { Config } from '@/config';
 
 /** Newest first. Anything that is not one of our backups is ignored, and so never deleted. */
 const onlyBackups = (names: string[]) =>
   names
     .filter(name => FILE_NAME.test(name))
-    .sort()
-    .reverse();
+    // By time, because older ones have another name.
+    .sort((a, b) => timeOf(b)!.getTime() - timeOf(a)!.getTime());
 
 export async function listLocal(folder: string): Promise<string[]> {
   try {
@@ -71,8 +71,12 @@ export class RemoteStorage {
 
   async list(): Promise<string[]> {
     // Far fewer files than the 1,000 that fit in one answer, because old ones are removed.
-    const response = await this.send('?list-type=2&prefix=financetracker-');
-    return onlyBackups([...(await response.text()).matchAll(/<Key>([^<]+)<\/Key>/g)].map(match => match[1]!));
+    const names = new Set<string>();
+    for (const prefix of FILE_PREFIXES) {
+      const response = await this.send(`?list-type=2&prefix=${prefix}`);
+      for (const [, name] of (await response.text()).matchAll(/<Key>([^<]+)<\/Key>/g)) names.add(name!);
+    }
+    return onlyBackups([...names]);
   }
 
   async delete(name: string): Promise<void> {

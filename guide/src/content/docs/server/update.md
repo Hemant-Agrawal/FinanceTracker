@@ -19,33 +19,60 @@ Do this at least once a month, also when there is no new version of the app. It 
 Set it in `.env`:
 
 ```ini
-APP_VERSION=0.3.0
+APP_VERSION=0.3.5
 ```
 
 ## Go back
 
 An older version cannot use a database that a newer one has changed, so setting `APP_VERSION` back is not enough. Install the older version on another computer, and [restore the backup](../../server/restore/) you made before the update there. If an update gave you trouble, please also [open an issue](https://github.com/Hemant-Agrawal/RicheButler/issues).
 
-## Coming from 0.3.3 or older
+## Coming from 0.3.4 or older
 
-Your `compose.yaml` keeps working, and you can leave it as it is. Newer versions have a shorter file with another name, `docker-compose.yml`. To change to it:
+**You do not have to change your files.** Update as above, and everything keeps working, also when your file is still called `compose.yaml`.
+
+Newer files are shorter, and use the name `richebutler` instead of `financetracker`, the app's old name. Because of that they start with an empty database, unless you say where your data is. To change to them:
 
 1. [Make a backup](../../server/backups/).
-2. In the same folder, delete `compose.yaml` and save the new [`docker-compose.yml`](../../start/install/#step-1-get-two-files) there. Keep your `.env` as it is.
-3. Start it once like this, which also removes the containers with the old names:
+2. In your folder, stop the app **with the old file**. Do not skip this, and do not add `-v`:
 
    ```bash
-   docker compose pull && docker compose up -d --remove-orphans
+   docker compose down
    ```
 
-Your data stays where it is. The new file opens the app to your whole network, unless `.env` has a `BIND_ADDRESS`. If only a reverse proxy or this computer should reach it, add `BIND_ADDRESS=127.0.0.1` before step 3. An `APP_URL` in `.env` keeps working as before. Without HTTPS and email you can delete it, and then sign in at every address.
+3. Rename the old file to `old-compose.yaml`, and save the new [`docker-compose.yml`](../../start/install/#step-1-get-two-files) in its place.
+4. Save this next to it as `docker-compose.override.yml`. It says where your data is:
 
-If you changed the old file yourself, make the same changes in the new one. With your own Postgres, also [remove the one that comes with it](../../start/other-ways/#use-your-own-postgres).
+   ```yaml
+   volumes:
+     postgres-data:
+       external: true
+       name: financetracker_database
+     backups:
+       external: true
+       name: financetracker_backups
+   ```
 
-If you installed with the single file `docker-compose.example.yml`, keep that file. Its data is under other names, so the new file would not find it.
+5. In `.env`, rename `POSTGRES_PASSWORD` to `DB_PASSWORD` and keep its value. Then add:
 
-Two features used to start off, and are on now unless an admin has chosen: daily fund prices from amfiindia.com, and daily exchange rates from the European Central Bank. Turn them off under **Server admin**, **Features**.
+   ```ini
+   DB_USERNAME=financetracker
+   DB_DATABASE_NAME=financetracker
+   ```
+
+6. Start it:
+
+   ```bash
+   docker compose pull && docker compose up -d
+   ```
+
+If the app asks you to create the first login, it did not find your data. Nothing is lost: run `docker compose down`, and check steps 4 and 5.
+
+**The new file opens the app to your whole network, and no longer reads `BIND_ADDRESS` and `APP_PORT` from `.env`.** If only a reverse proxy or this computer should reach it, change `7227:3000` to `127.0.0.1:7227:3000` in it before step 6. With another port, change the first number. With your own Postgres, [remove the one that comes with it](../../start/other-ways/#use-your-own-postgres).
+
+If you installed with the single file `docker-compose.example.yml`, write `richebutler` instead of `financetracker` everywhere above. You had no `.env` then, so create one, and copy `APP_SECRET` and the password from the old file.
+
+Since 0.3.4, daily fund prices from amfiindia.com and daily exchange rates from the European Central Bank are on, unless an admin has chosen. Turn them off under **Server admin**, **Features**.
 
 ### Coming from 0.1.0
 
-Until then the app was called FinanceTracker, and its `compose.yaml` looks for new versions under the old name. It finds none. So here the new file is needed: follow the steps above.
+Until then the app was called FinanceTracker, and its `compose.yaml` looks for new versions under the old name. It finds none. So here you do need the new file: follow the steps above.

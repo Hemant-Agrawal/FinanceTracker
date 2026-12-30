@@ -3,7 +3,7 @@ title: 'Commands'
 description: 'Every command you can run on the server, on one page.'
 ---
 
-Run these in the folder with `docker-compose.yml`. If your file is still called `compose.yaml`, write `app` instead of `richebutler-server`, or [get the new file](../../server/update/#coming-from-033-or-older).
+Run these in the folder with `docker-compose.yml`. If your file is still called `compose.yaml`, write `app` instead of `richebutler-server`, or [get the new file](../../server/update/#coming-from-034-or-older).
 
 ## While the app runs
 

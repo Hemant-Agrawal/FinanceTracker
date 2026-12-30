@@ -2,11 +2,13 @@ import type { FeatureKey } from '@richebutler/contract';
 import { FEATURE_KEYS, isFeature } from '@/core/features';
 import { z } from 'zod';
 
-const MISSING_DATABASE = 'is missing. Example: postgres://user:password@host:5432/financetracker';
+const MISSING_DATABASE =
+  'is missing, and so is DB_PASSWORD. Set DB_PASSWORD, or a whole address such as postgres://user:password@host:5432/richebutler';
 const BAD_SECRET = 'must be at least 32 characters. Create one with: openssl rand -hex 32';
 
 const schema = z
   .object({
+    /** Usually put together from DB_HOSTNAME and the others, see databaseUrl. */
     DATABASE_URL: z.string(MISSING_DATABASE).min(1, MISSING_DATABASE),
     APP_SECRET: z.string(BAD_SECRET).min(32, BAD_SECRET),
     /** Only read by the command change-secret. */
@@ -41,7 +43,9 @@ const schema = z
     BACKUP_S3_SECRET: z.string().optional(),
 
     /** Optional text recognition for scans and photos, see machine-learning. On its own computer or network only. */
-    ML_URL: z.url({ protocol: /^https?$/, message: 'must be a full address, such as http://ml:3003' }).optional(),
+    ML_URL: z
+      .url({ protocol: /^https?$/, message: 'must be a full address, such as http://192.168.1.20:3003' })
+      .optional(),
 
     /** Optional email, such as smtp://user:password@smtp.example.com:587. Used for backup alerts. */
     SMTP_URL: z.url({ protocol: /^smtps?$/, message: 'must start with smtp:// or smtps://' }).optional(),
@@ -93,11 +97,21 @@ function readFixedFeatures(given: Record<string, string | undefined>): { feature
   return { features, problems };
 }
 
+/** From separate settings, as other self-hosted apps have them. A whole DATABASE_URL wins, and can hold more, such as sslmode. */
+function databaseUrl(given: Record<string, string | undefined>): string | undefined {
+  if (given.DATABASE_URL || !given.DB_PASSWORD) return given.DATABASE_URL;
+  const { DB_HOSTNAME = 'database', DB_PORT = '5432', DB_USERNAME = 'richebutler', DB_PASSWORD } = given;
+  const { DB_DATABASE_NAME = DB_USERNAME } = given;
+  // Any character may be in a password.
+  const [user, password, name] = [DB_USERNAME, DB_PASSWORD, DB_DATABASE_NAME].map(encodeURIComponent);
+  return `postgres://${user}:${password}@${DB_HOSTNAME}:${DB_PORT}/${name}`;
+}
+
 export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
   // Docker Compose passes settings that were left out as empty text.
   const given = Object.fromEntries(Object.entries(env).filter(([, value]) => value !== ''));
   const { features, problems } = readFixedFeatures(given);
-  const result = schema.safeParse(given);
+  const result = schema.safeParse({ ...given, DATABASE_URL: databaseUrl(given) });
   if (!result.success) problems.push(...result.error.issues.map(issue => `${issue.path.join('.')} ${issue.message}`));
   if (result.success && problems.length === 0) return { ...result.data, features };
   throw new Error(`Settings need fixing:\n${problems.map(problem => `  ${problem}`).join('\n')}`);

@@ -15,9 +15,10 @@ At your domain provider, add a record such as `money.example.com` with your serv
 
 ```ini
 APP_URL=https://money.example.com
-BIND_ADDRESS=127.0.0.1
 TRUST_PROXY=1
 ```
+
+In `docker-compose.yml`, change `7227:3000` to `127.0.0.1:7227:3000`, so that nobody gets around the proxy. Leave it if the proxy runs on another computer. Then run:
 
 ```bash
 docker compose up -d

@@ -49,8 +49,6 @@ jobs:
       - run: docker build --tag ghcr.io/hemant-agrawal/richebutler:latest .
       # With the files and the image of this commit. Run twice, because the second time must change nothing.
       - name: Install it like a person does
-        env:
-          COMPOSE_PROFILES: ''
         run: |
           mkdir "$RUNNER_TEMP/files" "$RUNNER_TEMP/home"
           cp docker-compose.yml install.sh "$RUNNER_TEMP/files/"

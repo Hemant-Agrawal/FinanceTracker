@@ -46,7 +46,7 @@ services:
     mem_limit: 1500m
     networks: [ml]
 
-  db:
+  database:
     security_opt: ['no-new-privileges:true']
 
 networks:

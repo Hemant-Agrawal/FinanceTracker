@@ -55,7 +55,7 @@ Then read:
 - [First steps](https://hemant-agrawal.github.io/RicheButler/docs/start/first-steps/)
 - [HTTPS and a domain](https://hemant-agrawal.github.io/RicheButler/docs/server/https/), before you use it with real data
 - [Backups](https://hemant-agrawal.github.io/RicheButler/docs/server/backups/) and [Restore](https://hemant-agrawal.github.io/RicheButler/docs/server/restore/)
-- [Update](https://hemant-agrawal.github.io/RicheButler/docs/server/update/), also when coming from 0.3.3 or older
+- [Update](https://hemant-agrawal.github.io/RicheButler/docs/server/update/), also when coming from 0.3.4 or older
 - [Troubleshooting](https://hemant-agrawal.github.io/RicheButler/docs/server/troubleshooting/)
 
 ### Changing APP_SECRET

@@ -45,21 +45,17 @@ Flat, evenly lit receipts work best. Faded or crumpled ones may not. Amounts are
 
 It starts together with the app, unless you turned it off or installed before it was included. You need a 64-bit system and about 1 GB of free memory. The download is about 200 MB.
 
-1. This line must be in `.env`:
+Under **Server admin**, **Server**, you see whether **Text recognition** is running. If it is not, look for the part `richebutler-machine-learning` in your `docker-compose.yml`, add it from the [install page](../../start/install/) if it is missing, and run `docker compose up -d`. In an older file with `profiles: [ml]`, add `ml` to the line `COMPOSE_PROFILES` in `.env` instead.
 
-   ```ini
-   COMPOSE_PROFILES=ml
-   ```
+### Turn it off
 
-   If your file is still called `compose.yaml` and has `bundled-db` there, keep that: `bundled-db,ml`.
+Delete the part `richebutler-machine-learning` from `docker-compose.yml`, and run:
 
-2. Start it:
+```bash
+docker compose up -d --remove-orphans
+```
 
-   ```bash
-   docker compose up -d
-   ```
-
-Under **Server admin**, **Server**, you see whether **Text recognition** is running. To turn it off, take `ml` out of that line and run `docker compose up -d --remove-orphans`.
+Everything else works without it.
 
 ### On a stronger computer
 
@@ -69,7 +65,7 @@ A small server can leave this work to another computer in your network. On that 
 docker run -d --restart unless-stopped --name richebutler-ml -p 3003:3003 ghcr.io/hemant-agrawal/richebutler-ml:latest
 ```
 
-On your server, leave `ml` out of `COMPOSE_PROFILES`, and set the address in `.env`:
+On your server, [turn it off](#turn-it-off), and set the address in `.env`:
 
 ```ini
 ML_URL=http://192.168.1.20:3003

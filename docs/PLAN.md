@@ -108,15 +108,17 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 ## Name
 
 - The app is called RicheButler, always written like this. Until version 0.1.0 it was FinanceTracker.
-- Some names nobody sees stay `financetracker` for good: the key that encrypts saved cards, backup files, the Docker project with its volumes, the database and its user, the login cookie, and migrations that already ran. Changing them would lose data or lock people out.
+- New installs use `richebutler` everywhere a person looks: the Docker project, containers, volumes, database, its user and backup files. Installs from 0.3.4 or older keep `financetracker` in their own files, which keep working.
+- Some names nobody sees stay `financetracker` for good: the key that encrypts saved cards, the first line inside a backup, the login cookie, and migrations that already ran. Changing them would lose data or lock people out.
 
 ## Running it
 
 - A ready image for amd64 and arm64 is published on GitHub's registry with each version tag. Installing takes `docker-compose.yml` and `.env`, without the source code. `docs/INSTALL-WITH-AI.md` lets an AI agent do it.
 - Installing by hand must stay as simple as Immich or n8n: one short `docker-compose.yml`, and an `.env` with only what a person has to look at. The guide shows both to copy. Other settings are optional, explained only in the guide, and reach the app through `env_file`.
 - `install.sh` does the same with one command. It creates both secrets, never changes a file that exists, and stops when there is data of an earlier install, because a new password would not open it. CI runs it.
-- Containers are named `richebutler_server`, `richebutler_machine_learning` and `richebutler_database`. The service `db` keeps its name on purpose: after a rename, the old and the new Postgres could run on the same data at once.
-- `docker compose up` starts the app with Postgres and text recognition. Setting `DATABASE_URL` uses another server.
+- Containers are named `richebutler_server`, `richebutler_machine_learning` and `richebutler_database`. The volume is `postgres-data` and not `database` as in older files on purpose: otherwise the old and the new Postgres could run on the same data at once.
+- `docker compose up` starts the app with Postgres and text recognition. `DB_HOSTNAME`, `DB_USERNAME`, `DB_PASSWORD` and `DB_DATABASE_NAME` say where the database is, named as in Immich. `DATABASE_URL` still works and wins.
+- `docker-compose.yml` has no `${NAME:-default}` for ports and no profiles. Someone who wants another port or no text recognition changes the file, as in Immich.
 - `APP_URL` is optional. Without it, the app works at every address that leads to it: a change is accepted when the page and the request have the same host, so other sites stay out. Behind HTTPS it is needed, because only then are cookies marked as secure. Email needs it for its links. When set, no other address works.
 - All data stays on the server. S3-compatible storage is only an optional second place for backups.
 - Limits such as read-only containers and a network without internet are an optional file in the guide, under Security.
@@ -182,7 +184,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 ## Text recognition
 
-- An optional container of its own, `machine-learning`, after the example of Immich. It gets a picture and gives back words with their place. It knows nothing about money, stores nothing, and sends nothing out. On by default, and turned off by taking `ml` out of `COMPOSE_PROFILES`. The app looks if it is there, and works without it.
+- An optional container of its own, `machine-learning`, after the example of Immich. It gets a picture and gives back words with their place. It knows nothing about money, stores nothing, and sends nothing out. On by default, and turned off by deleting its part of `docker-compose.yml`. The app looks if it is there, and works without it.
 - It uses the PaddleOCR models through RapidOCR. They are part of the image, so nothing is downloaded later.
 - The app's own statement reader does the thinking, with the same checks against the printed balance as for a PDF. A small general model (Qwen3-VL 2B) was tried in its place: it swapped money in and out, made up rows, and needed about 4 GB.
 - The browser opens the file and draws scanned pages. The server gets pictures only, passes them on, and keeps nothing.
