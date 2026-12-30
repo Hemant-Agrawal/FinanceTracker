@@ -96,8 +96,12 @@
           "name": "access_link_created_by_auth_user_id_fk",
           "tableFrom": "access_link",
           "tableTo": "auth_user",
-          "columnsFrom": ["created_by"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -105,8 +109,12 @@
           "name": "access_link_space_id_space_id_fk",
           "tableFrom": "access_link",
           "tableTo": "space",
-          "columnsFrom": ["space_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "space_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -114,8 +122,12 @@
           "name": "access_link_person_id_split_person_id_fk",
           "tableFrom": "access_link",
           "tableTo": "split_person",
-          "columnsFrom": ["person_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "person_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -123,8 +135,12 @@
           "name": "access_link_user_id_auth_user_id_fk",
           "tableFrom": "access_link",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -132,8 +148,12 @@
           "name": "access_link_invited_user_id_auth_user_id_fk",
           "tableFrom": "access_link",
           "tableTo": "auth_user",
-          "columnsFrom": ["invited_user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "invited_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -143,7 +163,9 @@
         "access_link_token_hash_unique": {
           "name": "access_link_token_hash_unique",
           "nullsNotDistinct": false,
-          "columns": ["token_hash"]
+          "columns": [
+            "token_hash"
+          ]
         }
       },
       "policies": {},
@@ -233,8 +255,12 @@
           "name": "ai_connection_user_id_auth_user_id_fk",
           "tableFrom": "ai_connection",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -244,7 +270,9 @@
         "ai_connection_token_hash_unique": {
           "name": "ai_connection_token_hash_unique",
           "nullsNotDistinct": false,
-          "columns": ["token_hash"]
+          "columns": [
+            "token_hash"
+          ]
         }
       },
       "policies": {},
@@ -398,8 +426,12 @@
           "name": "ai_request_connection_id_ai_connection_id_fk",
           "tableFrom": "ai_request",
           "tableTo": "ai_connection",
-          "columnsFrom": ["connection_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "connection_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -407,8 +439,12 @@
           "name": "ai_request_space_id_space_id_fk",
           "tableFrom": "ai_request",
           "tableTo": "space",
-          "columnsFrom": ["space_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "space_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -416,8 +452,12 @@
           "name": "ai_request_decided_by_auth_user_id_fk",
           "tableFrom": "ai_request",
           "tableTo": "auth_user",
-          "columnsFrom": ["decided_by"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "decided_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -505,8 +545,12 @@
           "name": "api_key_user_id_auth_user_id_fk",
           "tableFrom": "api_key",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -516,7 +560,9 @@
         "api_key_token_hash_unique": {
           "name": "api_key_token_hash_unique",
           "nullsNotDistinct": false,
-          "columns": ["token_hash"]
+          "columns": [
+            "token_hash"
+          ]
         }
       },
       "policies": {},
@@ -595,8 +641,12 @@
           "name": "asset_account_id_ledger_account_id_fk",
           "tableFrom": "asset",
           "tableTo": "ledger_account",
-          "columnsFrom": ["account_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -604,8 +654,12 @@
           "name": "asset_closing_id_ledger_transaction_id_fk",
           "tableFrom": "asset",
           "tableTo": "ledger_transaction",
-          "columnsFrom": ["closing_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "closing_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -651,8 +705,12 @@
           "name": "asset_value_account_id_asset_account_id_fk",
           "tableFrom": "asset_value",
           "tableTo": "asset",
-          "columnsFrom": ["account_id"],
-          "columnsTo": ["account_id"],
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "account_id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -660,7 +718,10 @@
       "compositePrimaryKeys": {
         "asset_value_account_id_date_pk": {
           "name": "asset_value_account_id_date_pk",
-          "columns": ["account_id", "date"]
+          "columns": [
+            "account_id",
+            "date"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -750,8 +811,12 @@
           "name": "attachment_transaction_id_ledger_transaction_id_fk",
           "tableFrom": "attachment",
           "tableTo": "ledger_transaction",
-          "columnsFrom": ["transaction_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "transaction_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -759,8 +824,12 @@
           "name": "attachment_created_by_auth_user_id_fk",
           "tableFrom": "attachment",
           "tableTo": "auth_user",
-          "columnsFrom": ["created_by"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1009,8 +1078,12 @@
           "name": "auth_account_user_id_auth_user_id_fk",
           "tableFrom": "auth_account",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1020,7 +1093,10 @@
         "auth_account_provider_id_account_id_unique": {
           "name": "auth_account_provider_id_account_id_unique",
           "nullsNotDistinct": false,
-          "columns": ["provider_id", "account_id"]
+          "columns": [
+            "provider_id",
+            "account_id"
+          ]
         }
       },
       "policies": {},
@@ -1121,8 +1197,12 @@
           "name": "auth_passkey_user_id_auth_user_id_fk",
           "tableFrom": "auth_passkey",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1132,7 +1212,9 @@
         "auth_passkey_credential_id_unique": {
           "name": "auth_passkey_credential_id_unique",
           "nullsNotDistinct": false,
-          "columns": ["credential_id"]
+          "columns": [
+            "credential_id"
+          ]
         }
       },
       "policies": {},
@@ -1175,7 +1257,9 @@
         "auth_rate_limit_key_unique": {
           "name": "auth_rate_limit_key_unique",
           "nullsNotDistinct": false,
-          "columns": ["key"]
+          "columns": [
+            "key"
+          ]
         }
       },
       "policies": {},
@@ -1259,8 +1343,12 @@
           "name": "auth_session_user_id_auth_user_id_fk",
           "tableFrom": "auth_session",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1270,7 +1358,9 @@
         "auth_session_token_unique": {
           "name": "auth_session_token_unique",
           "nullsNotDistinct": false,
-          "columns": ["token"]
+          "columns": [
+            "token"
+          ]
         }
       },
       "policies": {},
@@ -1332,8 +1422,12 @@
           "name": "auth_two_factor_user_id_auth_user_id_fk",
           "tableFrom": "auth_two_factor",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1343,7 +1437,9 @@
         "auth_two_factor_user_id_unique": {
           "name": "auth_two_factor_user_id_unique",
           "nullsNotDistinct": false,
-          "columns": ["user_id"]
+          "columns": [
+            "user_id"
+          ]
         }
       },
       "policies": {},
@@ -1488,7 +1584,9 @@
         "auth_user_email_unique": {
           "name": "auth_user_email_unique",
           "nullsNotDistinct": false,
-          "columns": ["email"]
+          "columns": [
+            "email"
+          ]
         }
       },
       "policies": {},
@@ -1686,8 +1784,12 @@
           "name": "bank_check_done_space_id_space_id_fk",
           "tableFrom": "bank_check_done",
           "tableTo": "space",
-          "columnsFrom": ["space_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "space_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1695,8 +1797,12 @@
           "name": "bank_check_done_user_id_auth_user_id_fk",
           "tableFrom": "bank_check_done",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1704,7 +1810,10 @@
       "compositePrimaryKeys": {
         "bank_check_done_space_id_key_pk": {
           "name": "bank_check_done_space_id_key_pk",
-          "columns": ["space_id", "key"]
+          "columns": [
+            "space_id",
+            "key"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -1820,8 +1929,12 @@
           "name": "bank_message_user_id_auth_user_id_fk",
           "tableFrom": "bank_message",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1829,8 +1942,12 @@
           "name": "bank_message_transaction_id_ledger_transaction_id_fk",
           "tableFrom": "bank_message",
           "tableTo": "ledger_transaction",
-          "columnsFrom": ["transaction_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "transaction_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1840,7 +1957,10 @@
         "bank_message_user_id_fingerprint_unique": {
           "name": "bank_message_user_id_fingerprint_unique",
           "nullsNotDistinct": false,
-          "columns": ["user_id", "fingerprint"]
+          "columns": [
+            "user_id",
+            "fingerprint"
+          ]
         }
       },
       "policies": {},
@@ -1980,8 +2100,12 @@
           "name": "bill_space_id_space_id_fk",
           "tableFrom": "bill",
           "tableTo": "space",
-          "columnsFrom": ["space_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "space_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1989,8 +2113,12 @@
           "name": "bill_responsible_id_auth_user_id_fk",
           "tableFrom": "bill",
           "tableTo": "auth_user",
-          "columnsFrom": ["responsible_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "responsible_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1998,8 +2126,14 @@
           "name": "bill_account",
           "tableFrom": "bill",
           "tableTo": "ledger_account",
-          "columnsFrom": ["space_id", "account_id"],
-          "columnsTo": ["space_id", "id"],
+          "columnsFrom": [
+            "space_id",
+            "account_id"
+          ],
+          "columnsTo": [
+            "space_id",
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2007,8 +2141,14 @@
           "name": "bill_target",
           "tableFrom": "bill",
           "tableTo": "ledger_account",
-          "columnsFrom": ["space_id", "target_id"],
-          "columnsTo": ["space_id", "id"],
+          "columnsFrom": [
+            "space_id",
+            "target_id"
+          ],
+          "columnsTo": [
+            "space_id",
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2073,8 +2213,12 @@
           "name": "bill_event_bill_id_bill_id_fk",
           "tableFrom": "bill_event",
           "tableTo": "bill",
-          "columnsFrom": ["bill_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "bill_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2082,8 +2226,12 @@
           "name": "bill_event_transaction_id_ledger_transaction_id_fk",
           "tableFrom": "bill_event",
           "tableTo": "ledger_transaction",
-          "columnsFrom": ["transaction_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "transaction_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2091,14 +2239,19 @@
       "compositePrimaryKeys": {
         "bill_event_bill_id_due_date_pk": {
           "name": "bill_event_bill_id_due_date_pk",
-          "columns": ["bill_id", "due_date"]
+          "columns": [
+            "bill_id",
+            "due_date"
+          ]
         }
       },
       "uniqueConstraints": {
         "bill_event_transaction_id_unique": {
           "name": "bill_event_transaction_id_unique",
           "nullsNotDistinct": false,
-          "columns": ["transaction_id"]
+          "columns": [
+            "transaction_id"
+          ]
         }
       },
       "policies": {},
@@ -2134,8 +2287,12 @@
           "name": "bill_reminder_bill_id_bill_id_fk",
           "tableFrom": "bill_reminder",
           "tableTo": "bill",
-          "columnsFrom": ["bill_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "bill_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2143,8 +2300,12 @@
           "name": "bill_reminder_user_id_auth_user_id_fk",
           "tableFrom": "bill_reminder",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2152,7 +2313,10 @@
       "compositePrimaryKeys": {
         "bill_reminder_bill_id_user_id_pk": {
           "name": "bill_reminder_bill_id_user_id_pk",
-          "columns": ["bill_id", "user_id"]
+          "columns": [
+            "bill_id",
+            "user_id"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -2216,8 +2380,12 @@
           "name": "budget_space_id_space_id_fk",
           "tableFrom": "budget",
           "tableTo": "space",
-          "columnsFrom": ["space_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "space_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2225,8 +2393,14 @@
           "name": "budget_category",
           "tableFrom": "budget",
           "tableTo": "ledger_account",
-          "columnsFrom": ["space_id", "category_id"],
-          "columnsTo": ["space_id", "id"],
+          "columnsFrom": [
+            "space_id",
+            "category_id"
+          ],
+          "columnsTo": [
+            "space_id",
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2236,7 +2410,10 @@
         "budget_space_id_category_id_unique": {
           "name": "budget_space_id_category_id_unique",
           "nullsNotDistinct": false,
-          "columns": ["space_id", "category_id"]
+          "columns": [
+            "space_id",
+            "category_id"
+          ]
         }
       },
       "policies": {},
@@ -2324,8 +2501,12 @@
           "name": "card_goal_account_id_card_terms_account_id_fk",
           "tableFrom": "card_goal",
           "tableTo": "card_terms",
-          "columnsFrom": ["account_id"],
-          "columnsTo": ["account_id"],
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "account_id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2391,8 +2572,12 @@
           "name": "card_terms_account_id_ledger_account_id_fk",
           "tableFrom": "card_terms",
           "tableTo": "ledger_account",
-          "columnsFrom": ["account_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2438,8 +2623,12 @@
           "name": "connection_user_id_auth_user_id_fk",
           "tableFrom": "connection",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2447,8 +2636,12 @@
           "name": "connection_friend_id_auth_user_id_fk",
           "tableFrom": "connection",
           "tableTo": "auth_user",
-          "columnsFrom": ["friend_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "friend_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2456,7 +2649,10 @@
       "compositePrimaryKeys": {
         "connection_user_id_friend_id_pk": {
           "name": "connection_user_id_friend_id_pk",
-          "columns": ["user_id", "friend_id"]
+          "columns": [
+            "user_id",
+            "friend_id"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -2517,8 +2713,12 @@
           "name": "connection_request_from_id_auth_user_id_fk",
           "tableFrom": "connection_request",
           "tableTo": "auth_user",
-          "columnsFrom": ["from_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "from_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2528,7 +2728,10 @@
         "connection_request_from_id_email_unique": {
           "name": "connection_request_from_id_email_unique",
           "nullsNotDistinct": false,
-          "columns": ["from_id", "email"]
+          "columns": [
+            "from_id",
+            "email"
+          ]
         }
       },
       "policies": {},
@@ -2614,8 +2817,12 @@
           "name": "dashboard_user_id_auth_user_id_fk",
           "tableFrom": "dashboard",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2713,7 +2920,10 @@
       "compositePrimaryKeys": {
         "exchange_rate_currency_date_pk": {
           "name": "exchange_rate_currency_date_pk",
-          "columns": ["currency", "date"]
+          "columns": [
+            "currency",
+            "date"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -2781,7 +2991,10 @@
       "compositePrimaryKeys": {
         "fund_price_isin_date_pk": {
           "name": "fund_price_isin_date_pk",
-          "columns": ["isin", "date"]
+          "columns": [
+            "isin",
+            "date"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -2873,8 +3086,12 @@
           "name": "gmail_connection_user_id_auth_user_id_fk",
           "tableFrom": "gmail_connection",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2884,7 +3101,9 @@
         "gmail_connection_user_id_unique": {
           "name": "gmail_connection_user_id_unique",
           "nullsNotDistinct": false,
-          "columns": ["user_id"]
+          "columns": [
+            "user_id"
+          ]
         }
       },
       "policies": {},
@@ -2953,8 +3172,12 @@
           "name": "gmail_statement_user_id_auth_user_id_fk",
           "tableFrom": "gmail_statement",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2964,7 +3187,10 @@
         "gmail_statement_user_id_mail_id_unique": {
           "name": "gmail_statement_user_id_mail_id_unique",
           "nullsNotDistinct": false,
-          "columns": ["user_id", "mail_id"]
+          "columns": [
+            "user_id",
+            "mail_id"
+          ]
         }
       },
       "policies": {},
@@ -3026,8 +3252,12 @@
           "name": "goal_space_id_space_id_fk",
           "tableFrom": "goal",
           "tableTo": "space",
-          "columnsFrom": ["space_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "space_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3037,7 +3267,10 @@
         "goal_space_id": {
           "name": "goal_space_id",
           "nullsNotDistinct": false,
-          "columns": ["space_id", "id"]
+          "columns": [
+            "space_id",
+            "id"
+          ]
         }
       },
       "policies": {},
@@ -3078,8 +3311,14 @@
           "name": "goal_account_account",
           "tableFrom": "goal_account",
           "tableTo": "ledger_account",
-          "columnsFrom": ["space_id", "account_id"],
-          "columnsTo": ["space_id", "id"],
+          "columnsFrom": [
+            "space_id",
+            "account_id"
+          ],
+          "columnsTo": [
+            "space_id",
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3087,8 +3326,14 @@
           "name": "goal_account_goal",
           "tableFrom": "goal_account",
           "tableTo": "goal",
-          "columnsFrom": ["space_id", "goal_id"],
-          "columnsTo": ["space_id", "id"],
+          "columnsFrom": [
+            "space_id",
+            "goal_id"
+          ],
+          "columnsTo": [
+            "space_id",
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3170,8 +3415,12 @@
           "name": "goal_entry_goal_id_goal_id_fk",
           "tableFrom": "goal_entry",
           "tableTo": "goal",
-          "columnsFrom": ["goal_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "goal_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3179,8 +3428,12 @@
           "name": "goal_entry_created_by_auth_user_id_fk",
           "tableFrom": "goal_entry",
           "tableTo": "auth_user",
-          "columnsFrom": ["created_by"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3238,8 +3491,12 @@
           "name": "handover_note_owner_id_auth_user_id_fk",
           "tableFrom": "handover_note",
           "tableTo": "auth_user",
-          "columnsFrom": ["owner_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3247,8 +3504,12 @@
           "name": "handover_note_account_id_ledger_account_id_fk",
           "tableFrom": "handover_note",
           "tableTo": "ledger_account",
-          "columnsFrom": ["account_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3258,7 +3519,10 @@
         "handover_note_owner_id_account_id_unique": {
           "name": "handover_note_owner_id_account_id_unique",
           "nullsNotDistinct": false,
-          "columns": ["owner_id", "account_id"]
+          "columns": [
+            "owner_id",
+            "account_id"
+          ]
         }
       },
       "policies": {},
@@ -3302,8 +3566,12 @@
           "name": "handover_plan_owner_id_auth_user_id_fk",
           "tableFrom": "handover_plan",
           "tableTo": "auth_user",
-          "columnsFrom": ["owner_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3408,8 +3676,12 @@
           "name": "handover_trustee_owner_id_auth_user_id_fk",
           "tableFrom": "handover_trustee",
           "tableTo": "auth_user",
-          "columnsFrom": ["owner_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3417,8 +3689,12 @@
           "name": "handover_trustee_user_id_auth_user_id_fk",
           "tableFrom": "handover_trustee",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3426,7 +3702,10 @@
       "compositePrimaryKeys": {
         "handover_trustee_owner_id_user_id_pk": {
           "name": "handover_trustee_owner_id_user_id_pk",
-          "columns": ["owner_id", "user_id"]
+          "columns": [
+            "owner_id",
+            "user_id"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -3491,8 +3770,12 @@
           "name": "history_detail_audit_id_audit_log_id_fk",
           "tableFrom": "history_detail",
           "tableTo": "audit_log",
-          "columnsFrom": ["audit_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "audit_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3500,8 +3783,12 @@
           "name": "history_detail_space_id_space_id_fk",
           "tableFrom": "history_detail",
           "tableTo": "space",
-          "columnsFrom": ["space_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "space_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3622,8 +3909,14 @@
           "name": "holding_account",
           "tableFrom": "holding",
           "tableTo": "ledger_account",
-          "columnsFrom": ["space_id", "account_id"],
-          "columnsTo": ["space_id", "id"],
+          "columnsFrom": [
+            "space_id",
+            "account_id"
+          ],
+          "columnsTo": [
+            "space_id",
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3633,7 +3926,11 @@
         "holding_account_id_isin_folio_hash_unique": {
           "name": "holding_account_id_isin_folio_hash_unique",
           "nullsNotDistinct": false,
-          "columns": ["account_id", "isin", "folio_hash"]
+          "columns": [
+            "account_id",
+            "isin",
+            "folio_hash"
+          ]
         }
       },
       "policies": {},
@@ -3746,8 +4043,12 @@
           "name": "holding_entry_holding_id_holding_id_fk",
           "tableFrom": "holding_entry",
           "tableTo": "holding",
-          "columnsFrom": ["holding_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "holding_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3755,8 +4056,12 @@
           "name": "holding_entry_import_id_holding_import_id_fk",
           "tableFrom": "holding_entry",
           "tableTo": "holding_import",
-          "columnsFrom": ["import_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "import_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3766,7 +4071,10 @@
         "holding_entry_holding_id_key_unique": {
           "name": "holding_entry_holding_id_key_unique",
           "nullsNotDistinct": false,
-          "columns": ["holding_id", "key"]
+          "columns": [
+            "holding_id",
+            "key"
+          ]
         }
       },
       "policies": {},
@@ -3835,8 +4143,12 @@
           "name": "holding_import_created_by_auth_user_id_fk",
           "tableFrom": "holding_import",
           "tableTo": "auth_user",
-          "columnsFrom": ["created_by"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3844,8 +4156,14 @@
           "name": "holding_import_account",
           "tableFrom": "holding_import",
           "tableTo": "ledger_account",
-          "columnsFrom": ["space_id", "account_id"],
-          "columnsTo": ["space_id", "id"],
+          "columnsFrom": [
+            "space_id",
+            "account_id"
+          ],
+          "columnsTo": [
+            "space_id",
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3925,8 +4243,12 @@
           "name": "import_batch_created_by_auth_user_id_fk",
           "tableFrom": "import_batch",
           "tableTo": "auth_user",
-          "columnsFrom": ["created_by"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3934,8 +4256,14 @@
           "name": "import_batch_account",
           "tableFrom": "import_batch",
           "tableTo": "ledger_account",
-          "columnsFrom": ["space_id", "account_id"],
-          "columnsTo": ["space_id", "id"],
+          "columnsFrom": [
+            "space_id",
+            "account_id"
+          ],
+          "columnsTo": [
+            "space_id",
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4024,8 +4352,12 @@
           "name": "import_row_account_id_ledger_account_id_fk",
           "tableFrom": "import_row",
           "tableTo": "ledger_account",
-          "columnsFrom": ["account_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4033,8 +4365,12 @@
           "name": "import_row_batch_id_import_batch_id_fk",
           "tableFrom": "import_row",
           "tableTo": "import_batch",
-          "columnsFrom": ["batch_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "batch_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4042,8 +4378,12 @@
           "name": "import_row_transaction_id_ledger_transaction_id_fk",
           "tableFrom": "import_row",
           "tableTo": "ledger_transaction",
-          "columnsFrom": ["transaction_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "transaction_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4051,7 +4391,10 @@
       "compositePrimaryKeys": {
         "import_row_account_id_key_pk": {
           "name": "import_row_account_id_key_pk",
-          "columns": ["account_id", "key"]
+          "columns": [
+            "account_id",
+            "key"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -4215,8 +4558,12 @@
           "name": "ledger_account_space_id_space_id_fk",
           "tableFrom": "ledger_account",
           "tableTo": "space",
-          "columnsFrom": ["space_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "space_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4226,12 +4573,19 @@
         "ledger_account_space_id": {
           "name": "ledger_account_space_id",
           "nullsNotDistinct": false,
-          "columns": ["space_id", "id"]
+          "columns": [
+            "space_id",
+            "id"
+          ]
         },
         "ledger_account_space_id_kind_name_unique": {
           "name": "ledger_account_space_id_kind_name_unique",
           "nullsNotDistinct": false,
-          "columns": ["space_id", "kind", "name"]
+          "columns": [
+            "space_id",
+            "kind",
+            "name"
+          ]
         }
       },
       "policies": {},
@@ -4433,8 +4787,12 @@
           "name": "ledger_transaction_space_id_space_id_fk",
           "tableFrom": "ledger_transaction",
           "tableTo": "space",
-          "columnsFrom": ["space_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "space_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4442,8 +4800,12 @@
           "name": "ledger_transaction_created_by_auth_user_id_fk",
           "tableFrom": "ledger_transaction",
           "tableTo": "auth_user",
-          "columnsFrom": ["created_by"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4451,8 +4813,12 @@
           "name": "ledger_transaction_refund_of_ledger_transaction_id_fk",
           "tableFrom": "ledger_transaction",
           "tableTo": "ledger_transaction",
-          "columnsFrom": ["refund_of"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "refund_of"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -4462,7 +4828,10 @@
         "ledger_transaction_space_id": {
           "name": "ledger_transaction_space_id",
           "nullsNotDistinct": false,
-          "columns": ["space_id", "id"]
+          "columns": [
+            "space_id",
+            "id"
+          ]
         }
       },
       "policies": {},
@@ -4514,8 +4883,12 @@
           "name": "loan_payment_transaction_id_ledger_transaction_id_fk",
           "tableFrom": "loan_payment",
           "tableTo": "ledger_transaction",
-          "columnsFrom": ["transaction_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "transaction_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4523,8 +4896,12 @@
           "name": "loan_payment_account_id_ledger_account_id_fk",
           "tableFrom": "loan_payment",
           "tableTo": "ledger_account",
-          "columnsFrom": ["account_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4600,8 +4977,12 @@
           "name": "message_key_user_id_auth_user_id_fk",
           "tableFrom": "message_key",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4611,7 +4992,9 @@
         "message_key_token_hash_unique": {
           "name": "message_key_token_hash_unique",
           "nullsNotDistinct": false,
-          "columns": ["token_hash"]
+          "columns": [
+            "token_hash"
+          ]
         }
       },
       "policies": {},
@@ -4707,8 +5090,12 @@
           "name": "notification_user_id_auth_user_id_fk",
           "tableFrom": "notification",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4718,7 +5105,10 @@
         "notification_user_id_once_key_unique": {
           "name": "notification_user_id_once_key_unique",
           "nullsNotDistinct": false,
-          "columns": ["user_id", "once_key"]
+          "columns": [
+            "user_id",
+            "once_key"
+          ]
         }
       },
       "policies": {},
@@ -4800,8 +5190,14 @@
           "name": "posting_transaction",
           "tableFrom": "posting",
           "tableTo": "ledger_transaction",
-          "columnsFrom": ["space_id", "transaction_id"],
-          "columnsTo": ["space_id", "id"],
+          "columnsFrom": [
+            "space_id",
+            "transaction_id"
+          ],
+          "columnsTo": [
+            "space_id",
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4809,8 +5205,14 @@
           "name": "posting_account",
           "tableFrom": "posting",
           "tableTo": "ledger_account",
-          "columnsFrom": ["space_id", "account_id"],
-          "columnsTo": ["space_id", "id"],
+          "columnsFrom": [
+            "space_id",
+            "account_id"
+          ],
+          "columnsTo": [
+            "space_id",
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4818,7 +5220,10 @@
       "compositePrimaryKeys": {
         "posting_transaction_id_position_pk": {
           "name": "posting_transaction_id_position_pk",
-          "columns": ["transaction_id", "position"]
+          "columns": [
+            "transaction_id",
+            "position"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -4871,8 +5276,12 @@
           "name": "profile_picture_user_id_auth_user_id_fk",
           "tableFrom": "profile_picture",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4954,8 +5363,12 @@
           "name": "push_device_user_id_auth_user_id_fk",
           "tableFrom": "push_device",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4963,8 +5376,12 @@
           "name": "push_device_session_id_auth_session_id_fk",
           "tableFrom": "push_device",
           "tableTo": "auth_session",
-          "columnsFrom": ["session_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "session_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4974,12 +5391,16 @@
         "push_device_session_id_unique": {
           "name": "push_device_session_id_unique",
           "nullsNotDistinct": false,
-          "columns": ["session_id"]
+          "columns": [
+            "session_id"
+          ]
         },
         "push_device_endpoint_unique": {
           "name": "push_device_endpoint_unique",
           "nullsNotDistinct": false,
-          "columns": ["endpoint"]
+          "columns": [
+            "endpoint"
+          ]
         }
       },
       "policies": {},
@@ -5068,8 +5489,12 @@
           "name": "push_outbox_notification_id_notification_id_fk",
           "tableFrom": "push_outbox",
           "tableTo": "notification",
-          "columnsFrom": ["notification_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "notification_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5077,8 +5502,12 @@
           "name": "push_outbox_device_id_push_device_id_fk",
           "tableFrom": "push_outbox",
           "tableTo": "push_device",
-          "columnsFrom": ["device_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "device_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5166,8 +5595,12 @@
           "name": "reward_entry_account_id_reward_plan_account_id_fk",
           "tableFrom": "reward_entry",
           "tableTo": "reward_plan",
-          "columnsFrom": ["account_id"],
-          "columnsTo": ["account_id"],
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "account_id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5243,8 +5676,12 @@
           "name": "reward_plan_account_id_ledger_account_id_fk",
           "tableFrom": "reward_plan",
           "tableTo": "ledger_account",
-          "columnsFrom": ["account_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5344,8 +5781,12 @@
           "name": "reward_rule_account_id_reward_plan_account_id_fk",
           "tableFrom": "reward_rule",
           "tableTo": "reward_plan",
-          "columnsFrom": ["account_id"],
-          "columnsTo": ["account_id"],
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "account_id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5400,8 +5841,12 @@
           "name": "reward_rule_category_rule_id_reward_rule_id_fk",
           "tableFrom": "reward_rule_category",
           "tableTo": "reward_rule",
-          "columnsFrom": ["rule_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "rule_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5409,8 +5854,12 @@
           "name": "reward_rule_category_category_id_ledger_account_id_fk",
           "tableFrom": "reward_rule_category",
           "tableTo": "ledger_account",
-          "columnsFrom": ["category_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "category_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5418,7 +5867,10 @@
       "compositePrimaryKeys": {
         "reward_rule_category_rule_id_category_id_pk": {
           "name": "reward_rule_category_rule_id_category_id_pk",
-          "columns": ["rule_id", "category_id"]
+          "columns": [
+            "rule_id",
+            "category_id"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -5491,8 +5943,12 @@
           "name": "rule_space_id_space_id_fk",
           "tableFrom": "rule",
           "tableTo": "space",
-          "columnsFrom": ["space_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "space_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5500,8 +5956,14 @@
           "name": "rule_category",
           "tableFrom": "rule",
           "tableTo": "ledger_account",
-          "columnsFrom": ["space_id", "category_id"],
-          "columnsTo": ["space_id", "id"],
+          "columnsFrom": [
+            "space_id",
+            "category_id"
+          ],
+          "columnsTo": [
+            "space_id",
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5535,8 +5997,12 @@
           "name": "savings_rate_account_id_ledger_account_id_fk",
           "tableFrom": "savings_rate",
           "tableTo": "ledger_account",
-          "columnsFrom": ["account_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5670,8 +6136,12 @@
           "name": "space_member_space_id_space_id_fk",
           "tableFrom": "space_member",
           "tableTo": "space",
-          "columnsFrom": ["space_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "space_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5679,8 +6149,12 @@
           "name": "space_member_user_id_auth_user_id_fk",
           "tableFrom": "space_member",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5688,7 +6162,10 @@
       "compositePrimaryKeys": {
         "space_member_space_id_user_id_pk": {
           "name": "space_member_space_id_user_id_pk",
-          "columns": ["space_id", "user_id"]
+          "columns": [
+            "space_id",
+            "user_id"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -5725,8 +6202,12 @@
           "name": "split_account_space_id_space_id_fk",
           "tableFrom": "split_account",
           "tableTo": "space",
-          "columnsFrom": ["space_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "space_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5734,8 +6215,12 @@
           "name": "split_account_user_id_auth_user_id_fk",
           "tableFrom": "split_account",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5743,8 +6228,12 @@
           "name": "split_account_account_id_ledger_account_id_fk",
           "tableFrom": "split_account",
           "tableTo": "ledger_account",
-          "columnsFrom": ["account_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5752,7 +6241,10 @@
       "compositePrimaryKeys": {
         "split_account_space_id_user_id_pk": {
           "name": "split_account_space_id_user_id_pk",
-          "columns": ["space_id", "user_id"]
+          "columns": [
+            "space_id",
+            "user_id"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -5861,8 +6353,12 @@
           "name": "split_entry_created_by_auth_user_id_fk",
           "tableFrom": "split_entry",
           "tableTo": "auth_user",
-          "columnsFrom": ["created_by"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5870,8 +6366,12 @@
           "name": "split_entry_space",
           "tableFrom": "split_entry",
           "tableTo": "space",
-          "columnsFrom": ["space_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "space_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5879,8 +6379,14 @@
           "name": "split_entry_payer",
           "tableFrom": "split_entry",
           "tableTo": "split_person",
-          "columnsFrom": ["space_id", "paid_by_id"],
-          "columnsTo": ["space_id", "id"],
+          "columnsFrom": [
+            "space_id",
+            "paid_by_id"
+          ],
+          "columnsTo": [
+            "space_id",
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5961,8 +6467,12 @@
           "name": "split_link_entry_id_split_entry_id_fk",
           "tableFrom": "split_link",
           "tableTo": "split_entry",
-          "columnsFrom": ["entry_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "entry_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5970,8 +6480,12 @@
           "name": "split_link_user_id_auth_user_id_fk",
           "tableFrom": "split_link",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5979,8 +6493,12 @@
           "name": "split_link_transaction_id_ledger_transaction_id_fk",
           "tableFrom": "split_link",
           "tableTo": "ledger_transaction",
-          "columnsFrom": ["transaction_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "transaction_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5990,7 +6508,11 @@
         "split_link_entry_id_user_id_part_unique": {
           "name": "split_link_entry_id_user_id_part_unique",
           "nullsNotDistinct": false,
-          "columns": ["entry_id", "user_id", "part"]
+          "columns": [
+            "entry_id",
+            "user_id",
+            "part"
+          ]
         }
       },
       "policies": {},
@@ -6040,8 +6562,12 @@
           "name": "split_person_space_id_space_id_fk",
           "tableFrom": "split_person",
           "tableTo": "space",
-          "columnsFrom": ["space_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "space_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6049,8 +6575,12 @@
           "name": "split_person_user_id_auth_user_id_fk",
           "tableFrom": "split_person",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -6060,12 +6590,18 @@
         "split_person_space_id": {
           "name": "split_person_space_id",
           "nullsNotDistinct": false,
-          "columns": ["space_id", "id"]
+          "columns": [
+            "space_id",
+            "id"
+          ]
         },
         "split_person_user": {
           "name": "split_person_user",
           "nullsNotDistinct": false,
-          "columns": ["space_id", "user_id"]
+          "columns": [
+            "space_id",
+            "user_id"
+          ]
         }
       },
       "policies": {},
@@ -6117,8 +6653,12 @@
           "name": "split_share_entry_id_split_entry_id_fk",
           "tableFrom": "split_share",
           "tableTo": "split_entry",
-          "columnsFrom": ["entry_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "entry_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6126,8 +6666,12 @@
           "name": "split_share_person_id_split_person_id_fk",
           "tableFrom": "split_share",
           "tableTo": "split_person",
-          "columnsFrom": ["person_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "person_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6135,7 +6679,10 @@
       "compositePrimaryKeys": {
         "split_share_entry_id_person_id_pk": {
           "name": "split_share_entry_id_person_id_pk",
-          "columns": ["entry_id", "person_id"]
+          "columns": [
+            "entry_id",
+            "person_id"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -6207,8 +6754,12 @@
           "name": "tag_space_id_space_id_fk",
           "tableFrom": "tag",
           "tableTo": "space",
-          "columnsFrom": ["space_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "space_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6258,8 +6809,12 @@
           "name": "transaction_tag_transaction_id_ledger_transaction_id_fk",
           "tableFrom": "transaction_tag",
           "tableTo": "ledger_transaction",
-          "columnsFrom": ["transaction_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "transaction_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6267,8 +6822,12 @@
           "name": "transaction_tag_tag_id_tag_id_fk",
           "tableFrom": "transaction_tag",
           "tableTo": "tag",
-          "columnsFrom": ["tag_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "tag_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6276,7 +6835,10 @@
       "compositePrimaryKeys": {
         "transaction_tag_transaction_id_tag_id_pk": {
           "name": "transaction_tag_transaction_id_tag_id_pk",
-          "columns": ["transaction_id", "tag_id"]
+          "columns": [
+            "transaction_id",
+            "tag_id"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -6367,8 +6929,12 @@
           "name": "vault_item_owner_id_auth_user_id_fk",
           "tableFrom": "vault_item",
           "tableTo": "auth_user",
-          "columnsFrom": ["owner_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "owner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6376,8 +6942,12 @@
           "name": "vault_item_account_id_ledger_account_id_fk",
           "tableFrom": "vault_item",
           "tableTo": "ledger_account",
-          "columnsFrom": ["account_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -6440,8 +7010,12 @@
           "name": "vault_share_item_id_vault_item_id_fk",
           "tableFrom": "vault_share",
           "tableTo": "vault_item",
-          "columnsFrom": ["item_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "item_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6449,8 +7023,12 @@
           "name": "vault_share_user_id_auth_user_id_fk",
           "tableFrom": "vault_share",
           "tableTo": "auth_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6458,7 +7036,10 @@
       "compositePrimaryKeys": {
         "vault_share_item_id_user_id_pk": {
           "name": "vault_share_item_id_user_id_pk",
-          "columns": ["item_id", "user_id"]
+          "columns": [
+            "item_id",
+            "user_id"
+          ]
         }
       },
       "uniqueConstraints": {},
