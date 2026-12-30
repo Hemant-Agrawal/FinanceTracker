@@ -56,3 +56,12 @@ export async function privateSpace(db: Database, actor: Actor): Promise<string> 
 export function openAccount(db: Database, actor: Actor, spaceId: string, name: string, openingBalance = 0) {
   return createAccount(db, actor, { spaceId, name, kind: 'bank', holder: null, openingBalance, date: '2026-12-01' });
 }
+
+/**
+ * What is written in some rows, to check that nothing private is in there. Without ids and times, because their digits
+ * can match a card number or an amount by chance.
+ */
+export const textOf = (rows: unknown): string =>
+  JSON.stringify(rows)
+    .replace(/[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}/gi, 'ID')
+    .replace(/\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}(:?\d{2})?)?/g, 'TIME');

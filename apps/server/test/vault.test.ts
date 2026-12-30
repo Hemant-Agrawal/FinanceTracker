@@ -17,7 +17,7 @@ import { FieldCipher } from '@/core/secrets';
 import * as vault from '@/core/vault';
 import type { Database } from '@/db/client';
 import { auditLog, authUser, emailOutbox, vaultItem, vaultShare } from '@/db/schema';
-import { createAdmin, createDatabase, createMember, fakeHash, openAccount, privateSpace } from './helpers';
+import { createAdmin, createDatabase, createMember, fakeHash, openAccount, privateSpace, textOf } from './helpers';
 
 const cipher = new FieldCipher('test-secret-test-secret-test-secret');
 /** A published test number that no bank gives out. */
@@ -89,7 +89,7 @@ describe('cards and bank details', () => {
         customerId: '99887766',
       },
     });
-    const stored = JSON.stringify((await db.execute(sql`select * from vault_item`)).rows);
+    const stored = textOf((await db.execute(sql`select * from vault_item`)).rows);
     expect(stored).not.toMatch(/4111|501001|HDFC0001234|99887766|Indiranagar|TEST PERSON/i);
     const items = await list();
     expect(items.find(item => item.id === id)).toMatchObject({
@@ -104,7 +104,7 @@ describe('cards and bank details', () => {
     expect(await reveal(id)).toEqual({ number: '4111111111111111', holderName: 'TEST PERSON', expiry: '08/29' });
     expect(await reveal(account)).toMatchObject({ accountNumber: '50100123456789', customerId: '99887766' });
     // Nothing secret reaches the log either.
-    expect(JSON.stringify(await db.select().from(auditLog))).not.toMatch(/4111|501001|99887766/);
+    expect(textOf(await db.select().from(auditLog))).not.toMatch(/4111|501001|99887766/);
   });
 
   it('refuses typing mistakes, unknown accounts and a second entry for one account', async () => {
@@ -165,7 +165,7 @@ describe('cards and bank details', () => {
     await vault.revealVaultItem(db, cipher, owner.actor, id, true);
     const mails = await db.select().from(emailOutbox);
     expect(mails).toMatchObject([{ subject: 'esha looked at HDFC debit' }]);
-    expect(JSON.stringify(mails)).not.toMatch(/1111/);
+    expect(textOf(mails)).not.toMatch(/1111/);
 
     for (const who of [stranger.actor, admin]) {
       await expect(vault.listVaultAccess(db, who, id)).rejects.toMatchObject({ kind: 'missing' });

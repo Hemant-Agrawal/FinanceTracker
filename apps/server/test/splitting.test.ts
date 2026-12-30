@@ -12,7 +12,16 @@ import { settle, splitAmount } from '@/core/split-math';
 import * as splitting from '@/core/splitting';
 import { getToday } from '@/core/today';
 import type { Database } from '@/db/client';
-import { APP_URL, createAdmin, createDatabase, createMember, openAccount, privateSpace, tokenOf } from './helpers';
+import {
+  APP_URL,
+  createAdmin,
+  createDatabase,
+  createMember,
+  openAccount,
+  privateSpace,
+  tokenOf,
+  textOf,
+} from './helpers';
 
 describe('dividing an amount', () => {
   const total = (shares: { amount: number }[]) => shares.reduce((sum, share) => sum + share.amount, 0);
@@ -354,7 +363,7 @@ describe('groups', () => {
     await spend(one, p1, 1_234_00);
     const { rows: seen } = await listNotifications(db, two, { unreadOnly: false, page: 1, pageSize: 5 });
     expect(seen[0]!.title).toBe('rosa added Dinner to Goa');
-    expect(JSON.stringify(seen)).not.toMatch(/1234|1,234/);
+    expect(textOf(seen)).not.toMatch(/1234|1,234/);
 
     const family = await createFamilySpace(db, one, 'Home');
     const { people, me } = await splitting.getGroup(db, one, family.id);
