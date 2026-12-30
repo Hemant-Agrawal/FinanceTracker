@@ -66,6 +66,33 @@ describe('reading a demat CAS', () => {
     expect(unread).toEqual([{ isin: 'INE000X01AE3', name: 'SUSPENDED LIMITED' }]);
   });
 
+  it('reads the rows of CDSL', () => {
+    const { demats, folios } = parseDemat([
+      'DEMAT CAS AS ON 30-Nov-2026',
+      'DEMAT ACCOUNT 4321',
+      // Shares that moved are listed first, and must not be taken for what is held.
+      'INE000X01AA1 DEMO BANK LIMITED 2.000 2.000 -- 4.000',
+      'INE000X01AA1 @ DEMO BANK LIMITED 4.000 -- -- -- 4.000 410.50 1,642.00',
+      'INF000X01AD8 EXAMPLE GOLD ETF .196 -- -- -- .196 62.1500 12.18',
+      'EX01 - Example Flexi Cap INF000X01AA1 910121125 82/0 DIRECT 759.077 58.2500 39,923.25 44,216.24 0.65 0.00 4,292.99 10.75',
+      'Fund - Direct Growth',
+    ]);
+    expect(demats[0]!.holdings).toEqual([
+      expect.objectContaining({ name: 'DEMO BANK LIMITED', units: 4 * SHARE, value: 1_642_00 }),
+      expect.objectContaining({ name: 'EXAMPLE GOLD ETF', units: 1_960, value: 12_18 }),
+    ]);
+    expect(folios).toEqual([
+      expect.objectContaining({
+        folio: '91012112582/0',
+        name: 'Example Flexi Cap Fund - Direct Growth',
+        units: 7_590_770,
+        price: 58_2500,
+        value: 44_216_24,
+        cost: 39_923_25,
+      }),
+    ]);
+  });
+
   it('refuses numbers that do not add up', () => {
     const wrong = statement('30-Nov-2026', '50', '25,025.00');
     expect(parseDemat(wrong).unread).toContainEqual({ isin: 'INE000X01AA1', name: 'DEMO BANK LIMITED' });

@@ -203,6 +203,16 @@ export const NEWEST_FIRST: Line[] = [
   ],
 ];
 
+/** Money in stands before money out, the balance before has no amount, and the sums follow without a gap. */
+export const DEPOSITS_FIRST: Line[] = [
+  [[30, 'DATE'], [80, 'MODE'], [130, 'PARTICULARS'], r(430, 'DEPOSITS'), r(500, 'WITHDRAWALS'), r(570, 'BALANCE')],
+  [[30, '01-04-2026'], [130, 'B/F'], r(570, '10,000.00')],
+  [[30, '02-04-2026'], [130, 'UPI/609200001/Payment/ravi@ybl/'], r(500, '200.00'), r(570, '9,800.00')],
+  [[130, 'Example Bank/EXB000']],
+  [[30, '03-04-2026'], [130, 'NEFT-ACME TOOLS'], r(430, '5,000.00'), r(570, '14,800.00')],
+  [[130, 'TRANSACTION TOTAL'], r(430, '5,000.00'), r(500, '200.00')],
+];
+
 /** One column for money, with Dr and Cr behind each amount. */
 export const MARKED: Line[] = [
   [[30, 'Date'], [90, 'Narration'], r(430, 'Withdrawal(Dr)/Deposit(Cr)'), r(560, 'Balance')],

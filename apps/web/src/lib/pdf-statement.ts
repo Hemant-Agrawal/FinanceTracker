@@ -54,7 +54,7 @@ const TIME = /^\|?\d{1,2}:\d{2}(:\d{2})?([ap]m)?$/i;
 const AMOUNT = /^([-+(]*)(?:₹|rs\.?|inr)?([-+]?)(\d[\d,]*)\.(\d{2})\)?\(?(cr|dr|c|d)?\)?\.?$/i;
 /** Lines that end a transaction, because they belong to the page or to the sums. */
 const NOT_PART =
-  /^(page\b|statement\b|closing\b|opening\b|(grand |sub ?)?total\b|generated\b|this is\b|\*|note\b|brought\b|carried\b|b\/f|c\/f|date\b|summary\b|continued\b|end of\b|computer\b|regd\b|registered\b|www\.|disclaimer\b)/i;
+  /^(page\b|statement\b|closing\b|opening\b|(grand |sub ?|transaction )?total\b|generated\b|this is\b|\*|note\b|brought\b|carried\b|b\/f|c\/f|date\b|summary\b|continued\b|end of\b|computer\b|regd\b|registered\b|www\.|disclaimer\b)/i;
 const LINE_HEIGHT = 18;
 
 /** Words with their place. Some files have whole lines in one piece, and some have every letter on its own. */

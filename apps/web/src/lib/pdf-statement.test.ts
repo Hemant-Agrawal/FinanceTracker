@@ -79,6 +79,15 @@ describe('statements in a PDF', () => {
     ]);
   });
 
+  it('reads deposits before withdrawals, and leaves the sums at the end out', async () => {
+    const { rows, doubts } = await read(sample.DEPOSITS_FIRST);
+    expect(rows).toEqual([
+      ['2026-04-02', 'UPI/609200001/Payment/ravi@ybl/ Example Bank/EXB000', '200.00', '', '9800.00'],
+      ['2026-04-03', 'NEFT-ACME TOOLS', '', '5000.00', '14800.00'],
+    ]);
+    expect(doubts).toEqual([]);
+  });
+
   it('says on which day the balance does not fit', async () => {
     const missing = sample.TWO_COLUMNS.filter(line => !(Array.isArray(line) && line[0]![1] === '02/04/26'));
     expect((await read(missing)).doubts).toEqual(['2026-04-03']);

@@ -14,9 +14,14 @@ export const isDemat = (rows: string[]) =>
   rows.some(row => ISIN.test(row)) &&
   !rows.some(row => /opening\s+unit\s+balance/i.test(row));
 
-/** The account a line introduces: NSDL prints DP ID and Client ID, CDSL one long BO ID. */
+/**
+ * The account a line introduces: NSDL prints DP ID and Client ID, CDSL one long BO ID, for an account at NSDL with IN
+ * before it. The label can be repeated in another language. An account that is missed here would lend its shares to the
+ * one before.
+ */
 function endingOf(row: string): string | null {
-  const number = /(?:client|bo)\s*id\s*[:\-]?\s*(\d{8,16})/i.exec(row)?.[1];
+  const number = (/\b(?:client|bo)\s*id\b.*?\b((?:IN)?\d{8,16})\b/i.exec(row) ??
+    /\bdpid\b.*?\b((?:IN)?\d{14,16})\b/i.exec(row))?.[1];
   return number ? number.slice(-4) : null;
 }
 
