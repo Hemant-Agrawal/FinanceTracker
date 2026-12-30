@@ -34,6 +34,7 @@ Turn parts of the app on or off for everyone. Turning one off hides it. Nothing 
 | Reports                   | On       |                                                             |
 | Cards and bank details    | On       |                                                             |
 | Bank messages             | On       | Read on your own server                                     |
+| Bank mail from Gmail      | On       | Asks Google only for people who [connected it](../../money/bank-mail/) |
 | Card rewards              | On       |                                                             |
 | Family handover           | On       | Requests stand still while it is off                        |
 | Bank check                | On       |                                                             |
