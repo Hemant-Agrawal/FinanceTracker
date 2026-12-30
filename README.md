@@ -24,22 +24,38 @@ The app never moves money, does not log in to your bank, and does not track you.
 
 You need Docker with Compose 2.20 or newer, on a normal PC or a 64-bit ARM computer such as a Raspberry Pi. Nothing has to be built.
 
-**With an AI agent:** give this to one that can run commands on your server, such as Claude Code. It asks a few questions, then sets everything up.
+**With one command:** it makes a folder `richebutler`, creates the secrets and starts the app. [Read it first](install.sh), if you like.
+
+```bash
+curl -fsSL https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/install.sh | sh
+```
+
+**By hand:**
+
+1. Put [docker-compose.yml](docker-compose.yml) in a new folder. Copy its content, or download it. Nothing has to be changed.
+2. Put the content of [.env.example](.env.example) next to it, in a file named `.env`. Put the result of `openssl rand -hex 32` after `APP_SECRET=`.
+3. Start it:
+
+   ```bash
+   docker compose up -d
+   ```
+
+Then open http://localhost:7227, or port 7227 of your server from another device, and create your login right away: the first person is the admin. All data stays on your server, and every feature is on. The [settings](https://hemant-agrawal.github.io/RicheButler/docs/server/settings/) say how to turn things off.
+
+**With an AI agent:** or give this to one that can run commands on your server, such as Claude Code. It asks a few questions, then does the same.
 
 ```text
 Download https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/install-with-ai.md with curl -L, and follow it to install RicheButler for me.
 ```
-
-**By hand:** follow the [install guide](https://hemant-agrawal.github.io/RicheButler/docs/start/install/). It takes two files and one command. [docker-compose.example.yml](docker-compose.example.yml) is a sample in a single file, for tools such as Portainer.
 
 The images are on GitHub as `ghcr.io/hemant-agrawal/richebutler`, and the same ones are on Docker Hub as [`masterhemant/richebutler`](https://hub.docker.com/r/masterhemant/richebutler).
 
 Then read:
 
 - [First steps](https://hemant-agrawal.github.io/RicheButler/docs/start/first-steps/)
-- [HTTPS and a domain](https://hemant-agrawal.github.io/RicheButler/docs/server/https/), before anyone opens it from another device
+- [HTTPS and a domain](https://hemant-agrawal.github.io/RicheButler/docs/server/https/), before you use it with real data
 - [Backups](https://hemant-agrawal.github.io/RicheButler/docs/server/backups/) and [Restore](https://hemant-agrawal.github.io/RicheButler/docs/server/restore/)
-- [Update](https://hemant-agrawal.github.io/RicheButler/docs/server/update/), also when coming from 0.1.0
+- [Update](https://hemant-agrawal.github.io/RicheButler/docs/server/update/), also when coming from 0.3.3 or older
 - [Troubleshooting](https://hemant-agrawal.github.io/RicheButler/docs/server/troubleshooting/)
 
 ### Changing APP_SECRET
@@ -68,7 +84,11 @@ The app opens at http://localhost:5180. To fill it with made-up people and money
 npm run dev:seed
 ```
 
-To run your own copy of the code in Docker instead of the published image, use `docker compose up -d --build`.
+To run your own copy of the code in Docker instead of the published image, build it under the same name first:
+
+```bash
+docker build -t ghcr.io/hemant-agrawal/richebutler:latest . && docker compose up -d
+```
 
 The landing page is in `site`, and the documentation is in `guide`, as Markdown files. GitHub publishes both when `develop` changes. To see the documentation while you write:
 
@@ -85,7 +105,7 @@ The release also copies the images to Docker Hub. For that, this repository has 
 | `apps/web`          | React app                                       |
 | `apps/server`       | NestJS server. Business rules are in `src/core` |
 | `packages/contract` | Types shared by both                            |
-| `machine-learning`  | Optional text recognition for scans, in Python  |
+| `machine-learning`  | Text recognition for scans, in Python           |
 | `site`              | Landing page. Plain HTML and CSS                |
 | `guide`             | Documentation. Markdown, built with Starlight   |
 

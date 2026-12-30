@@ -35,7 +35,7 @@ body:
     id: logs
     attributes:
       label: Messages from the server, if there are any
-      description: From `docker compose logs app`. Leave out anything about people.
+      description: From `docker compose logs richebutler-server`. Leave out anything about people.
       render: text
   - type: checkboxes
     id: private

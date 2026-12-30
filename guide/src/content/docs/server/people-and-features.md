@@ -27,7 +27,7 @@ Turn parts of the app on or off for everyone. Turning one off hides it. Nothing 
 | AI assistants             | On       | Off cuts off all of them                                    |
 | Bills and SIPs            | On       | No reminders are sent while it is off                       |
 | Investments               | On       |                                                             |
-| Daily price updates       | **Off**  | Downloads fund prices from amfiindia.com. Check their terms |
+| Daily price updates       | On       | Downloads fund prices from amfiindia.com. Check their terms |
 | Splitting                 | On       |                                                             |
 | Budgets                   | On       |                                                             |
 | Goals                     | On       |                                                             |
@@ -38,9 +38,9 @@ Turn parts of the app on or off for everyone. Turning one off hides it. Nothing 
 | Family handover           | On       | Requests stand still while it is off                        |
 | Bank check                | On       |                                                             |
 | Access for other programs | On       | Off stops every [API key](../../server/api/)                |
-| Daily exchange rates      | **Off**  | Downloads rates from the European Central Bank              |
+| Daily exchange rates      | On       | Downloads rates from the European Central Bank              |
 
-The two that are off are the only ones that contact an outside service by themselves.
+**Daily price updates** and **Daily exchange rates** are the only ones that contact an outside service by themselves. They download public lists, and send nothing about you.
 
 A switch that cannot be moved is decided by a line such as `FEATURE_REWARDS=0` in the [settings](../../server/settings/#features) of the server.
 

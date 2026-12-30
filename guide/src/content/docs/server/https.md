@@ -63,7 +63,7 @@ server {
 ```
 
 :::note[Is the proxy in Docker too?]
-Then `127.0.0.1` means the proxy's own container, and it cannot reach the app that way. Put both in one Docker network, and use `app:3000` as the address.
+Then `127.0.0.1` means the proxy's own container, and it cannot reach the app that way. Put both in one Docker network, and use `richebutler_server:3000` as the address.
 :::
 
 ## Only for yourself
@@ -72,4 +72,4 @@ You do not have to open your server to the internet. With a VPN such as WireGuar
 
 ## Check it
 
-Open your address. If the page opens but signing in fails, `APP_URL` is not exactly what is in the browser. More under [Troubleshooting](../../server/troubleshooting/).
+Open your address. If the page opens but signing in fails, `APP_URL` is not exactly what is in the browser. With `APP_URL` set, signing in no longer works at the old address. More under [Troubleshooting](../../server/troubleshooting/).

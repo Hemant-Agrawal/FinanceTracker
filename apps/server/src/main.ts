@@ -8,6 +8,7 @@ import { createAdminFromSettings } from '@/core/first-admin';
 import { requireSameSecret } from '@/core/secret-change';
 import { connect, runMigrations } from '@/db/client';
 import { createMailer } from '@/email';
+import { fixedAddress } from '@/http/address';
 import { createJobs } from '@/jobs';
 import { createPushSender } from '@/push';
 
@@ -26,7 +27,7 @@ async function start() {
     checkBackups: () => backups.tick(),
     sendEmail,
     sendPush: createPushSender(config.APP_SECRET),
-    appUrl: config.APP_URL,
+    appUrl: fixedAddress(config),
   });
   const webFolder = fileURLToPath(new URL('../../web/dist', import.meta.url));
   const app = await createApp({ config, db, backups, jobs, sendEmail, webFolder });
@@ -38,9 +39,11 @@ async function start() {
     void pool.end();
   });
 
-  console.log(`Ready at ${config.APP_URL}`);
+  const address = fixedAddress(config);
+  console.log(`Ready at ${address}`);
+  if (!config.APP_URL) console.log('On another device, open the address of this server instead of localhost.');
   if (await needsSetup(db)) {
-    console.log(`\n  First time here? Open ${config.APP_URL} and create your admin login.\n`);
+    console.log(`\n  First time here? Open ${address} and create your admin login.\n`);
   }
 }
 

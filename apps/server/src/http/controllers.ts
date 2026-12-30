@@ -36,7 +36,6 @@ import { eq } from 'drizzle-orm';
 import { hashPassword } from 'better-auth/crypto';
 import type { z } from 'zod';
 import type { BackupService } from '@/backup/service';
-import type { Config } from '@/config';
 import * as access from '@/core/access';
 import * as categories from '@/core/categories';
 import * as connections from '@/core/connections';
@@ -53,20 +52,17 @@ import * as spaces from '@/core/spaces';
 import { getToday } from '@/core/today';
 import type { Database } from '@/db/client';
 import { authUser } from '@/db/schema';
-import { BeforeOwnPassword, CurrentActor, Public } from '@/http/guards';
+import { BeforeOwnPassword, CurrentActor, OpenedAt, Public } from '@/http/guards';
 import * as input from '@/http/input';
 import { setReminderSettings } from '@/reminders';
-import { BACKUPS, CONFIG, DATABASE } from '@/http/tokens';
+import { BACKUPS, DATABASE } from '@/http/tokens';
 
 const Id = (name: string) => Param(name, new input.Check(input.uuid));
 
 /** Getting in: first setup, invites and password resets. Logging in itself is under /api/auth. */
 @Controller('api')
 export class AccessController {
-  constructor(
-    @Inject(DATABASE) private readonly db: Database,
-    @Inject(CONFIG) private readonly config: Config
-  ) {}
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
 
   @Public()
   @Get('status')
@@ -117,9 +113,10 @@ export class AccessController {
   @Post('invites')
   invite(
     @CurrentActor() actor: Actor,
+    @OpenedAt() address: string,
     @Body(new input.Check(input.inviteInput)) body: z.infer<typeof input.inviteInput>
   ): Promise<CreatedLink> {
-    return access.createInvite(this.db, actor, this.config.APP_URL, body.target);
+    return access.createInvite(this.db, actor, address, body.target);
   }
 
   @Get('contacts')
@@ -155,9 +152,10 @@ export class AccessController {
   @Post('reset-links')
   resetLink(
     @CurrentActor() actor: Actor,
+    @OpenedAt() address: string,
     @Body(new input.Check(input.resetLinkInput)) body: z.infer<typeof input.resetLinkInput>
   ): Promise<CreatedLink> {
-    return access.createResetLink(this.db, actor, this.config.APP_URL, body.email);
+    return access.createResetLink(this.db, actor, address, body.email);
   }
 
   @BeforeOwnPassword()

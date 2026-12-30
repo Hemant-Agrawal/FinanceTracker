@@ -3,12 +3,12 @@ title: 'Commands'
 description: 'Every command you can run on the server, on one page.'
 ---
 
-Run these in the folder with `compose.yaml`.
+Run these in the folder with `docker-compose.yml`. If your file is still called `compose.yaml`, write `app` instead of `richebutler-server`, or [get the new file](../../server/update/#coming-from-033-or-older).
 
 ## While the app runs
 
 ```bash
-docker compose exec app node apps/server/dist/cli.js COMMAND
+docker compose exec richebutler-server node apps/server/dist/cli.js COMMAND
 ```
 
 | Command                  | What it does                                           |
@@ -21,10 +21,10 @@ docker compose exec app node apps/server/dist/cli.js COMMAND
 
 ## While the app is stopped
 
-Stop it with `docker compose stop app`, then:
+Stop it with `docker compose stop richebutler-server`, then:
 
 ```bash
-docker compose run --rm app node apps/server/dist/cli.js COMMAND
+docker compose run --rm richebutler-server node apps/server/dist/cli.js COMMAND
 ```
 
 | Command          | What it does                                                   | Read first                                       |
@@ -42,11 +42,11 @@ docker compose ps
 ```
 
 ```bash
-docker compose logs app --tail 50
+docker compose logs richebutler-server --tail 50
 ```
 
 ```bash
-docker compose restart app
+docker compose restart richebutler-server
 ```
 
 :::danger

@@ -7,6 +7,7 @@ import { outdated } from '@/backup/retention';
 import { deleteLocal, listLocal, RemoteStorage } from '@/backup/storage';
 import { writeBackup } from '@/backup/write';
 import type { Config } from '@/config';
+import { fixedAddress } from '@/http/address';
 import { requireAdmin } from '@/core/admin';
 import { audit, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
@@ -256,7 +257,7 @@ export class BackupService {
     await this.sendEmail({
       to: admins.map(admin => admin.email),
       subject: 'RicheButler backup needs attention',
-      text: `${warning.message}\n\nSee Server admin in the app: ${new URL(ADMIN_PAGE, this.config.APP_URL).href}\n`,
+      text: `${warning.message}\n\nSee Server admin in the app: ${new URL(ADMIN_PAGE, fixedAddress(this.config)).href}\n`,
     });
     // Recorded only once sent, so a failed email is tried again.
     await this.db

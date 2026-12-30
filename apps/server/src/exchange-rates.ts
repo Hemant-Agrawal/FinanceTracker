@@ -33,7 +33,7 @@ export function parseRates(text: string): { currency: string; date: Day; rate: R
   });
 }
 
-/** Downloads the list at most once a day. Does nothing until an admin turns it on. */
+/** Downloads the list at most once a day. Does nothing while the feature is off. */
 export async function updateRates(db: Database, load: LoadRates = loadFromEcb, now = new Date()): Promise<void> {
   if (!(await readFeatures(db)).exchange_rates) return;
   const [checked] = await db.select().from(serverSetting).where(eq(serverSetting.key, CHECKED));

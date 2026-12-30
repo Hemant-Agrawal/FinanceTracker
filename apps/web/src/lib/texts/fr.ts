@@ -1625,6 +1625,8 @@ export default {
     'Ouvrez Paramètres, puis Connecteurs, et ajoutez un connecteur personnalisé.',
   'Open Shortcuts, then Automation, and add a new one for Message.':
     'Ouvrez Raccourcis, puis Automatisation, et ajoutez-en une pour Message.',
+  'This address does not lead straight to the server. If it is the right one, set APP_URL to it on the server.':
+    'Cette adresse ne mène pas directement au serveur. Si c’est la bonne, indiquez-la dans APP_URL sur le serveur.',
   'Open the app at {v1}. If the address is wrong, change APP_URL on the server.':
     'Ouvrez l’app à l’adresse {v1}. Si l’adresse est fausse, changez APP_URL sur le serveur.',
   'Open this if dates, names or amounts look wrong.': 'Ouvrez ceci si des dates, noms ou montants semblent faux.',

@@ -7,6 +7,7 @@ import { twoFactor } from 'better-auth/plugins/two-factor';
 import { passkey } from '@better-auth/passkey';
 import { z } from 'zod';
 import type { Config } from '@/config';
+import { addressOf, fixedAddress } from '@/http/address';
 import { notify } from '@/core/notifications';
 import { audit } from '@/core/actor';
 import type { CodeCipher } from '@/core/secret-change';
@@ -130,7 +131,8 @@ const passwordCheck = {
 export function createAuth(db: Database, config: Config) {
   return betterAuth({
     appName: 'RicheButler',
-    baseURL: config.APP_URL,
+    baseURL: fixedAddress(config),
+    trustedOrigins: request => (request ? [addressOf(config, request.headers.get('host') ?? undefined)] : []),
     basePath: '/api/auth',
     secret: config.APP_SECRET,
     database: drizzleAdapter(db, {

@@ -40,6 +40,7 @@ import { AccessController, BackupsController, LedgerController, SpacesController
 import { ErrorFilter } from '@/http/errors';
 import { TagsController } from '@/http/tags-controller';
 import { HistoryController } from '@/http/history-controller';
+import { addressOf, wrongOrigin } from '@/http/address';
 import { SameOriginGuard, SessionGuard } from '@/http/guards';
 import type { Jobs } from '@/jobs';
 import { ASK_MODEL, AUTH, BACKUPS, CONFIG, DATABASE, JOBS, MAILER, SCANNER } from '@/http/tokens';
@@ -106,8 +107,9 @@ export async function createApp({ config, db, backups, jobs, sendEmail, webFolde
     },
     { bodyParser: false, logger: ['error', 'warn'] }
   );
-  const secure = config.APP_URL.startsWith('https:');
+  const secure = config.APP_URL?.startsWith('https:') ?? false;
 
+  app.set('config', config);
   app.set('trust proxy', config.TRUST_PROXY);
   app.use(
     helmet({
@@ -137,8 +139,10 @@ export async function createApp({ config, db, backups, jobs, sendEmail, webFolde
   // The login library reads the raw body, so it goes before the JSON parser.
   const answerLogin = toNodeHandler(auth);
   app.use('/api/auth', (request: Request, response: Response) => {
-    if (OPEN_PATHS.has(request.path)) return void answerLogin(request, response);
-    response.status(404).json({ message: 'There is no such address.' });
+    if (!OPEN_PATHS.has(request.path)) return void response.status(404).json({ message: 'There is no such address.' });
+    const problem = wrongOrigin(config, request);
+    if (problem) return void response.status(403).json({ message: problem });
+    answerLogin(request, response);
   });
   // Statements are larger than anything else that is sent.
   app.use(['/api/imports', '/api/investments/statements', '/api/investments/trades'], express.json({ limit: '8mb' }));
@@ -149,7 +153,10 @@ export async function createApp({ config, db, backups, jobs, sendEmail, webFolde
   app.use('/mcp', createMcpHandler(db));
   app.use('/bank-messages', createMessageHandler(db));
   // Other programs bring a key too. Cookies are not looked at there, so no other site can use someone's login.
-  app.use('/api/v1', createApiHandler(db, config.APP_URL));
+  app.use(
+    '/api/v1',
+    createApiHandler(db, host => addressOf(config, host))
+  );
 
   if (webFolder && existsSync(webFolder)) {
     // Only the app's own files. Answers with people's data stay uncompressed, so their size gives nothing away.

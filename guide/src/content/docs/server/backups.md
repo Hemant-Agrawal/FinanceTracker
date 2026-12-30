@@ -22,7 +22,7 @@ After that the app saves everything once a day, and keeps the last **7 days and 
 
 ## Keep a copy elsewhere
 
-By default backups stay in a Docker volume on the same server. If the disk breaks, both are gone. Choose one in `.env`:
+Everything stays on your own server, also the backups. No cloud storage is needed. But if the disk breaks, both are gone, so a second place is a good idea. Add one of these to `.env`:
 
 **A folder on another disk or network drive:**
 
@@ -36,7 +36,7 @@ BACKUP_FOLDER=/mnt/backups
 
 If that folder is on another computer, also set `BACKUP_DIR_IS_OFF_SERVER=true`.
 
-**S3-compatible storage,** for a second copy:
+**S3-compatible storage,** only if you want a second copy there:
 
 ```ini
 BACKUP_S3_ENDPOINT=https://s3.ap-south-1.amazonaws.com
@@ -53,7 +53,7 @@ Then run `docker compose up -d`.
 Before an update, for example:
 
 ```bash
-docker compose exec app node apps/server/dist/cli.js backup
+docker compose exec richebutler-server node apps/server/dist/cli.js backup
 ```
 
 ## Check that they work
@@ -61,11 +61,11 @@ docker compose exec app node apps/server/dist/cli.js backup
 See the list, and check that the newest opens with your key:
 
 ```bash
-docker compose run --rm app node apps/server/dist/cli.js backups
+docker compose run --rm richebutler-server node apps/server/dist/cli.js backups
 ```
 
 ```bash
-docker compose run --rm app node apps/server/dist/cli.js check-backup latest
+docker compose run --rm richebutler-server node apps/server/dist/cli.js check-backup latest
 ```
 
 Admins see a warning when a backup fails or is older than two days, and get an email if [email is set up](../../server/settings/). A server that is switched off cannot warn you, so look in now and then.

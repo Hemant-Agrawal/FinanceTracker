@@ -12,7 +12,7 @@ Never just replace `APP_SECRET`. The app then does not start, because it could n
 1. [Make a backup](../../server/backups/), then stop the app:
 
    ```bash
-   docker compose stop app
+   docker compose stop richebutler-server
    ```
 
 2. In `.env`, rename `APP_SECRET` to `APP_SECRET_OLD`. Add a new line `APP_SECRET=` with a new value from this command:
@@ -24,7 +24,7 @@ Never just replace `APP_SECRET`. The app then does not start, because it could n
 3. Move the data. It changes everything or nothing, and can be run again:
 
    ```bash
-   docker compose run --rm app node apps/server/dist/cli.js change-secret
+   docker compose run --rm richebutler-server node apps/server/dist/cli.js change-secret
    ```
 
 4. Start the app. Everyone has to log in again:
@@ -42,5 +42,5 @@ Keep the old secret together with your older backups, because their cards still 
 You can start again. Saved cards and bank details then have to be entered again, and two-factor codes are turned off. The command says what is lost, and asks first. Stop the app before you run it:
 
 ```bash
-docker compose run --rm app node apps/server/dist/cli.js lost-secret
+docker compose run --rm richebutler-server node apps/server/dist/cli.js lost-secret
 ```

@@ -1,119 +1,152 @@
 ---
 title: 'Install'
-description: 'Two ways to install RicheButler with Docker: with an AI agent, or by hand.'
+description: 'Run RicheButler on your own computer or server with one command, or in three steps by hand.'
 ---
 
-You need [Docker](https://docs.docker.com/engine/install/) with Compose 2.20 or newer, on a normal PC (amd64) or a 64-bit ARM computer such as a Raspberry Pi. Nothing has to be built.
+You need [Docker](https://docs.docker.com/engine/install/) and about 2 GB of free memory, on a normal PC or a 64-bit Raspberry Pi.
 
-Check your version with:
+## With one command
+
+Open a terminal in the folder where it should live, and run:
 
 ```bash
-docker compose version
+curl -fsSL https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/install.sh | sh
 ```
 
-## With an AI agent
+It makes a folder `richebutler` with two small files, creates the secrets, and starts the app. It is safe to run again: files that exist are never changed. You can [read it first](https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/install.sh). On Windows, run it inside WSL.
 
-Give this to an agent that can run commands on your server, such as Claude Code. It asks a few questions, then sets everything up.
+Then go on with [Try it](#try-it).
 
-```text
-Download https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/install-with-ai.md with curl -L, and follow it to install RicheButler for me.
-```
+## By hand, in three steps
 
-It asks before it installs software or changes your network, and it does not show your secrets in the chat.
+The same, if you like to do it yourself.
 
-## By hand
+### Step 1: Get two files
 
-### 1. Get the two files
+Make a folder:
 
 ```bash
 mkdir richebutler && cd richebutler
 ```
 
-```bash
-curl -fsSLO https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/compose.yaml
+Put these two files in it, by copying them or downloading them from GitHub.
+
+**`docker-compose.yml`** ([download](https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/docker-compose.yml)). Nothing has to be changed.
+
+<details>
+<summary>Show the file to copy</summary>
+
+```yaml
+# Needs a file named .env next to it. Then run: docker compose up -d
+# The names "financetracker" and "db" are from the app's first version. Keep them: they hold the data of existing installs.
+name: financetracker
+
+services:
+  richebutler-server:
+    container_name: richebutler_server
+    image: ghcr.io/hemant-agrawal/richebutler:${APP_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - ${BIND_ADDRESS:-0.0.0.0}:${APP_PORT:-7227}:3000
+    env_file: .env
+    environment:
+      APP_SECRET: ${APP_SECRET:?Fill in APP_SECRET in .env}
+      DATABASE_URL: ${DATABASE_URL:-postgres://financetracker:${POSTGRES_PASSWORD}@db:5432/financetracker}
+      ML_URL: ${ML_URL:-http://richebutler-machine-learning:3003}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    volumes:
+      - ${BACKUP_FOLDER:-backups}:/backups
+
+  richebutler-machine-learning:
+    container_name: richebutler_machine_learning
+    image: ghcr.io/hemant-agrawal/richebutler-ml:${APP_VERSION:-latest}
+    restart: unless-stopped
+    profiles: [ml]
+
+  db:
+    container_name: richebutler_database
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: financetracker
+      POSTGRES_DB: financetracker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Fill in POSTGRES_PASSWORD in .env}
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -U financetracker
+      interval: 5s
+      retries: 20
+
+volumes:
+  database:
+  backups:
 ```
 
-```bash
-curl -fsSL -o .env https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/example.env
+</details>
+
+**`.env`** ([download](https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/example.env), then rename it to `.env`)
+
+```ini
+# Protects logins and saved cards. Create one with: openssl rand -hex 32
+APP_SECRET=
+
+# The database cannot be reached from outside. To use another password, change it before the first start
+POSTGRES_PASSWORD=postgres
+
+# Reads text in scans and photos. Needs 1 GB of memory. Remove ml to turn it off
+COMPOSE_PROFILES=ml
+
+# More settings, all optional: https://hemant-agrawal.github.io/RicheButler/docs/server/settings/
 ```
 
-### 2. Create two secrets
+### Step 2: Fill in the secret
 
-One protects logins and saved cards. The other is the password of the database.
+Run this, and put the result after `APP_SECRET=` in `.env`:
 
 ```bash
 openssl rand -hex 32
 ```
 
-```bash
-openssl rand -hex 24
-```
+### Step 3: Start it
 
-### 3. Fill in `.env`
-
-Put the first value after `APP_SECRET=` and the second after `POSTGRES_PASSWORD=`. Then choose who can open the app:
-
-| Who opens it       | `APP_URL`                                        | `BIND_ADDRESS` | `TRUST_PROXY` |
-| ------------------ | ------------------------------------------------ | -------------- | ------------- |
-| Only this computer | `http://localhost:7227`                          | `127.0.0.1`    | leave out     |
-| Your home network  | the server's address, `http://192.168.1.50:7227` | `0.0.0.0`      | leave out     |
-| Anywhere, HTTPS    | your domain, `https://money.example.com`         | `127.0.0.1`    | `1`           |
-
-:::caution
-`APP_URL` must be exactly what people type in the browser, with the port. Otherwise nobody can sign in.
-:::
-
-On a home network without HTTPS, passwords and card details travel unencrypted. For real data, better [set up HTTPS](../../server/https/).
-
-Every setting is explained under [Settings](../../server/settings/).
-
-### 4. Start it
+In that folder, run:
 
 ```bash
 docker compose up -d
 ```
 
-It creates its database on its own. The first start can take a minute. Check that `app` is `healthy`:
+## Try it
 
-```bash
-docker compose ps
-```
+Open <http://localhost:7227>, or `http://` + the address of your server + `:7227` from another device, such as `http://192.168.1.50:7227`.
 
-### 5. Create your admin login
+Create your login right away. The first person to do this is the admin, and everyone on your network can open the page.
 
-Open your `APP_URL`, and enter your name, email and a password. The first person to do this runs the server, so do it right after the start, and before you make the address reachable from the internet. Or have it created at the first start, with [`ADMIN_EMAIL` and `ADMIN_PASSWORD`](../../server/settings/#first-admin). Then go on with [First steps](../../start/first-steps/).
+Keep a copy of the file `.env` in your password manager. Saved cards cannot be read again without its `APP_SECRET`, not even from a backup.
 
-:::danger[Save your .env file]
-Keep a copy away from the server, for example in a password manager. Saved cards and bank details cannot be read again without its `APP_SECRET`, not even from a backup.
-:::
+That is all. Every feature is on, and all data stays on your computer.
 
-## With one file
+## Everyday commands
 
-Some tools, such as Portainer, Dockge or the one of a NAS, take a single compose file. Use this one instead of the two above. It has the usual settings only.
+Run them in the folder `richebutler`.
 
-```bash
-curl -fsSLO https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/docker-compose.example.yml
-```
+| To do this                     | Run this                                           |
+| ------------------------------ | -------------------------------------------------- |
+| Stop it                        | `docker compose down`                              |
+| Start it again                 | `docker compose up -d`                             |
+| [Update](../../server/update/) | `docker compose pull && docker compose up -d`      |
+| See what is wrong              | `docker compose logs richebutler-server --tail 50` |
 
-Change the four lines marked `CHANGE`, and start it. Then [create your admin login](#5-create-your-admin-login) as above. Everything with your secrets is in this file now, so do not share it.
+Never add `-v` to the first one. It deletes your data.
 
-## From Docker Hub
+## Where to go from here
 
-The compose files download the images from GitHub. The same ones are on Docker Hub, from version 0.3.0. To use those, change the names after `image:` in your compose file:
-
-| On GitHub                               | On Docker Hub                                                                         |
-| --------------------------------------- | ------------------------------------------------------------------------------------- |
-| `ghcr.io/hemant-agrawal/richebutler`    | [`masterhemant/richebutler`](https://hub.docker.com/r/masterhemant/richebutler)       |
-| `ghcr.io/hemant-agrawal/richebutler-ml` | [`masterhemant/richebutler-ml`](https://hub.docker.com/r/masterhemant/richebutler-ml) |
-
-Keep what stands after the name, such as `:latest`. The second image reads text in scans, and is not in the single file.
-
-## Use your own Postgres
-
-Remove `COMPOSE_PROFILES` and `POSTGRES_PASSWORD` from `.env`, and set this instead:
-
-```ini
-DATABASE_URL=postgres://user:password@host:5432/financetracker
-```
-
-The app creates its tables itself. If the database allows the extensions `pg_trgm` and `btree_gin`, search is faster. Everything works without them. When the database is on another computer, add `?sslmode=verify-full` to encrypt the connection.
+- [First steps](../../start/first-steps/): add an account, a statement and backups
+- [Set up HTTPS](../../server/https/), before you use it with real data. Until then, passwords travel unencrypted in your network
+- [Turn features off, or change other settings](../../server/settings/)
+- [Other ways to install](../../start/other-ways/): with an AI agent, Portainer, Docker Hub or your own Postgres
+- [It does not start](../../server/troubleshooting/)

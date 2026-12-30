@@ -20,10 +20,10 @@ What a system that holds people's money needs before others rely on it, in this 
 
 ### Getting in
 
-- [x] No public sign-up. The first person to open a new server becomes its admin, and everyone else needs an invite. Until then, a stranger who can reach the address could be first, so the guides say to create the login before the server is open to others.
+- [x] No public sign-up. The first person to open a new server becomes its admin, and everyone else needs an invite. Until then, anyone who can reach the address could be first. Compose opens it to the home network, so the guides say to create the login right after the start.
 - [x] **Two-factor codes**, with backup codes, trusted devices and a lock after ten wrong codes.
 - [x] Sign-in is limited to 5 tries a minute for each address. Sessions can be seen and ended, and end when a password changes.
-- [x] Changes sent from other websites are refused, twice: by the cookie rules and by checking where a request comes from.
+- [x] Changes sent from other websites are refused, twice: by the cookie rules and by checking where a request comes from. Without `APP_URL`, that is compared with the address the app was opened at.
 - [ ] **Should: ask for the password again** before showing card details, when the last sign-in was long ago. Today an unlocked, signed-in phone is enough.
 - [ ] **Should: an admin rule that everyone, or every admin, must use two-factor codes.**
 - [ ] **Should: refuse passwords known from leaks.** Needs a list on the server or an outside service, so it is a choice.
@@ -41,7 +41,7 @@ What a system that holds people's money needs before others rely on it, in this 
 - [x] Statements are opened in the browser. PDFs, their passwords, PAN and address do not reach the server, except for text or a picture that someone chooses to have read by AI. An Excel file made to fill the memory is stopped at 60 MB.
 - [x] Keys for other programs are stored as a hash, work only in the chosen spaces, are limited to 120 requests a minute, and never reach cards, people, logins or settings. They can be removed at once.
 - [x] Attached files are recognised by their content, only pictures and PDFs are taken, and browsers are told to run nothing in them. Pictures lose the place where they were taken before they leave the phone.
-- [x] Text recognition runs in a container without internet, special rights or stored data, and is scanned like the app. It has no login, so only the app can reach it.
+- [x] Text recognition runs in a container of its own without root or stored data, and is scanned like the app. It has no login, and its port is not open outside Docker. An optional file in the guide, under Security, also cuts it off from the internet.
 - [x] Reading files with AI is off until an admin sets it up. Then a person can send the text or picture of a file to the model, after seeing it. The key is encrypted, addresses are checked, redirects are refused, and answers are checked like any file.
 - [x] Nothing is kept on a device unless its owner turns that on. Then it is account names, balances and categories, **not encrypted by the app**, so it is as safe as the phone's own lock. Logging out deletes them.
 - [x] Notifications on a device are off until its owner turns them on. They hold no amounts and are encrypted for that browser. Only the known services of browser makers are called, so nobody can point the server at another computer. Logging out ends them.
@@ -53,7 +53,7 @@ What a system that holds people's money needs before others rely on it, in this 
 
 ### The server itself
 
-- [x] The app runs without root, without any special rights, and cannot change its own files.
+- [x] The app runs without root and cannot change its own files. An optional file in the guide, under Security, also takes away every special right and makes the container read-only.
 - [x] Errors and logs contain no amounts, names or keys.
 - [x] **No known serious vulnerability with a fix in what ships**, checked with `npm audit` for libraries and [Grype](https://github.com/anchore/grype) for the image. The image no longer contains `npm`, which it never needed and which brought most of them. Four moderate ones are in a tool only developers use. Version 0.1.0 was published before this and does have some.
 - [x] **Updates are proposed and checked by themselves.** Dependabot proposes new versions of libraries, base images and build steps every week, and waits 7 days with ordinary library updates, because harmful ones are usually found by then. Every Monday the code, a fresh image and the published one are scanned. A release with a serious, fixable vulnerability is refused.

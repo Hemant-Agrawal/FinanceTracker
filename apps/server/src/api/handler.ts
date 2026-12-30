@@ -33,7 +33,7 @@ function check(schema: z.ZodType | undefined, value: unknown): unknown {
 }
 
 /** The address for people's own scripts and tools. Only a key opens it, never a login cookie. */
-export function createApiHandler(db: Database, appUrl: string): Router {
+export function createApiHandler(db: Database, addressFor: (host?: string) => string): Router {
   const router = express.Router();
   const limiter = new Limiter(PER_MINUTE);
 
@@ -74,7 +74,10 @@ export function createApiHandler(db: Database, appUrl: string): Router {
   };
 
   // Says what there is, and nothing about anyone. The same for every server of this version.
-  router.get('/openapi.json', (_: Request, response: Response) => void response.json(openApi(appUrl)));
+  router.get(
+    '/openapi.json',
+    (request: Request, response: Response) => void response.json(openApi(addressFor(request.headers.host)))
+  );
   for (const route of ROUTES) router[route.method](route.path.replace('{id}', ':id'), answer(route));
   router.use(
     (_: Request, response: Response) => void response.status(404).json({ message: 'There is no such address.' })

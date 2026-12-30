@@ -41,26 +41,25 @@ You can also split the expense or give it to your family, like any other. When t
 
 Flat, evenly lit receipts work best. Faded or crumpled ones may not. Amounts are read as rupees.
 
-## Add it to your server
+## Is it running?
 
-You need a 64-bit system and about 1 GB of free memory. The download is about 200 MB.
+It starts together with the app, unless you turned it off or installed before it was included. You need a 64-bit system and about 1 GB of free memory. The download is about 200 MB.
 
-1. In `.env`, add `ml` to this line:
+1. This line must be in `.env`:
 
    ```ini
-   COMPOSE_PROFILES=bundled-db,ml
+   COMPOSE_PROFILES=ml
    ```
 
-   With your own Postgres, the line is `COMPOSE_PROFILES=ml`.
+   If your file is still called `compose.yaml` and has `bundled-db` there, keep that: `bundled-db,ml`.
 
-2. If your `compose.yaml` is from version 0.2.0 or older, [get the new one](../../server/update/) first.
-3. Start it:
+2. Start it:
 
    ```bash
    docker compose up -d
    ```
 
-Under **Server admin**, **Server**, you see whether **Text recognition** is running. To remove it, take `ml` out again and run `docker compose up -d --remove-orphans`.
+Under **Server admin**, **Server**, you see whether **Text recognition** is running. To turn it off, take `ml` out of that line and run `docker compose up -d --remove-orphans`.
 
 ### On a stronger computer
 
@@ -84,4 +83,4 @@ It has no login. Anyone who reaches the port can use it, and pictures travel the
 
 The idea comes from [Immich](https://immich.app): a separate container that only does this one thing. It uses the open [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) models through [RapidOCR](https://github.com/RapidAI/RapidOCR), which find words and where they stand. The rest is the app's own reader, the same as for a normal PDF. It does not guess what is missing, as a chat model might.
 
-The container cannot reach the internet, stores nothing and logs no content.
+The container sends nothing out, stores nothing and logs no content. To make sure, you can [cut it off from the internet](../../server/security/#lock-it-down-further).

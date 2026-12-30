@@ -14,13 +14,13 @@ Restoring replaces all data in the app with the backup. This cannot be undone.
 1. Stop the app:
 
    ```bash
-   docker compose stop app
+   docker compose stop richebutler-server
    ```
 
 2. Restore the newest backup, or put a name from the list instead of `latest`:
 
    ```bash
-   docker compose run --rm app node apps/server/dist/cli.js restore latest
+   docker compose run --rm richebutler-server node apps/server/dist/cli.js restore latest
    ```
 
    It asks for your key, and asks again before it replaces existing data. If anything fails, your current data stays as it was.
@@ -28,20 +28,20 @@ Restoring replaces all data in the app with the backup. This cannot be undone.
 3. Start the app. Everyone has to log in again:
 
    ```bash
-   docker compose start app
+   docker compose start richebutler-server
    ```
 
 To see the names of your backups:
 
 ```bash
-docker compose run --rm app node apps/server/dist/cli.js backups
+docker compose run --rm richebutler-server node apps/server/dist/cli.js backups
 ```
 
 ## On a new server
 
-1. Get `compose.yaml` as when you [install](../../start/install/).
-2. Put your saved `.env` next to it. Change `APP_URL` if the address is new.
-3. Put the backup file into the `BACKUP_FOLDER`, or keep the same S3 settings.
+1. Get `docker-compose.yml` as when you [install](../../start/install/).
+2. Put your saved `.env` next to it. If it has an `APP_URL` and the address is new, change it.
+3. Put the backup file into the `BACKUP_FOLDER`, or keep the same S3 settings if you use them.
 4. Run the restore command from above, then:
 
    ```bash

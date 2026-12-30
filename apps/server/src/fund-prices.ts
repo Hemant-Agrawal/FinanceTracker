@@ -45,7 +45,7 @@ export function parsePrices(text: string, wanted: Set<string>): ListedPrice[] {
 
 /**
  * Downloads the list at most once a day, and keeps only prices of funds that someone on this server holds. Does nothing
- * until an admin turns it on.
+ * while the feature is off.
  */
 export async function updatePrices(db: Database, load: LoadPrices = loadFromAmfi, now = new Date()): Promise<void> {
   if (!(await readFeatures(db)).fund_prices) return;

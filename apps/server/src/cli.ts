@@ -8,6 +8,7 @@ import { describeDatabase, readBackup, restoreInto } from '@/backup/read';
 import { BackupService } from '@/backup/service';
 import { listLocal, RemoteStorage } from '@/backup/storage';
 import { codeCipher } from '@/auth';
+import { fixedAddress } from '@/http/address';
 import { readConfig, type Config } from '@/config';
 import { createResetLink, turnOffTwoFactor } from '@/core/access';
 import { acceptLostSecret, changeSecret, countLost } from '@/core/secret-change';
@@ -167,8 +168,9 @@ async function run([command, value]: string[]): Promise<void> {
         await turnOffTwoFactor(db, value!);
         console.log('Two-factor codes are off for this login. The password still works.');
       } else {
-        const link = await createResetLink(db, 'cli', config.APP_URL, value!);
+        const link = await createResetLink(db, 'cli', fixedAddress(config), value!);
         console.log(`Open this link within 2 hours to set a new password:\n${link.url}`);
+        if (!config.APP_URL) console.log('On another device, write the address of this server instead of localhost.');
       }
     } finally {
       await pool.end();

@@ -46,7 +46,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - A bank account, cash, card or other account can be in another currency. Each of its transactions stores the amount in that currency and what it was worth in rupees on that day. So budgets, reports and past totals never change with the rate.
 - Balances are turned into rupees with the newest rate: the last one typed for that account, or the daily one, whichever is newer.
 - Money moved between two currencies needs both amounts. For spending, what the bank really charged in rupees can be typed instead of using the rate.
-- Daily rates come from the European Central Bank and start off. An admin decides. It lists about 30 currencies, without the Gulf ones, so those are typed by hand.
+- Daily rates come from the European Central Bank and start on. An admin can turn them off. It lists about 30 currencies, without the Gulf ones, so those are typed by hand.
 - Bills, goals, investments, loans and shared expenses are in rupees only. A foreign expense can be split afterwards, by what it was worth.
 - AI assistants can read accounts in other currencies, but not change them.
 - How many decimals a currency has is written down in the app, because browsers and servers disagree about some.
@@ -112,8 +112,14 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 ## Running it
 
-- A ready image for amd64 and arm64 is published on GitHub's registry with each version tag. Installing takes `compose.yaml` and `.env`, without the source code. `docs/INSTALL-WITH-AI.md` lets an AI agent do it.
-- `docker compose up` starts the app with a bundled Postgres. Setting `DATABASE_URL` uses another server.
+- A ready image for amd64 and arm64 is published on GitHub's registry with each version tag. Installing takes `docker-compose.yml` and `.env`, without the source code. `docs/INSTALL-WITH-AI.md` lets an AI agent do it.
+- Installing by hand must stay as simple as Immich or n8n: one short `docker-compose.yml`, and an `.env` with only what a person has to look at. The guide shows both to copy. Other settings are optional, explained only in the guide, and reach the app through `env_file`.
+- `install.sh` does the same with one command. It creates both secrets, never changes a file that exists, and stops when there is data of an earlier install, because a new password would not open it. CI runs it.
+- Containers are named `richebutler_server`, `richebutler_machine_learning` and `richebutler_database`. The service `db` keeps its name on purpose: after a rename, the old and the new Postgres could run on the same data at once.
+- `docker compose up` starts the app with Postgres and text recognition. Setting `DATABASE_URL` uses another server.
+- `APP_URL` is optional. Without it, the app works at every address that leads to it: a change is accepted when the page and the request have the same host, so other sites stay out. Behind HTTPS it is needed, because only then are cookies marked as secure. Email needs it for its links. When set, no other address works.
+- All data stays on the server. S3-compatible storage is only an optional second place for backups.
+- Limits such as read-only containers and a network without internet are an optional file in the guide, under Security.
 - On startup the app takes a lock, applies pending migrations, then starts. If a migration fails, it refuses to start and shows why.
 - Nothing is carried over from MongoDB.
 
@@ -124,7 +130,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Two-factor codes from an authenticator app are optional, and suggested to admins. Turning them on needs the password and one right code. Ten backup codes work once each. Ten wrong codes in a row lock the login for 15 minutes.
 - A device can be trusted for 30 days. A password reset ends that. Someone who lost everything is let back in by a server command only, never by an admin in the app.
 - Passkeys are optional. The device asks for a finger, face or PIN each time, so a passkey counts as both steps and needs no code. Adding or removing one takes the password. A password reset removes all of them, because one could have been added by whoever is being locked out. They need https and a name, so they do not work at a bare IP address, and stop working when the address of the server changes.
-- The first person who opens a new server creates its admin login, as in Immich and n8n. There was a one-time code from the server log before. It was removed to make installing simpler. Compose opens the app only on the server itself at first, and the guides say to create the login before anyone else can reach it. `ADMIN_EMAIL` and `ADMIN_PASSWORD` create it before the server listens at all. They are only looked at while nobody has a login.
+- The first person who opens a new server creates its admin login, as in Immich and n8n. There was a one-time code from the server log before. It was removed to make installing simpler. Compose opens the app to the home network, also as in Immich, and the guides say to create the login right away and to set up HTTPS before real use. `ADMIN_EMAIL` and `ADMIN_PASSWORD` create it before the server listens at all. They are only looked at while nobody has a login.
 - Nobody can sign up alone. An admin makes the login and hands over a first password, or sends an invite link. Without SMTP, the admin copies the invite or reset link.
 - A login made by an admin can do nothing before its person chooses their own password. The first one then stops working, on every device.
 - A server command recovers a locked-out admin.
@@ -176,7 +182,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 ## Text recognition
 
-- An optional container of its own, `machine-learning`, after the example of Immich. It gets a picture and gives back words with their place. It knows nothing about money, stores nothing, and cannot reach the internet. The app looks if it is there, and works without it.
+- An optional container of its own, `machine-learning`, after the example of Immich. It gets a picture and gives back words with their place. It knows nothing about money, stores nothing, and sends nothing out. On by default, and turned off by taking `ml` out of `COMPOSE_PROFILES`. The app looks if it is there, and works without it.
 - It uses the PaddleOCR models through RapidOCR. They are part of the image, so nothing is downloaded later.
 - The app's own statement reader does the thinking, with the same checks against the printed balance as for a PDF. A small general model (Qwen3-VL 2B) was tried in its place: it swapped money in and out, made up rows, and needed about 4 GB.
 - The browser opens the file and draws scanned pages. The server gets pictures only, passes them on, and keeps nothing.
@@ -223,7 +229,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - An investment account with funds shows what they are worth, plus money moved in after the last statement.
 - Cost sells the oldest units first. The yearly return needs the full history and 90 days, otherwise it stays empty.
 - Fund names and prices from a statement are only used for that person's holding. Shared prices come only from AMFI.
-- Daily AMFI prices start off, because AMFI allows its site for personal, non-commercial use. An admin decides. Only prices of funds held on the server are kept.
+- Daily AMFI prices start on. AMFI allows its site for personal, non-commercial use, so an admin whom that does not fit turns them off. Only prices of funds held on the server are kept.
 - The newest import of an account can be undone.
 - Facts only. The app gives no investment advice.
 
@@ -373,11 +379,11 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 ## Admin panel and feature flags
 
-- A setting such as `FEATURE_REWARDS=0` or `=1` fixes a feature for the whole server. It wins over the switch in the app, whose choice is kept for when the line is taken out again. The name is `FEATURE_` and the key of the feature. A new feature needs a line in `compose.yaml` too, which a test checks.
+- A setting such as `FEATURE_REWARDS=0` or `=1` fixes a feature for the whole server. It wins over the switch in the app, whose choice is kept for when the line is taken out again. The name is `FEATURE_` and the key of the feature. A new feature needs a line in the guide under Settings, which a test checks.
 
 - Admin panel: users, invites, feature flags, email test, backups, background jobs, version.
 - Blocking a login logs the person out and stops sign-in. Nothing they own is deleted. At least one working admin always remains.
-- Unfinished features start off, which also hides them from the menu.
+- Every finished feature starts on. Unfinished features start off, which also hides them from the menu.
 - It never shows anyone's private money data.
 - Feature flags are simple switches in Postgres. They hide features. Permissions protect data.
 

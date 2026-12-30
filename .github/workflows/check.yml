@@ -45,7 +45,23 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - run: docker build .
+      - run: shellcheck install.sh
+      - run: docker build --tag ghcr.io/hemant-agrawal/richebutler:latest .
+      # With the files and the image of this commit. Run twice, because the second time must change nothing.
+      - name: Install it like a person does
+        env:
+          COMPOSE_PROFILES: ''
+        run: |
+          mkdir "$RUNNER_TEMP/files" "$RUNNER_TEMP/home"
+          cp docker-compose.yml install.sh "$RUNNER_TEMP/files/"
+          cp .env.example "$RUNNER_TEMP/files/example.env"
+          export RICHEBUTLER_SOURCE="file://$RUNNER_TEMP/files"
+          cd "$RUNNER_TEMP/home"
+          sh < "$RUNNER_TEMP/files/install.sh"
+          before=$(sha256sum richebutler/.env)
+          sh < "$RUNNER_TEMP/files/install.sh"
+          test "$before" = "$(sha256sum richebutler/.env)"
+          curl -fsS http://localhost:7227/api/status | grep needsSetup
 
   machine-learning:
     runs-on: ubuntu-latest
@@ -53,7 +69,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: docker build --tag richebutler-ml:check machine-learning
-      # The way it runs for people: no internet, no rights, and files that cannot be changed.
+      # Must work without internet, rights or files that can be changed, as the guide offers under Security.
       - run: >
           docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL
           richebutler-ml:check python -m unittest -v test_server

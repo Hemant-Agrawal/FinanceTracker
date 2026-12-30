@@ -1613,6 +1613,8 @@ export default {
     'Öffne die Einstellungen, dann Konnektoren, und füge einen eigenen Konnektor hinzu.',
   'Open Shortcuts, then Automation, and add a new one for Message.':
     'Öffne Kurzbefehle, dann Automation, und füge eine neue für Nachricht hinzu.',
+  'This address does not lead straight to the server. If it is the right one, set APP_URL to it on the server.':
+    'Diese Adresse führt nicht direkt zum Server. Wenn sie richtig ist, trage sie auf dem Server bei APP_URL ein.',
   'Open the app at {v1}. If the address is wrong, change APP_URL on the server.':
     'Öffne die App unter {v1}. Wenn die Adresse falsch ist, ändere APP_URL auf dem Server.',
   'Open this if dates, names or amounts look wrong.': 'Öffne das, wenn Daten, Namen oder Beträge falsch aussehen.',
