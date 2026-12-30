@@ -7,7 +7,15 @@ import { explained } from '@/core/errors';
 import { getEntry, updateEntry } from '@/core/edit';
 import { exportTransactions } from '@/core/export';
 import { previewImport, runImport, undoImport } from '@/core/imports';
-import { addEntry, createAccount, listAccounts, listTransactions, setDeleted, type NewEntry } from '@/core/ledger';
+import {
+  addEntry,
+  createAccount,
+  getTransaction,
+  listAccounts,
+  listTransactions,
+  setDeleted,
+  type NewEntry,
+} from '@/core/ledger';
 import { addForFamily, shareWithFamily } from '@/core/moves';
 import { balanceAt, lockAccount, unlockAccount } from '@/core/reconcile';
 import { addRefund, linkRefund, unlinkRefund } from '@/core/refunds';
@@ -94,7 +102,7 @@ describe('a payment over several categories', () => {
     expect((await listBudgets(db, actor, spaceId, DAY))[0]!.spent).toBe(300_00);
     expect((await getToday(db, actor, spaceId, DAY)).spent).toBe(1000_00);
     // Found through either category, but only once.
-    expect((await list({ category: 'Groceries' })).map(item => item.id)).toEqual([id]);
+    expect((await list({ category: ['Groceries'] })).map(item => item.id)).toEqual([id]);
     expect((await list({ search: 'shopping' })).map(item => item.id)).toEqual([id]);
     expect(await exportTransactions(db, actor)).toContain('Shopping 700.00; Groceries 300.00');
   });
@@ -157,7 +165,11 @@ describe('money that comes back', () => {
     expect(await totals('income')).toEqual({});
     expect(await balance()).toBe(99_400_00);
     expect(await row(id)).toMatchObject({ refunded: 400_00, refundOf: null });
-    expect(await row(back)).toMatchObject({ amount: 400_00, type: 'expense', refundOf: { id, description: 'Shop' } });
+    expect(await row(back)).toMatchObject({
+      amount: 400_00,
+      type: 'expense',
+      refundOf: { id, description: 'Shop', amount: -1000_00 },
+    });
     const more = (amount: number, date = '2026-12-13') => addRefund(db, actor, id, { amount, date, accountId: bank });
     expect(await refusal(more(600_01))).toContain('More cannot come back');
     expect(await refusal(more(1, '2026-12-01'))).toContain('before it was spent');
@@ -338,7 +350,7 @@ describe('rules', () => {
     expect(await applyRule(db, actor, id, false)).toEqual({ count: 3 });
     expect(await totals()).toEqual({ 'Eating out': 30_00, 'Other spending': 20_00, Groceries: 20_00, Fun: 10_00 });
     expect(await applyRule(db, actor, id, false)).toEqual({ count: 0 });
-    expect(await list({ category: 'Eating out' })).toHaveLength(3);
+    expect(await list({ category: ['Eating out'] })).toHaveLength(3);
   });
 
   it('are replaced and removed, and belong to their space', async () => {
@@ -398,5 +410,49 @@ describe('expected income', () => {
     await payBill(db, actor, id, { dueDate: '2026-12-31', amount: 51_000_00, date: '2026-12-30', accountId: bank });
     expect(await balance()).toBe(1_51_000_00);
     expect(await totals('income')).toEqual({ Salary: 51_000_00 });
+  });
+});
+
+describe('narrowing down the list', () => {
+  it('takes several of a kind, and everything together', async () => {
+    const { actor, spaceId, bank, spend, list } = await person('ira');
+    const card = await openAccount(db, actor, spaceId, 'Card', 0);
+    const names = async (more: object) => (await list({ type: 'expense', ...more })).map(row => row.description).sort();
+    const tea = await spend(20_00, 'Eating out', { description: 'Tea', tags: ['Work'] });
+    await spend(900_00, 'Groceries', { description: 'Shop', accountId: card });
+    const shoes = await spend(4000_00, 'Shopping', { description: 'Shoes', tags: ['Trip'] });
+    await addRefund(db, actor, shoes, { amount: 500_00, date: DAY, accountId: bank });
+    await db.update(ledgerTransaction).set({ needsReview: true }).where(eq(ledgerTransaction.id, tea));
+
+    expect(await names({ category: ['Eating out', 'Groceries'] })).toEqual(['Shop', 'Tea']);
+    expect(await names({ account: [card] })).toEqual(['Shop']);
+    expect(await names({ account: [card, bank] })).toHaveLength(4);
+    expect(await names({ min: 20_00, max: 900_00 })).toHaveLength(3);
+    expect(await names({ min: 900_01 })).toEqual(['Shoes']);
+    expect(await names({ max: 0 })).toEqual([]);
+    expect(await names({ tag: ['work', 'trip'] })).toEqual(['Shoes', 'Tea']);
+    expect(await names({ only: ['refund'] })).toHaveLength(2);
+    expect(await names({ only: ['refund', 'review'] })).toHaveLength(3);
+    expect(await names({ only: ['split', 'files'] })).toEqual([]);
+    expect(await names({ only: ['refund'], account: [card] })).toEqual([]);
+    expect(await names({ category: [], account: [], only: [] })).toHaveLength(4);
+  });
+
+  it('finds what was paid for a family, and says who shares it', async () => {
+    const { actor, bank, spend, list, row } = await person('jaya');
+    const other = await createMember(db, admin, 'kabir');
+    const family = await createFamilySpace(db, actor, 'Nest');
+    await db.transaction(tx => addMember(tx, family.id, other.userId, 'viewer'));
+    const own = await spend(50_00, 'Fun');
+    const paid = { type: 'expense' as const, accountId: bank, amount: 10_00, category: 'Fun', date: DAY };
+    await addForFamily(db, actor, family.id, { ...paid, description: 'Park' });
+    const [mine] = await list({ only: ['family'] });
+    expect(mine).toMatchObject({ description: 'Park', type: 'transfer', people: ['jaya', 'kabir'] });
+    expect((await row(own)).people).toEqual(['jaya']);
+    expect(await list({ space: 'all', only: ['family'] })).toHaveLength(2);
+    // A program that only knows the private space.
+    const key = { ...actor, spaces: [mine!.spaceId] };
+    expect((await getTransaction(db, key, mine!.id)).people).toEqual(['jaya']);
+    expect(await refusal(getTransaction(db, other, mine!.id))).toContain('not found');
   });
 });

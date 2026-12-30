@@ -60,6 +60,35 @@ it('writes amounts of another currency with that currency', async () => {
   expect(line!.changes).toEqual([{ field: 'amount', from: 500, to: 700, currency: 'USD' }]);
 });
 
+it('can be searched, narrowed down, and read on where a list ended', async () => {
+  const bank = await newAccount(asha, 'Zebra Bank');
+  const spend = { type: 'expense', accountId: bank, category: 'Fuel', amount: 90_000, date: '2026-12-01' };
+  for (const description of ['Zebra petrol', 'Zebra diesel']) {
+    await asha.call('POST', '/api/transactions', { ...spend, description });
+  }
+  const names = async (query: string) => (await history(asha, query)).map(line => line.name);
+  const zebra = (query: string) => names(`search=zebra&${query}`);
+  expect(await names('search=A%20PETR')).toEqual(['Zebra petrol']);
+  expect(await names('search=100%25')).toEqual([]);
+  expect(await names('search=nothing&searchActions=account.create')).toContain('Zebra Bank');
+  expect(await zebra('area=transaction')).toEqual(['Zebra diesel', 'Zebra petrol']);
+  expect(await zebra('area=transaction&area=account')).toEqual(['Zebra diesel', 'Zebra petrol', 'Zebra Bank']);
+  expect(await zebra('via=ai')).toEqual([]);
+  const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
+  expect(await zebra(`until=${hourAgo}`)).toEqual([]);
+  expect(await zebra(`from=${hourAgo}`)).toHaveLength(3);
+
+  // An account alone, or with everything booked on it.
+  expect(await names(`subject=${bank}`)).toEqual(['Zebra Bank']);
+  expect(await names(`subject=${bank}&entries=true`)).toEqual(['Zebra diesel', 'Zebra petrol', 'Zebra Bank']);
+
+  const [newest, ...older] = await history(asha, 'search=zebra');
+  const page = (await asha.call('GET', `/api/history?search=zebra&before=${newest!.id}`)).body;
+  expect(page.rows).toEqual(older);
+  // How many there are does not change while reading on.
+  expect(page.total).toBe(3);
+});
+
 it('leaves a line for every change that can be made', { timeout: 60_000 }, async () => {
   const person = await server.join('everything');
   const { examples } = await fillSpace(server, person, person.spaceId, 'Thing');

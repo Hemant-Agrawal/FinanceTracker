@@ -125,8 +125,8 @@ Tell the user:
 
 1. Unless they set `ADMIN_EMAIL`: open the app **now**, at `http://` + the server's address + `:7227`, or at their domain, and choose the admin name, email and password in the browser. Do not do this for them. The first person to do it runs the server, so it comes before the address is reachable from the internet.
 2. **Save a copy of `.env` somewhere safe**, such as a password manager. Saved cards and bank details cannot be read without its `APP_SECRET`, not even from a backup.
-3. Turn on backups in the app under **Server admin**, **Server**, and save the backup key too.
-4. Others join only when an admin creates their login under **Server admin**, **People**.
+3. Turn on backups in the app under **Settings**, **Backups**, and save the backup key too.
+4. Others join only when an admin creates their login under **Settings**, **User management**.
 
 End with a short list: the folder, the address, the port, who can reach it, and what is still open. Do not include secrets.
 

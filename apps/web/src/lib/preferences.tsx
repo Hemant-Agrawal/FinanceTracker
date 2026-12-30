@@ -35,6 +35,7 @@ function usePreferenceValues() {
   const [theme, setTheme] = useSaved<Theme>('look', firstTheme(), ['light', 'dark', 'device']);
   const [amounts, setAmounts] = useSaved('amounts', 'shown', ['shown', 'hidden']);
   const [menu, setMenu] = useSaved('menu', 'open', ['open', 'folded']);
+  const [openGroup, setOpenGroup] = useSaved<string>('menu-group', 'money');
   const deviceIsDark = useMedia('(prefers-color-scheme: dark)');
   const isDark = theme === 'dark' || (theme === 'device' && deviceIsDark);
 
@@ -49,9 +50,12 @@ function usePreferenceValues() {
       amountsHidden: amounts === 'hidden',
       toggleAmounts: () => setAmounts(amounts === 'hidden' ? 'shown' : 'hidden'),
       menuFolded: menu === 'folded',
+      /** The one group of the menu that shows its pages. Empty when all are closed. */
+      openGroup,
+      setOpenGroup,
       toggleMenu: () => setMenu(menu === 'folded' ? 'open' : 'folded'),
     }),
-    [theme, setTheme, amounts, setAmounts, menu, setMenu]
+    [theme, setTheme, amounts, setAmounts, menu, setMenu, openGroup, setOpenGroup]
   );
 }
 

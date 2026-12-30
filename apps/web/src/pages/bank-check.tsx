@@ -1,3 +1,5 @@
+import { Columns } from '@/ui/page';
+import { AccountLink } from '@/ui/account-link';
 import type { BankFinding, BankFindingKind, SavingsCheck } from '@richebutler/contract';
 import {
   BadgePercent,
@@ -19,7 +21,8 @@ import { NotFoundPage } from '@/pages/not-found';
 import { Amount } from '@/ui/amount';
 import { Button } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
-import { FormButtons, IconTile } from '@/ui/entry-parts';
+import { FormButtons } from '@/ui/entry-parts';
+import { IconTile } from '@/ui/icon-tile';
 import { Field, Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Section } from '@/ui/section';
@@ -46,7 +49,7 @@ export function BankCheckPage() {
   const open = data?.findings.filter(item => !item.done) ?? [];
   const done = data?.findings.filter(item => item.done) ?? [];
   return (
-    <div className="flex max-w-4xl flex-col gap-4 pb-4">
+    <div className="page-wide flex flex-col gap-4 pb-4">
       <div>
         <h1 className="text-title font-bold">{t('Bank check')}</h1>
         <p className="max-w-prose text-muted">
@@ -56,30 +59,32 @@ export function BankCheckPage() {
       <Problem error={error} />
       {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-60 rounded-card" />}
       {data && (
-        <Section title={open.length > 0 ? t('Worth asking about') : t('Findings')}>
-          {open.map(item => (
-            <Finding key={item.key} item={item} />
-          ))}
-          {open.length === 0 && (
-            <Message icon={CircleCheck} title={t('Nothing odd found')}>
-              {data.looked === 0
-                ? t('Import a statement first. Then fees, double payments and dearer subscriptions show up here.')
-                : t('{count} payments of the last year were looked at.', { count: data.looked })}
-            </Message>
-          )}
-          {done.length > 0 && (
-            <button
-              onClick={() => setShowDone(!showDone)}
-              aria-expanded={showDone}
-              className="h-11 w-full px-4 text-left font-semibold text-accent"
-            >
-              {showDone ? t('Hide what is done') : t('Show {count} done', { count: done.length })}
-            </button>
-          )}
-          {showDone && done.map(item => <Finding key={item.key} item={item} />)}
-        </Section>
+        <Columns>
+          <Section title={open.length > 0 ? t('Worth asking about') : t('Findings')}>
+            {open.map(item => (
+              <Finding key={item.key} item={item} />
+            ))}
+            {open.length === 0 && (
+              <Message icon={CircleCheck} title={t('Nothing odd found')}>
+                {data.looked === 0
+                  ? t('Import a statement first. Then fees, double payments and dearer subscriptions show up here.')
+                  : t('{count} payments of the last year were looked at.', { count: data.looked })}
+              </Message>
+            )}
+            {done.length > 0 && (
+              <button
+                onClick={() => setShowDone(!showDone)}
+                aria-expanded={showDone}
+                className="h-11 w-full px-4 text-left font-semibold text-accent"
+              >
+                {showDone ? t('Hide what is done') : t('Show {count} done', { count: done.length })}
+              </button>
+            )}
+            {showDone && done.map(item => <Finding key={item.key} item={item} />)}
+          </Section>
+          {data.savings.length > 0 && <Savings items={data.savings} />}
+        </Columns>
       )}
-      {data && data.savings.length > 0 && <Savings items={data.savings} />}
     </div>
   );
 }
@@ -154,7 +159,9 @@ function Savings({ items }: { items: SavingsCheck[] }) {
       {items.map(item => (
         <div key={item.accountId} className="flex items-center gap-3 px-4 py-2.5">
           <div className="min-w-0 flex-1">
-            <p className="truncate font-semibold">{item.account}</p>
+            <p className="truncate font-semibold">
+              <AccountLink id={item.accountId}>{item.account}</AccountLink>
+            </p>
             <p className="text-small text-muted">
               {item.paid
                 ? rich('About {rate} a year: {interest} from {from} to {to}', {

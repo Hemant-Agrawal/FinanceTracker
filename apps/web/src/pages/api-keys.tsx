@@ -1,3 +1,4 @@
+import { Split } from '@/ui/page';
 import type { ApiAccess, ApiKey, NewApiKey } from '@richebutler/contract';
 import { KeyRound, Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -23,7 +24,7 @@ export function ApiKeysPage() {
   const [adding, setAdding] = useState(false);
   if (!features.api) return <NotFoundPage />;
   return (
-    <div className="flex max-w-3xl flex-col gap-3 pb-4">
+    <div className="page-wide flex flex-col gap-4 pb-4">
       <div className="flex min-h-(--control-h) items-center justify-between gap-3">
         <h1 className="text-title font-bold">{t('API keys')}</h1>
         <Button look="main" onClick={() => setAdding(true)}>
@@ -31,32 +32,39 @@ export function ApiKeysPage() {
           {t('New key')}
         </Button>
       </div>
-      <p className="max-w-prose text-muted">
-        {t(
-          'For your own scripts and tools, such as a spreadsheet or home automation. A key works only in the spaces you choose, and never opens cards, logins or settings. AI assistants are connected on their own page.'
-        )}
-      </p>
-      <Problem error={keys.error} />
-      <Section title={t('Keys')}>
-        {keys.data?.length === 0 && (
-          <Message icon={KeyRound} title={t('No key yet')}>
-            {t('Make one for each program, so you can remove a single one later.')}
-          </Message>
-        )}
-        {keys.data?.map(item => (
-          <KeyRow key={item.id} item={item} />
-        ))}
-      </Section>
-      <p className="text-muted">
-        {rich('Everything a program can ask for is described at {link}', {
-          link: (
-            <a href="/api/v1/openapi.json" className="font-semibold text-accent underline underline-offset-4">
-              {'/api/v1/openapi.json'}
-            </a>
-          ),
-        })}
-        {t(', in the OpenAPI format.')}
-      </p>
+      <Split
+        side={
+          <>
+            <p className="max-w-prose text-muted">
+              {t(
+                'For your own scripts and tools, such as a spreadsheet or home automation. A key works only in the spaces you choose, and never opens cards, logins or settings. AI assistants are connected on their own page.'
+              )}
+            </p>
+            <p className="text-muted">
+              {rich('Everything a program can ask for is described at {link}', {
+                link: (
+                  <a href="/api/v1/openapi.json" className="font-semibold text-accent underline underline-offset-4">
+                    {'/api/v1/openapi.json'}
+                  </a>
+                ),
+              })}
+              {t(', in the OpenAPI format.')}
+            </p>
+          </>
+        }
+      >
+        <Problem error={keys.error} />
+        <Section title={t('Keys')}>
+          {keys.data?.length === 0 && (
+            <Message icon={KeyRound} title={t('No key yet')}>
+              {t('Make one for each program, so you can remove a single one later.')}
+            </Message>
+          )}
+          {keys.data?.map(item => (
+            <KeyRow key={item.id} item={item} />
+          ))}
+        </Section>
+      </Split>
       <Dialog title={t('New key')} open={adding} onOpenChange={setAdding}>
         <AddKey onDone={() => setAdding(false)} />
       </Dialog>

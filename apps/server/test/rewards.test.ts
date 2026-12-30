@@ -257,3 +257,134 @@ describe('cards', () => {
     await expect(rewards.addRewardEntry(db, actor, card, { ...entry, kind: 'used' })).rejects.toThrow('is money');
   });
 });
+
+describe('what one payment gave', () => {
+  it('adds up to the statement, also with limits and refunds', () => {
+    const plan = cashback({ rules: [rule({ cap: 60_00, baseAfterCap: true })], cap: 70_00 });
+    const meals = [1, 2, 3].map(day =>
+      spend(1000_00, { date: `2026-12-0${day}`, category: 'Eating out', id: String(day) })
+    );
+    const { each, earned } = earnedIn(plan, [...meals, spend(2000_00, { date: '2026-12-09', id: 'x' })]);
+    // 50, then 10 up to the limit and 8 for the rest, then 2 until the limit of the card, then nothing.
+    expect(each.map(item => item.earned)).toEqual([50_00, 18_00, 2_00, 0]);
+    expect(earned).toBe(70_00);
+    const back = earnedIn(cashback(), [spend(500_00), spend(-200_00, { date: '2026-12-08' })]);
+    expect(back.each.map(item => item.earned)).toEqual([5_00, -2_00]);
+  });
+});
+
+describe('fees and goals', () => {
+  let db: Database;
+  let admin: Actor;
+  beforeAll(async () => {
+    ({ db } = await createDatabase());
+    admin = await createAdmin(db);
+  });
+  const goal = {
+    kind: 'lounge' as const,
+    label: '2 visits',
+    spend: 1000_00,
+    period: 'quarter' as const,
+    worth: 800_00,
+  };
+  const terms = { statementDay: 15, annualFee: 500_00, feeDate: '2020-10-10', skipsUnrewarded: true, goals: [] };
+
+  async function owner(name: string) {
+    const actor = await createMember(db, admin, name);
+    const spaceId = await privateSpace(db, actor);
+    const common = { spaceId, holder: null, openingBalance: 0, date: '2026-01-01' };
+    const card = await createAccount(db, actor, { ...common, name: 'Card', kind: 'card' });
+    const bank = await createAccount(db, actor, { ...common, name: 'Bank', kind: 'bank', openingBalance: 90_000_00 });
+    const pay = (amount: number, date: string, category = 'Shopping') =>
+      addEntry(db, actor, { type: 'expense', accountId: card, category, amount, date, description: category });
+    const overview = () => rewards.cardOverview(db, actor, card, TODAY);
+    return { actor, card, bank, pay, overview };
+  }
+
+  it('says how far each goal is, and whether the card pays for itself', async () => {
+    const { actor, card, pay, overview } = await owner('goals');
+    const zero = rule({ label: 'Fuel', categories: ['Fuel'], earn: 0 });
+    await rewards.saveRewardPlan(db, actor, card, cashback({ rules: [zero] }));
+    await pay(900_00, '2026-09-30');
+    await pay(700_00, '2026-10-09');
+    await pay(600_00, '2026-10-10');
+    await pay(5000_00, '2026-12-01', 'Fuel');
+    const fee = { kind: 'fee' as const, label: '', spend: 2000_00, period: 'year' as const, worth: null };
+    await rewards.saveCardTerms(db, actor, card, { ...terms, goals: [fee, goal] });
+
+    const found = await overview();
+    expect(found.year).toEqual({ from: '2026-10-10', to: '2027-10-09', spent: 5600_00 });
+    expect(found.financialYear).toEqual({ from: '2026-04-01', to: '2027-03-31', spent: 7200_00 });
+    expect(found.quarter).toEqual({ from: '2026-10-01', to: '2026-12-31', spent: 6300_00 });
+    expect(found.month.spent).toBe(5000_00);
+    expect(found.statement).toEqual({ from: '2026-12-16', to: '2027-01-15', spent: 0 });
+    // Fuel earns nothing, so it does not count.
+    expect(found.goals).toMatchObject([
+      { kind: 'fee', spent: 600_00, left: 1400_00, isReached: false },
+      { kind: 'lounge', spent: 1300_00, left: 0, isReached: true },
+    ]);
+    // 1% of 600 since the fee, and the lounge, less the fee.
+    expect(found.value).toEqual({ earned: 6_00, goals: 800_00, fee: 500_00, isFeeWaived: false, net: 306_00 });
+
+    await rewards.saveCardTerms(db, actor, card, { ...terms, skipsUnrewarded: false, goals: [fee] });
+    expect((await overview()).value).toMatchObject({ isFeeWaived: true, net: 6_00 });
+    // The day of the bill stays when the rates go, and the other way round.
+    await rewards.removeRewardPlan(db, actor, card);
+    expect(await overview()).toMatchObject({ terms: { statementDay: 15 }, value: { earned: null, net: 0 } });
+  });
+
+  it('knows the last bill, and what of it is paid', async () => {
+    const { actor, card, bank, pay, overview } = await owner('billed');
+    await rewards.saveCardTerms(db, actor, card, terms);
+    await pay(3000_00, '2026-12-10');
+    await pay(400_00, '2026-12-16');
+    expect((await overview()).billed).toEqual({ on: '2026-12-15', amount: 3000_00, open: 3000_00 });
+    const move = { type: 'transfer' as const, accountId: bank, toAccountId: card, description: 'Bill' };
+    await addEntry(db, actor, { ...move, amount: 1000_00, date: '2026-12-20' });
+    expect((await overview()).billed.open).toBe(2000_00);
+    await addEntry(db, actor, { ...move, amount: 2400_00, date: '2026-12-21' });
+    expect((await overview()).billed.open).toBe(0);
+  });
+
+  it('tell on each transaction what it gave', async () => {
+    const { actor, card, bank, pay } = await owner('each');
+    await rewards.saveRewardPlan(
+      db,
+      actor,
+      card,
+      cashback({ kind: 'points', earn: 4, per: 150_00, pointValue: 2500, statementDay: 5 })
+    );
+    const ids = [await pay(450_00, '2026-12-05'), await pay(100_00, '2026-12-06')];
+    const cash = await addEntry(db, actor, {
+      type: 'expense',
+      accountId: bank,
+      category: 'Fun',
+      amount: 900_00,
+      date: '2026-12-05',
+      description: 'Not by card',
+    });
+    const rows = [...ids, cash].map((id, index) => ({
+      id,
+      accountId: index < 2 ? card : bank,
+      date: index === 1 ? '2026-12-06' : '2026-12-05',
+    }));
+    expect((await rewards.withRewards(db, rows)).map(row => row.reward)).toEqual([
+      { kind: 'points', amount: 12, worth: 3_00 },
+      { kind: 'points', amount: 0, worth: 0 },
+      undefined,
+    ]);
+    expect(await rewards.withRewards(db, [])).toEqual([]);
+  });
+
+  it('refuse a goal for a fee there is not, and strangers', async () => {
+    const { actor, card } = await owner('strict');
+    const stranger = await owner('other');
+    const fee = { kind: 'fee' as const, label: '', spend: 1, period: 'year' as const, worth: null };
+    const save = (more: object, who = actor) => rewards.saveCardTerms(db, who, card, { ...terms, ...more });
+    await expect(save({ annualFee: 0, goals: [fee] })).rejects.toThrow('Enter the yearly fee first');
+    await expect(save({ goals: [fee, fee] })).rejects.toThrow('only have one goal');
+    await expect(save({}, stranger.actor)).rejects.toThrow('not found');
+    await expect(rewards.cardOverview(db, stranger.actor, card, TODAY)).rejects.toThrow('not found');
+    await expect(save({}, { ...actor, via: 'ai' })).rejects.toThrow('assistant');
+  });
+});

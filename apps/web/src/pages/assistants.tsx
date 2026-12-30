@@ -1,3 +1,4 @@
+import { Column, Columns } from '@/ui/page';
 import type { AiAccess, AiConnection, NewAiConnection } from '@richebutler/contract';
 import { CircleCheck, Plus, Sparkles } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -43,7 +44,7 @@ export function AssistantsPage() {
   const past = requests.data?.filter(item => item.status !== 'pending') ?? [];
 
   return (
-    <div className="flex max-w-3xl flex-col gap-3 pb-4">
+    <div className="page-wide flex flex-col gap-4 pb-4">
       <div className="flex min-h-(--control-h) items-center justify-between gap-3">
         <h1 className="text-title font-bold">{t('AI assistants')}</h1>
         <Button look="main" onClick={() => setConnecting(true)}>
@@ -52,33 +53,37 @@ export function AssistantsPage() {
         </Button>
       </div>
       <Problem error={connections.error ?? requests.error} />
-      <Section title={t('Waiting for you')}>
-        {requests.data && waiting.length === 0 && (
-          <Message icon={CircleCheck} title={t('Nothing is waiting')}>
-            {t('Changes that need your approval show up here.')}
-          </Message>
+      <Columns>
+        <Column>
+          <Section title={t('Waiting for you')}>
+            {requests.data && waiting.length === 0 && (
+              <Message icon={CircleCheck} title={t('Nothing is waiting')}>
+                {t('Changes that need your approval show up here.')}
+              </Message>
+            )}
+            {waiting.map(item => (
+              <RequestCard key={item.id} request={item} />
+            ))}
+          </Section>
+          <Section title={t('Connected')}>
+            {connections.data?.length === 0 && (
+              <Message icon={Sparkles} title={t('No assistant connected')}>
+                {t('Connect Claude to ask about your spending, or to write down what you spent by telling it.')}
+              </Message>
+            )}
+            {connections.data?.map(item => (
+              <ConnectionRow key={item.id} item={item} />
+            ))}
+          </Section>
+        </Column>
+        {past.length > 0 && (
+          <Section title={t('Last 30 days')}>
+            {past.map(item => (
+              <RequestCard key={item.id} request={item} />
+            ))}
+          </Section>
         )}
-        {waiting.map(item => (
-          <RequestCard key={item.id} request={item} />
-        ))}
-      </Section>
-      <Section title={t('Connected')}>
-        {connections.data?.length === 0 && (
-          <Message icon={Sparkles} title={t('No assistant connected')}>
-            {t('Connect Claude to ask about your spending, or to write down what you spent by telling it.')}
-          </Message>
-        )}
-        {connections.data?.map(item => (
-          <ConnectionRow key={item.id} item={item} />
-        ))}
-      </Section>
-      {past.length > 0 && (
-        <Section title={t('Last 30 days')}>
-          {past.map(item => (
-            <RequestCard key={item.id} request={item} />
-          ))}
-        </Section>
-      )}
+      </Columns>
       <Dialog title={t('Connect an assistant')} open={connecting} onOpenChange={setConnecting}>
         <ConnectForm onDone={() => setConnecting(false)} />
       </Dialog>

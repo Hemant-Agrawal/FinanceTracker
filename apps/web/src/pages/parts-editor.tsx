@@ -2,6 +2,7 @@ import type { EntryPart, Paise } from '@richebutler/contract';
 import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { formatMoney, parseMoney, typedMoney } from '@/lib/money';
+import { MoneyInput } from '@/ui/money-input';
 import { Amount } from '@/ui/amount';
 import { Button } from '@/ui/button';
 import { rich, t } from '@/lib/i18n';
@@ -80,7 +81,7 @@ export function PartsEditor({ parts, names, amount, onStop }: PartsEditorProps) 
                 </option>
               ))}
             </select>
-            <input
+            <MoneyInput
               aria-label={t('Amount for {category}', {
                 category: categoryTitle(row.category) || t('category {index}', { index: index + 1 }),
               })}

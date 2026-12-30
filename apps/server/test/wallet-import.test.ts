@@ -113,8 +113,9 @@ async function person(name: string) {
 
 describe('reading a Wallet file', () => {
   it('finds accounts, categories and both sides of moved money', async () => {
-    const { read, open } = await person('reader');
+    const { actor, read, open } = await person('reader');
     const id = await open('bank', 0);
+    const cash = (await listAccounts(db, actor, 'all')).find(item => item.kind === 'cash')!;
     const file = await read();
     expect(file).toMatchObject({
       from: '2026-11-01',
@@ -126,7 +127,7 @@ describe('reading a Wallet file', () => {
     });
     expect(file.accounts).toEqual([
       expect.objectContaining({ name: 'Bank', rows: 3, total: 73_799_50, suggestion: id, rate: null }),
-      expect.objectContaining({ name: 'Cash', rows: 3, total: 4_000_00, suggestion: null }),
+      expect.objectContaining({ name: 'Cash', rows: 3, total: 4_000_00, suggestion: cash.id }),
     ]);
     expect(file.categories.map(item => [item.name, item.kind, item.suggestion, item.isMoved])).toEqual([
       ['Groceries', 'expense', 'Groceries', false],
@@ -224,7 +225,7 @@ describe('importing a Wallet file', () => {
     const choices = choose(await read());
     choices.accounts[1]!.to = null;
     expect(await run(FILE, choices)).toMatchObject({ added: 3 });
-    expect(await balances()).toEqual({ Bank: 73_799_50 });
+    expect(await balances()).toEqual({ Bank: 73_799_50, Cash: 0 });
     const [, , third] = await list();
     expect(third).toMatchObject({ type: 'expense', category: 'Other spending', amount: -5000_00 });
   });
@@ -306,7 +307,7 @@ describe('undoing a Wallet import', () => {
     expect(await balances()).toEqual({ Bank: 500_00, Cash: 4_000_00 });
     await undoImport(db, actor, batchId);
     expect(await names()).toEqual(before);
-    expect(await balances()).toEqual({ Bank: 500_00 });
+    expect(await balances()).toEqual({ Bank: 500_00, Cash: 0 });
     expect(await list()).toEqual([]);
     expect(await run()).toMatchObject({ added: 5 });
   });

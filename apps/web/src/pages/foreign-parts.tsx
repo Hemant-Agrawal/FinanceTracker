@@ -51,7 +51,7 @@ export function useForeign({ type, from, to, amount }: Sides, before?: { arrived
             name: to.name,
             currencyName: currencyName(received.currency),
           })}
-          inputMode="decimal"
+          money={received.currency}
           autoComplete="off"
           required
           value={arrived}
@@ -61,7 +61,7 @@ export function useForeign({ type, from, to, amount }: Sides, before?: { arrived
       {hasWorth && (
         <Field
           label={t('Worth in rupees, if you know it')}
-          inputMode="decimal"
+          money
           autoComplete="off"
           value={worth}
           onChange={event => setWorth(event.target.value)}

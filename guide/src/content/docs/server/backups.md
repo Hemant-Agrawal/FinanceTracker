@@ -5,7 +5,7 @@ description: 'Save everything once a day in an encrypted file that only you can 
 
 ## Turn them on
 
-1. Open **Server admin**, then the **Server** tab, and choose **Create backup key**.
+1. Open **Settings**, then **Backups**, and choose **Create backup key**.
 2. Save the key in a password manager or on paper, **not on the server**.
 3. Enter the last 6 characters from your copy. That proves you saved it.
 

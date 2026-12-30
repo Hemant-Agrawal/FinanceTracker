@@ -4,8 +4,11 @@ import { useAccounts, useCategories, useCurrentUser, useSaveShared } from '@/dat
 import { today } from '@/lib/date';
 import { parseMoney } from '@/lib/money';
 import { readShares, ShareEditor, type Sharer, type Shares } from '@/pages/share-editor';
-import { BigAmount, CategoryChips, DayChips, FormButtons, LineInput, typed } from '@/ui/entry-parts';
+import { BigAmount, FormButtons, LineInput, typed, MoneyPanel } from '@/ui/entry-parts';
+import { DayField } from '@/ui/day-field';
+import { CategoryPicker } from '@/ui/category-picker';
 import { Problem, SelectField } from '@/ui/field';
+import { PaidBy } from '@/pages/split-with';
 import { t } from '@/lib/i18n';
 
 const toText = (amount: Paise) => String(amount / 100);
@@ -52,6 +55,8 @@ function sharesOf(entry: SharedEntry, people: Sharer[]): Shares {
     way: isEqual ? 'equal' : 'exact',
     out: people.map(person => person.key).filter(key => !entry.shares.some(share => share.personId === key)),
     parts: {},
+    percents: {},
+    extras: {},
     amounts: Object.fromEntries(entry.shares.map(share => [share.personId, toText(share.amount)])),
   };
 }
@@ -59,7 +64,8 @@ function sharesOf(entry: SharedEntry, people: Sharer[]): Shares {
 /** Changes a shared expense. New ones are added with the sheet that every page has. */
 export function ExpenseForm({ group, entry, onDone }: FormProps & { entry: SharedEntry }) {
   const { spaces } = useCurrentUser();
-  const categories = useCategories(spaces.find(item => item.kind === 'private')?.id);
+  const own = spaces.find(item => item.kind === 'private')?.id;
+  const categories = useCategories(own);
   const save = useSaveShared(group.id, entry.id);
   const people = group.people.map(person => ({
     key: person.id,
@@ -85,20 +91,20 @@ export function ExpenseForm({ group, entry, onDone }: FormProps & { entry: Share
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
-      <div>
+      <MoneyPanel type="expense">
         <BigAmount value={amountText} onChange={setAmountText} />
         <LineInput name="description" hint={t('What was it for?')} defaultValue={entry.description} />
-      </div>
-      <CategoryChips names={categories.data?.expense} value={category} onChange={setCategory} />
-      <SelectField label={t('Paid by')} value={paidById} onChange={event => setPaidById(event.target.value)}>
-        {people.map(person => (
-          <option key={person.key} value={person.key}>
-            {person.name}
-          </option>
-        ))}
-      </SelectField>
+      </MoneyPanel>
+      <DayField value={day} onChange={setDay} />
+      <CategoryPicker
+        kind="expense"
+        spaceId={own}
+        names={categories.data?.expense}
+        value={category}
+        onChange={setCategory}
+      />
+      <PaidBy people={people} value={paidById} onChange={setPaidById} />
       <ShareEditor people={people} amount={amount} value={shares} onChange={setShares} />
-      <DayChips value={day} onChange={setDay} />
       <Problem error={problem ?? categories.error ?? save.error} />
       <FormButtons label={t('Save changes')} busy={save.isPending} onCancel={onDone} />
     </form>
@@ -140,12 +146,14 @@ export function PaymentForm({ group, entry, start, onDone }: PaymentFormProps) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <BigAmount value={amountText} onChange={setAmountText} />
+      <MoneyPanel type="transfer">
+        <BigAmount value={amountText} onChange={setAmountText} />
+      </MoneyPanel>
       <div className="grid grid-cols-2 gap-3">
         {pick(t('Who paid'), fromId, setFromId)}
         {pick(t('Who received'), toId, setToId)}
       </div>
-      <DayChips value={day} onChange={setDay} />
+      <DayField value={day} onChange={setDay} />
       {!entry && (fromId === group.me || toId === group.me) && (
         <OwnAccountField
           label={fromId === group.me ? t('From your account') : t('Into your account')}

@@ -24,7 +24,7 @@ export class HistoryController {
   @Get('admin/history')
   server(
     @CurrentActor() actor: Actor,
-    @Query(new input.Check(input.pageQuery)) query: z.infer<typeof input.pageQuery>
+    @Query(new input.Check(input.serverLogQuery)) query: z.infer<typeof input.serverLogQuery>
   ): Promise<Page<HistoryItem>> {
     return listServerHistory(this.db, actor, query);
   }

@@ -1,7 +1,9 @@
 import type { Account, NetWorth, NetWorthGroup, SpaceFilter } from '@richebutler/contract';
+import { eq } from 'drizzle-orm';
 import type { Actor } from '@/core/actor';
-import { listAccounts } from '@/core/ledger';
+import { listBooks } from '@/core/ledger';
 import type { Queryable } from '@/db/client';
+import { space, splitAccount } from '@/db/schema';
 
 const ASSET_GROUPS: Record<string, NetWorthGroup['key']> = {
   fund: 'funds',
@@ -36,14 +38,30 @@ const OWED: NetWorthGroup['key'][] = ['loans', 'cards', 'friends', 'overdrawn'];
 
 /** Everything owned and everything owed, by class. Accounts with nothing in them are left out. */
 export async function getNetWorth(db: Queryable, actor: Actor, filter: SpaceFilter): Promise<NetWorth> {
-  const accounts = (await listAccounts(db, actor, filter)).filter(account => account.balance !== 0);
+  const accounts = (await listBooks(db, actor, filter)).filter(account => account.balance !== 0);
+  const splitting = await db
+    .select({ accountId: splitAccount.accountId, id: space.id, name: space.name })
+    .from(splitAccount)
+    .innerJoin(space, eq(space.id, splitAccount.spaceId))
+    .where(eq(splitAccount.userId, actor.userId));
+  const splitGroups = new Map(splitting.map(({ accountId, ...group }) => [accountId, group]));
   const groups = new Map<NetWorthGroup['key'], NetWorthGroup>();
   for (const account of accounts) {
     const key = groupOf(account);
     const group = groups.get(key) ?? { key, total: 0, items: [] };
     const { id, name, holder, spaceName, kind, holds, balance } = account;
     group.total += Math.abs(balance);
-    group.items.push({ accountId: id, name, holder, spaceName, kind, holds, value: Math.abs(balance) });
+    const split = splitGroups.get(id);
+    group.items.push({
+      accountId: id,
+      groupId: split?.id ?? null,
+      name: split?.name ?? name,
+      holder,
+      spaceName,
+      kind,
+      holds,
+      value: Math.abs(balance),
+    });
     groups.set(key, group);
   }
   const sorted = [...groups.values()].sort((a, b) => b.total - a.total);

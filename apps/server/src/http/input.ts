@@ -289,6 +289,7 @@ export const pageQuery = z.object({
 });
 const contactIds = z.array(userId).max(50).default([]);
 export const groupInput = z.object({ name, people: z.array(name).max(50), contactIds });
+export const betweenQuery = pageQuery.extend({ friend: z.string().min(1).max(100) });
 export const companyInput = z.object({ people: z.array(name).max(50), contactIds });
 const personId = z.uuid('Choose a person.');
 const parts = z.array(z.object({ personId, value: z.number().int().min(0).max(1e12) })).max(100);
@@ -314,7 +315,11 @@ export const sharedInput = z.union([
   }),
   z.object({ date: day, amount: sharedAmount, fromId: personId, toId: personId, accountId: accountId.nullable() }),
 ]);
-export const ownMoneyInput = z.object({ accountId: accountId.nullable() });
+export const ownMoneyInput = z.union([
+  z.object({ transactionId: z.uuid('Choose a transaction.') }),
+  z.object({ accountId: accountId.nullable() }),
+]);
+export const cashInput = z.object({ balance: paise });
 
 export const ownPasswordInput = z.object({ password });
 export const loginInput = z.object({ name, email: z.email('Enter a valid email.').max(200) });
@@ -397,10 +402,15 @@ export const decisionInput = z.object({ approve: z.boolean() });
 
 export const rateInput = z.object({ rate, date: day });
 const categoryKind = z.enum(['expense', 'income']);
-export const categoryInput = z.object({ kind: categoryKind, name });
+/** Only a name for a picture. One the app does not know shows the usual picture. */
+const categoryIcon = z
+  .string()
+  .regex(/^[a-z]{1,20}$/, 'Not a valid icon.')
+  .nullable();
+export const categoryInput = z.object({ kind: categoryKind, name, icon: categoryIcon.optional() });
 export const categoryChange = z
-  .object({ name: name.optional(), hidden: z.boolean().optional() })
-  .refine(value => value.name !== undefined || value.hidden !== undefined, 'There is nothing to change.');
+  .object({ name: name.optional(), hidden: z.boolean().optional(), icon: categoryIcon.optional() })
+  .refine(value => Object.values(value).some(item => item !== undefined), 'There is nothing to change.');
 export const reportQuery = z.object({
   space: spaceFilter.default('all'),
   period: z.enum(['month', 'fy', 'year']).default('month'),
@@ -417,6 +427,11 @@ export const historyQuery = z.object({
   space: spaceFilter.default('all'),
   months: z.coerce.number().int().min(1).max(120).default(12),
   today: day,
+  of: z.enum(['everything', 'investments', 'loans']).default('everything'),
+  /** Instead of the months: days spread evenly over this time. */
+  range: z.enum(['1d', '1w', '1m', '6m', '1y', '5y', 'all']).optional(),
+  account: z.uuid().optional(),
+  holding: z.uuid().optional(),
 });
 export const ruleInput = z.object({
   spaceId: z.uuid('Choose a space.'),
@@ -465,20 +480,50 @@ export const familyInput = z.object({ familyId: z.uuid('Choose a family space.')
 export const roleInput = z.object({ role: spaceRole });
 
 export const spaceQuery = z.object({ space: spaceFilter.default('all') });
-export const changesQuery = pageQuery.extend({ space: spaceFilter.default('all'), subject: z.uuid().optional() });
+/** One or several: `tag=Trip&tag=Work`. */
+const several = <T extends z.ZodType>(item: T) =>
+  z
+    .union([item, z.array(item).max(50)])
+    .transform(value => [value].flat() as z.output<T>[])
+    .optional();
+/** What both kinds of history can be narrowed down by. */
+const logQuery = pageQuery.extend({
+  /** Only lines older than this one, to go on where a list ended. */
+  before: z.coerce.number().int().min(1).max(Number.MAX_SAFE_INTEGER).optional(),
+  search: z.string().max(100).default(''),
+  /** Actions whose words fit the search. The server does not know the language of the app. */
+  searchActions: several(z.string().regex(/^[a-z_.]{1,40}$/)),
+  /** The first part of an action, such as "bill". */
+  area: several(z.string().regex(/^[a-z_]{1,20}$/)),
+  via: z.enum(['app', 'ai', 'api', 'cli']).optional(),
+  from: z.iso.datetime().optional(),
+  until: z.iso.datetime().optional(),
+});
+export const changesQuery = logQuery.extend({
+  space: spaceFilter.default('all'),
+  subject: z.uuid().optional(),
+  /** For an account: also what was changed about its transactions. */
+  entries: z.stringbool().default(false),
+});
+export const serverLogQuery = logQuery;
 export const todayQuery = z.object({ space: spaceFilter.default('all'), today: day });
+const amountLimit = z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 export const transactionQuery = z.object({
   space: spaceFilter.default('all'),
   search: z.string().max(100).default(''),
   type: z.enum(['all', 'expense', 'income', 'transfer']).default('all'),
-  category: z.string().max(80).optional(),
+  category: several(z.string().max(80)),
+  account: several(z.uuid()),
+  min: amountLimit.optional(),
+  max: amountLimit.optional(),
+  only: several(z.enum(['split', 'family', 'refund', 'files', 'review'])),
   /** Split at commas. Categories that fit the search too, for an app that shows them in another language. */
   searchCategories: z
     .string()
     .max(500)
     .transform(names => names.split(','))
     .optional(),
-  tag: z.string().max(40).optional(),
+  tag: several(z.string().max(40)),
   review: z.stringbool().default(false),
   from: day.optional(),
   to: day.optional(),
@@ -505,6 +550,9 @@ const tagList = z.array(tagName).max(10, 'Use at most 10 tags.');
 export const tagInput = z.object({ name: tagName });
 export const tagsInput = z.object({ tags: tagList });
 export const fileQuery = z.object({ name: z.string().trim().min(1).max(200) });
+const loanPaymentKind = z.enum(['emi', 'prepayment']);
+/** Nothing for the kind takes back what was said. */
+export const loanPaymentInput = z.object({ loanId: z.uuid('Choose a loan.'), kind: loanPaymentKind.nullable() });
 export const entryInput = z.object({
   id: z.uuid().optional(),
   type: z.enum(['expense', 'income', 'transfer']),
@@ -521,6 +569,7 @@ export const entryInput = z.object({
   date: day,
   description: z.string().trim().min(1, 'Enter a description.').max(200),
   tags: tagList.optional(),
+  loanPayment: loanPaymentKind.optional(),
 });
 /** With a family, it is paid from an own account but counts as that family's spending. */
 export const newEntryInput = entryInput.extend({ familyId: z.uuid('Choose a family space.').optional() });
@@ -545,6 +594,23 @@ export const rewardPlanInput = rewardRate.extend({
     )
     .max(30),
 });
+export const cardTermsInput = z.object({
+  statementDay: z.number().int().min(1).max(31).nullable(),
+  annualFee: rewardAmount,
+  feeDate: day.nullable(),
+  skipsUnrewarded: z.boolean(),
+  goals: z
+    .array(
+      z.object({
+        kind: z.enum(['fee', 'lounge', 'bonus', 'other']),
+        label: z.string().trim().max(80),
+        spend: paise.positive('Enter an amount above zero.'),
+        period: z.enum(['month', 'quarter', 'year']),
+        worth: rewardAmount.nullable(),
+      })
+    )
+    .max(20),
+});
 export const rewardEntryInput = z.object({
   date: day,
   kind: z.enum(['received', 'used']),
@@ -553,6 +619,14 @@ export const rewardEntryInput = z.object({
   expiresOn: day.nullable(),
 });
 export const rewardsQuery = spaceQuery.extend({ today: day });
+export const taxQuery = z.object({
+  today: day,
+  kind: z.enum(['equity', 'debt']).default('equity'),
+  /** In hundredths of a percent. */
+  incomeRate: z.coerce.number().int().min(0).max(5000).default(3000),
+  used: z.coerce.number().int().min(0).max(1e13).default(0),
+  amount: z.coerce.number().int().positive().max(1e15).optional(),
+});
 export const todayOnlyQuery = z.object({ today: day });
 export const bestCardQuery = rewardsQuery.extend({
   category: z.string().max(80).default(''),

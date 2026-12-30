@@ -11,10 +11,10 @@ export const TEXT_LINK = 'min-h-10 rounded-[4px] font-semibold text-accent under
 
 export function Heading({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <>
-      <h1 className="text-[32px] leading-[1.05] font-bold tracking-[-0.035em] text-balance sm:text-[48px]">{title}</h1>
+    <div className="text-center">
+      <h1 className="text-[32px] leading-[1.05] font-bold tracking-[-0.035em] text-balance sm:text-[40px]">{title}</h1>
       {children && <p className="mt-3 text-[16px] leading-6 text-[#e8eae9]/65">{children}</p>}
-    </>
+    </div>
   );
 }
 

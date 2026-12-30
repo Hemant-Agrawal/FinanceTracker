@@ -79,7 +79,7 @@ export function WalletImportPage() {
   };
 
   return (
-    <div className="flex max-w-6xl flex-col gap-3 pb-4">
+    <div className="page-wide flex flex-col gap-4 pb-4">
       <div>
         <Link to="/import" className="inline-flex items-center gap-1 font-semibold text-accent">
           <ArrowLeft size={16} aria-hidden="true" />
@@ -376,6 +376,7 @@ function AccountChoice({ item, spaceId, draft, onChange }: AccountChoiceProps) {
             })}
             value={draft.balance}
             inputMode="text"
+            money={item.currency}
             autoComplete="off"
             hint={t('All rows added up. Correct it, because Wallet leaves out what the account started with.')}
             onChange={event => set({ balance: event.target.value })}

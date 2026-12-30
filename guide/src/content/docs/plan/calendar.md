@@ -5,7 +5,7 @@ description: 'See what each of the next 60 days brings, and which account would 
 
 ![The expected balance of the next 60 days, with a warning](../../../assets/calendar.webp)
 
-The **Calendar**, a tab of **Bills and SIPs**, answers one question first: what is the lowest your bank accounts and cash will get, and is it enough? If one account would run short, it names the account, the day and the payment.
+The **Calendar**, under **Plan** in the menu, answers one question first: what is the lowest your bank accounts and cash will get, and is it enough? If one account would run short, it names the account, the day and the payment.
 
 ## What it uses
 

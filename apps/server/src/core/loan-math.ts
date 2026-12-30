@@ -1,5 +1,5 @@
-import type { Day, LoanPlan, Paise, Prepayment, PrepaymentResult } from '@richebutler/contract';
-import { daysBetween } from '@/core/schedule';
+import type { Day, LoanPlan, LoanStep, Paise, Prepayment, PrepaymentResult } from '@richebutler/contract';
+import { addMonths, daysBetween } from '@/core/schedule';
 
 // Loans in India are worked out with a monthly rest: each month the interest is a twelfth of the yearly rate on what is
 // still owed, and the rest of the EMI makes the loan smaller. Rates are in hundredths of a percent, so 850 is 8.5%.
@@ -37,6 +37,21 @@ export function payOff({ owed, rate, emi }: Loan, { once, inMonth, monthly }: Ex
     if (left <= emi / 100) return { months: month, interest: Math.round(interest) };
   }
   return null;
+}
+
+/** Every EMI that is still to come, and how much of it is interest. Empty when the loan would never end. */
+export function stepsOf(loan: Loan, today: Day): LoanStep[] {
+  const plan = payOff(loan);
+  if (!plan) return [];
+  const part = loan.rate / 10_000 / 12;
+  let left = loan.owed;
+  return Array.from({ length: plan.months }, (_, index) => {
+    const interest = Math.round(left * part);
+    // The last one takes whatever is left.
+    const principal = index === plan.months - 1 ? left : Math.min(left, loan.emi - interest);
+    left -= principal;
+    return { date: addMonths(today, index + 1), interest, principal, left };
+  });
 }
 
 /** The EMI that ends a loan in this many months. */

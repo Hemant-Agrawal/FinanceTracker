@@ -3,9 +3,9 @@ title: 'Cards and bank details'
 description: 'Keep card numbers, IFSC codes and account numbers encrypted, and share them safely.'
 ---
 
-![A saved card with only its last four digits](../../../assets/cards.webp)
+![Saved cards with only their last four digits, and what they give back](../../../assets/cards.webp)
 
-Never search for a card number or IFSC again. Open **Cards** to save a card, or an account to save its number, IFSC, branch and customer ID.
+Never search for a card number or IFSC again. Open **Accounts**, then **View all** next to **Cards**, to save a card. Open an account to save its number, IFSC, branch and customer ID.
 
 - Everything is stored encrypted.
 - It is shown only after **Show all details**, for 30 seconds, and hides when you leave the page.

@@ -11,6 +11,7 @@ import type {
 } from '@richebutler/contract';
 import { and, asc, between, desc, eq, inArray, isNull, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import { linkEmi } from '@/core/loan-payments';
 import { audit, type Actor } from '@/core/actor';
 import { RUPEE } from '@/core/currency';
 import { CoreError } from '@/core/errors';
@@ -241,6 +242,7 @@ export async function payBill(db: Queryable, actor: Actor, id: string, payment: 
           : { type: current.kind === 'income' ? 'income' : 'expense', category: target!.name }),
       });
     }
+    if (current.kind === 'emi') await linkEmi(tx, current.spaceId, transactionId, current.amount);
     await finish(tx, current, payment.dueDate, {
       status: 'paid',
       transactionId,

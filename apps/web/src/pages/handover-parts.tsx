@@ -66,7 +66,7 @@ export function Reader({ data, note, onBack }: ReaderProps) {
   const things = data.items.filter(item => (item.amount ?? 0) >= 0);
   const debts = data.items.filter(item => (item.amount ?? 0) < 0);
   return (
-    <div className="flex max-w-4xl flex-col gap-4 pb-4">
+    <div className="page-wide flex flex-col gap-4 pb-4">
       <div className="no-print flex flex-wrap items-center justify-between gap-2">
         <Button look="quiet" className="-ml-2" onClick={onBack}>
           <ArrowLeft size={16} />

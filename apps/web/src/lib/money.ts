@@ -61,6 +61,18 @@ export function parseMoney(text: string, decimals = 2): Minor | null {
   return match[1] && amount ? -amount : amount;
 }
 
+/**
+ * Puts the commas into an amount while it is typed: 1,25,000 for rupees and 125,000 for everything else. Works on the
+ * text itself, so a point or zero that was just typed stays. Anything that is not an amount is left alone.
+ */
+export function groupMoney(text: string, currency = 'INR'): string {
+  const match = /^([-+−]?)(\d*)(\.\d*)?$/.exec(text.replace(/[₹,\s]/g, ''));
+  if (!match) return text;
+  const [, sign, digits, fraction = ''] = match;
+  const groups = currency === 'INR' ? /\B(?=(\d{2})*\d{3}$)/g : /\B(?=(\d{3})+$)/g;
+  return `${sign}${digits!.replace(groups, ',')}${fraction}`;
+}
+
 /** An amount as it is typed, for a field that already has one. */
 export function typedMoney(amount: Minor, decimals = 2): string {
   const digits = String(Math.abs(amount)).padStart(decimals + 1, '0');

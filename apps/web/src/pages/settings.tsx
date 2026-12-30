@@ -1,7 +1,8 @@
+import { Column, Columns } from '@/ui/page';
 import type { NotificationCategory } from '@richebutler/contract';
 import { Download, Smartphone } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
   logOut,
@@ -25,20 +26,43 @@ import { Section } from '@/ui/section';
 import { SwitchRow } from '@/ui/switch-row';
 import { rich, t } from '@/lib/i18n';
 
-export function SettingsPage() {
-  const me = useCurrentUser();
+function SettingsLayout({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex max-w-3xl flex-col gap-3 pb-4">
-      <h1 className="text-title font-bold">{t('Settings')}</h1>
+    <div className="page-wide flex flex-col gap-4 pb-4">
+      <h1 className="text-title font-bold">{title}</h1>
+      <Columns>{children}</Columns>
+    </div>
+  );
+}
+
+export function SettingsPage() {
+  return (
+    <SettingsLayout title={t('Login and security')}>
       <LoginSection />
-      <TwoFactorSection />
-      <PasskeysSection />
+      <Column>
+        <TwoFactorSection />
+        <PasskeysSection />
+      </Column>
+    </SettingsLayout>
+  );
+}
+
+export function NotificationSettingsPage() {
+  const { features } = useCurrentUser();
+  return (
+    <SettingsLayout title={t('Notifications')}>
       <NotificationsSection />
-      {(me.features.bills || me.features.investments) && <RemindersSection />}
-      <CategoriesSection />
+      {(features.bills || features.investments) && <RemindersSection />}
+    </SettingsLayout>
+  );
+}
+
+export function DeviceSettingsPage() {
+  return (
+    <SettingsLayout title={t('Device and data')}>
       <DeviceSection />
       <DataSection />
-    </div>
+    </SettingsLayout>
   );
 }
 
@@ -114,34 +138,6 @@ function LoginSection() {
           {t('Change password')}
         </Button>
       </form>
-    </Section>
-  );
-}
-
-function CategoriesSection() {
-  const { features } = useCurrentUser();
-  return (
-    <Section title={t('Categories, rules and bank messages')}>
-      <div className="flex items-center justify-between gap-3 px-4 py-3">
-        <p>{t('Add your own categories, rename them, or hide the ones you never use.')}</p>
-        <Link to="/categories" className={`${LINK_BUTTON} shrink-0`}>
-          {t('Categories')}
-        </Link>
-      </div>
-      <div className="flex items-center justify-between gap-3 px-4 py-3">
-        <p>{t('Sort the same shop into the same category by itself.')}</p>
-        <Link to="/rules" className={`${LINK_BUTTON} shrink-0`}>
-          {t('Rules')}
-        </Link>
-      </div>
-      {features.messages && (
-        <div className="flex items-center justify-between gap-3 px-4 py-3">
-          <p>{t('Let your phone pass on the text messages of your bank.')}</p>
-          <Link to="/messages" className={`${LINK_BUTTON} shrink-0`}>
-            {t('Set up')}
-          </Link>
-        </div>
-      )}
     </Section>
   );
 }
@@ -354,7 +350,7 @@ function RemindersSection() {
             onChange={event => save.mutate({ ...reminders, hour: Number(event.target.value) })}
             hint={
               off
-                ? t('Turned off under Notifications above.')
+                ? t('Turned off under Notifications.')
                 : t('{timezone} time. No message when nothing is due.', { timezone: reminders.timezone })
             }
           >

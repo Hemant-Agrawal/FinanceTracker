@@ -38,7 +38,7 @@ Hiding works by shape, so look at the text yourself. Names and addresses are not
 
 ## Set it up
 
-For admins: open **Server admin**, then **Server**, and find **AI for reading files**. **Try and save** sends one made-up line first, so you know at once if it works.
+For admins: open **Settings**, then **Reading files**, and find **AI for reading files**. **Try and save** sends one made-up line first, so you know at once if it works.
 
 ### Claude
 

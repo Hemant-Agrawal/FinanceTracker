@@ -1,5 +1,13 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Query } from '@nestjs/common';
-import type { Friend, Page, SharedEntry, SplitGroup, SplitGroupDetail } from '@richebutler/contract';
+import type {
+  FriendEntry,
+  Friend,
+  MoneyMatch,
+  Page,
+  SharedEntry,
+  SplitGroup,
+  SplitGroupDetail,
+} from '@richebutler/contract';
 import type { z } from 'zod';
 import type { Actor } from '@/core/actor';
 import * as splitting from '@/core/splitting';
@@ -31,6 +39,14 @@ export class SplittingController {
   @Get('friends')
   friends(@CurrentActor() actor: Actor): Promise<Friend[]> {
     return splitting.listFriends(this.db, actor);
+  }
+
+  @Get('between')
+  between(
+    @CurrentActor() actor: Actor,
+    @Query(new input.Check(input.betweenQuery)) query: z.infer<typeof input.betweenQuery>
+  ): Promise<Page<FriendEntry>> {
+    return splitting.listBetween(this.db, actor, query.friend, query);
   }
 
   @Post('with')
@@ -114,7 +130,13 @@ export class SplittingController {
     @Id() id: string,
     @Body(new input.Check(input.ownMoneyInput)) body: z.infer<typeof input.ownMoneyInput>
   ): Promise<void> {
-    await splitting.recordMoney(this.db, actor, id, body.accountId);
+    if ('transactionId' in body) await splitting.recordMatch(this.db, actor, id, body.transactionId);
+    else await splitting.recordMoney(this.db, actor, id, body.accountId);
+  }
+
+  @Get('entries/:id/matches')
+  matches(@CurrentActor() actor: Actor, @Id() id: string): Promise<MoneyMatch[]> {
+    return splitting.moneyMatches(this.db, actor, id);
   }
 
   @Delete('entries/:id/money')

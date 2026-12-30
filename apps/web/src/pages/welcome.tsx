@@ -25,19 +25,6 @@ import { ActionButton, FormMessage, Heading, MAIN_BUTTON, TEXT_LINK } from '@/si
 import { SignInForm } from '@/signin/sign-in-form';
 import { rich, t, translated } from '@/lib/i18n';
 
-const HEADLINE = (
-  <>
-    <p className="text-[60px] leading-[1.02] font-bold tracking-[-0.05em] 2xl:text-[72px]">
-      {t('Your money.')}
-      <br />
-      {t('Your server.')}
-    </p>
-    <p className="mt-6 max-w-[448px] text-[18px] leading-7 text-[#e8eae9]/60">
-      {t('Spending, savings and family money in one place, kept where you decide.')}
-    </p>
-  </>
-);
-
 const START_LINK = (
   <Link to="/" className={`mt-7 ${MAIN_BUTTON}`}>
     <ArrowRight size={18} aria-hidden="true" />
@@ -107,7 +94,7 @@ function PasskeyButton() {
 export function LoginPage() {
   const [needsCode, setNeedsCode] = useState(false);
   return (
-    <NightScene headline={HEADLINE}>
+    <NightScene>
       <Heading title={t('Sign in to {APP_NAME}', { APP_NAME })}>
         {needsCode
           ? t('One more step, because you turned on two-factor codes.')

@@ -28,6 +28,8 @@ jobs:
         run: |
           test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
           test "v$(node -p "require('./apps/server/package.json').version")" = "$GITHUB_REF_NAME"
+      - name: The changelog must say what is new
+        run: grep -qxF "## ${GITHUB_REF_NAME#v}" CHANGELOG.md
       - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
@@ -72,7 +74,9 @@ jobs:
           cp docker-compose.yml install.sh release/
           cp .env.example release/example.env
           cp docs/INSTALL-WITH-AI.md release/install-with-ai.md
-          gh release create "$GITHUB_REF_NAME" release/* --verify-tag --generate-notes
+          # The part of the changelog about this version. The app shows it to admins.
+          awk -v version="## ${GITHUB_REF_NAME#v}" '$0 == version { found = 1; next } /^## / { found = 0 } found' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" release/* --verify-tag --notes-file notes.md
 
   docker-hub:
     needs: publish

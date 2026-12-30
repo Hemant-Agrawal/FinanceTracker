@@ -27,4 +27,4 @@ The app never pays anything. Marking a bill as paid only writes it down.
 
 ## Reminders
 
-Each person gets one summary a day, at the hour chosen under **Settings**, **Payment reminders**. It appears under **Notifications**, and by email if the server [has email set up](../../server/settings/). Emails leave out amounts unless you turn them on.
+Each person gets one summary a day, at the hour chosen under **Settings**, **Notifications**. It appears under **Notifications**, and by email if the server [has email set up](../../server/settings/). Emails leave out amounts unless you turn them on.

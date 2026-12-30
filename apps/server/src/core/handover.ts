@@ -118,6 +118,8 @@ async function collect(
     const asset = assets.get(account.id);
     const isPrivate = account.spaceId === privateId;
     if (asset?.closedOn) return [];
+    // Everyone has a wallet in the app. An empty one tells the family nothing.
+    if (account.kind === 'cash' && account.balance === 0 && !note) return [];
     if (shown !== 'own' && !isPrivate && !note) return [];
     const parts = holdings.filter(item => item.accountId === account.id);
     const own = saved.find(row => row.kind === 'account' && row.accountId === account.id);

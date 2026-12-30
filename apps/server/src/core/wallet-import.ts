@@ -8,14 +8,14 @@ import type {
   WalletChoices,
   WalletFile,
 } from '@richebutler/contract';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { FALLBACKS, standardNames } from '@/core/categories';
 import { CURRENCIES, currencyName, decimalsOf, RUPEE, rateOn, worthOf } from '@/core/currency';
 import { CoreError } from '@/core/errors';
 import { APP_KEY, findKnown, findSimilar, insertAll, shiftOpening } from '@/core/imports';
 import { createAccount } from '@/core/ledger';
-import { localTime } from '@/core/schedule';
+import { addDays, localTime } from '@/core/schedule';
 import { requireRole } from '@/core/spaces';
 import { StatementError } from '@/core/statement';
 import { fittingCategory, parseWallet, rateIn, type ParsedWallet, type WalletRow } from '@/core/wallet-file';
@@ -206,6 +206,19 @@ export async function checkWallet(db: Database, actor: Actor, choices: WalletCho
   return result;
 }
 
+/**
+ * Everyone has a cash account from the start. While nothing was ever written down in it, what the file adds up to is what
+ * it holds, as for a new account. Otherwise older rows would count as part of a balance that nobody entered.
+ */
+async function startEmptyWallet(tx: Transaction, accountId: string, rows: WalletRow[]): Promise<void> {
+  const first = rows.map(row => row.date).sort()[0];
+  if (!first || (await tx.$count(posting, eq(posting.accountId, accountId))) > 0) return;
+  await tx
+    .update(ledgerAccount)
+    .set({ balanceDate: addDays(first, -1) })
+    .where(and(eq(ledgerAccount.id, accountId), eq(ledgerAccount.kind, 'cash')));
+}
+
 export interface WalletInput extends WalletChoices {
   fileName: string;
   /** Lines that look like something already there, but are to be added all the same. */
@@ -231,8 +244,10 @@ export async function importWallet(db: Database, actor: Actor, input: WalletInpu
     for (const { key, to } of input.accounts) {
       const source = file.accounts.get(key);
       if (!source || !to) continue;
-      if ('accountId' in to) accountIds.set(key, to.accountId);
-      else accountIds.set(key, await makeAccount(tx, actor, spaceId, source.currency, today, to.create));
+      if ('accountId' in to) {
+        accountIds.set(key, to.accountId);
+        await startEmptyWallet(tx, to.accountId, [...rows, ...moves.flatMap(move => [move.out, move.into])]);
+      } else accountIds.set(key, await makeAccount(tx, actor, spaceId, source.currency, today, to.create));
       if (!('accountId' in to)) made.push(accountIds.get(key)!);
     }
     const here = await accountsOf(tx, spaceId);

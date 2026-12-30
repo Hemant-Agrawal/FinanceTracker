@@ -107,6 +107,13 @@ const FEATURES: Record<FeatureKey, Definition> = {
     on: true,
     built: true,
   },
+  update_check: {
+    label: 'Update notice',
+    description:
+      'Asks github.com once a day which versions of this app came out, and tells admins when there is a newer one. Nothing about this server or its people is sent.',
+    on: true,
+    built: true,
+  },
   exchange_rates: {
     label: 'Daily exchange rates',
     description:

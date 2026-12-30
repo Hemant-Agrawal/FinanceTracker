@@ -5,6 +5,7 @@ import { accessLink, authRateLimit, authSession, jobStatus, notification } from 
 import type { SendEmail } from '@/email';
 import { updateRates } from '@/exchange-rates';
 import { updatePrices } from '@/fund-prices';
+import { checkForUpdates } from '@/updates';
 import { sendQueued } from '@/outbox';
 import { sendPushes, type SendPush } from '@/push';
 import { sendReminders } from '@/reminders';
@@ -154,6 +155,13 @@ export function createJobs(db: Database, { checkBackups, sendEmail, sendPush, ap
       every: 'once a day, when turned on',
       intervalMs: 60 * MINUTE,
       run: () => updatePrices(db),
+    },
+    {
+      name: 'updates',
+      label: 'Update check',
+      every: 'once a day, when turned on',
+      intervalMs: 60 * MINUTE,
+      run: () => checkForUpdates(db),
     },
     { name: 'cleanup', label: 'Clean-up', every: 'every day', intervalMs: DAY, run: () => cleanUp(db) },
   ]);

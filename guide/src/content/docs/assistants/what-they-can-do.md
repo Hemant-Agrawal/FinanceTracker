@@ -68,4 +68,4 @@ Some things to ask: "Can I buy a phone for 60,000 on the 5th?", "Which card shou
 
 ## Approve or refuse
 
-Requests wait under **AI assistants**. The app shows what would change from its own data, and the assistant's reason as a quote. In a shared space, any owner or editor may decide.
+Requests wait on **Home**, and under **Settings**, **AI assistants (MCP)**. The app shows what would change from its own data, and the assistant's reason as a quote. In a shared space, any owner or editor may decide.

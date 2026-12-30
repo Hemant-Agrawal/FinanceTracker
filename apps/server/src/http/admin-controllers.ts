@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Put, Query } from '@nestjs/common';
-import type { Feature, Notification, OpenLink, Page, Person, ServerInfo } from '@richebutler/contract';
+import type { Feature, Notification, OpenLink, Page, Person, ServerInfo, UpdateInfo } from '@richebutler/contract';
 import { hashPassword } from 'better-auth/crypto';
 import { eq, sql } from 'drizzle-orm';
 import type { z } from 'zod';
@@ -22,6 +22,7 @@ import * as input from '@/http/input';
 import { ASK_MODEL, CONFIG, DATABASE, JOBS, MAILER } from '@/http/tokens';
 import type { Jobs } from '@/jobs';
 import { pushKeys } from '@/push';
+import { updateInfo } from '@/updates';
 import { version } from '../../package.json';
 
 const UserId = () => Param('userId', new input.Check(input.userId));
@@ -109,6 +110,11 @@ export class AdminController {
     @Inject(CONFIG) private readonly config: Config,
     @Inject(ASK_MODEL) private readonly askModel: reader.AskModel
   ) {}
+
+  @Get('updates')
+  updates(@CurrentActor() actor: Actor): Promise<UpdateInfo> {
+    return updateInfo(this.db, actor);
+  }
 
   @Get('reader')
   async reader(

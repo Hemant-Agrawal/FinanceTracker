@@ -3,9 +3,13 @@ import { useState, type FormEvent } from 'react';
 import { useAccounts, useAddCategory, useCategories, useUpdateEntry, type NewEntry } from '@/data/api';
 import { parseMoney, typedMoney } from '@/lib/money';
 import { DivideButton, PartsEditor, useParts } from '@/pages/parts-editor';
+import { PaymentKind } from '@/pages/loan-payments';
 import { moneyOf, useForeign } from '@/pages/foreign-parts';
 import { Dialog } from '@/ui/dialog';
-import { AccountSelect, BigAmount, CategoryChips, DayChips, FormButtons, LineInput } from '@/ui/entry-parts';
+import { AccountSelect } from '@/ui/account-select';
+import { BigAmount, FormButtons, LineInput, FormEnd, MoneyPanel, Tiles } from '@/ui/entry-parts';
+import { DayField } from '@/ui/day-field';
+import { CategoryPicker } from '@/ui/category-picker';
 import { Problem } from '@/ui/field';
 import { PillTabs } from '@/ui/pill-tabs';
 import { t } from '@/lib/i18n';
@@ -30,7 +34,7 @@ export function toEntry(row: Transaction): NewEntry {
     description: row.description,
     tags: row.tags,
     ...(type === 'transfer'
-      ? { toAccountId: row.targetId }
+      ? { toAccountId: row.targetId, ...(row.loanPayment?.kind && { loanPayment: row.loanPayment.kind }) }
       : row.parts
         ? { parts: row.parts }
         : { category: row.category }),
@@ -72,6 +76,7 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
   // Where money left and arrived. Kept apart, so changing the kind does not mix them up.
   const [fromId, setFromId] = useState(row.type === 'income' ? '' : row.accountId);
   const [toId, setToId] = useState(row.type === 'income' ? row.accountId : row.type === 'transfer' ? row.targetId : '');
+  const [paymentKind, setPaymentKind] = useState(row.loanPayment?.kind);
   const [problem, setProblem] = useState<string>();
 
   // What the bank reported stays as it is.
@@ -89,6 +94,7 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
   const canDivide = type !== 'transfer' && !from?.foreign;
   const isDivided = canDivide && parts.rows !== null;
   const amount = parseMoney(amountText, decimals) ?? 0;
+  const paysLoan = type === 'transfer' && receiver?.kind === 'loan';
   const old = toEntry(row);
   // Changing only the name or category must not change what it was worth on that day.
   const isSameMoney = from?.id === row.accountId && amount === old.amount && day === row.date;
@@ -99,6 +105,19 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
       worth: isSameMoney ? old.worth : undefined,
     }
   );
+
+  // An older version let people move money to a splitting group by hand. A group is no account, so there is none to choose.
+  const isWithGroup =
+    row.type === 'transfer' &&
+    accounts.data !== undefined &&
+    [row.accountId, row.targetId].some(id => !accounts.data.some(item => item.id === id));
+  if (isWithGroup) {
+    return (
+      <p className="text-muted">
+        {t('This was moved to or from a splitting group by hand. To change it, delete it and add it again.')}
+      </p>
+    );
+  }
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -118,6 +137,7 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
       date: fromBank ? row.date : day,
       description: String(new FormData(event.currentTarget).get('description')),
       ...(type === 'transfer' ? { toAccountId: receiver?.id } : divided ? { parts: divided } : { category }),
+      ...(paysLoan && paymentKind && { loanPayment: paymentKind }),
     };
     save.mutate({ id: row.id, entry }, { onSuccess: onDone });
   };
@@ -128,7 +148,7 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
   const isToFixed = fromBank && row.type === 'income';
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
-      <div className="flex flex-col items-center gap-1">
+      <MoneyPanel type={type}>
         <PillTabs
           label={t('Type')}
           value={type}
@@ -141,7 +161,7 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
         />
         <BigAmount value={amountText} onChange={setAmountText} currency={currency} disabled={fromBank} />
         <LineInput name="description" hint={t('What was it for?')} defaultValue={row.description} />
-      </div>
+      </MoneyPanel>
       {fromBank && (
         <p className="rounded-control bg-hover px-3 py-2 text-small">
           {t(
@@ -149,6 +169,28 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
           )}
         </p>
       )}
+      <Tiles>
+        <DayField value={day} onChange={setDay} disabled={fromBank} />
+        <AccountSelect
+          label={type === 'income' ? t('Into') : t('From')}
+          accounts={editable}
+          value={from?.id ?? ''}
+          disabled={isFromFixed}
+          onChange={type === 'income' ? setToId : setFromId}
+        />
+        {type === 'transfer' && (
+          <AccountSelect
+            label={t('To')}
+            accounts={receivers}
+            value={receiver?.id ?? ''}
+            disabled={noReceiver || isToFixed}
+            onChange={setToId}
+            hint={noReceiver && t('You need a second account in this space.')}
+          />
+        )}
+      </Tiles>
+      {paysLoan && <PaymentKind value={paymentKind} onChange={setPaymentKind} />}
+      {foreign.fields}
       {isDivided && (
         <PartsEditor
           parts={parts}
@@ -158,7 +200,9 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
         />
       )}
       {type !== 'transfer' && !isDivided && (
-        <CategoryChips
+        <CategoryPicker
+          kind={type}
+          spaceId={row.spaceId}
           names={categories.data?.[type]}
           value={category}
           onChange={setCategory}
@@ -175,27 +219,10 @@ function EntryForm({ row, onDone }: { row: Transaction; onDone: () => void }) {
           }
         />
       )}
-      <DayChips value={day} onChange={setDay} disabled={fromBank} />
-      <AccountSelect
-        label={type === 'income' ? t('Into') : t('From')}
-        accounts={editable}
-        value={from?.id ?? ''}
-        disabled={isFromFixed}
-        onChange={type === 'income' ? setToId : setFromId}
-      />
-      {type === 'transfer' && (
-        <AccountSelect
-          label={t('To')}
-          accounts={receivers}
-          value={receiver?.id ?? ''}
-          disabled={noReceiver || isToFixed}
-          onChange={setToId}
-          hint={noReceiver && t('You need a second account in this space.')}
-        />
-      )}
-      {foreign.fields}
-      <Problem error={problem ?? accounts.error ?? categories.error ?? addCategory.error ?? save.error} />
-      <FormButtons label={t('Save changes')} busy={save.isPending || !from || noReceiver} />
+      <FormEnd>
+        <Problem error={problem ?? accounts.error ?? categories.error ?? addCategory.error ?? save.error} />
+        <FormButtons label={t('Save changes')} busy={save.isPending || !from || noReceiver} />
+      </FormEnd>
     </form>
   );
 }

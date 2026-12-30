@@ -12,7 +12,7 @@ When adding an account, choose its **Currency** under **More options**, and ente
 ## Keep the rate fresh
 
 - Change the rate on the page of the account, whenever you like.
-- The app downloads the public list of the European Central Bank once a day. An admin can turn off **Daily exchange rates** under **Server admin**, **Features**. The Gulf currencies are not on that list, so type those yourself.
+- The app downloads the public list of the European Central Bank once a day. An admin can turn off **Daily exchange rates** under **Settings**, **Features**. The Gulf currencies are not on that list, so type those yourself.
 
 The newest rate counts, whether you typed it or it was downloaded.
 

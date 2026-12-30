@@ -3,7 +3,7 @@ import { and, eq, gte, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
 import type { Actor } from '@/core/actor';
 import { upcoming } from '@/core/bills';
 import { readFeatures } from '@/core/features';
-import { listAccounts, listTransactions } from '@/core/ledger';
+import { listBooks, listTransactions } from '@/core/ledger';
 import { visibleSpaces } from '@/core/spaces';
 import type { Queryable } from '@/db/client';
 import { ledgerAccount, ledgerTransaction, posting } from '@/db/schema';
@@ -32,7 +32,8 @@ export async function getToday(db: Queryable, actor: Actor, filter: SpaceFilter,
   const spent = total('expense');
   const saved = total('investment');
 
-  const accounts = await listAccounts(db, actor, filter);
+  const books = await listBooks(db, actor, filter);
+  const accounts = books.filter(account => account.holds !== 'split');
   const recent = await listTransactions(db, actor, {
     space: filter,
     search: '',
@@ -52,8 +53,9 @@ export async function getToday(db: Queryable, actor: Actor, filter: SpaceFilter,
     stillDue,
     dues,
     left: income - spent - saved - stillDue,
-    netWorth: accounts.reduce((sum, account) => sum + account.balance, 0),
-    accountCount: accounts.length,
+    netWorth: books.reduce((sum, account) => sum + account.balance, 0),
+    // An empty wallet is there from the start, and says nothing about what someone added.
+    accountCount: accounts.filter(account => account.kind !== 'cash' || account.balance !== 0).length,
     recent: recent.rows,
   };
 }

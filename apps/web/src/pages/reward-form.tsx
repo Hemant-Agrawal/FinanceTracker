@@ -2,12 +2,13 @@ import type { RewardCard, RewardKind, RewardPlan, RewardRule } from '@richebutle
 import { BadgePercent, Plus, Star, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useCategories, useRemoveRewardPlan, useSaveRewardPlan } from '@/data/api';
-import { parseMoney, typedMoney } from '@/lib/money';
+import { formatMoney, parseMoney, typedMoney } from '@/lib/money';
 import { Button } from '@/ui/button';
 import { CategoryIcon } from '@/ui/category-icon';
 import { Chip } from '@/ui/chip';
 import { FormButtons, MoreOptions, TileChoice, type Tile } from '@/ui/entry-parts';
-import { Field, Problem, SelectField } from '@/ui/field';
+import { MoneyInput } from '@/ui/money-input';
+import { Field, Problem } from '@/ui/field';
 import { rich, t } from '@/lib/i18n';
 import { categoryTitle, categoryTitles, categoryNames } from '@/lib/wording';
 
@@ -17,6 +18,8 @@ const KINDS: Tile<RewardKind>[] = [
 ];
 
 const HUNDRED = 100_00;
+/** A payment that shows what a rate means. */
+const EXAMPLE = 1000_00;
 /** Points are often worth less than a rupee, with up to four decimals. */
 const VALUE_STEPS = 10_000;
 
@@ -68,7 +71,14 @@ function readCap(kind: RewardKind, text: string): number | null | 'wrong' {
   return cap && cap > 0 ? cap : 'wrong';
 }
 
-export function RewardForm({ card, onDone }: { card: RewardCard; onDone: () => void }) {
+interface RewardFormProps {
+  card: RewardCard;
+  /** Belongs to the bill of the card, and stays as it is. */
+  statementDay: number | null;
+  onDone: () => void;
+}
+
+export function RewardForm({ card, statementDay, onDone }: RewardFormProps) {
   const { plan } = card;
   const categories = useCategories(card.spaceId);
   const save = useSaveRewardPlan(card.accountId);
@@ -92,6 +102,13 @@ export function RewardForm({ card, onDone }: { card: RewardCard; onDone: () => v
   const [problem, setProblem] = useState<string>();
   const change = (key: number, next: Partial<RateText>) =>
     setRates(before => before.map(rate => (rate.key === key ? { ...rate, ...next } : rate)));
+
+  const usual = readRate(kind, earn, per);
+  const example =
+    usual &&
+    (kind === 'cashback'
+      ? Math.floor((EXAMPLE * usual.earn) / usual.per)
+      : Math.floor(EXAMPLE / usual.per) * usual.earn);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -126,12 +143,11 @@ export function RewardForm({ card, onDone }: { card: RewardCard; onDone: () => v
       });
     }
     setProblem(undefined);
-    const day = text('statementDay');
     const next: RewardPlan = {
       ...base,
       kind,
       cap,
-      statementDay: day ? Number(day) : null,
+      statementDay,
       pointValue: kind === 'points' ? Math.round(value * VALUE_STEPS) : null,
       validMonths: kind === 'points' && months ? months : null,
       rules,
@@ -148,6 +164,16 @@ export function RewardForm({ card, onDone }: { card: RewardCard; onDone: () => v
       <fieldset>
         <legend className="mb-1.5 font-semibold">{t('On everything')}</legend>
         <Rate kind={kind} name="everything" earn={earn} per={per} onEarn={setEarn} onPer={setPer} />
+        {example !== null && (
+          <p role="status" className="mt-2 text-small text-muted">
+            {kind === 'cashback'
+              ? t('A payment of {amount} gives {back} back.', {
+                  amount: formatMoney(EXAMPLE),
+                  back: formatMoney(example),
+                })
+              : t('A payment of {amount} gives {points} points.', { amount: formatMoney(EXAMPLE), points: example })}
+          </p>
+        )}
       </fieldset>
       {kind === 'points' && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -192,24 +218,12 @@ export function RewardForm({ card, onDone }: { card: RewardCard; onDone: () => v
           {t('Add special rate')}
         </Button>
       </section>
-      <MoreOptions summary={t('Statement day, limit of the card')}>
-        <SelectField
-          label={t('Statement day')}
-          name="statementDay"
-          defaultValue={plan?.statementDay ?? ''}
-          hint={t('Limits start again after it.')}
-        >
-          <option value="">{t('Calendar months')}</option>
-          {Array.from({ length: 31 }, (_, index) => (
-            <option key={index} value={index + 1}>
-              {index + 1}
-            </option>
-          ))}
-        </SelectField>
+      <MoreOptions summary={t('Limit of the card')}>
         <Field
           label={t('Most in one statement, {word}', { word: kind === 'cashback' ? t('in ₹') : t('in points') })}
           name="cap"
           inputMode="decimal"
+          money={kind === 'cashback'}
           autoComplete="off"
           placeholder={t('No limit')}
           defaultValue={plan ? capText(plan.kind, plan.cap) : ''}
@@ -278,7 +292,7 @@ function Rate({ kind, name, earn, per, onEarn, onPer }: RateProps) {
         className={INPUT}
       />
       {t('points for every ₹')}
-      <input
+      <MoneyInput
         aria-label={t('Rupees for these points on {name}', { name })}
         inputMode="decimal"
         autoComplete="off"
@@ -348,6 +362,7 @@ function RateCard({ rate, number, kind, names, onChange, onRemove }: RateCardPro
         <Field
           label={t('Most in one statement, {word}', { word: kind === 'cashback' ? t('in ₹') : t('in points') })}
           inputMode="decimal"
+          money={kind === 'cashback'}
           autoComplete="off"
           placeholder={t('No limit')}
           value={rate.cap}

@@ -10,25 +10,27 @@ import {
   useAddEntry,
   useCategories,
   useCurrentUser,
-  useSplitNow,
   useSuggestedCategory,
   useTags,
 } from '@/data/api';
-import type { AddStart } from '@/layout/add';
+import type { AddStart, SplitStart } from '@/layout/add';
 import { today } from '@/lib/date';
 import { useSettled } from '@/lib/settled';
-import { parseMoney } from '@/lib/money';
+import { parseMoney, typedMoney } from '@/lib/money';
 import { moneyOf, useForeign } from '@/pages/foreign-parts';
+import { PaymentKind } from '@/pages/loan-payments';
 import { PickFiles } from '@/pages/entry-extras';
 import { ReceiptButton } from '@/pages/receipt-button';
 import { DivideButton, PartsEditor, useParts } from '@/pages/parts-editor';
-import { EQUAL, readShares, ShareEditor } from '@/pages/share-editor';
-import { companyOf, NOBODY, SplitWith, useSharers } from '@/pages/split-with';
 import { Button } from '@/ui/button';
 import { Chip } from '@/ui/chip';
 import { Dialog } from '@/ui/dialog';
-import { AccountSelect, BigAmount, CategoryChips, DayChips, IconTile, LineInput, MoreOptions } from '@/ui/entry-parts';
-import { Problem, SelectField } from '@/ui/field';
+import { AccountSelect } from '@/ui/account-select';
+import { BigAmount, LineInput, MoreOptions, FormEnd, MoneyPanel, Tiles } from '@/ui/entry-parts';
+import { DayField } from '@/ui/day-field';
+import { CategoryPicker } from '@/ui/category-picker';
+import { IconTile } from '@/ui/icon-tile';
+import { Problem } from '@/ui/field';
 import { PillTabs } from '@/ui/pill-tabs';
 import { TagInput } from '@/ui/tag-input';
 import { rich, t, translated } from '@/lib/i18n';
@@ -39,57 +41,78 @@ const TYPES: { value: EntryType; label: string }[] = [
   { value: 'transfer', label: t('Moved') },
 ];
 
+const LINK = 'inline-flex min-h-7 items-center gap-1.5 font-semibold text-accent underline-offset-4 hover:underline';
+
 const HINTS: Record<EntryType, string> = {
   expense: t('What was it for?'),
   income: t('Where did it come from?'),
   transfer: t('What is it for?'),
 };
 
-export function AddSheet({ start, onClose }: { start: AddStart | undefined; onClose: () => void }) {
+interface AddSheetProps {
+  start: AddStart | undefined;
+  onClose: () => void;
+  /** Goes on in the window for splitting, with what was typed so far. */
+  onSplit: (start: SplitStart) => void;
+}
+
+export function AddSheet({ start, onClose, onSplit }: AddSheetProps) {
   return (
-    <Dialog title={t('Add')} open={start !== undefined} onOpenChange={open => !open && onClose()}>
-      {start && <AddForm start={start} onDone={onClose} />}
+    <Dialog
+      title={start?.repeat ? t('Repeat') : t('Add')}
+      open={start !== undefined}
+      onOpenChange={open => !open && onClose()}
+    >
+      {start && <AddForm start={start} onDone={onClose} onSplit={onSplit} />}
     </Dialog>
   );
 }
 
-type For = 'me' | 'split' | (string & {});
+interface AddFormProps {
+  start: AddStart;
+  onDone: () => void;
+  onSplit: (start: SplitStart) => void;
+}
 
-function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
+function AddForm({ start, onDone, onSplit }: AddFormProps) {
   const { spaces, features } = useCurrentUser();
   const accounts = useAccounts('all');
   const add = useAddEntry();
-  const split = useSplitNow();
-  const [type, setType] = useState<EntryType>(start.type ?? 'expense');
-  const [amountText, setAmountText] = useState(start.receipt?.amount ?? '');
-  const [description, setDescription] = useState(start.receipt?.shop ?? '');
+  const { repeat, account: startAccount } = start;
+  // Nobody spends from an investment or a loan. Money is moved there.
+  const isMovedInto = startAccount?.kind === 'investment' || startAccount?.kind === 'loan';
+  const [type, setType] = useState<EntryType>(
+    start.type ?? (repeat ? (repeat.type as EntryType) : isMovedInto ? 'transfer' : 'expense')
+  );
+  const [amountText, setAmountText] = useState(
+    start.receipt?.amount ??
+      (repeat ? typedMoney(repeat.foreign?.amount ?? repeat.amount, repeat.foreign?.decimals) : '')
+  );
+  const [description, setDescription] = useState(start.receipt?.shop ?? repeat?.description ?? '');
   const [receipt, setReceipt] = useState(start.receipt);
-  const [tags, setTags] = useState<string[]>([]);
+  const [tags, setTags] = useState<string[]>(repeat?.tags ?? []);
   const [files, setFiles] = useState<File[]>([]);
   const [fileProblem, setFileProblem] = useState<string>();
-  const [chosenCategory, setCategory] = useState('');
+  const [chosenCategory, setCategory] = useState(repeat && repeat.type !== 'transfer' ? repeat.category : '');
   const [day, setDay] = useState(start.receipt?.date ?? today());
-  const [fromId, setFromId] = useState('');
-  const [toId, setToId] = useState('');
-  /** me, split, or the id of a family. */
-  const [whom, setWhom] = useState<For>(start.split ? 'split' : 'me');
-  const [chosen, setChosen] = useState(start.split?.groupId ? { ...NOBODY, groupId: start.split.groupId } : NOBODY);
-  const [shares, setShares] = useState(EQUAL);
-  const [paidBy, setPaidBy] = useState('me');
+  const [fromId, setFromId] = useState(repeat?.accountId ?? (isMovedInto ? '' : (startAccount?.id ?? '')));
+  const [toId, setToId] = useState(repeat?.type === 'transfer' ? repeat.targetId : isMovedInto ? startAccount!.id : '');
+  /** The family it is for, and whether someone wants to choose one. */
+  const [whom, setWhom] = useState('');
+  const [asksFamily, setAsksFamily] = useState(false);
+  const [paymentKind, setPaymentKind] = useState(repeat?.loanPayment?.kind);
   const [problem, setProblem] = useState<string>();
-  const people = useSharers(chosen);
 
   const own = spaces.find(item => item.kind === 'private')!.id;
   const families = spaces.filter(item => item.kind === 'family' && item.role !== 'viewer');
-  const isSplit = type === 'expense' && whom === 'split';
   const canUse = (item: Account) =>
     item.canEdit &&
     // Money put into funds or a group is moved there, not spent from there.
-    (type === 'transfer' || (item.kind !== 'investment' && item.kind !== 'loan' && item.holds !== 'split')) &&
-    // Shared expenses are kept in rupees.
-    (!isSplit || (item.spaceId === own && !item.foreign));
+    (type === 'transfer' || (item.kind !== 'investment' && item.kind !== 'loan' && item.holds !== 'split'));
   const editable = accounts.data?.filter(canUse) ?? [];
-  const from = editable.find(item => item.id === fromId) ?? editable[0];
+  // What was asked for as the receiver cannot be where it comes from.
+  const from =
+    editable.find(item => item.id === fromId) ?? editable.find(item => type !== 'transfer' || item.id !== toId);
   const receivers = editable
     .filter(item => item.id !== from?.id)
     .sort((a, b) => Number(b.spaceId === from?.spaceId) - Number(a.spaceId === from?.spaceId));
@@ -97,7 +120,7 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
   // Paying from a family account is the family's already.
   const isOwnMoney = from?.spaceId === own;
   const familyId = type === 'expense' && isOwnMoney && families.some(item => item.id === whom) ? whom : undefined;
-  const categorySpace = isSplit ? own : (from?.spaceId ?? own);
+  const categorySpace = from?.spaceId ?? own;
   const categories = useCategories(categorySpace);
   const addCategory = useAddCategory(categorySpace);
   const text = useSettled(description.trim());
@@ -110,15 +133,15 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
   const offered = type === 'transfer' ? undefined : categories.data?.[type];
   const suggestion = offered?.find(name => name === suggested.data?.category);
   const category = chosenCategory || suggestion || '';
-  const parts = useParts(null);
+  const parts = useParts(repeat?.parts);
   const known = useTags(categorySpace).data ?? [];
-  // Shared expenses and other currencies have one category.
-  const canDivide = type !== 'transfer' && !isSplit && !familyId && !from?.foreign;
+  // What a family pays, and other currencies, have one category.
+  const canDivide = type !== 'transfer' && !familyId && !from?.foreign;
   const isDivided = canDivide && parts.rows !== null;
   const amount = parseMoney(amountText, moneyOf(from).decimals) ?? 0;
   const foreign = useForeign({ type, from, to: type === 'transfer' ? to : undefined, amount });
-  const paidByMe = !isSplit || paidBy === 'me';
-  const busy = add.isPending || split.isPending;
+  const paysLoan = type === 'transfer' && to?.kind === 'loan';
+  const busy = add.isPending;
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -127,26 +150,6 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
     const divided = isDivided ? parts.read(amount) : undefined;
     if (typeof divided === 'string') return setProblem(divided);
     if (type !== 'transfer' && !category && !divided) return setProblem(t('Choose a category.'));
-    if (isSplit) {
-      if (people.length < 2) return setProblem(t('Choose who to split with.'));
-      const parts = readShares(shares, people, amount);
-      if (typeof parts === 'string') return setProblem(parts);
-      setProblem(undefined);
-      split.mutate(
-        {
-          company: companyOf(chosen),
-          date: day,
-          description,
-          amount,
-          category,
-          paidBy,
-          split: parts,
-          accountId: paidByMe ? (from?.id ?? null) : null,
-        },
-        { onSuccess: onDone }
-      );
-      return;
-    }
     if (!from) return;
     if (type === 'transfer' && !to) return setProblem(t('You need a second account to move money to.'));
     const more = foreign.read();
@@ -162,6 +165,7 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
         description,
         ...(type === 'transfer' ? { toAccountId: to!.id } : divided ? { parts: divided } : { category }),
         ...(familyId && { familyId }),
+        ...(paysLoan && paymentKind && { loanPayment: paymentKind }),
         ...(tags.length > 0 && { tags }),
       },
       { onSuccess: saved => void keepFiles(saved.id) }
@@ -201,12 +205,11 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
     setCategory('');
     parts.setRows(null);
   };
-  // Someone else can pay for a split, so that works without an account. Everything else needs one.
-  const needsAccount = accounts.data !== undefined && !isSplit && editable.length === 0;
+  const needsAccount = accounts.data !== undefined && editable.length === 0;
   const crosses = type === 'transfer' && from && to && from.spaceId !== to.spaceId;
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
-      <div className="flex flex-col items-center gap-1">
+      <MoneyPanel type={type}>
         <PillTabs label={t('Type')} value={type} options={TYPES} onChange={changeType} />
         <BigAmount value={amountText} onChange={setAmountText} currency={moneyOf(from).currency} />
         <LineInput name="description" hint={HINTS[type]} value={description} onChange={setDescription} />
@@ -223,7 +226,35 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
             }}
           />
         )}
-      </div>
+      </MoneyPanel>
+      <Tiles>
+        <DayField value={day} onChange={setDay} />
+        {editable.length > 0 && (
+          <AccountSelect
+            label={type === 'income' ? t('Into') : t('From')}
+            accounts={editable}
+            value={from?.id ?? ''}
+            onChange={setFromId}
+          />
+        )}
+        {type === 'transfer' && receivers.length > 0 && (
+          <AccountSelect
+            label={t('To')}
+            accounts={receivers}
+            value={to?.id ?? ''}
+            onChange={setToId}
+            hint={
+              crosses &&
+              t(
+                'This goes to {spaceName}. People there see the amount and description, but not the account it came from.',
+                { spaceName: to.spaceName }
+              )
+            }
+          />
+        )}
+      </Tiles>
+      {paysLoan && <PaymentKind value={paymentKind} onChange={setPaymentKind} />}
+      {foreign.fields}
       {isDivided && (
         <PartsEditor
           parts={parts}
@@ -233,7 +264,9 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
         />
       )}
       {type !== 'transfer' && !isDivided && (
-        <CategoryChips
+        <CategoryPicker
+          kind={type}
+          spaceId={categorySpace}
           names={categories.data?.[type]}
           value={category}
           hint={!chosenCategory && suggestion ? t('Suggested. Tap another one if it does not fit.') : undefined}
@@ -251,33 +284,54 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
           }
         />
       )}
-      {type === 'expense' && (features.splitting || families.length > 0) && (
+      {type === 'expense' && !repeat?.parts && (
+        <div className="-mt-1 flex flex-wrap gap-x-5 gap-y-1 empty:hidden">
+          {features.splitting && (
+            <button
+              type="button"
+              className={LINK}
+              onClick={() =>
+                onSplit({
+                  amount: amountText,
+                  description,
+                  category,
+                  day,
+                  accountId: from?.id,
+                })
+              }
+            >
+              <Split size={16} aria-hidden="true" />
+              {t('Split this expense')}
+            </button>
+          )}
+          {isOwnMoney && families.length > 0 && !asksFamily && (
+            <button type="button" className={LINK} onClick={() => setAsksFamily(true)}>
+              <House size={16} aria-hidden="true" />
+              {t('It is for a family')}
+            </button>
+          )}
+        </div>
+      )}
+      {type === 'expense' && isOwnMoney && asksFamily && (
         <fieldset>
           <legend className="mb-1.5 font-semibold">{t('Who is it for?')}</legend>
           <div className="flex flex-wrap gap-2">
-            <Chip type="radio" name="for" checked={!isSplit && !familyId} onChange={() => setWhom('me')}>
+            <Chip type="radio" name="for" checked={!familyId} onChange={() => setWhom('')}>
               <IconTile icon={UserRound} tint={0} small />
-              {isOwnMoney || !from ? t('Just me') : from.spaceName}
+              {t('Just me')}
             </Chip>
-            {features.splitting && (
-              <Chip type="radio" name="for" checked={isSplit} onChange={() => setWhom('split')}>
-                <IconTile icon={Split} tint={0} small />
-                {t('Split it')}
+            {families.map(item => (
+              <Chip
+                key={item.id}
+                type="radio"
+                name="for"
+                checked={familyId === item.id}
+                onChange={() => setWhom(item.id)}
+              >
+                <IconTile icon={House} tint={0} small />
+                {item.name}
               </Chip>
-            )}
-            {isOwnMoney &&
-              families.map(item => (
-                <Chip
-                  key={item.id}
-                  type="radio"
-                  name="for"
-                  checked={familyId === item.id}
-                  onChange={() => setWhom(item.id)}
-                >
-                  <IconTile icon={House} tint={0} small />
-                  {item.name}
-                </Chip>
-              ))}
+            ))}
           </div>
           {familyId && (
             <p className="mt-2 text-small text-muted">
@@ -286,87 +340,36 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
               })}
             </p>
           )}
-          {isSplit && (
-            <div className="mt-3 flex flex-col gap-3 rounded-card border border-line p-3">
-              <SplitWith
-                value={chosen}
-                onChange={next => {
-                  setChosen(next);
-                  setShares(EQUAL);
-                  setPaidBy('me');
-                }}
-              />
-              {people.length > 1 && (
-                <>
-                  <ShareEditor people={people} amount={amount} value={shares} onChange={setShares} />
-                  <SelectField label={t('Paid by')} value={paidBy} onChange={event => setPaidBy(event.target.value)}>
-                    {people.map(person => (
-                      <option key={person.key} value={person.key}>
-                        {person.key === 'me' ? t('You') : person.name}
-                      </option>
-                    ))}
-                  </SelectField>
-                </>
-              )}
-            </div>
-          )}
         </fieldset>
       )}
-      <DayChips value={day} onChange={setDay} />
-      {paidByMe && editable.length > 0 && (
-        <AccountSelect
-          label={type === 'income' ? t('Into') : t('From')}
-          accounts={editable}
-          value={from?.id ?? ''}
-          onChange={setFromId}
-        />
-      )}
-      {type === 'transfer' && receivers.length > 0 && (
-        <AccountSelect
-          label={t('To')}
-          accounts={receivers}
-          value={to?.id ?? ''}
-          onChange={setToId}
-          hint={
-            crosses &&
-            t(
-              'This goes to {spaceName}. People there see the amount and description, but not the account it came from.',
-              { spaceName: to.spaceName }
-            )
-          }
-        />
-      )}
-      {foreign.fields}
-      {!isSplit && (
-        <MoreOptions
-          summary={
-            files.length > 0
-              ? t('Tags, {word}', {
-                  word: files.length === 1 ? t('1 file') : t('{count} files', { count: files.length }),
-                })
-              : t('Tags, files')
-          }
-        >
-          <TagInput value={tags} known={known.map(item => item.name)} onChange={setTags} />
-          <div>
-            <p className="mb-1 font-semibold">{t('Files')}</p>
-            {files.map((file, index) => (
-              <div key={`${file.name}${index}`} className="mb-1 flex items-center justify-between gap-2">
-                <span className="truncate text-muted">{file.name}</span>
-                <Button
-                  small
-                  look="quiet"
-                  aria-label={t('Leave out {name}', { name: file.name })}
-                  onClick={() => setFiles(files.filter(item => item !== file))}
-                >
-                  {t('Leave out')}
-                </Button>
-              </div>
-            ))}
-            <PickFiles onPick={picked => setFiles([...files, ...picked])} />
-          </div>
-        </MoreOptions>
-      )}
+      <MoreOptions
+        summary={
+          files.length > 0
+            ? t('Tags, {word}', {
+                word: files.length === 1 ? t('1 file') : t('{count} files', { count: files.length }),
+              })
+            : t('Tags, files')
+        }
+      >
+        <TagInput value={tags} known={known.map(item => item.name)} onChange={setTags} />
+        <div>
+          <p className="mb-1 font-semibold">{t('Files')}</p>
+          {files.map((file, index) => (
+            <div key={`${file.name}${index}`} className="mb-1 flex items-center justify-between gap-2">
+              <span className="truncate text-muted">{file.name}</span>
+              <Button
+                small
+                look="quiet"
+                aria-label={t('Leave out {name}', { name: file.name })}
+                onClick={() => setFiles(files.filter(item => item !== file))}
+              >
+                {t('Leave out')}
+              </Button>
+            </div>
+          ))}
+          <PickFiles onPick={picked => setFiles([...files, ...picked])} />
+        </div>
+      </MoreOptions>
       {needsAccount && (
         <p role="status" className="rounded-control bg-hover px-3 py-2">
           {rich('Add a bank account, card or cash first, so this has a place. {link}', {
@@ -378,10 +381,12 @@ function AddForm({ start, onDone }: { start: AddStart; onDone: () => void }) {
           })}
         </p>
       )}
-      <Problem error={problem ?? accounts.error ?? categories.error ?? addCategory.error ?? add.error ?? split.error} />
-      <Button type="submit" look="main" disabled={busy || !accounts.data || needsAccount} className="h-11">
-        {busy ? t('Saving…') : isSplit ? t('Save and split') : t('Save')}
-      </Button>
+      <FormEnd>
+        <Problem error={problem ?? accounts.error ?? categories.error ?? addCategory.error ?? add.error} />
+        <Button type="submit" look="main" disabled={busy || !accounts.data || needsAccount} className="h-11">
+          {busy ? t('Saving…') : t('Save')}
+        </Button>
+      </FormEnd>
     </form>
   );
 }

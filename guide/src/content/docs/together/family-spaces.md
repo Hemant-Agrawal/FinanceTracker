@@ -9,7 +9,7 @@ A family space is for money you share: a joint account, the home budget, a goal.
 
 ## Make one
 
-1. Open **Family and friends** and choose **New family space**.
+1. Open **Family and friends**, then **People**, and choose **New family space**.
 2. Give it a name, and invite people you know from this server.
 3. For anyone else, open **Invite** and make a link. It works for 7 days. The app shows it only once, so send it right away.
 

@@ -1,6 +1,7 @@
-import type { SpaceFilter } from '@richebutler/contract';
+import type { Space, SpaceFilter } from '@richebutler/contract';
 import { useSearchParams } from 'react-router';
 import { useCurrentUser } from '@/data/api';
+import { findBySlug, slugOf } from '@/lib/slug';
 
 const NAME = 'space';
 
@@ -11,21 +12,29 @@ const NAME = 'space';
 export function useChosenSpace(): SpaceFilter {
   const [params] = useSearchParams();
   const { spaces } = useCurrentUser();
-  const asked = params.get(NAME);
-  return spaces.find(item => item.id === asked)?.id ?? 'all';
+  return findBySlug(spaces, params.get(NAME) ?? '')?.id ?? 'all';
 }
 
 export function useChooseSpace(): (space: SpaceFilter) => void {
   const [, setParams] = useSearchParams();
+  const { spaces } = useCurrentUser();
   return space =>
     setParams(current => {
       const next = new URLSearchParams(current);
       next.delete('page');
-      if (space === 'all') next.delete(NAME);
-      else next.set(NAME, space);
+      next.delete(NAME);
+      for (const [name, value] of Object.entries(spaceParam(space, spaces))) next.set(name, value);
       return next;
     });
 }
 
+function spaceParam(space: SpaceFilter, spaces: Space[]): Record<string, string> {
+  const found = spaces.find(item => item.id === space);
+  return found ? { [NAME]: slugOf(found, spaces) } : {};
+}
+
 /** For links to a page that can be narrowed down. */
-export const spaceParam = (space: SpaceFilter): Record<string, string> => (space === 'all' ? {} : { [NAME]: space });
+export function useSpaceParam(): (space: SpaceFilter) => Record<string, string> {
+  const { spaces } = useCurrentUser();
+  return space => spaceParam(space, spaces);
+}

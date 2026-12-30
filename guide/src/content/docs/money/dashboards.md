@@ -1,9 +1,9 @@
 ---
-title: 'Dashboards'
+title: 'Custom dashboards'
 description: 'Put your own page of numbers and charts together, with the size and place you want.'
 ---
 
-Open **Dashboards** and choose **Start with an example**, or **Start empty**. Only you see your dashboards.
+Open **Custom dashboards** and choose **Start with an example**, or **Start empty**. Only you see your dashboards.
 
 ## Change a page
 

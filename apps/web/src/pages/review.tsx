@@ -1,4 +1,5 @@
 import type { Transaction, WaitingMessage } from '@richebutler/contract';
+import { AccountLink } from '@/ui/account-link';
 import { Check, CircleCheck, Settings2, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -45,7 +46,7 @@ export function ReviewPage() {
     if (window.confirm(t('Are all {total} right as they are?', { total: data!.total }))) all.mutate('all');
   };
   return (
-    <div className="flex max-w-3xl flex-col gap-3 pb-4">
+    <div className="page-wide flex flex-col gap-4 pb-4">
       <div className="flex min-h-(--control-h) items-center justify-between gap-3">
         <h1 className="text-title font-bold">{t('To check')}</h1>
         <Link to="/rules" className={LINK_BUTTON}>
@@ -76,7 +77,7 @@ export function ReviewPage() {
         </div>
       )}
       {messages.data && messages.data.length > 0 && (
-        <Section title={t('Which account was it?')}>
+        <Section title={t('Which account was it?')} columns>
           {messages.data.map(item => (
             <MessageRow key={item.id} item={item} />
           ))}
@@ -84,6 +85,7 @@ export function ReviewPage() {
       )}
       {rows.length > 0 && (
         <Section
+          columns
           title={data!.total === 1 ? t('Is this right?') : t('Are these {total} right?', { total: data!.total })}
           action={
             data!.total > 1 && (
@@ -112,11 +114,11 @@ function ReviewRow({ row }: { row: Transaction }) {
   return (
     <div className="flex flex-col gap-2.5 px-4 py-3">
       <div className="flex items-start gap-3">
-        <CategoryIcon name={hasCategory ? category : ''} />
+        <CategoryIcon name={hasCategory ? category : ''} spaceId={row.spaceId} />
         <div className="min-w-0 flex-1">
           <p className="font-semibold break-words">{row.description}</p>
           <p className="text-small break-words text-muted">
-            {formatDay(row.date)}, {accountOf(row)}
+            {formatDay(row.date)}, <AccountLink id={row.accountId}>{accountOf(row)}</AccountLink>
             {row.bankText && row.bankText !== row.description && `, “${row.bankText}”`}
           </p>
         </div>

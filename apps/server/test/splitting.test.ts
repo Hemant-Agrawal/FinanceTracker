@@ -5,7 +5,8 @@ import type { Actor } from '@/core/actor';
 import { getEntry } from '@/core/edit';
 import { setFeature } from '@/core/features';
 import { createGoal } from '@/core/goals';
-import { createAccount, listAccounts, listTransactions, setDeleted } from '@/core/ledger';
+import { addEntry, createAccount, listAccounts, listBooks, listTransactions, setDeleted } from '@/core/ledger';
+import { getNetWorth } from '@/core/net-worth';
 import { listNotifications } from '@/core/notifications';
 import { changeMember, createFamilySpace, listSpaces } from '@/core/spaces';
 import { settle, splitAmount } from '@/core/split-math';
@@ -115,7 +116,9 @@ async function trip(names: [string, string]) {
   const balances = async (actor = one) =>
     Object.fromEntries((await get(actor)).people.map(item => [item.name, item.balance]));
   const books = async (actor: Actor) =>
-    Object.fromEntries((await listAccounts(db, actor, 'all')).map(item => [item.name, item.balance]));
+    Object.fromEntries(
+      (await listBooks(db, actor, 'all')).filter(item => item.kind !== 'cash').map(item => [item.name, item.balance])
+    );
   const rows = async (actor: Actor, search = '') =>
     (
       await listTransactions(db, actor, {
@@ -148,10 +151,13 @@ async function trip(names: [string, string]) {
 
 describe('shared expenses', () => {
   it('land in each person’s own books, with the payer owed the rest', async () => {
-    const { one, two, banks, p1, spend, balances, books, get, shared } = await trip(['asha', 'ravi']);
+    const { one, two, banks, p1, spend, balances, books, get, shared, rows } = await trip(['asha', 'ravi']);
     await spend(one, p1, 3_000_00, banks[0]);
     expect(await balances()).toEqual({ asha: 2_000_00, Meera: -1_000_00, ravi: -1_000_00 });
     expect((await get()).debts.map(debt => debt.amount)).toEqual([1_000_00, 1_000_00]);
+    // The person who looks comes first, also in their own books.
+    expect(new Set((await rows(one, 'Dinner')).map(row => row.people[0]))).toEqual(new Set(['asha']));
+    expect((await rows(two, 'Dinner'))[0]!.people.toSorted()).toEqual(['Meera', 'asha', 'ravi']);
     // Asha really spent 1,000: her bank lost 3,000, and the group owes her 2,000.
     expect(await books(one)).toEqual({ Bank: 97_000_00, 'Splitting: Goa': 2_000_00 });
     expect(await books(two)).toEqual({ Bank: 1_00_000_00, 'Splitting: Goa': -1_000_00 });
@@ -193,6 +199,69 @@ describe('shared expenses', () => {
     await splitting.recordMoney(db, one, payment.id, null);
     expect((await books(one)).Bank).toBe(97_000_00);
     expect((await shared(one)).find(item => item.kind === 'payment')!.money).toBe('done');
+  });
+
+  it('are never listed as an account, only in what someone has altogether', async () => {
+    const { one, banks, id, p1, spend } = await trip(['uma', 'varun']);
+    await spend(one, p1, 3_000_00, banks[0]);
+    const names = (await listAccounts(db, one, 'all')).map(item => item.name);
+    expect(names).toEqual(['Bank', 'Cash']);
+    const { owned, net } = await getNetWorth(db, one, 'all');
+    expect(net).toBe(99_000_00);
+    expect(owned.find(group => group.key === 'lent')?.items).toMatchObject([{ name: 'Goa', groupId: id }]);
+  });
+
+  it('are paid back by a transaction that came with a bank statement', async () => {
+    const { one, two, banks, id, p1, p2, spend, books, shared, rows } = await trip(['wasim', 'xena']);
+    await spend(one, p1, 3_000_00, banks[0]);
+    await splitting.addShared(db, two, id, { date: TODAY, amount: 1_000_00, fromId: p2, toId: p1, accountId: null });
+    const add = (type: 'income' | 'expense', amount: number, date: string) =>
+      addEntry(db, one, {
+        type,
+        accountId: banks[0]!,
+        category: 'Other income',
+        amount,
+        date,
+        description: 'UPI XENA',
+      });
+    const paidBack = await add('income', 1_000_00, '2026-12-27');
+    await add('income', 1_000_00, '2026-11-01');
+    await add('income', 999_00, TODAY);
+    const payment = (await shared(one)).find(item => item.kind === 'payment')!;
+    expect(await splitting.moneyMatches(db, one, payment.id)).toMatchObject([
+      { id: paidBack, account: 'Bank', amount: 1_000_00 },
+    ]);
+    // It is about their own books, so nobody else gets there.
+    expect(await splitting.moneyMatches(db, two, payment.id)).toEqual([]);
+    await expect(splitting.recordMatch(db, two, payment.id, paidBack)).rejects.toMatchObject({ kind: 'missing' });
+    await expect(splitting.moneyMatches(db, admin, payment.id)).rejects.toMatchObject({ kind: 'missing' });
+
+    const income = async () => (await getToday(db, one, 'all', '2026-12-31')).income;
+    const before = [await books(one), await income()];
+    await splitting.recordMatch(db, one, payment.id, paidBack);
+    expect(await books(one)).toEqual({ Bank: (before[0] as Record<string, number>).Bank, 'Splitting: Goa': 1_000_00 });
+    // Money that came back is no income.
+    expect(await income()).toBe((before[1] as number) - 1_000_00);
+    expect((await rows(one, 'xena')).find(row => row.id === paidBack)).toMatchObject({
+      type: 'transfer',
+      category: 'Bank',
+      amount: 1_000_00,
+      date: '2026-12-27',
+      split: { groupId: id },
+    });
+    expect(await splitting.moneyMatches(db, one, payment.id)).toEqual([]);
+    await expect(setDeleted(db, one, paidBack, true)).rejects.toThrow(/under Splitting/);
+
+    // Deleted and brought back with the payment, and free again when it was the wrong one.
+    await splitting.setSharedDeleted(db, two, payment.id, true);
+    expect((await rows(one, 'xena')).find(row => row.id === paidBack)).toMatchObject({ type: 'income' });
+    await splitting.setSharedDeleted(db, two, payment.id, false);
+    expect((await books(one))['Splitting: Goa']).toBe(1_000_00);
+    const change = { date: TODAY, amount: 900_00, fromId: p2!, toId: p1!, accountId: null };
+    await expect(splitting.updateShared(db, two, payment.id, change)).rejects.toThrow(/already there/);
+    await splitting.unrecordMoney(db, one, payment.id);
+    expect([await books(one), await income()]).toEqual(before);
+    expect((await shared(one)).find(item => item.kind === 'payment')!.money).toBe('todo');
   });
 
   it('follow every change, delete and undo in everyone’s books', async () => {
@@ -340,8 +409,45 @@ describe('groups', () => {
     expect(await books(two)).toMatchObject({ 'Splitting: Goa': -1_150_00 });
   });
 
+  it('list what two people paid for each other, over all groups', async () => {
+    const { one, two, id, p1, p2, p3, spend } = await trip(['nila', 'omar']);
+    const between = async (actor: Actor, key: string) =>
+      (await splitting.listBetween(db, actor, key, { page: 1, pageSize: 10 })).rows;
+    await spend(one, p1, 300_00);
+    await spend(two, p2, 600_00);
+    await spend(one, p1, 90_00, null, [p1, p3]);
+    const other = await splitting.createGroup(db, one, 'Flat', ['meera']);
+    const flat = await splitting.getGroup(db, one, other.id);
+    const [me, friend] = [flat.me!, flat.people.find(person => person.id !== flat.me)!.id];
+    await splitting.addShared(db, one, other.id, {
+      date: '2026-12-22',
+      amount: 40_00,
+      fromId: friend,
+      toId: me,
+      accountId: null,
+    });
+
+    // The dinner Omar paid for Meera is between those two.
+    const withMeera = await between(one, 'meera');
+    expect(withMeera.map(item => [item.kind, item.effect, item.paidByMe, item.group.name])).toEqual([
+      ['payment', -40_00, false, 'Flat'],
+      ['expense', 45_00, true, 'Goa'],
+      ['expense', 100_00, true, 'Goa'],
+    ]);
+    expect((await between(one, two.userId)).map(item => item.effect)).toEqual([-200_00, 100_00]);
+    expect((await between(two, one.userId)).map(item => item.effect)).toEqual([200_00, -100_00]);
+    // Omar is not in the flat, so he sees nothing of it.
+    expect((await between(two, 'meera')).map(item => item.group.id)).toEqual([id]);
+    await expect(between(two, 'nobody')).rejects.toThrow(/not found/);
+    expect(await splitting.listBetween(db, one, 'meera', { page: 2, pageSize: 2 })).toMatchObject({
+      total: 3,
+      pageCount: 2,
+      rows: [{ effect: 100_00 }],
+    });
+  });
+
   it('let friends be added and removed, and are deleted only when settled', async () => {
-    const { one, id, p1, p3, spend, get, books, balances } = await trip(['pia', 'qadir']);
+    const { one, id, p1, p3, spend, get, books, balances, rows } = await trip(['pia', 'qadir']);
     await expect(splitting.addPerson(db, one, id, 'MEERA')).rejects.toThrow(/already someone/);
     const extra = await splitting.addPerson(db, one, id, 'Papa');
     await splitting.removePerson(db, one, id, extra.id);
@@ -354,8 +460,9 @@ describe('groups', () => {
     expect((await get()).debts).toEqual([]);
     await splitting.deleteGroup(db, one, id);
     await expect(splitting.recordMoney(db, one, entryId, null)).rejects.toMatchObject({ kind: 'missing' });
-    // Own books are never touched by that.
-    expect(await books(one)).toMatchObject({ 'Splitting: Goa': -150_00 });
+    // Everyone was settled, so nobody owes anything any more. Own transactions stay.
+    expect(await books(one)).toEqual({ Bank: 1_00_000_00 });
+    expect(await rows(one, 'dinner')).toHaveLength(1);
   });
 
   it('tell the others without naming an amount, and also work in a family', async () => {

@@ -2,12 +2,13 @@ import type { Account } from '@richebutler/contract';
 import { CircleCheck, Lock, TriangleAlert } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { useBalanceAt, useCurrentUser, useLockAccount, useSetEndings, useUnlockAccount } from '@/data/api';
+import { useBalanceAt, useCurrentUser, useLockAccount, useSetCash, useSetEndings, useUnlockAccount } from '@/data/api';
 import { addDays, formatFullDay, today } from '@/lib/date';
 import { currencyName, parseMoney } from '@/lib/money';
 import { moneyOf } from '@/pages/foreign-parts';
 import { Amount } from '@/ui/amount';
 import { Button } from '@/ui/button';
+import { DayField } from '@/ui/day-field';
 import { Field, Problem } from '@/ui/field';
 import { Section } from '@/ui/section';
 import { rich, t } from '@/lib/i18n';
@@ -71,20 +72,13 @@ function CheckForm({ account, onDone }: { account: Account; onDone: () => void }
   return (
     <form onSubmit={submit} className="mt-4 flex flex-col gap-4 border-t border-line pt-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Field
-          label={t('Last day of the statement')}
-          type="date"
-          required
-          max={today()}
-          value={date}
-          onChange={event => setDate(event.target.value)}
-        />
+        <DayField look="field" label={t('Last day of the statement')} max={today()} value={date} onChange={setDate} />
         <Field
           label={t('{word} then, in {currencyName}', {
             word: isCard ? t('Owed on it') : t('Balance'),
             currencyName: currencyName(currency),
           })}
-          inputMode="decimal"
+          money={currency}
           autoComplete="off"
           required
           value={text}
@@ -119,7 +113,7 @@ function CheckForm({ account, onDone }: { account: Account; onDone: () => void }
                 word: difference > 0 ? t('too little') : t('too much'),
                 link: (
                   <Link
-                    to={`/transactions?${new URLSearchParams({ q: account.name, to: date, from: account.lockedUntil ?? '2000-01-01' })}`}
+                    to={`/transactions?${new URLSearchParams({ account: account.id, to: date, from: account.lockedUntil ?? '2000-01-01' })}`}
                     className="font-semibold text-accent underline underline-offset-4"
                   >
                     {t('Look through them')}
@@ -138,6 +132,44 @@ function CheckForm({ account, onDone }: { account: Account; onDone: () => void }
         <Button onClick={onDone}>{t('Cancel')}</Button>
       </div>
     </form>
+  );
+}
+
+/** No bank says what is in a wallet, so its owner does. */
+export function CashSection({ account }: { account: Account }) {
+  const save = useSetCash(account.id);
+  const [text, setText] = useState('');
+  const [problem, setProblem] = useState<string>();
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const balance = parseMoney(text);
+    if (balance === null || balance < 0) return setProblem(t('Enter an amount of zero or more.'));
+    setProblem(undefined);
+    save.mutate(balance, { onSuccess: () => setText('') });
+  };
+  return (
+    <Section title={t('Count your cash')}>
+      <form onSubmit={submit} className="flex flex-col items-start gap-3 p-4">
+        <div className="w-full max-w-72">
+          <Field
+            label={t('In your wallet now, in ₹')}
+            money
+            autoComplete="off"
+            required
+            value={text}
+            onChange={event => setText(event.target.value)}
+            hint={t('Sets the balance. It counts as neither income nor spending.')}
+          />
+        </div>
+        <Problem error={problem ?? save.error} />
+        <div className="flex items-center gap-3">
+          <Button type="submit" disabled={save.isPending}>
+            {t('Save')}
+          </Button>
+          {save.isSuccess && <span role="status">{t('Saved.')}</span>}
+        </div>
+      </form>
+    </Section>
   );
 }
 

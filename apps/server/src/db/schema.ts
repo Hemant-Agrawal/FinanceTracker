@@ -219,6 +219,8 @@ export const ledgerAccount = pgTable(
     rateDate: date('rate_date', { mode: 'string' }),
     /** The name a starting category had at first, so it is still recognised after it was renamed. */
     standardName: text('standard_name'),
+    /** Which picture a category has, by a name the app knows. Empty for the usual one. */
+    icon: text('icon'),
     /** A category that is no longer offered. Its transactions stay. */
     hiddenAt: timestamp('hidden_at', { withTimezone: true }),
     /** The day the opening balance was entered for. Older imported rows are already part of it. */
@@ -231,6 +233,11 @@ export const ledgerAccount = pgTable(
     lockedUntil: date('locked_until', { mode: 'string' }),
     lockedBalance: bigint('locked_balance', { mode: 'number' }),
     endings: text('endings').array().notNull().default([]),
+    /**
+     * Not an account anyone has, but the place in someone's books for what a splitting group owes them. Never listed as an
+     * account. Stays set when the group is gone.
+     */
+    forSplitting: boolean('for_splitting').notNull().default(false),
     createdAt: createdAt(),
   },
   table => [
@@ -296,6 +303,22 @@ export const ledgerTransaction = pgTable(
       .where(sql`${table.voidedAt} is not null`),
     index('ledger_transaction_move').on(table.moveId),
   ]
+);
+
+/** What a payment for a loan was. An EMI can also be plain spending. A prepayment always moves money into the loan. */
+export const loanPayment = pgTable(
+  'loan_payment',
+  {
+    transactionId: uuid('transaction_id')
+      .primaryKey()
+      .references(() => ledgerTransaction.id, { onDelete: 'cascade' }),
+    /** The loan. */
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => ledgerAccount.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: ['emi', 'prepayment'] }).notNull(),
+  },
+  table => [index().on(table.accountId)]
 );
 
 /** People's own marks, such as "Goa trip", next to the one category a transaction has. */
@@ -1304,6 +1327,42 @@ export const backupRun = pgTable(
 );
 
 /** What a credit card gives back. The rates are typed in by people, because every bank changes its own. */
+/** What a bank says about a credit card, also for one without rewards. */
+export const cardTerms = pgTable(
+  'card_terms',
+  {
+    accountId: uuid('account_id')
+      .primaryKey()
+      .references(() => ledgerAccount.id, { onDelete: 'cascade' }),
+    /** Day the bill is made. Rewards start again after it. */
+    statementDay: smallint('statement_day'),
+    annualFee: bigint('annual_fee', { mode: 'number' }).notNull().default(0),
+    /** Only its day and month count. */
+    feeDate: date('fee_date', { mode: 'string' }),
+    skipsUnrewarded: boolean('skips_unrewarded').notNull().default(true),
+    createdAt: createdAt(),
+  },
+  table => [check('card_terms_fee', sql`${table.annualFee} >= 0`)]
+);
+
+/** What the bank gives once enough was paid with the card. */
+export const cardGoal = pgTable(
+  'card_goal',
+  {
+    id: id(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => cardTerms.accountId, { onDelete: 'cascade' }),
+    position: smallint('position').notNull(),
+    kind: text('kind', { enum: ['fee', 'lounge', 'bonus', 'other'] }).notNull(),
+    label: text('label').notNull(),
+    spend: bigint('spend', { mode: 'number' }).notNull(),
+    period: text('period', { enum: ['month', 'quarter', 'year'] }).notNull(),
+    worth: bigint('worth', { mode: 'number' }),
+  },
+  table => [index().on(table.accountId), check('card_goal_spend', sql`${table.spend} > 0`)]
+);
+
 export const rewardPlan = pgTable(
   'reward_plan',
   {
@@ -1314,7 +1373,6 @@ export const rewardPlan = pgTable(
     /** Paise or points for every `per` paise spent. */
     earn: integer('earn').notNull(),
     per: bigint('per', { mode: 'number' }).notNull(),
-    statementDay: smallint('statement_day'),
     cap: bigint('cap', { mode: 'number' }),
     /** In hundredths of a paisa. */
     pointValue: integer('point_value'),

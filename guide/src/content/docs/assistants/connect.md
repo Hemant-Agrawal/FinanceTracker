@@ -11,7 +11,7 @@ What the assistant reads is sent to the company that runs it, such as Anthropic 
 
 ## 1. Create a connection
 
-Open **AI assistants** and choose **Connect**. Give it a name, and choose:
+Open **Settings**, then **AI assistants (MCP)**, and choose **Connect**. Give it a name, and choose:
 
 - **What it may do.** Start with **Only look**. See [what each level means](../../assistants/what-they-can-do/).
 - **What it may see.** Only the spaces you tick.
@@ -44,4 +44,4 @@ Ask: "What are my accounts, and what is in them?"
 
 ## Stop it
 
-Open **AI assistants** and choose **Disconnect**. It loses access at once. An admin can turn off assistants for everyone under **Features**.
+Open **Settings**, then **AI assistants (MCP)**, and choose **Disconnect**. It loses access at once. An admin can turn off assistants for everyone under **Features**.

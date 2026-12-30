@@ -27,7 +27,7 @@ function EntryHistory({ id }: { id: string }) {
   return (
     <details onToggle={event => setOpen(event.currentTarget.open)}>
       <summary className="cursor-pointer font-semibold">{t('History')}</summary>
-      <div className="mt-2">{isOpen && <HistoryList subject={id} />}</div>
+      <div className="mt-2">{isOpen && <HistoryList filter={{ subject: id }} />}</div>
     </details>
   );
 }

@@ -5,6 +5,8 @@ import {
   CalendarClock,
   CircleCheck,
   HardDrive,
+  Mail,
+  MailOpen,
   ShieldCheck,
   Users,
   type LucideIcon,
@@ -38,7 +40,7 @@ export function NotificationsPage() {
   const unread = useUnreadCount();
   const readAll = useReadAll();
   return (
-    <div className="flex max-w-3xl flex-col gap-3 pb-4">
+    <div className="page-wide flex flex-col gap-4 pb-4">
       <div className="flex min-h-(--control-h) flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h1 className="text-title font-bold">{t('Notifications')}</h1>
         {unread > 0 && (
@@ -134,6 +136,62 @@ function Row({ item }: { item: Notification }) {
           {item.read ? t('Mark unread') : t('Mark read')}
         </Button>
       </div>
+    </div>
+  );
+}
+
+interface NotificationRowProps {
+  item: Notification;
+  /** After it opened a page. */
+  onLeave: () => void;
+}
+
+/** The short form for the window under the bell: a click opens it, and the button at the end marks it. */
+export function NotificationRow({ item, onLeave }: NotificationRowProps) {
+  const setRead = useSetRead();
+  const navigate = useNavigate();
+  const Icon = ICONS[item.category];
+  const open = () => {
+    if (!item.read) setRead.mutate({ id: item.id, read: true });
+    if (!item.link) return;
+    onLeave();
+    void navigate(item.link);
+  };
+  const Mark = item.read ? Mail : MailOpen;
+  const label = item.read ? t('Mark unread') : t('Mark read');
+  return (
+    <div className={`flex items-start gap-1 pr-2 ${item.read ? '' : 'bg-accent-soft/40'}`}>
+      <button
+        type="button"
+        onClick={open}
+        className="flex min-w-0 flex-1 items-start gap-3 py-2.5 pr-1 pl-4 text-left hover:bg-hover focus-visible:-outline-offset-2"
+      >
+        <Icon size={18} aria-hidden="true" className={`mt-0.5 shrink-0 ${item.read ? 'text-muted' : 'text-accent'}`} />
+        <span className="min-w-0 flex-1">
+          <span className={`block ${item.read ? '' : 'font-semibold'}`}>
+            {!item.read && <span className="sr-only">{t('Unread:')} </span>}
+            {translated(item.title)}
+          </span>
+          {item.body && <span className="line-clamp-2 text-small text-muted">{translated(item.body)}</span>}
+          <span className="block text-small text-muted">{formatTime(item.createdAt)}</span>
+          <Problem error={setRead.error} />
+        </span>
+      </button>
+      <Button
+        small
+        icon
+        look="quiet"
+        className="mt-2"
+        disabled={setRead.isPending}
+        title={label}
+        aria-label={t('Mark as {word}: {title}', {
+          word: item.read ? t('unread') : t('read'),
+          title: translated(item.title),
+        })}
+        onClick={() => setRead.mutate({ id: item.id, read: !item.read })}
+      >
+        <Mark size={15} aria-hidden="true" />
+      </Button>
     </div>
   );
 }

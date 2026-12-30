@@ -1,3 +1,4 @@
+import { Column, Columns } from '@/ui/page';
 import type { Handover, HandoverContent, HandoverFrom, HandoverItem, HandoverTrustee } from '@richebutler/contract';
 import { ChevronRight, CircleCheck, Eye, FileHeart, HeartHandshake, Plus, TriangleAlert } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -15,7 +16,6 @@ import {
   useSaveTrustee,
   useTakeBackHandover,
 } from '@/data/api';
-import { PageTabs } from '@/layout/page-tabs';
 import { t } from '@/lib/i18n';
 import { ASSET_KINDS } from '@/pages/asset-parts';
 import { dayOf, HandoverRequests, missingText, Reader } from '@/pages/handover-parts';
@@ -49,8 +49,7 @@ export function HandoverPage() {
   const open = (ownerId: string | null) =>
     read.mutate(ownerId, { onSuccess: content => setShown({ content, isPreview: ownerId === null }) });
   return (
-    <div className="flex max-w-4xl flex-col gap-4 pb-4">
-      <PageTabs />
+    <div className="page-wide flex flex-col gap-4 pb-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1 basis-72">
           <h1 className="text-title font-bold">{t('Family handover')}</h1>
@@ -71,12 +70,14 @@ export function HandoverPage() {
       </div>
       {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-80 rounded-card" />}
       {data && (
-        <>
-          {data.from.length > 0 && <Others items={data.from} busy={read.isPending} onOpen={open} />}
-          <Trustees data={data} />
-          <Letter key={data.letter} data={data} />
+        <Columns>
+          <Column>
+            {data.from.length > 0 && <Others items={data.from} busy={read.isPending} onOpen={open} />}
+            <Trustees data={data} />
+            <Letter key={data.letter} data={data} />
+          </Column>
           <Things items={data.items} />
-        </>
+        </Columns>
       )}
     </div>
   );

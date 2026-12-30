@@ -1,8 +1,9 @@
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { Page } from '@richebutler/contract';
 import { PHONE, useMedia } from '@/lib/media';
 import { Button } from '@/ui/button';
+import { Pager } from '@/ui/pager';
 import { rich, t } from '@/lib/i18n';
 
 const PAGE_SIZES = [10, 25, 50];
@@ -33,6 +34,9 @@ interface DataTableProps<T extends { id: string }, K extends string> {
   onPage: (page: number) => void;
   onPageSize: (size: number) => void;
   onLoadMore: () => void;
+  rowClass?: (row: T) => string;
+  /** A click anywhere on a row that is not on a button or link of its own. */
+  onRow?: (row: T) => void;
 }
 
 /**
@@ -40,7 +44,7 @@ interface DataTableProps<T extends { id: string }, K extends string> {
  * headings and page controls stay put. On phones rows stack and the page scrolls.
  */
 export function DataTable<T extends { id: string }, K extends string>(props: DataTableProps<T, K>) {
-  const { label, data, updating, filters, empty, phoneRow, pageSize, onLoadMore } = props;
+  const { label, data, updating, filters, empty, phoneRow, pageSize, onLoadMore, rowClass } = props;
   const isPhone = useMedia(PHONE);
   const isEmpty = data?.total === 0;
 
@@ -53,7 +57,11 @@ export function DataTable<T extends { id: string }, K extends string>(props: Dat
         <>
           <ul aria-label={label} className="divide-y divide-line">
             {data
-              ? data.rows.map(row => <li key={row.id}>{phoneRow(row)}</li>)
+              ? data.rows.map(row => (
+                  <li key={row.id} className={rowClass?.(row)}>
+                    {phoneRow(row)}
+                  </li>
+                ))
               : Array.from({ length: 8 }, (_, index) => (
                   <li key={index} className="flex h-[53px] items-center px-4">
                     <span className="skeleton h-4 w-full" />
@@ -80,7 +88,7 @@ export function DataTable<T extends { id: string }, K extends string>(props: Dat
 }
 
 function Rows<T extends { id: string }, K extends string>(props: DataTableProps<T, K>) {
-  const { label, columns, data, updating, sort, onSort, pageSize, onPage, onPageSize } = props;
+  const { label, columns, data, updating, sort, onSort, pageSize, onPage, onPageSize, rowClass, onRow } = props;
   const scroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -130,7 +138,13 @@ function Rows<T extends { id: string }, K extends string>(props: DataTableProps<
           <tbody className={`transition-opacity ${updating ? 'opacity-50' : ''}`}>
             {data
               ? data.rows.map(row => (
-                  <tr key={row.id} className="group h-(--row-h) hover:bg-hover">
+                  <tr
+                    key={row.id}
+                    className={`group h-(--row-h) ${onRow ? 'cursor-pointer' : ''} ${rowClass?.(row) ?? 'hover:bg-hover'}`}
+                    onClick={event => {
+                      if (!(event.target as Element).closest('button, a')) onRow?.(row);
+                    }}
+                  >
                     {columns.map(column => (
                       <td key={column.label} className={`border-b border-line group-last:border-b-0 ${align(column)}`}>
                         {column.cell(row)}
@@ -173,30 +187,7 @@ function Rows<T extends { id: string }, K extends string>(props: DataTableProps<
               </select>
             </label>
           </div>
-          <div className="flex items-center gap-2">
-            {rich('Page {format} of {format2}', {
-              format: count.format(data.page),
-              format2: count.format(data.pageCount),
-            })}
-            <Button
-              small
-              icon
-              aria-label={t('Previous page')}
-              disabled={data.page <= 1}
-              onClick={() => onPage(data.page - 1)}
-            >
-              <ChevronLeft size={16} />
-            </Button>
-            <Button
-              small
-              icon
-              aria-label={t('Next page')}
-              disabled={data.page >= data.pageCount}
-              onClick={() => onPage(data.page + 1)}
-            >
-              <ChevronRight size={16} />
-            </Button>
-          </div>
+          <Pager page={data.page} pageCount={data.pageCount} onPage={onPage} />
         </div>
       )}
     </>

@@ -7,6 +7,7 @@ import type {
   PastHoldingImport,
   Portfolio,
   TradePreview,
+  TaxEstimate,
 } from '@richebutler/contract';
 import type { z } from 'zod';
 import type { Config } from '@/config';
@@ -40,6 +41,15 @@ export class InvestmentsController {
   @Get('holdings/:id')
   entries(@CurrentActor() actor: Actor, @Param('id', new input.Check(input.uuid)) id: string): Promise<HoldingEntry[]> {
     return holdings.listHoldingEntries(this.db, actor, id);
+  }
+
+  @Get('holdings/:id/tax')
+  tax(
+    @CurrentActor() actor: Actor,
+    @Param('id', new input.Check(input.uuid)) id: string,
+    @Query(new input.Check(input.taxQuery)) { today, ...query }: z.infer<typeof input.taxQuery>
+  ): Promise<TaxEstimate> {
+    return holdings.holdingTax(this.db, actor, id, today, query);
   }
 
   @Get('statements')

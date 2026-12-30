@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { AddAssetForm, ASSET_KINDS, KIND_GROUPS, kindInText, LOAN_KINDS } from '@/pages/asset-parts';
 import { Dialog } from '@/ui/dialog';
-import { IconTile } from '@/ui/entry-parts';
+import { IconTile } from '@/ui/icon-tile';
 import { t } from '@/lib/i18n';
 
 const FILES = [

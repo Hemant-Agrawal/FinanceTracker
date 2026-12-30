@@ -205,7 +205,7 @@ async function remindOfPoints(
       category: 'bills',
       title,
       body: 'Use them before that day, and mark them as used here.',
-      link: '/rewards',
+      link: '/cards',
       onceKey: `points:${accountId}:${on}`,
     });
     if (added > 0) lines.push(title);

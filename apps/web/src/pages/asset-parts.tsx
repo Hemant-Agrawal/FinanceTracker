@@ -34,23 +34,15 @@ import {
   useUpdateAsset,
 } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
-import { daysBetween, formatFullDay, today } from '@/lib/date';
+import { formatFullDay, today } from '@/lib/date';
 import { parseMoney } from '@/lib/money';
 import { PASSBOOK_KINDS, type PassbookKind, type PassbookValue } from '@/lib/passbook';
 import { PassbookFill } from '@/pages/passbook-fill';
-import { Amount, Gain } from '@/ui/amount';
+import { Amount } from '@/ui/amount';
 import { Button } from '@/ui/button';
-import {
-  BigAmount,
-  DayChips,
-  FormButtons,
-  IconTile,
-  LineInput,
-  MoreOptions,
-  TileChoice,
-  typed,
-  type Tile,
-} from '@/ui/entry-parts';
+import { BigAmount, FormButtons, LineInput, MoreOptions, TileChoice, typed, type Tile } from '@/ui/entry-parts';
+import { Dialog } from '@/ui/dialog';
+import { DayField } from '@/ui/day-field';
 import { Field, Problem, SelectField } from '@/ui/field';
 import { lower, rich, t } from '@/lib/i18n';
 import { spaceTitle } from '@/lib/wording';
@@ -203,50 +195,6 @@ const tilesOf = (kinds: AssetKind[]): Tile<AssetKind>[] =>
     tint: ASSET_KINDS[value].tint,
   }));
 
-export function AssetRow({ item, onOpen }: { item: Asset; onOpen: () => void }) {
-  return (
-    <button onClick={onOpen} className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-hover">
-      <IconTile icon={ASSET_KINDS[item.kind].icon} tint={ASSET_KINDS[item.kind].tint} />
-      <span className="min-w-0 flex-1">
-        <span className="block font-semibold md:truncate">{item.name}</span>
-        <span className="block text-small text-muted">
-          {ASSET_KINDS[item.kind].label}
-          {item.provider && `, ${item.provider}`}
-          {item.holder && `, ${item.holder}`}
-          {item.closedOn
-            ? t(', closed on {closedOn}', { closedOn: formatFullDay(item.closedOn) })
-            : t(', valued on {valueDate}', { valueDate: formatFullDay(item.valueDate) })}
-        </span>
-        {!item.closedOn && isLoan(item.kind) && <LoanPace item={item} />}
-        {!item.closedOn && !isLoan(item.kind) && item.maturesOn && (
-          <Maturity day={item.maturesOn} value={item.maturityValue} />
-        )}
-      </span>
-      {!item.closedOn && (
-        <span className="shrink-0 text-right">
-          <Amount value={item.value} format="total" className="block font-semibold" />
-          {!isLoan(item.kind) && (
-            <span className="block text-small">
-              <Gain gain={item.gain} invested={item.invested} />
-            </span>
-          )}
-        </span>
-      )}
-    </button>
-  );
-}
-
-/** What a loan still takes. Worked out from its rate and EMI. */
-export function LoanPace({ item }: { item: Asset }) {
-  if (!item.monthly) return null;
-  return (
-    <span className="block text-small text-muted">
-      {rich('{amount} a month', { amount: <Amount value={item.monthly} /> })}
-      {item.monthsLeft !== null && t(', about {monthsLeft} left', { monthsLeft: describeMonths(item.monthsLeft) })}
-    </span>
-  );
-}
-
 export function describeMonths(months: number): string {
   const [years, rest] = [Math.floor(months / 12), months % 12];
   const parts = [
@@ -254,16 +202,6 @@ export function describeMonths(months: number): string {
     rest > 0 && (rest === 1 ? t('1 month') : t('{rest} months', { rest })),
   ];
   return parts.filter(Boolean).join(` ${t('and')} `);
-}
-
-function Maturity({ day, value }: { day: Day; value: Paise | null }) {
-  const days = daysBetween(today(), day);
-  return (
-    <span className={`block text-small ${days <= 7 ? 'font-semibold text-due' : 'text-muted'}`}>
-      {days < 0 ? t('Matured on') : t('Matures on')} {formatFullDay(day)}
-      {value !== null && <>{rich(', for {amount}', { amount: <Amount value={value} /> })}</>}
-    </span>
-  );
 }
 
 /** What is worth knowing about this kind, and nothing that does not fit it. */
@@ -276,7 +214,7 @@ function KindFields({ kind, item }: { kind: AssetKind; item?: Asset }) {
         <Field
           label={look.monthly}
           name="monthly"
-          inputMode="decimal"
+          money
           autoComplete="off"
           placeholder="₹"
           defaultValue={typed(item?.monthly)}
@@ -294,16 +232,18 @@ function KindFields({ kind, item }: { kind: AssetKind; item?: Asset }) {
       )}
       {look.canMature && (
         <>
-          <Field
+          <DayField
+            look="field"
             label={kind === 'lent' ? t('Due back on') : t('Matures on')}
             name="maturesOn"
-            type="date"
+            optional
+            quick={[]}
             defaultValue={item?.maturesOn ?? ''}
           />
           <Field
             label={t('Pays out')}
             name="maturityValue"
-            inputMode="decimal"
+            money
             autoComplete="off"
             placeholder="₹"
             defaultValue={typed(item?.maturityValue)}
@@ -330,7 +270,7 @@ function InvestedField({ invested }: { invested?: Paise | null }) {
     <Field
       label={t('You put in so far')}
       name="invested"
-      inputMode="decimal"
+      money
       autoComplete="off"
       defaultValue={typed(invested)}
       placeholder="₹"
@@ -449,7 +389,7 @@ export function AddAssetForm({ kind, onDone, onBack }: { kind: AssetKind; onDone
             />
           </>
         )}
-        <DayChips legend={owed ? t('Owed on') : t('Worth this on')} value={day} onChange={setDay} max={today()} />
+        <DayField label={owed ? t('Owed on') : t('Worth this on')} value={day} onChange={setDay} max={today()} />
       </MoreOptions>
       <Problem error={problem ?? accounts.error ?? add.error} />
       <FormButtons
@@ -467,51 +407,72 @@ export function AddAssetForm({ kind, onDone, onBack }: { kind: AssetKind; onDone
   );
 }
 
-type View = 'history' | 'value' | 'details' | 'close';
+type View = 'value' | 'details' | 'close';
 
-export function AssetDetail({ item, onGone }: { item: Asset; onGone: () => void }) {
-  const [view, setView] = useState<View>('history');
-  const back = () => setView('history');
-  if (view === 'value') return <ValueForm item={item} onDone={back} />;
-  if (view === 'details') return <DetailsForm item={item} onDone={back} onGone={onGone} />;
-  if (view === 'close') return <CloseForm item={item} onDone={back} />;
-  return <AssetHistory item={item} onView={setView} />;
-}
-
-function AssetHistory({ item, onView }: { item: Asset; onView: (view: View) => void }) {
-  const { data, error } = useAssetValues(item.accountId);
-  const remove = useRemoveAssetValue(item.accountId);
+/** What can be done with an investment or loan. Each opens in a window of its own. */
+export function AssetActions({ item, onGone }: { item: Asset; onGone: () => void }) {
+  const [view, setView] = useState<View>();
   const reopen = useReopenAsset();
+  const owed = isLoan(item.kind);
+  const close = () => setView(undefined);
+  const titles: Record<View, string> = {
+    value: owed ? t('Update what you owe') : t('Update value'),
+    details: t('Change {name}', { name: item.name }),
+    close: owed ? t('Mark as paid off') : t('Mark as closed'),
+  };
+  if (!item.canEdit) return null;
   return (
-    <>
+    <div className="mt-4 flex flex-col gap-2 border-t border-line pt-4">
       {item.moved !== 0 && !item.closedOn && (
-        <p className="mb-2 text-small text-muted">
+        <p className="text-small text-muted">
           {rich('Includes {amount} moved since {valueDate}.', {
             amount: <Amount value={item.moved} format="signed" />,
             valueDate: formatFullDay(item.valueDate),
           })}
         </p>
       )}
-      {item.canEdit && (
-        <div className="mb-2 flex flex-wrap gap-2">
-          {item.closedOn ? (
-            <Button disabled={reopen.isPending} onClick={() => reopen.mutate(item.accountId)}>
-              {t('Undo closing')}
+      <div className="flex flex-wrap gap-2">
+        {item.closedOn ? (
+          <Button disabled={reopen.isPending} onClick={() => reopen.mutate(item.accountId)}>
+            {t('Undo closing')}
+          </Button>
+        ) : (
+          <>
+            <Button look="main" onClick={() => setView('value')}>
+              {titles.value}
             </Button>
-          ) : (
-            <>
-              <Button look="main" onClick={() => onView('value')}>
-                {isLoan(item.kind) ? t('Update what you owe') : t('Update value')}
-              </Button>
-              <Button onClick={() => onView('details')}>{t('Change')}</Button>
-              <Button onClick={() => onView('close')}>
-                {isLoan(item.kind) ? t('Mark as paid off') : t('Mark as closed')}
-              </Button>
-            </>
-          )}
-        </div>
-      )}
-      <Problem error={error ?? remove.error ?? reopen.error} />
+            <Button onClick={() => setView('details')}>{t('Change')}</Button>
+            <Button onClick={() => setView('close')}>{titles.close}</Button>
+          </>
+        )}
+      </div>
+      <Problem error={reopen.error} />
+      <Dialog title={view ? titles[view] : ''} open={view !== undefined} onOpenChange={open => !open && close()}>
+        {view === 'value' && (
+          <>
+            <ValueForm item={item} onDone={close} />
+            {owed && (
+              <div className="mt-5 border-t border-line pt-3">
+                <h3 className="font-semibold">{t('Entered so far')}</h3>
+                <AssetValues item={item} />
+              </div>
+            )}
+          </>
+        )}
+        {view === 'details' && <DetailsForm item={item} onDone={close} onGone={onGone} />}
+        {view === 'close' && <CloseForm item={item} onDone={close} />}
+      </Dialog>
+    </div>
+  );
+}
+
+/** Every value someone entered, the newest first. A wrong one can go. */
+export function AssetValues({ item }: { item: Asset }) {
+  const { data, error } = useAssetValues(item.accountId);
+  const remove = useRemoveAssetValue(item.accountId);
+  return (
+    <>
+      <Problem error={error ?? remove.error} />
       {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-24 rounded-card" />}
       <ul className="divide-y divide-line">
         {data?.map(entry => (
@@ -573,7 +534,7 @@ function ValueForm({ item, onDone }: { item: Asset; onDone: () => void }) {
         label={owed ? t('Still owed, in rupees') : t('Worth, in rupees')}
         caption={owed ? t('How much do you still owe?') : t('What is it worth now?')}
       />
-      <DayChips legend={t('On which day')} value={day} onChange={setDay} max={today()} />
+      <DayField label={t('On which day')} value={day} onChange={setDay} max={today()} />
       {!owed && <InvestedField key={filled?.value} invested={filled?.invested ?? item.invested} />}
       <Problem error={problem ?? save.error} />
       <FormButtons label={t('Save value')} busy={save.isPending} onCancel={onDone} />
@@ -689,7 +650,7 @@ function CloseForm({ item, onDone }: { item: Asset; onDone: () => void }) {
           </option>
         ))}
       </SelectField>
-      <DayChips value={day} onChange={setDay} max={today()} />
+      <DayField value={day} onChange={setDay} max={today()} />
       <Problem error={problem ?? accounts.error ?? close.error} />
       <FormButtons
         label={owed ? t('Paid off') : t('Close {name}', { name: item.name })}

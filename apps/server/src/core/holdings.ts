@@ -7,13 +7,15 @@ import type {
   Portfolio,
   Price,
   SpaceFilter,
+  TaxEstimate,
 } from '@richebutler/contract';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Actor } from '@/core/actor';
 import { movedAfter, valuedAssets } from '@/core/asset-values';
 import { CoreError } from '@/core/errors';
 import { readFeatures } from '@/core/features';
-import { flowsOf, remainingCost, yearlyReturn, type Flow } from '@/core/returns';
+import { flowsOf, lotsOf, remainingCost, yearlyReturn, type Flow } from '@/core/returns';
+import { estimateTax, type TaxInput } from '@/core/tax';
 import { canEdit, listSpaces, requireRole, visibleSpaces } from '@/core/spaces';
 import { adjustPrice, lastTraded, replay } from '@/core/stocks';
 import { valueOf } from '@/core/units';
@@ -208,4 +210,22 @@ export async function listHoldingEntries(db: Queryable, actor: Actor, holdingId:
     price,
     byHand: key.startsWith('hand:'),
   }));
+}
+
+/** Tax on selling one fund or stock today. Needs its whole history, because each purchase has its own day and price. */
+export async function holdingTax(
+  db: Queryable,
+  actor: Actor,
+  holdingId: string,
+  today: Day,
+  query: TaxInput
+): Promise<TaxEstimate> {
+  const history = (await listHoldingEntries(db, actor, holdingId)).toReversed();
+  const [found] = await db.select({ spaceId: holding.spaceId }).from(holding).where(eq(holding.id, holdingId));
+  const item = (await getPortfolio(db, actor, found!.spaceId)).holdings.find(row => row.id === holdingId);
+  const lots = lotsOf(history);
+  if (!item || !lots || lots.length === 0) {
+    throw new CoreError('invalid', 'The whole history of this one is needed to work out the tax.');
+  }
+  return estimateTax(lots, item.price, today, query);
 }

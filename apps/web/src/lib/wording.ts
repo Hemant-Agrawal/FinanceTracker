@@ -44,7 +44,10 @@ export const categoryNames = (titles: string) => titles.split(', ').map(category
 export const byTitle = (a: string, b: string) =>
   language === 'en' ? 0 : categoryTitle(a).localeCompare(categoryTitle(b), language);
 
-export const fixedName = (name: string) => FIXED[name] ?? name;
+/** What a splitting group owes someone has a place in the books, named after the group. It is no account of theirs. */
+const PLACE = 'Splitting: ';
+
+export const fixedName = (name: string) => (name.startsWith(PLACE) ? name.slice(PLACE.length) : (FIXED[name] ?? name));
 
 /** Shared money sits in accounts nobody made by hand, so it gets words that say what happened. */
 export function accountOf(row: Transaction): string {
@@ -59,7 +62,7 @@ export function categoryOf(row: Transaction): string {
   if (row.type !== 'transfer') return categoryTitle(fixedName(row.category));
   if (row.family) return t('Paid for {family}', { family: row.family });
   // Only the side that left your own account. A payment you received reads as moved money.
-  return row.split && row.category.startsWith('Splitting: ') ? t('Paid, then split') : fixedName(row.category);
+  return row.split && row.category.startsWith(PLACE) ? t('Paid, then split') : fixedName(row.category);
 }
 
 /** The server names everyone's own space "Private". Any other name was chosen by a person. */

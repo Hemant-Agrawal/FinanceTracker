@@ -217,6 +217,7 @@ describe('what an assistant sees', () => {
     const { call } = await connect('read');
     expect((await call('list_accounts')).data).toEqual([
       { name: 'HDFC', kind: 'bank', space: 'Private', balance: '8765.95' },
+      { name: 'Cash', kind: 'cash', space: 'Private', balance: '0.00' },
     ]);
     const found = (await call('search_transactions', { search: 'petrol', from: '2026-12-01', to: '2026-12-31' })).data;
     expect(found).toMatchObject({

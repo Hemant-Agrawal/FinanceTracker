@@ -26,7 +26,7 @@ const BACKUP_LOCK = 7_264_903;
 
 const SETTINGS = 'backup';
 const LAST_ALERT = 'backup_alert';
-const ADMIN_PAGE = '/admin?tab=server';
+const ADMIN_PAGE = '/admin/backups';
 
 /** Wording for people. Anything unexpected goes to the server log instead. */
 function explain(error: unknown): string {
@@ -89,7 +89,7 @@ export class BackupService {
   /** For the command line, where access to the server itself is the permission. */
   async runFromServer(): Promise<{ ok: boolean; message: string }> {
     if (!(await this.settings()))
-      return { ok: false, message: 'Backups are off. Turn them on under Server admin first.' };
+      return { ok: false, message: 'Backups are off. Turn them on under Settings, Backups first.' };
     if (!(await this.run())) return { ok: false, message: 'A backup is already running.' };
     const last = (await this.look()).runs[0]!;
     return last.succeeded
@@ -257,7 +257,7 @@ export class BackupService {
     await this.sendEmail({
       to: admins.map(admin => admin.email),
       subject: 'RicheButler backup needs attention',
-      text: `${warning.message}\n\nSee Server admin in the app: ${new URL(ADMIN_PAGE, fixedAddress(this.config)).href}\n`,
+      text: `${warning.message}\n\nSee Backups in the app: ${new URL(ADMIN_PAGE, fixedAddress(this.config)).href}\n`,
     });
     // Recorded only once sent, so a failed email is tried again.
     await this.db

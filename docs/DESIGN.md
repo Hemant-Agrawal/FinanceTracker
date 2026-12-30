@@ -54,15 +54,26 @@ All sizes are shared CSS variables. No one-off sizes on single screens.
 ## Layout
 
 - Sidebar and top bar stay still. Only the content area changes or moves.
-- The sidebar folds to icons, remembers the choice, and shows names on hover or keyboard focus.
-- The sidebar has Home, then four short groups: Money for what happened, Plan for what is coming, Wealth for what is owned, and Insights for what it adds up to. Family and friends, AI assistants, Server admin and Settings stand at the bottom, because they are seldom opened.
-- Pages about the same thing share one entry and show as tabs: card details with card rewards, bills with the calendar, people with the family handover. What waits to be checked has no entry of its own. It is a count on Transactions, and a line on Home and Transactions.
+- The logo and the name stand in the top bar and never move. Only the sidebar below folds to icons. It remembers the choice, and shows names on hover or keyboard focus.
+- On phones the top bar has only the icon. It opens the sidebar from the left, with the full logo and name. **Menu** in the bottom bar opens the same.
+- The name of an account opens its page wherever it shows (`AccountLink`), except inside a button. In the list of transactions, a small button for a new tab shows next to it under the mouse.
+- The list on the page of an account is as high as the screen at most. Only its rows scroll.
+- The sidebar has Home, then five groups that open to show their pages: Money for what happened, Plan for what is coming, Wealth for what is owned, Insights for what it adds up to, and Family and friends. One is open at a time, so the menu fits on a small laptop, and it opens by itself where someone is. With the sidebar folded, the pages open next to the icon.
+- Settings stands alone at the bottom. It changes the whole sidebar into the menu of the settings, which slides in from the left, with **Back to the app** at its top, which slides back the other way and leads to the page someone came from. It holds what is personal, how money is sorted, connections such as AI assistants (MCP), and, for admins, the server. On phones the menu does the same.
+- Every page has an entry of its own, so there are no tabs between pages. Cards are the exception: they are a part of Accounts, and their page opens from there. What waits to be checked has none. It is a count on Transactions, and a line on Home and Transactions.
+- **Pages use the whole width**, up to 1760px. No page is one long column on a laptop. The pieces are in `ui/page.tsx`: `Split` for an answer next to what it is made of, `Columns` for two equal halves, `columns` on a `Section` for short rows side by side, and card grids. Below 1024px they stack, the answer first.
+- What is special about a row is a badge from `ui/badge.tsx`: a picture with one or two words, and a whole sentence for screen readers. In tables only the picture is left below 1280px, and on phones.
+- Transactions are filtered as in a shop: a **Filters** button opens all of them in a drawer at the side, and quick filters stand under the search. Several of one kind widen the list, another kind narrows it. All of it is in the address.
+- A row there is green for money that came, red for money that went, blue for money that only moved. The sign of the amount and the arrows say the same without colour. It has no column for the category, because its icon says it, with the name under the mouse and for screen readers.
+- A transaction opens in a drawer at the side (`Dialog` with `side`), with **Edit** at its bottom. It is in the address too, so another one can link to it and Back closes it.
+- Addresses hold names, not ids: `/accounts/hdfc-savings`. Two of the same name also get the end of their id, and a transaction has its name, day and the end of its id (`lib/slug.ts`). An address with an id still works, and changes to the name.
+- On other pages than Transactions, only the amount is coloured, not the row.
+- Only running text keeps a width that is easy to read.
 - On phones, a bottom bar plus menu replaces the sidebar. It has Home, Transactions, Add, Accounts and Menu.
-- There is no space picker for the whole app. Four pages have quiet pills for it: transactions, reports, net worth and investments. They are left out for someone with a single space. Elsewhere, what is shared carries a small mark with the name of the family, and private is not marked. On the right of the top bar are Add, hide amounts, notifications and the profile, which shows who is signed in.
+- There is no space picker for the whole app. Reports and net worth have quiet pills for it. Transactions has it among its filters, and investments and loans show it as faces. They are left out for someone with a single space. Elsewhere, what is shared carries a small mark with the name of the family, and private is not marked. On the right of the top bar are Add, hide amounts, notifications and the profile, which shows who is signed in.
 - On phones, a round Add button sits in the middle of the bottom bar.
 - Title, tabs, search and first column start on the same left line. Main actions sit on the right.
 - One tab style: small pills, one row, scrolling sideways when they do not fit.
-- Settings holds a person's own login and notification choices. Family spaces, invitations and friends are under Family and friends. Server admin is its own page, shown to admins only, with the tabs People, Features and Server.
 - The menu hides features that are turned off. Unread notifications show as a small count on the bell.
 
 ## Home screen
@@ -82,8 +93,7 @@ Charts are one tap away, under Reports. A "hide amounts" button covers every num
 
 Sign in, first setup, invites, password reset and "no connection" share one look, and are always dark.
 
-- A night scene on the left fades to black on the right. The form stands on the black, without a card, border or shadow around it.
-- Only the main sign-in page shows the headline. Below 1024px there is one column and no headline.
+- The form stands in the middle, under the icon and name, without a card, border or shadow around it. The night scene fills the page, and is darkest behind the form.
 - The picture is our own drawing, made by `apps/web/scripts/night-scene.mjs`. A few windows slowly light up and go dark.
 - That movement stops with the pause button, in a hidden tab, and when the device asks for reduced motion.
 - Fields and buttons are 52px high. A message sits under the field it is about, or above the form when it is about the whole form.
@@ -105,9 +115,19 @@ Sign in, first setup, invites, password reset and "no connection" share one look
 
 ## Adding money
 
-- One sheet for everything, opened from any page. It starts with one big number, then what it was for.
-- Choices are chips to tap, with a picture or a face. Lists to open are only for long ones, such as accounts.
-- "Who is it for?" offers just me, split it, or a family. More only appears when it is needed: an equal split needs no further choice.
+- One sheet for everything, opened from any page. It starts with one big number and what it was for, on a panel in the colour the transaction gets in the list.
+- The day and the account are tiles (`ui/tile.tsx`) that always say what is chosen, side by side where there is room. The Save button stays in reach at the bottom.
+- A day is always written out in full, and starts with today. `DayField` opens our own calendar, with the usual days on top, such as today and yesterday. No form uses the date picker of the browser.
+- Accounts are listed in three groups: accounts, cards and loans, investments.
+- A category is one of the five used most, or found by typing. A missing one is added right there.
+- Other choices are chips to tap, with a picture or a face.
+- An expense is for the person alone, unless they say so: small links under the form lead to splitting, or to a family.
+- Splitting has a window of its own (`split-sheet.tsx`). Whom to split with, how, and who paid are steps that slide in over the form, as the settings do in the menu. Choosing a group splits equally at once.
+- A loan, deposit or property has one page. Its address under accounts leads there too.
+- A payment for several categories shows up to three pictures on top of each other. The mouse shows the first three names, a click all of them.
+- Every field for an amount puts in commas while someone types (`MoneyInput`): 1,25,000 for rupees, 125,000 for other currencies.
+- A line of what something was worth has seven choices below it, from 1D to All. Lines about the future have none.
+- Investments and loans share one table (`wealth-table.tsx`) under an overview with the total, a ring and a line. Each one has a page of its own with what comes next and what can be worked out. Whose it is shows as faces, also in the filters.
 - An expense that is already there can be split or given to a family from its own details, and turned back.
 
 - A receipt fills in the same sheet, and a suggested category is chosen already. A short line says so, and one tap changes it.
@@ -185,7 +205,7 @@ Sign in, first setup, invites, password reset and "no connection" share one look
 ## Motion
 
 - CSS only. Everything is off when the device asks for reduced motion.
-- Content fades in over about 150ms. The sidebar and top bar never move.
+- Content fades in over about 150ms. The sidebar and top bar never move, except when the menu changes to the settings and back.
 - The selected sidebar item and tab glide over about 200ms.
 - Large totals roll their digits once on load, within one second. Never in tables or forms.
 - Sidebar icons make one small movement on hover and never loop.
