@@ -81,6 +81,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - `/api/v1` is for people's own scripts and tools, with a key of its own, not a login. A key reads, or also changes transactions, in the chosen spaces. It never reaches cards, people, logins or settings.
 - Its changes happen at once, unlike those of AI assistants, and are marked in the log.
 - `/api/v1/openapi.json` describes it. That is made from the same checks that every request goes through, so the two always agree.
+- The routes of the app itself are for its own apps, which log in like a person does. `packages/contract/openapi.json` describes those a mobile app needs, in OpenAPI 3.0, so a client can be generated from it. It is made from the checks of the server and the types in `packages/contract`. A test fails when it is out of date.
 
 ## Languages
 

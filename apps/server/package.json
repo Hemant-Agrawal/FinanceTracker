@@ -14,7 +14,8 @@
     "dev:db": "tsx dev/postgres.ts",
     "dev:ml": "tsx dev/reading.ts",
     "dev:seed": "tsx dev/seed.ts",
-    "measure": "tsx dev/measure.ts"
+    "measure": "tsx dev/measure.ts",
+    "api:spec": "tsx dev/api-spec.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
