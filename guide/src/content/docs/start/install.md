@@ -38,8 +38,7 @@ Put these two files in it, by copying them or downloading them from GitHub.
 
 ```yaml
 # Needs a file named .env next to it. Then run: docker compose up -d
-# The names "financetracker" and "db" are from the app's first version. Keep them: they hold the data of existing installs.
-name: financetracker
+name: richebutler
 
 services:
   richebutler-server:
@@ -47,15 +46,16 @@ services:
     image: ghcr.io/hemant-agrawal/richebutler:${APP_VERSION:-latest}
     restart: unless-stopped
     depends_on:
-      db:
+      database:
         condition: service_healthy
     ports:
-      - ${BIND_ADDRESS:-0.0.0.0}:${APP_PORT:-7227}:3000
+      - 7227:3000
     env_file: .env
     environment:
-      APP_SECRET: ${APP_SECRET:?Fill in APP_SECRET in .env}
-      DATABASE_URL: ${DATABASE_URL:-postgres://financetracker:${POSTGRES_PASSWORD}@db:5432/financetracker}
-      ML_URL: ${ML_URL:-http://richebutler-machine-learning:3003}
+      DB_HOSTNAME: database
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_DATABASE_NAME: ${DB_DATABASE_NAME}
     extra_hosts:
       - host.docker.internal:host-gateway
     volumes:
@@ -65,25 +65,24 @@ services:
     container_name: richebutler_machine_learning
     image: ghcr.io/hemant-agrawal/richebutler-ml:${APP_VERSION:-latest}
     restart: unless-stopped
-    profiles: [ml]
 
-  db:
+  database:
     container_name: richebutler_database
     image: postgres:18-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: financetracker
-      POSTGRES_DB: financetracker
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Fill in POSTGRES_PASSWORD in .env}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_DATABASE_NAME}
     volumes:
-      - database:/var/lib/postgresql
+      - postgres-data:/var/lib/postgresql
     healthcheck:
-      test: pg_isready -U financetracker
+      test: pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE_NAME}
       interval: 5s
       retries: 20
 
 volumes:
-  database:
+  postgres-data:
   backups:
 ```
 
@@ -96,10 +95,11 @@ volumes:
 APP_SECRET=
 
 # The database cannot be reached from outside. To use another password, change it before the first start
-POSTGRES_PASSWORD=postgres
+DB_PASSWORD=postgres
 
-# Reads text in scans and photos. Needs 1 GB of memory. Remove ml to turn it off
-COMPOSE_PROFILES=ml
+# These do not need to be changed
+DB_USERNAME=richebutler
+DB_DATABASE_NAME=richebutler
 
 # More settings, all optional: https://hemant-agrawal.github.io/RicheButler/docs/server/settings/
 ```

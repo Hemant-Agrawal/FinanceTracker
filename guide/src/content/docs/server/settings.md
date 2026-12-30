@@ -13,21 +13,22 @@ If something is wrong, the app does not start, and `docker compose logs richebut
 
 ## Needed
 
-| Setting             | What it is                                                                                                                                    |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `APP_SECRET`        | Protects logins and encrypts saved cards. At least 32 characters. Never just replace it, see [Change APP_SECRET](../../server/change-secret/) |
-| `POSTGRES_PASSWORD` | Password of the database. Letters and numbers only. It is not reachable from outside. Change it only before the first start                   |
+| Setting                           | What it is                                                                                                                                    |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_SECRET`                      | Protects logins and encrypts saved cards. At least 32 characters. Never just replace it, see [Change APP_SECRET](../../server/change-secret/) |
+| `DB_PASSWORD`                     | Password of the database. It is not reachable from outside. Change it only before the first start                                             |
+| `DB_USERNAME`, `DB_DATABASE_NAME` | Its user and its name. Leave them as they are                                                                                                 |
 
 Everything below is optional. Add a line to `.env` only when you want something else than the default.
 
 ## Who can open it
 
-| Setting        | Default   | What it is                                                                                                                                |
-| -------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `APP_PORT`     | `7227`    | The port on this computer                                                                                                                 |
-| `BIND_ADDRESS` | `0.0.0.0` | `0.0.0.0` is everyone on the network. `127.0.0.1` is only this computer                                                                   |
-| `APP_URL`      |           | Only for [HTTPS](../../server/https/) or email. The address people open, exactly as in the browser. When set, signing in works only there |
-| `TRUST_PROXY`  | `0`       | How many reverse proxies are in front, usually `1`. A wrong number lets visitors fake their address                                       |
+The port, and whether only this computer can open it, are [set in `docker-compose.yml`](../../start/other-ways/#choose-who-can-open-it).
+
+| Setting       | Default | What it is                                                                                                                                |
+| ------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_URL`     |         | Only for [HTTPS](../../server/https/) or email. The address people open, exactly as in the browser. When set, signing in works only there |
+| `TRUST_PROXY` | `0`     | How many reverse proxies are in front, usually `1`. A wrong number lets visitors fake their address                                       |
 
 ## First admin
 
@@ -75,19 +76,28 @@ Under **Server admin**, **Features**, a switch that is set here says so. If it d
 
 ## Text recognition
 
-For [scans and photos](../../money/read-scans/). It runs on your server and sends nothing out.
+For [scans and photos](../../money/read-scans/). It runs on your server and sends nothing out. [Turn it off](../../money/read-scans/#turn-it-off) if memory is short.
 
-| Setting            | Default                | What it is                                                  |
-| ------------------ | ---------------------- | ----------------------------------------------------------- |
-| `COMPOSE_PROFILES` |                        | `ml` starts it on this server. Take `ml` out to turn it off |
-| `ML_URL`           | the one on this server | Its address, when it runs on another computer               |
-| `ML_THREADS`       | up to 4                | How many processor cores one picture may use                |
+| Setting      | Default                | What it is                                    |
+| ------------ | ---------------------- | --------------------------------------------- |
+| `ML_URL`     | the one on this server | Its address, when it runs on another computer |
+| `ML_THREADS` | up to 4                | How many processor cores one picture may use  |
 
 ## Version
 
 | Setting       | Default  | What it is                           |
 | ------------- | -------- | ------------------------------------ |
 | `APP_VERSION` | `latest` | Stay on one version, such as `0.3.0` |
+
+## Your own Postgres
+
+Only for [a database that you run yourself](../../start/other-ways/#use-your-own-postgres).
+
+| Setting        | Default    | What it is                                                   |
+| -------------- | ---------- | ------------------------------------------------------------ |
+| `DB_HOSTNAME`  | `database` | Its address. Change it in `docker-compose.yml`               |
+| `DB_PORT`      | `5432`     | Its port                                                     |
+| `DATABASE_URL` |            | The whole address in one line, instead of all `DB_` settings |
 
 ## Backups
 

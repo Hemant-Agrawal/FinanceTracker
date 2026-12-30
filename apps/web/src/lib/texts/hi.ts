@@ -1437,8 +1437,8 @@ export default {
   'Not known': 'पता नहीं',
   'Not linked': 'जुड़ा नहीं है',
   'Not now': 'अभी नहीं',
-  'Not running. It reads scans of statements and photos of receipts on this server, without AI from outside. To add it, put ml into COMPOSE_PROFILES in the server settings. It needs about 1 GB of memory.':
-    'चालू नहीं है। यह स्टेटमेंट के स्कैन और रसीदों की फ़ोटो इसी सर्वर पर पढ़ता है, बिना किसी बाहरी AI के। इसे जोड़ने के लिए सर्वर सेटिंग में COMPOSE_PROFILES में ml डालें। इसे करीब 1 GB मेमोरी चाहिए।',
+  'Not running. It reads scans of statements and photos of receipts on this server, without AI from outside. How to start it is in the guide, under “Read scans, photos and receipts”. It needs about 1 GB of memory.':
+    'चालू नहीं है। यह स्टेटमेंट के स्कैन और रसीदों की फ़ोटो इसी सर्वर पर पढ़ता है, बिना किसी बाहरी AI के। इसे शुरू करने का तरीका गाइड में “Read scans, photos and receipts” के नीचे है। इसे करीब 1 GB मेमोरी चाहिए।',
   'Not split': 'बिना बाँटे',
   'Not sure. Goes to your review list': 'पक्का नहीं। आपकी जाँच सूची में जाएगा',
   'Not taken: {problem}': 'नहीं लिया गया: {problem}',

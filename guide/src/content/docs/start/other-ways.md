@@ -7,12 +7,15 @@ The [Install](../../start/install/) page is the shortest way. Everything here is
 
 ## Choose who can open it
 
-Everyone on your network can open the page, at any address that leads to your server. To change that, add these to `.env` and run `docker compose up -d` again:
+Everyone on your network can open the page, at any address that leads to your server.
 
-| Who opens it         | Add to `.env`                                                                                     |
-| -------------------- | ------------------------------------------------------------------------------------------------- |
-| Only this computer   | `BIND_ADDRESS=127.0.0.1`                                                                          |
-| Anywhere, with HTTPS | `APP_URL=https://money.example.com`, `TRUST_PROXY=1`, and more under [HTTPS](../../server/https/) |
+**Only this computer:** in `docker-compose.yml`, change `7227:3000` to `127.0.0.1:7227:3000`.
+
+**Another port:** change the first number, for example to `8080:3000`.
+
+**Anywhere, with HTTPS:** follow [HTTPS and a domain](../../server/https/).
+
+Then run `docker compose up -d` again.
 
 Do not open the port to the internet without HTTPS. If strangers could reach the page before you, [have your login created at the first start](../../server/settings/#first-admin).
 
@@ -43,10 +46,10 @@ Keep what stands after the name, such as `:latest`. The second image reads text 
 
 ## Use your own Postgres
 
-Remove the parts `db` and `depends_on` from `docker-compose.yml`. In `.env`, set this instead of `POSTGRES_PASSWORD`:
+In `docker-compose.yml`, remove the parts `database` and `depends_on`, and write the address of your server after `DB_HOSTNAME:`. Then fill in `DB_USERNAME`, `DB_PASSWORD` and `DB_DATABASE_NAME` in `.env`, and `DB_PORT` if it is not `5432`.
+
+The app creates its tables itself. If the database allows the extensions `pg_trgm` and `btree_gin`, search is faster. Everything works without them. When the database is on another computer, encrypt the connection: set the whole address in `.env` instead, which wins over the `DB_` settings.
 
 ```ini
-DATABASE_URL=postgres://user:password@host:5432/financetracker
+DATABASE_URL=postgres://user:password@host:5432/richebutler?sslmode=verify-full
 ```
-
-The app creates its tables itself. If the database allows the extensions `pg_trgm` and `btree_gin`, search is faster. Everything works without them. When the database is on another computer, add `?sslmode=verify-full` to encrypt the connection.

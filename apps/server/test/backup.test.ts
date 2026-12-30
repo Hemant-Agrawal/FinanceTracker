@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { sql } from 'drizzle-orm';
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
-import { ALL_TABLES, BACKED_UP, fileNameFor, NOT_BACKED_UP } from '@/backup/format';
+import { ALL_TABLES, BACKED_UP, fileNameFor, NOT_BACKED_UP, timeOf } from '@/backup/format';
 import { readBackup, restoreInto } from '@/backup/read';
 import { outdated } from '@/backup/retention';
 import { BackupService } from '@/backup/service';
@@ -320,7 +320,7 @@ describe('which backups are kept', () => {
     const kept = names.filter(name => !removed.includes(name));
     expect(kept.slice(0, 7)).toEqual(names.slice(0, 7));
     // Friday 25 December back to the 19th, then the Sundays that ended the two weeks before.
-    expect(kept.slice(7).map(name => name.slice(15, 25))).toEqual(['2026-12-13', '2026-12-06']);
+    expect(kept.slice(7).map(name => timeOf(name)!.toISOString().slice(0, 10))).toEqual(['2026-12-13', '2026-12-06']);
   });
 
   it('never removes old backups just because time passed, or files it does not know', () => {

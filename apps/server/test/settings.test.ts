@@ -94,3 +94,28 @@ describe('features in the settings', () => {
     for (const name of ['docker-compose.yml', '.env.example']) expect(guide).toContain(`\n${file(name)}\`\`\``);
   });
 });
+
+describe('the database', () => {
+  const url = (more: Record<string, string>) =>
+    readConfig({ APP_SECRET: 'x'.repeat(32), DATABASE_URL: '', ...more }).DATABASE_URL;
+
+  it('is put together from separate settings, with any character in the password', () => {
+    expect(url({ DB_PASSWORD: 'postgres' })).toBe('postgres://richebutler:postgres@database:5432/richebutler');
+    const own = new URL(
+      url({
+        DB_HOSTNAME: 'db.home',
+        DB_PORT: '5433',
+        DB_USERNAME: 'me',
+        DB_PASSWORD: 'a@b:/#?%',
+        DB_DATABASE_NAME: 'money',
+      })
+    );
+    expect([own.host, own.username, own.pathname]).toEqual(['db.home:5433', 'me', '/money']);
+    expect(decodeURIComponent(own.password)).toBe('a@b:/#?%');
+  });
+
+  it('can still be one address, as in older installs', () => {
+    expect(url({ DATABASE_URL: 'postgres://a:b@c/d', DB_PASSWORD: 'x' })).toBe('postgres://a:b@c/d');
+    expect(() => url({})).toThrow('DB_PASSWORD');
+  });
+});

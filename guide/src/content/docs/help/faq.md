@@ -65,4 +65,4 @@ Yes, as CSV or JSON. See [Your data as a file](../../money/export/).
 
 ## Why does it say financetracker in some places?
 
-That was the app's name until version 0.1.0. Backup files, the Docker project and the database keep it, so that existing data is found.
+That was the app's name until version 0.1.0. New installs no longer use it. Older ones keep it for their Docker files, database and older backups, so that existing data is found.

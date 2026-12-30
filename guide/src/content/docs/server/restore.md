@@ -57,7 +57,7 @@ The backup was probably made with another `APP_SECRET`. Put that one in `.env` a
 The files are standard [age](https://age-encryption.org) encryption around compressed SQL. You can open them on any computer:
 
 ```bash
-age -d -i key.txt financetracker-2026-12-25T023000Z.sql.gz.age | gunzip
+age -d -i key.txt richebutler-2026-12-25T023000Z.sql.gz.age | gunzip
 ```
 
-The files are still called `financetracker`, the app's old name.
+Older files start with `financetracker`, the app's old name. They work the same way.

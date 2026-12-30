@@ -24,7 +24,7 @@ export function ScannerSection() {
                   'Running. Scans of statements and photos of receipts are read on this server, and nothing is sent out.'
                 )
               : t(
-                  'Not running. It reads scans of statements and photos of receipts on this server, without AI from outside. To add it, put ml into COMPOSE_PROFILES in the server settings. It needs about 1 GB of memory.'
+                  'Not running. It reads scans of statements and photos of receipts on this server, without AI from outside. How to start it is in the guide, under “Read scans, photos and receipts”. It needs about 1 GB of memory.'
                 )}
           </p>
         )}

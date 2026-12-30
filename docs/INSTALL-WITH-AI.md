@@ -29,11 +29,11 @@ Install RicheButler, a self-hosted money manager, with Docker Compose on the com
 docker version --format '{{.Server.Version}} {{.Server.Os}}/{{.Server.Arch}}'
 docker compose version --short
 docker compose ls --all
-docker volume ls --quiet --filter name=financetracker
+docker volume ls --quiet | grep -E 'richebutler|financetracker'
 ```
 
 - Compose must be 2.20 or newer, and the processor amd64 or arm64. If Docker is missing, offer to help install it from the official instructions at <https://docs.docker.com/engine/install/>.
-- If a project or volume named `financetracker` is already there, **stop and tell the user**. It is an existing install. Go to "Update" if that is what they want. A new `.env` would not match its database.
+- If a project or volume named `richebutler` or `financetracker`, the old name, is already there, **stop and tell the user**. It is an existing install. Go to "Update" if that is what they want. A new `.env` would not match its database.
 
 ## 2. Ask the user
 
@@ -41,25 +41,25 @@ Ask first: **"Do you already have a `.env` file for this?"** If so, ask where it
 
 Otherwise ask these together, and offer the defaults:
 
-| Question                                                       | Default                              | Sets                      |
-| -------------------------------------------------------------- | ------------------------------------ | ------------------------- |
-| Which folder should it live in?                                | `~/richebutler`                      |                           |
-| Who opens it: your home network, only this computer, or HTTPS? | Your home network                    | `BIND_ADDRESS`, `APP_URL` |
-| Which port?                                                    | `7227`                               | `APP_PORT`                |
-| A folder for backups, best on another disk?                    | A Docker volume on the same computer | `BACKUP_FOLDER`           |
-| Reminders by email, through your own mail server?              | No, only in the app                  | `SMTP_URL`, `SMTP_FROM`   |
+| Question                                                       | Default                              | Sets                                        |
+| -------------------------------------------------------------- | ------------------------------------ | ------------------------------------------- |
+| Which folder should it live in?                                | `~/richebutler`                      |                                             |
+| Who opens it: your home network, only this computer, or HTTPS? | Your home network                    | the port in `docker-compose.yml`, `APP_URL` |
+| Which port?                                                    | `7227`                               | the port in `docker-compose.yml`            |
+| A folder for backups, best on another disk?                    | A Docker volume on the same computer | `BACKUP_FOLDER`                             |
+| Reminders by email, through your own mail server?              | No, only in the app                  | `SMTP_URL`, `SMTP_FROM`                     |
 
-Do not ask about features, storage or the database. Every feature is on, all data stays on this computer, and Postgres comes with it. Text recognition for scans needs about 1 GB of memory: if the computer has less than 2 GB, suggest leaving `COMPOSE_PROFILES` empty. Change more only when the user brings it up. All settings are at <https://hemant-agrawal.github.io/RicheButler/docs/server/settings/>.
+Do not ask about features, storage or the database. Every feature is on, all data stays on this computer, and Postgres comes with it. Text recognition for scans needs about 1 GB of memory: if the computer has less than 2 GB, suggest deleting the part `richebutler-machine-learning` from `docker-compose.yml`. Change more only when the user brings it up. All settings are at <https://hemant-agrawal.github.io/RicheButler/docs/server/settings/>.
 
 Check that the port is free, for example with `ss -ltn` on Linux or `lsof -nP -iTCP -sTCP:LISTEN` on a Mac. If it is taken, suggest another.
 
 What the second answer means:
 
-| Who opens it       | Add to `.env`                                                                                                       |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Your home network  | Nothing                                                                                                             |
-| Only this computer | `BIND_ADDRESS=127.0.0.1`                                                                                            |
-| HTTPS              | `APP_URL=https://` + their domain, `TRUST_PROXY=1`, and `BIND_ADDRESS=127.0.0.1` if the proxy runs on this computer |
+| Who opens it       | What to change                                                                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Your home network  | Nothing                                                                                                                               |
+| Only this computer | In `docker-compose.yml`, `7227:3000` becomes `127.0.0.1:7227:3000`                                                                    |
+| HTTPS              | In `.env`, add `APP_URL=https://` + their domain, and `TRUST_PROXY=1`. If the proxy runs on this computer, also `127.0.0.1:7227:3000` |
 
 - **Leave out `APP_URL` unless there is HTTPS or email.** Without it, the app works at every address that leads to the server. When it is set, it must be exactly what is typed in the browser, or nobody can sign in.
 - For the home network, say this: without HTTPS, passwords and card details travel unencrypted on that network. HTTPS is better for real data.
@@ -82,13 +82,13 @@ set -eu
 [ ! -e .env ] || { echo "There is already a .env here"; exit 1; }
 umask 077
 sed -e "s/^APP_SECRET=.*/APP_SECRET=$(openssl rand -hex 32)/" \
-    -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" \
+    -e "s/^DB_PASSWORD=.*/DB_PASSWORD=$(openssl rand -hex 24)/" \
     example.env > .env
 ```
 
-Then add a line to `.env` for each answer that is not the default. Only `APP_SECRET` and `POSTGRES_PASSWORD` are needed, and both are there already.
+Then add a line to `.env` for each answer that is not the default. Only `APP_SECRET` and the `DB_` settings are needed, and they are there already.
 
-- **Own Postgres,** only if they ask: remove `db` and `depends_on` from `docker-compose.yml`, and `POSTGRES_PASSWORD` from `.env`. Ask the user to add `DATABASE_URL` themselves.
+- **Own Postgres,** only if they ask: remove `database` and `depends_on` from `docker-compose.yml`, and set `DB_HOSTNAME` there. Ask the user to fill in the `DB_` settings in `.env` themselves.
 - **Address anyone can reach already:** offer to have the admin login created at the first start. The user fills in `ADMIN_EMAIL` and `ADMIN_PASSWORD` themselves, and removes the password after it.
 - **Email:** ask the user to add `SMTP_URL` and `SMTP_FROM` themselves. It also needs `APP_URL`, for the links in emails.
 - **Backup folder:** it must exist, and user 1000 must be able to write there.
@@ -139,18 +139,18 @@ docker compose pull
 docker compose up -d --wait
 ```
 
-If the folder has a `compose.yaml`, the install is from 0.3.3 or older. That file keeps working, unless it still names the image `financetracker`. To change to the new one, first run `docker volume ls` and check that the volume `financetracker_database` is there, and have the user make a backup. The new file opens the app to the whole network: if `.env` has no `BIND_ADDRESS` and only this computer or a proxy on it should reach the app, add `BIND_ADDRESS=127.0.0.1` first. If the user changed the old file, or uses their own Postgres, make the same changes in the new one. Then rename the old file to `compose.yaml.old`, download `docker-compose.yml` as in step 3 into the same folder, keep `.env` as it is, and start it with `docker compose up -d --wait --remove-orphans`. The project and volume names are the same, so the data stays. If the install uses `docker-compose.example.yml`, keep that file: its data is under other names.
+An install from 0.3.4 or older uses the name `financetracker`, or a file `compose.yaml`. **Leave its files as they are: they keep working.** Only when the user wants the new file, or when the old one names the image `financetracker`, follow <https://hemant-agrawal.github.io/RicheButler/docs/server/update/#coming-from-034-or-older> step by step. Never start the new file before `docker compose down` with the old one: two databases on the same data damage it. Never use `-v`.
 
 The database is updated on start. If that fails, the app does not start and the log says why.
 
 ## If something goes wrong
 
-| What you see                              | Why                                                                                                                  |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Signing in fails, but the page opens      | `.env` has an `APP_URL` that is not exactly the address in the browser. Without HTTPS and email, delete the line     |
-| Works on the server, not on other devices | `.env` has `BIND_ADDRESS=127.0.0.1`, or a firewall blocks the port                                                   |
-| `port is already allocated`               | Choose another `APP_PORT`                                                                                            |
-| `password authentication failed`          | The database is from an earlier install with another `POSTGRES_PASSWORD`. Find that `.env`, do not delete the volume |
-| `Settings need fixing`                    | The lines below it name each setting                                                                                 |
+| What you see                              | Why                                                                                                              |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Signing in fails, but the page opens      | `.env` has an `APP_URL` that is not exactly the address in the browser. Without HTTPS and email, delete the line |
+| Works on the server, not on other devices | The port in `docker-compose.yml` starts with `127.0.0.1:`, or a firewall blocks the port                         |
+| `port is already allocated`               | In `docker-compose.yml`, change the first number of `7227:3000`                                                  |
+| `password authentication failed`          | The database is from an earlier install with another `DB_PASSWORD`. Find that `.env`, do not delete the volume   |
+| `Settings need fixing`                    | The lines below it name each setting                                                                             |
 
 After changing `.env`, run `docker compose up -d --wait` again.
