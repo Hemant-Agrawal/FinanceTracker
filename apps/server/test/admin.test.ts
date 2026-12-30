@@ -93,14 +93,8 @@ describe('open links', () => {
 });
 
 describe('feature flags', () => {
-  it('start with unfinished parts off, and are enforced by the server', async () => {
-    expect(await readFeatures(db)).toMatchObject({
-      family_spaces: true,
-      investments: true,
-      fund_prices: false,
-      goals: true,
-      reports: true,
-    });
+  it('start on, and are enforced by the server', async () => {
+    expect(Object.values(await readFeatures(db))).not.toContain(false);
     const existing = await createFamilySpace(db, member, 'Before');
     await setFeature(db, admin, 'family_spaces', false);
     await expect(createFamilySpace(db, member, 'After')).rejects.toMatchObject({ kind: 'forbidden' });

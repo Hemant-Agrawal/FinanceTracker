@@ -72,7 +72,7 @@ describe('features in the settings', () => {
     await setFeature(db, admin, 'bills', false);
 
     apply({});
-    expect(await readFeatures(db)).toMatchObject({ fund_prices: false, splitting: true, goals: true, bills: false });
+    expect(await readFeatures(db)).toMatchObject({ fund_prices: true, splitting: true, goals: true, bills: false });
   });
 
   it('refuse a name that does not exist, and anything but on and off', () => {
@@ -81,13 +81,16 @@ describe('features in the settings', () => {
     expect(read().features).toEqual({});
   });
 
-  it('are all passed on by Docker Compose and explained', () => {
+  it('are all explained, and Docker Compose passes on every setting', () => {
     const file = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
-    for (const key of FEATURE_KEYS) {
-      const name = `FEATURE_${key.toUpperCase()}`;
-      expect(file('compose.yaml')).toContain(`${name}: \${${name}:-}`);
-      expect(file('.env.example')).toContain(`# ${name}=`);
-      expect(file('guide/src/content/docs/server/settings.md')).toContain(`\`${name}\``);
-    }
+    const guide = file('guide/src/content/docs/server/settings.md');
+    for (const key of FEATURE_KEYS) expect(guide).toContain(`\`FEATURE_${key.toUpperCase()}\``);
+    expect(file('docker-compose.yml')).toContain('env_file: .env');
+  });
+
+  it('are the same in the install guide as in the files themselves', () => {
+    const file = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
+    const guide = file('guide/src/content/docs/start/install.md');
+    for (const name of ['docker-compose.yml', '.env.example']) expect(guide).toContain(`\n${file(name)}\`\`\``);
   });
 });

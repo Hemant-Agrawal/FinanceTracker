@@ -1,7 +1,7 @@
 """Finds text in pictures, with the open PaddleOCR models. RicheButler works without it.
 
 It knows nothing about money or people: a picture comes in, words with their place go out. Nothing is stored or logged.
-There is no login, so only the app may reach it. See compose.yaml.
+There is no login, so only the app may reach it. See docker-compose.yml.
 """
 
 import json

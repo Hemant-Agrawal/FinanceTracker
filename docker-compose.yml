@@ -1,0 +1,48 @@
+# Needs a file named .env next to it. Then run: docker compose up -d
+# The names "financetracker" and "db" are from the app's first version. Keep them: they hold the data of existing installs.
+name: financetracker
+
+services:
+  richebutler-server:
+    container_name: richebutler_server
+    image: ghcr.io/hemant-agrawal/richebutler:${APP_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - ${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-7227}:3000
+    env_file: .env
+    environment:
+      APP_SECRET: ${APP_SECRET:?Fill in APP_SECRET in .env}
+      DATABASE_URL: ${DATABASE_URL:-postgres://financetracker:${POSTGRES_PASSWORD}@db:5432/financetracker}
+      ML_URL: ${ML_URL:-http://richebutler-machine-learning:3003}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    volumes:
+      - ${BACKUP_FOLDER:-backups}:/backups
+
+  richebutler-machine-learning:
+    container_name: richebutler_machine_learning
+    image: ghcr.io/hemant-agrawal/richebutler-ml:${APP_VERSION:-latest}
+    restart: unless-stopped
+    profiles: [ml]
+
+  db:
+    container_name: richebutler_database
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: financetracker
+      POSTGRES_DB: financetracker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Fill in POSTGRES_PASSWORD in .env}
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -U financetracker
+      interval: 5s
+      retries: 20
+
+volumes:
+  database:
+  backups:

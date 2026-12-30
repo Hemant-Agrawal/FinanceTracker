@@ -26,7 +26,7 @@ Later, import a newer statement the same way. Only what is new is added. The new
 
 ## Prices
 
-Prices come from your statements. An admin can turn on **Daily price updates** under **Server admin**, **Features**. It downloads the public list from amfiindia.com once a day. Check AMFI's [terms of use](https://www.amfiindia.com/terms-of-use) first: they allow personal, non-commercial use.
+Prices come from your statements, and once a day from the public list on amfiindia.com. AMFI's [terms of use](https://www.amfiindia.com/terms-of-use) allow personal, non-commercial use. If that does not fit you, an admin can turn off **Daily price updates** under **Server admin**, **Features**.
 
 ## Returns
 

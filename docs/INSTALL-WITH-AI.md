@@ -46,9 +46,10 @@ Otherwise ask these together, and offer the defaults:
 | Which folder should it live in?                                | `~/richebutler`                      |                           |
 | Who opens it: only this computer, your home network, or HTTPS? | Only this computer                   | `APP_URL`, `BIND_ADDRESS` |
 | Which port?                                                    | `7227`                               | `APP_PORT`, `APP_URL`     |
-| The database that comes with it, or your own Postgres?         | The one that comes with it           | `COMPOSE_PROFILES`        |
 | A folder for backups, best on another disk?                    | A Docker volume on the same computer | `BACKUP_FOLDER`           |
 | Reminders by email, through your own mail server?              | No, only in the app                  | `SMTP_URL`, `SMTP_FROM`   |
+
+Do not ask about features, storage or the database. Every feature is on, all data stays on this computer, and Postgres comes with it. Text recognition for scans needs about 1 GB of memory: if the computer has less than 2 GB, suggest leaving `COMPOSE_PROFILES` empty. Change more only when the user brings it up. All settings are at <https://hemant-agrawal.github.io/RicheButler/docs/server/settings/>.
 
 Check that the port is free, for example with `ss -ltn` on Linux or `lsof -nP -iTCP -sTCP:LISTEN` on a Mac. If it is taken, suggest another.
 
@@ -68,7 +69,7 @@ What the second answer means:
 
 ```bash
 mkdir -p ~/richebutler && cd ~/richebutler
-curl -fsSLO https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/compose.yaml
+curl -fsSLO https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/docker-compose.yml
 curl -fsSL -o example.env https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/example.env
 ```
 
@@ -85,9 +86,9 @@ sed -e "s/^APP_SECRET=.*/APP_SECRET=$(openssl rand -hex 32)/" \
     example.env > .env
 ```
 
-Then set the answers in `.env`: `APP_URL`, `APP_PORT`, `BIND_ADDRESS`, and the optional ones. The file explains each setting. These are needed: `APP_URL`, `APP_SECRET`, and either both `COMPOSE_PROFILES=bundled-db` and `POSTGRES_PASSWORD`, or `DATABASE_URL` instead of those two.
+Then set the answers in `.env`: `APP_URL`, `APP_PORT`, `BIND_ADDRESS`, and add a line for each optional one. These are needed: `APP_URL`, `APP_SECRET` and `POSTGRES_PASSWORD`.
 
-- **Own Postgres:** remove `COMPOSE_PROFILES` and `POSTGRES_PASSWORD`. Ask the user to add `DATABASE_URL` themselves.
+- **Own Postgres,** only if they ask: remove `db` and `depends_on` from `docker-compose.yml`, and `POSTGRES_PASSWORD` from `.env`. Ask the user to add `DATABASE_URL` themselves.
 - **Address anyone can reach already:** offer to have the admin login created at the first start. The user fills in `ADMIN_EMAIL` and `ADMIN_PASSWORD` themselves, and removes the password after it.
 - **Email:** ask the user to fill in `SMTP_URL` and `SMTP_FROM` themselves.
 - **Backup folder:** it must exist, and user 1000 must be able to write there.
@@ -116,7 +117,7 @@ docker compose ps
 curl -fsS http://127.0.0.1:7227/api/status
 ```
 
-The app must be `healthy`, and the answer must be `{"needsSetup":true}`. If not, read `docker compose logs app --tail 50`. A wrong setting is named there.
+`richebutler_server` must be `healthy`, and the answer must be `{"needsSetup":true}`. If not, read `docker compose logs richebutler-server --tail 50`. A wrong setting is named there.
 
 ## 7. Hand over
 
@@ -138,7 +139,7 @@ docker compose pull
 docker compose up -d --wait
 ```
 
-If `compose.yaml` still names the image `financetracker`, the install is from when the app was called FinanceTracker. Make a backup, download the new `compose.yaml` as in step 3 into the same folder, and keep `.env` as it is. The project and volume names are the same, so the data stays.
+If the folder has a `compose.yaml`, the install is from 0.3.3 or older. That file keeps working, unless it still names the image `financetracker`. To change to the new one, first run `docker volume ls` and check that the volume `financetracker_database` is there, and have the user make a backup. If the user changed the old file, or uses their own Postgres, make the same changes in the new one. Then rename the old file to `compose.yaml.old`, download `docker-compose.yml` as in step 3 into the same folder, keep `.env` as it is, and start it with `docker compose up -d --wait --remove-orphans`. The project and volume names are the same, so the data stays. If the install uses `docker-compose.example.yml`, keep that file: its data is under other names.
 
 The database is updated on start. If that fails, the app does not start and the log says why.
 

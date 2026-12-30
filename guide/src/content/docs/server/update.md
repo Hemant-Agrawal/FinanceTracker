@@ -4,7 +4,7 @@ description: 'Get the newest version, stay on one, or go back.'
 ---
 
 1. [Make a backup](../../server/backups/), and look at what changed in the [releases](https://github.com/Hemant-Agrawal/RicheButler/releases).
-2. Then run this in the folder with `compose.yaml`:
+2. Then run this in the folder with `docker-compose.yml`:
 
    ```bash
    docker compose pull && docker compose up -d
@@ -26,15 +26,24 @@ APP_VERSION=0.3.0
 
 An older version cannot use a database that a newer one has changed, so setting `APP_VERSION` back is not enough. Install the older version on another computer, and [restore the backup](../../server/restore/) you made before the update there. If an update gave you trouble, please also [open an issue](https://github.com/Hemant-Agrawal/RicheButler/issues).
 
-## Coming from 0.1.0
+## Coming from 0.3.3 or older
 
-Until then the app was called FinanceTracker, and its `compose.yaml` looks for new versions under the old name. It finds none.
+Your `compose.yaml` keeps working, and you can leave it as it is. Newer versions have a shorter file with another name, `docker-compose.yml`. To change to it:
 
-1. Make a backup.
-2. In the same folder, replace that file once:
+1. [Make a backup](../../server/backups/).
+2. In the same folder, delete `compose.yaml` and save the new [`docker-compose.yml`](../../start/install/#1-create-docker-composeyml) there. Keep your `.env` as it is.
+3. Start it once like this, which also removes the containers with the old names:
 
    ```bash
-   curl -fsSLO https://github.com/Hemant-Agrawal/RicheButler/releases/latest/download/compose.yaml
+   docker compose pull && docker compose up -d --remove-orphans
    ```
 
-3. Keep your `.env` as it is, and update as above. Your data stays where it is.
+Your data stays where it is. If you changed the old file yourself, make the same changes in the new one. With your own Postgres, also [remove the one that comes with it](../../start/install/#use-your-own-postgres).
+
+If you installed with the single file `docker-compose.example.yml`, keep that file. Its data is under other names, so the new file would not find it.
+
+Two features used to start off, and are on now unless an admin has chosen: daily fund prices from amfiindia.com, and daily exchange rates from the European Central Bank. Turn them off under **Server admin**, **Features**.
+
+### Coming from 0.1.0
+
+Until then the app was called FinanceTracker, and its `compose.yaml` looks for new versions under the old name. It finds none. So here the new file is needed: follow the steps above.

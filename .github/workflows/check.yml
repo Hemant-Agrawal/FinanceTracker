@@ -53,7 +53,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: docker build --tag richebutler-ml:check machine-learning
-      # The way it runs for people: no internet, no rights, and files that cannot be changed.
+      # Must work without internet, rights or files that can be changed, as the guide offers under Security.
       - run: >
           docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL
           richebutler-ml:check python -m unittest -v test_server

@@ -199,7 +199,7 @@ describe('importing a statement', () => {
     // First SIP: 199.985 of 299.985 units are left. The other two are complete.
     const cost = 14_999_25 - Math.round((14_999_25 * 100) / 299.985) + 2 * 14_999_25;
     expect(holdings[0]).toMatchObject({ units: 7_590_770, value: 44_216_24, invested: cost, gain: 44_216_24 - cost });
-    expect(total).toMatchObject({ value: 44_216_24, invested: cost, dailyPrices: false });
+    expect(total).toMatchObject({ value: 44_216_24, invested: cost, dailyPrices: true });
     expect(total.yearlyReturn).toBeGreaterThan(10);
     expect(await balance()).toBe(44_216_24);
     expect((await getToday(db, actor, 'all', '2026-12-26')).netWorth).toBe(44_216_24);
@@ -372,6 +372,7 @@ Example Mutual Fund
         },
         new Date(`${day.replace('Dec', '12').split('-').reverse().join('-')}T20:00:00Z`)
       );
+    await setFeature(db, admin, 'fund_prices', false);
     await update('25-Dec-2026', '60.0000');
     expect(downloads).toBe(0);
     await setFeature(db, admin, 'fund_prices', true);

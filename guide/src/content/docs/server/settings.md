@@ -3,13 +3,13 @@ title: 'Settings'
 description: 'Every setting in the .env file, what it does and when you need it.'
 ---
 
-All settings are in the file `.env`, next to `compose.yaml`. After a change, run:
+All settings are in the file `.env`, next to `docker-compose.yml`. After a change, run:
 
 ```bash
 docker compose up -d
 ```
 
-If something is wrong, the app does not start, and `docker compose logs app` names the setting.
+If something is wrong, the app does not start, and `docker compose logs richebutler-server` names the setting.
 
 ## Needed
 
@@ -17,9 +17,9 @@ If something is wrong, the app does not start, and `docker compose logs app` nam
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `APP_URL`           | The address people open, exactly as typed in the browser, with the port                                                                       |
 | `APP_SECRET`        | Protects logins and encrypts saved cards. At least 32 characters. Never just replace it, see [Change APP_SECRET](../../server/change-secret/) |
-| `COMPOSE_PROFILES`  | `bundled-db` starts the Postgres that comes with the app                                                                                      |
-| `POSTGRES_PASSWORD` | Password of that Postgres. Letters and numbers only                                                                                           |
-| `DATABASE_URL`      | Your own Postgres, instead of the two above                                                                                                   |
+| `POSTGRES_PASSWORD` | Password of the database. Letters and numbers only. Choose it before the first start                                                          |
+
+Everything below is optional. Add a line to `.env` only when you want something else than the default.
 
 ## Who can open it
 
@@ -43,31 +43,31 @@ They count only while nobody has a login. Changing them later changes nothing: u
 
 ## Features
 
-Admins turn parts of the app on or off [in the app](../../server/people-and-features/#features). Set one here to decide it for the whole server instead: `1` is always on, `0` is always off. Admins see it, but cannot change it.
+Everything is on. Admins turn parts off [in the app](../../server/people-and-features/#features). Set one here to decide it for the whole server instead: `1` is always on, `0` is always off. Admins see it, but cannot change it.
 
 ```bash
 FEATURE_REWARDS=0
-FEATURE_FUND_PRICES=1
+FEATURE_FUND_PRICES=0
 ```
 
-| Setting                  | Feature                             | Without a setting |
-| ------------------------ | ----------------------------------- | ----------------- |
-| `FEATURE_FAMILY_SPACES`  | New family spaces                   | On                |
-| `FEATURE_AI`             | AI assistants                       | On                |
-| `FEATURE_BILLS`          | Bills and SIPs                      | On                |
-| `FEATURE_INVESTMENTS`    | Investments                         | On                |
-| `FEATURE_FUND_PRICES`    | Daily price updates of mutual funds | Off               |
-| `FEATURE_SPLITTING`      | Splitting with friends              | On                |
-| `FEATURE_BUDGETS`        | Budgets                             | On                |
-| `FEATURE_VAULT`          | Cards and bank details              | On                |
-| `FEATURE_GOALS`          | Goals                               | On                |
-| `FEATURE_REPORTS`        | Reports                             | On                |
-| `FEATURE_MESSAGES`       | Bank messages                       | On                |
-| `FEATURE_REWARDS`        | Card rewards: cashback and points   | On                |
-| `FEATURE_HANDOVER`       | Family handover                     | On                |
-| `FEATURE_CHECKS`         | Bank check                          | On                |
-| `FEATURE_API`            | Access for other programs           | On                |
-| `FEATURE_EXCHANGE_RATES` | Daily exchange rates                | Off               |
+| Setting                  | Feature                             |
+| ------------------------ | ----------------------------------- |
+| `FEATURE_FAMILY_SPACES`  | New family spaces                   |
+| `FEATURE_AI`             | AI assistants                       |
+| `FEATURE_BILLS`          | Bills and SIPs                      |
+| `FEATURE_INVESTMENTS`    | Investments                         |
+| `FEATURE_FUND_PRICES`    | Daily price updates of mutual funds |
+| `FEATURE_SPLITTING`      | Splitting with friends              |
+| `FEATURE_BUDGETS`        | Budgets                             |
+| `FEATURE_VAULT`          | Cards and bank details              |
+| `FEATURE_GOALS`          | Goals                               |
+| `FEATURE_REPORTS`        | Reports                             |
+| `FEATURE_MESSAGES`       | Bank messages                       |
+| `FEATURE_REWARDS`        | Card rewards: cashback and points   |
+| `FEATURE_HANDOVER`       | Family handover                     |
+| `FEATURE_CHECKS`         | Bank check                          |
+| `FEATURE_API`            | Access for other programs           |
+| `FEATURE_EXCHANGE_RATES` | Daily exchange rates                |
 
 Turning a feature off hides it. Nothing is deleted. Remove the line, and the choice made in the app counts again.
 
@@ -75,12 +75,13 @@ Under **Server admin**, **Features**, a switch that is set here says so. If it d
 
 ## Text recognition
 
-For [scans and photos](../../money/read-scans/). Add `ml` to `COMPOSE_PROFILES` to start it on this server.
+For [scans and photos](../../money/read-scans/). It runs on your server and sends nothing out.
 
-| Setting      | Default          | What it is                                    |
-| ------------ | ---------------- | --------------------------------------------- |
-| `ML_URL`     | `http://ml:3003` | Its address, when it runs on another computer |
-| `ML_THREADS` | up to 4          | How many processor cores one picture may use  |
+| Setting            | Default                | What it is                                                  |
+| ------------------ | ---------------------- | ----------------------------------------------------------- |
+| `COMPOSE_PROFILES` |                        | `ml` starts it on this server. Take `ml` out to turn it off |
+| `ML_URL`           | the one on this server | Its address, when it runs on another computer               |
+| `ML_THREADS`       | up to 4                | How many processor cores one picture may use                |
 
 ## Version
 
@@ -90,7 +91,7 @@ For [scans and photos](../../money/read-scans/). Add `ml` to `COMPOSE_PROFILES` 
 
 ## Backups
 
-Turn backups on [in the app](../../server/backups/). These say where they go.
+Turn backups on [in the app](../../server/backups/). They stay on this server, unless you choose a place here. S3 is never needed.
 
 | Setting                    | What it is                                                                        |
 | -------------------------- | --------------------------------------------------------------------------------- |

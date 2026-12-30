@@ -10,7 +10,7 @@ docker compose ps
 ```
 
 ```bash
-docker compose logs app --tail 50
+docker compose logs richebutler-server --tail 50
 ```
 
 ## It does not start
@@ -31,7 +31,7 @@ docker compose logs app --tail 50
 **Someone forgot their password.** An admin creates a reset link under **Server admin**, **People**. If you are the only admin, run:
 
 ```bash
-docker compose exec app node apps/server/dist/cli.js reset-password you@example.com
+docker compose exec richebutler-server node apps/server/dist/cli.js reset-password you@example.com
 ```
 
 **Passkeys stopped working.** They belong to the address of the server. After a new address, log in with your password and add them again.
@@ -39,7 +39,7 @@ docker compose exec app node apps/server/dist/cli.js reset-password you@example.
 **Someone lost their phone and backup codes.** This turns off their two-factor codes. They still need their password:
 
 ```bash
-docker compose exec app node apps/server/dist/cli.js two-factor-off you@example.com
+docker compose exec richebutler-server node apps/server/dist/cli.js two-factor-off you@example.com
 ```
 
 ## Numbers look wrong

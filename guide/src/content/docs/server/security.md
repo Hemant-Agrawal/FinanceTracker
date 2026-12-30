@@ -12,8 +12,8 @@ description: 'How your data is protected, and what you have to take care of your
 - **Backups** are encrypted before they touch the disk.
 - **Every change is logged,** in a log the database refuses to change. It holds no amounts. Old and new values are kept next to it, and go when their space is deleted. See [History](../../together/history/).
 - **Everyone reaches only their own.** Tests take the place of a stranger, of an admin and of a family member who may only look, and put the numbers of someone else into every address and every request there is.
-- **No tracking.** The app contacts no outside service unless an admin turns one on, you set up email, S3 or [AI for reading files](../../money/read-with-ai/), or someone turns on [notifications on their phone](../../phone/install-on-phone/). Those are encrypted, so the service that delivers them cannot read them.
-- **In Docker,** the app runs without special rights and cannot change its own files. The optional [text recognition](../../money/read-scans/) cannot reach the internet either.
+- **No tracking.** By itself, the app only downloads two public lists once a day: fund prices from AMFI and exchange rates from the European Central Bank. It sends nothing about you, and an admin can [turn both off](../../server/people-and-features/#features). It contacts other services only when you set up email, S3 or [AI for reading files](../../money/read-with-ai/), or someone turns on [notifications on their phone](../../phone/install-on-phone/). Those are encrypted, so the service that delivers them cannot read them.
+- **In Docker,** the app does not run as root and cannot change its own files. You can [lock it down further](#lock-it-down-further).
 
 ## What you have to do
 
@@ -23,6 +23,35 @@ description: 'How your data is protected, and what you have to take care of your
 - [ ] Turn on [backups](../../server/backups/), and keep a copy on another computer.
 - [ ] Keep `APP_SECRET` and the backup key **away from the server**.
 - [ ] [Update](../../server/update/) at least once a month.
+
+## Lock it down further
+
+Optional. This takes away every right the containers do not need, limits the memory of text recognition, and cuts it off from the internet. Save it as `docker-compose.override.yml` next to `docker-compose.yml`, and run `docker compose up -d`:
+
+```yaml
+services:
+  richebutler-server:
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    networks: [default, ml]
+
+  richebutler-machine-learning:
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 1500m
+    networks: [ml]
+
+  db:
+    security_opt: ['no-new-privileges:true']
+
+networks:
+  ml:
+    internal: true
+```
 
 ## What to tell the people you invite
 

@@ -13,7 +13,7 @@ interface Definition {
 }
 
 /**
- * Every switch in the app. Unfinished parts start off. A flag decides what is shown, never who may see
+ * Every switch in the app. Everything starts on, except parts that are unfinished. A flag decides what is shown, never who may see
  * which data: that is always the job of the role checks in spaces.ts.
  */
 const FEATURES: Record<FeatureKey, Definition> = {
@@ -46,7 +46,7 @@ const FEATURES: Record<FeatureKey, Definition> = {
     label: 'Daily price updates',
     description:
       'Downloads the public price list from amfiindia.com once a day and keeps only the prices of funds people here hold. AMFI allows its site for personal, non-commercial use, so check that this fits you. When off, prices come from your statements.',
-    on: false,
+    on: true,
     built: true,
   },
   splitting: {
@@ -111,7 +111,7 @@ const FEATURES: Record<FeatureKey, Definition> = {
     label: 'Daily exchange rates',
     description:
       'Downloads the public reference rates of the European Central Bank once a day, for accounts in other currencies. Nothing about people here is sent. When off, or for currencies it does not list such as the dirham, people type the rate themselves.',
-    on: false,
+    on: true,
     built: true,
   },
 };

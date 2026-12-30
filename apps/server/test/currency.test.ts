@@ -300,6 +300,7 @@ describe('an account in another currency', () => {
     const { actor, dollars, account, latest } = await person('jai');
     const list = async () =>
       `<Cube time='2026-12-24'><Cube currency='USD' rate='1'/><Cube currency='INR' rate='95'/></Cube>`;
+    await setFeature(db, admin, 'exchange_rates', false);
     await updateRates(db, async () => {
       throw new Error('must not load');
     });
