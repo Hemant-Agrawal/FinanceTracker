@@ -3,13 +3,14 @@ import { eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { codeCipher } from '@/auth';
 import type { Actor } from '@/core/actor';
+import { gmailPlace, startGmail } from '@/core/gmail';
 import { listNotifications } from '@/core/notifications';
 import { acceptLostSecret, changeSecret, countLost, requireSameSecret } from '@/core/secret-change';
 import { FieldCipher } from '@/core/secrets';
 import { getHandover, saveNote, savePlan } from '@/core/handover';
 import { listVault, revealVaultItem, saveVaultItem } from '@/core/vault';
 import type { Database } from '@/db/client';
-import { authSession, authTwoFactor, authUser, serverSetting, vaultItem } from '@/db/schema';
+import { authSession, authTwoFactor, authUser, gmailConnection, serverSetting, vaultItem } from '@/db/schema';
 import { createAdmin, createDatabase } from './helpers';
 
 const OLD = 'old-secret-old-secret-old-secret-old';
@@ -54,6 +55,16 @@ describe('what people wrote down for their family', () => {
     const now = await getHandover(db, new FieldCipher(NEW), actor);
     expect(now).toMatchObject({ letter: 'Call Meera', items: [{ name: 'Locker', fields: { papers: 'Drawer' } }] });
     expect(await countLost(db, codeCipher, OLD)).toMatchObject({ vaultItems: 3 });
+  });
+});
+
+describe('access to Gmail', () => {
+  it('moves along with a new secret', async () => {
+    const client = { clientId: 'x.apps.googleusercontent.com', clientSecret: 'very-secret-client' };
+    await startGmail(db, new FieldCipher(OLD), actor, client);
+    expect(await changeSecret(db, codeCipher, OLD, NEW)).toMatchObject({ vaultItems: 2, unreadable: 0 });
+    const [saved] = await db.select().from(gmailConnection);
+    expect(new FieldCipher(NEW).decrypt(saved!.data, gmailPlace(saved!.id))).toContain('very-secret-client');
   });
 });
 

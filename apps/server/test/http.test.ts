@@ -36,6 +36,7 @@ beforeAll(async () => {
       sendEmail,
       sendPush: async () => 'sent',
       appUrl: ORIGIN,
+      readGmail: async () => {},
     }),
     sendEmail,
   });
@@ -355,6 +356,7 @@ describe('over HTTP', () => {
         { name: 'handover' },
         { name: 'email' },
         { name: 'push' },
+        { name: 'gmail' },
         { name: 'backups' },
         { name: 'rates' },
         { name: 'prices' },

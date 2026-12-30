@@ -28,6 +28,7 @@ export async function startServer(sendEmail: SendEmail | null = null) {
     sendEmail,
     sendPush: async () => 'sent',
     appUrl: APP_URL,
+    readGmail: async () => {},
   });
   const app = await createApp({ config, db, backups, jobs, sendEmail });
   await app.listen(0, '127.0.0.1');

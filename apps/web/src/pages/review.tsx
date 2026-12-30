@@ -1,19 +1,23 @@
-import type { Transaction, WaitingMessage } from '@richebutler/contract';
+import type { MailedStatement, StatementDoubt, Transaction, WaitingMessage } from '@richebutler/contract';
 import { AccountLink } from '@/ui/account-link';
-import { Check, CircleCheck, Settings2, X } from 'lucide-react';
+import { Check, CircleCheck, FileText, Settings2, TriangleAlert, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import {
   useAccounts,
   useCategories,
+  useCloseMailedStatement,
   useConfirmAll,
   useConfirmReview,
+  useCurrentUser,
   useIgnoreMessage,
+  useMailedStatements,
   usePlaceMessage,
   useTransactions,
   useWaitingMessages,
 } from '@/data/api';
-import { formatDay } from '@/lib/date';
+import { kindOf } from '@/data/mailed-statements';
+import { formatDay, formatTime } from '@/lib/date';
 import { accountOf, spaceTitle, categoryTitle } from '@/lib/wording';
 import { Amount } from '@/ui/amount';
 import { Button, LINK_BUTTON } from '@/ui/button';
@@ -29,6 +33,8 @@ const BOX = 'h-(--control-h) rounded-control border border-field-line bg-surface
 /** What came in by itself and was not sure. One look each, and a rule makes sure it is not asked again. */
 export function ReviewPage() {
   const messages = useWaitingMessages();
+  const { features } = useCurrentUser();
+  const statements = useMailedStatements(true);
   const all = useConfirmAll();
   const { data, error } = useTransactions({
     space: 'all',
@@ -41,7 +47,9 @@ export function ReviewPage() {
     review: true,
   });
   const rows = data?.rows.filter(row => row.canEdit) ?? [];
-  const isDone = data && messages.data && rows.length + messages.data.length === 0;
+  const held = messages.data?.filter(item => item.doubt) ?? [];
+  const unplaced = messages.data?.filter(item => !item.doubt) ?? [];
+  const isDone = data && messages.data && rows.length + messages.data.length + (statements.data?.length ?? 0) === 0;
   const ask = () => {
     if (window.confirm(t('Are all {total} right as they are?', { total: data!.total }))) all.mutate('all');
   };
@@ -54,7 +62,7 @@ export function ReviewPage() {
           {t('Rules')}
         </Link>
       </div>
-      <Problem error={error ?? messages.error ?? all.error} />
+      <Problem error={error ?? messages.error ?? statements.error ?? all.error} />
       {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
       {isDone && (
         <div className="rounded-card border border-line bg-surface">
@@ -69,6 +77,11 @@ export function ReviewPage() {
                 <Link to="/messages" className={LINK_BUTTON}>
                   {t('Set up bank messages')}
                 </Link>
+                {features.gmail && (
+                  <Link to="/gmail" className={LINK_BUTTON}>
+                    {t('Set up bank mail')}
+                  </Link>
+                )}
               </div>
             }
           >
@@ -76,9 +89,23 @@ export function ReviewPage() {
           </Message>
         </div>
       )}
-      {messages.data && messages.data.length > 0 && (
+      {statements.data && statements.data.length > 0 && (
+        <Section title={t('Investment statements from your mail')} columns>
+          {statements.data.map(item => (
+            <StatementRow key={item.id} item={item} />
+          ))}
+        </Section>
+      )}
+      {held.length > 0 && (
+        <Section title={t('Should these be added?')} columns>
+          {held.map(item => (
+            <MessageRow key={item.id} item={item} />
+          ))}
+        </Section>
+      )}
+      {unplaced.length > 0 && (
         <Section title={t('Which account was it?')} columns>
-          {messages.data.map(item => (
+          {unplaced.map(item => (
             <MessageRow key={item.id} item={item} />
           ))}
         </Section>
@@ -174,6 +201,53 @@ function ReviewRow({ row }: { row: Transaction }) {
   );
 }
 
+const STATEMENT_DOUBTS: Record<StatementDoubt, string> = {
+  sender: t('It could not be confirmed who sent it. Compare the address with an earlier one first.'),
+  account: t('Choose once which account it goes into. The next one goes there by itself.'),
+  new: t('It has something that was not here before.'),
+  gone: t('Something that is here is missing in it.'),
+  differs: t('Its numbers do not fit what is here.'),
+  unread: t('A part of it could not be read.'),
+};
+
+function StatementRow({ item }: { item: MailedStatement }) {
+  const close = useCloseMailedStatement();
+  const page = kindOf(item) === 'demat' ? 'demat' : 'statement';
+  return (
+    <div className="flex flex-col gap-2.5 px-4 py-3">
+      <div className="flex items-start gap-3">
+        <FileText size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-muted" />
+        <div className="min-w-0">
+          <p className="font-semibold">{t('CAS from {sender}', { sender: item.sender })}</p>
+          <p className="text-small text-muted">{formatTime(item.receivedAt)}</p>
+          {item.status === 'found' && <p className="text-small">{t('It has not been opened yet.')}</p>}
+          {item.doubts.map(doubt => (
+            <p key={doubt} className="text-small text-due">
+              {STATEMENT_DOUBTS[doubt]}
+            </p>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Link to={`/investments/${page}?mail=${item.id}`} className={LINK_BUTTON}>
+          {t('Open it')}
+        </Link>
+        <Button disabled={close.isPending} onClick={() => close.mutate({ id: item.id, imported: false })}>
+          <X size={16} />
+          {t('Leave out')}
+        </Button>
+      </div>
+      <Problem error={close.error} />
+    </div>
+  );
+}
+
+const DOUBTS: Record<NonNullable<WaitingMessage['doubt']>, string> = {
+  sender: t('It could not be confirmed that this mail is from your bank. Look in the app of your bank first.'),
+  repeat: t('Another mail named the same amount on this day. It may be the same payment.'),
+  large: t('This is far more than you usually pay from this account.'),
+};
+
 function MessageRow({ item }: { item: WaitingMessage }) {
   const accounts = useAccounts('all');
   const place = usePlaceMessage();
@@ -186,7 +260,7 @@ function MessageRow({ item }: { item: WaitingMessage }) {
         !account.holds &&
         ['bank', 'card', 'cash', 'other'].includes(account.kind)
     ) ?? [];
-  const [accountId, setAccountId] = useState('');
+  const [accountId, setAccountId] = useState(item.accountId ?? '');
   const busy = place.isPending || ignore.isPending;
   return (
     <div className="flex flex-col gap-2.5 px-4 py-3">
@@ -202,6 +276,12 @@ function MessageRow({ item }: { item: WaitingMessage }) {
         </div>
         <Amount value={item.amount} format="signed" className="shrink-0 font-semibold" />
       </div>
+      {item.doubt && (
+        <p className="flex items-start gap-2 text-small">
+          <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-due" />
+          {DOUBTS[item.doubt]}
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <select
           aria-label={t('Account for {payee}', { payee: item.payee })}
@@ -217,14 +297,14 @@ function MessageRow({ item }: { item: WaitingMessage }) {
           ))}
         </select>
         <Button look="main" disabled={busy || !accountId} onClick={() => place.mutate({ id: item.id, accountId })}>
-          {t('Save')}
+          {item.doubt ? t('Add it') : t('Save')}
         </Button>
         <Button disabled={busy} onClick={() => ignore.mutate(item.id)}>
           <X size={16} />
           {t('Leave out')}
         </Button>
       </div>
-      {item.ending && accountId && (
+      {item.ending && accountId && accountId !== item.accountId && (
         <p className="text-small text-muted">
           {rich('Messages about {ending} go there by themselves from now on.', { ending: item.ending })}
         </p>

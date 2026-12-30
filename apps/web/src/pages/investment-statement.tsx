@@ -11,10 +11,13 @@ import {
   useUndoHoldings,
   type CasInput,
 } from '@/data/api';
+import { useMailedFile } from '@/data/mailed-statements';
 import { formatFullDay } from '@/lib/date';
 import { isDemat } from '@/lib/demat-rows';
+import { keepPassword } from '@/lib/file-password';
 import { readPdf } from '@/lib/open-pdf';
 import { withoutPersonalDetails } from '@/lib/pdf-rows';
+import { KeepPassword } from '@/pages/file-parts';
 import { NotFoundPage } from '@/pages/not-found';
 import { PastHoldingImports } from '@/pages/past-holding-imports';
 import { Amount } from '@/ui/amount';
@@ -33,6 +36,7 @@ export function StatementPage() {
   const { features } = useCurrentUser();
   const accounts = useAccounts('all');
   const past = usePastCas();
+  const mailed = useMailedFile();
   const [seen, setSeen] = useState<{ input: CasInput; preview: CasPreview }>();
   const [result, setResult] = useState<{ id: string; funds: number; entries: number }>();
   if (!features.investments) return <NotFoundPage />;
@@ -69,9 +73,11 @@ export function StatementPage() {
           </Message>
         </div>
       )}
-      <Problem error={accounts.error} />
-      {editable.length > 0 && !seen && (
+      <Problem error={accounts.error ?? mailed.error} />
+      {editable.length > 0 && !seen && !mailed.isLoading && (
         <OpenFile
+          key={mailed.file ? 'mailed' : 'picked'}
+          mailed={mailed.file}
           accounts={editable}
           onRead={next => {
             setResult(undefined);
@@ -87,6 +93,7 @@ export function StatementPage() {
           onDone={done => {
             setSeen(undefined);
             setResult(done);
+            mailed.done();
           }}
         />
       )}
@@ -97,10 +104,13 @@ export function StatementPage() {
 
 interface OpenFileProps {
   accounts: Account[];
+  /** From Gmail, so there is nothing to choose. */
+  mailed: File | undefined;
   onRead: (seen: { input: CasInput; preview: CasPreview }) => void;
 }
 
-function OpenFile({ accounts, onRead }: OpenFileProps) {
+function OpenFile({ accounts, mailed, onRead }: OpenFileProps) {
+  const { id: userId } = useCurrentUser();
   const preview = usePreviewCas();
   const [reading, setReading] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -110,13 +120,15 @@ function OpenFile({ accounts, onRead }: OpenFileProps) {
     event.preventDefault();
     if (busy) return;
     const data = new FormData(event.currentTarget);
-    const file = data.get('file') as File;
+    const file = mailed ?? (data.get('file') as File);
     if (file.size > MAX_BYTES) return setProblem(t('This file is larger than 15 MB. Check that it is the CAS.'));
     setProblem(undefined);
     preview.reset();
     setReading(true);
     try {
-      const all = await readPdf(file, String(data.get('password')));
+      const password = String(data.get('password'));
+      const all = await readPdf(file, password);
+      if (data.get('keep') !== null) await keepPassword(userId, 'cas', password);
       if (isDemat(all)) {
         return setProblem(t('This CAS is from NSDL or CDSL. Go to Net worth, Add asset or loan, Everything in demat.'));
       }
@@ -152,12 +164,13 @@ function OpenFile({ accounts, onRead }: OpenFileProps) {
             ))}
           </SelectField>
         </div>
-        <label className="w-full font-semibold">
+        {mailed && <p>{t('The file is from your mail.')}</p>}
+        <label className="w-full font-semibold" hidden={mailed !== undefined}>
           {t('CAS file')}
           <input
             type="file"
             name="file"
-            required
+            required={!mailed}
             accept=".pdf,application/pdf"
             className="mt-1 block w-full font-normal text-muted file:mr-3 file:h-(--control-h) file:cursor-pointer file:rounded-control file:border file:border-solid file:border-field-line file:bg-surface file:px-3 file:font-semibold file:text-ink"
           />
@@ -175,6 +188,7 @@ function OpenFile({ accounts, onRead }: OpenFileProps) {
             )}
           />
         </div>
+        {mailed && <KeepPassword />}
         <Problem error={problem ?? preview.error} />
         <Button type="submit" look="main" disabled={busy}>
           {busy ? t('Reading…') : t('Read statement')}

@@ -1,6 +1,6 @@
 import type { Account, DematItem, DematStatement } from '@richebutler/contract';
 import { CircleCheck, FileUp, TriangleAlert } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import {
   useAccounts,
@@ -13,8 +13,10 @@ import {
   useReadDemat,
   useUndoHoldings,
 } from '@/data/api';
+import { useMailedFile } from '@/data/mailed-statements';
 import { formatFullDay } from '@/lib/date';
 import { dematRows, isDemat } from '@/lib/demat-rows';
+import { keepPassword, keptPassword } from '@/lib/file-password';
 import { PasswordNeeded, readPdf } from '@/lib/open-pdf';
 import { PasswordForm, PickFile } from '@/pages/file-parts';
 import { NotFoundPage } from '@/pages/not-found';
@@ -34,18 +36,28 @@ const plural = (number: number, one: string, many: string) => `${number} ${numbe
 
 /** The monthly CAS of NSDL or CDSL: what is held on one day, in all demat accounts and folios. */
 export function DematPage() {
-  const { features } = useCurrentUser();
+  const { id: userId, features } = useCurrentUser();
   const accounts = useAccounts('all');
   const past = usePastTrades();
   const read = useReadDemat();
+  const mailed = useMailedFile();
+  /** Parts of a statement from Gmail that were imported. It is done with the last one. */
+  const [imported, setImported] = useState(0);
   const [file, setFile] = useState<{ name: string; rows: string[]; statement: DematStatement }>();
   const [locked, setLocked] = useState<File>();
   const [reading, setReading] = useState(false);
   const [problem, setProblem] = useState<string>();
+  const mailedFile = mailed.file;
+  useEffect(() => {
+    if (!mailedFile) return;
+    void keptPassword(userId, 'demat').then(password => open(mailedFile, password ?? ''));
+    // Once for each file. What `open` uses besides does not matter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mailedFile, userId]);
   if (!features.investments) return <NotFoundPage />;
   const busy = reading || read.isPending;
 
-  const open = async (picked: File, password = '') => {
+  async function open(picked: File, password = '', keep = false) {
     if (busy) return;
     setProblem(undefined);
     read.reset();
@@ -53,6 +65,7 @@ export function DematPage() {
     try {
       const all = await readPdf(picked, password);
       setLocked(undefined);
+      if (keep) await keepPassword(userId, 'demat', password);
       if (!isDemat(all)) {
         return setProblem(t('This is not a CAS from NSDL or CDSL. For one from CAMS or KFintech, use Import a CAS.'));
       }
@@ -68,6 +81,11 @@ export function DematPage() {
     } finally {
       setReading(false);
     }
+  }
+  const partDone = () => {
+    const parts = file!.statement.demats.length + Number(file!.statement.folios.count > 0);
+    if (imported + 1 === parts) mailed.done();
+    setImported(imported + 1);
   };
   const usable = (holds: 'stock' | 'fund') =>
     accounts.data?.filter(
@@ -84,7 +102,7 @@ export function DematPage() {
           )}
         </p>
       </div>
-      <Problem error={accounts.error} />
+      <Problem error={accounts.error ?? mailed.error} />
       {!file && (
         <Section title={t('Choose the file')}>
           <div className="flex flex-col items-start gap-4 px-4 py-4">
@@ -93,7 +111,8 @@ export function DematPage() {
                 name={locked.name}
                 busy={busy}
                 error={problem}
-                onOpen={password => void open(locked, password)}
+                canKeep={mailedFile !== undefined}
+                onOpen={(password, keep) => void open(locked, password, keep)}
                 onCancel={() => {
                   setLocked(undefined);
                   setProblem(undefined);
@@ -145,9 +164,12 @@ export function DematPage() {
               rows={file.rows}
               accounts={usable('stock')}
               isOnly={file.statement.demats.length === 1}
+              onDone={partDone}
             />
           ))}
-          {file.statement.folios.count > 0 && <FolioPart rows={file.rows} accounts={usable('fund')} />}
+          {file.statement.folios.count > 0 && (
+            <FolioPart rows={file.rows} accounts={usable('fund')} onDone={partDone} />
+          )}
         </>
       )}
       {!file && <PastHoldingImports title={t('Past imports')} items={past.data} />}
@@ -158,6 +180,8 @@ export function DematPage() {
 interface PartProps {
   rows: string[];
   accounts: Account[];
+  /** Called each time this part was imported. */
+  onDone: () => void;
 }
 
 function useChosenAccount(accounts: Account[], name: string, isOnly: boolean) {
@@ -208,7 +232,7 @@ const STATUS: Record<DematItem['status'], (item: DematItem) => string> = {
     }),
 };
 
-function DematPart({ ending, rows, accounts, isOnly }: PartProps & { ending: string; isOnly: boolean }) {
+function DematPart({ ending, rows, accounts, isOnly, onDone }: PartProps & { ending: string; isOnly: boolean }) {
   const { id, field } = useChosenAccount(accounts, t('Into this investment account'), isOnly);
   const { data, error, isFetching } = usePreviewDemat({ accountId: id, rows, ending });
   const run = useImportDemat();
@@ -264,7 +288,14 @@ function DematPart({ ending, rows, accounts, isOnly }: PartProps & { ending: str
             <Button
               look="main"
               disabled={!data || isFetching || run.isPending}
-              onClick={() => run.mutate({ accountId: id, rows, ending }, { onSuccess: setDone })}
+              onClick={() =>
+                run.mutate({ accountId: id, rows, ending }, {
+                  onSuccess: result => {
+                    setDone(result);
+                    onDone();
+                  },
+                })
+              }
             >
               {t('Import')}
             </Button>
@@ -275,7 +306,7 @@ function DematPart({ ending, rows, accounts, isOnly }: PartProps & { ending: str
   );
 }
 
-function FolioPart({ rows, accounts }: PartProps) {
+function FolioPart({ rows, accounts, onDone }: PartProps) {
   const { id, field } = useChosenAccount(accounts, t('Into this investment account'), true);
   const preview = usePreviewCas();
   const run = useImportCas();
@@ -330,7 +361,12 @@ function FolioPart({ rows, accounts }: PartProps) {
                 onClick={() =>
                   run.mutate(
                     { accountId: id, rows, indexes: ready.map(item => item.index) },
-                    { onSuccess: result => setDone(result) }
+                    {
+                      onSuccess: result => {
+                        setDone(result);
+                        onDone();
+                      },
+                    }
                   )
                 }
               >
