@@ -29,7 +29,7 @@ export async function startServer(sendEmail: SendEmail | null = null) {
     sendPush: async () => 'sent',
     appUrl: APP_URL,
   });
-  const app = await createApp({ config, db, backups, jobs, sendEmail });
+  const app = await createApp({ config, db, backups, jobs, sendEmail, loadReleases: async () => [] });
   await app.listen(0, '127.0.0.1');
   const base = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`;
 
