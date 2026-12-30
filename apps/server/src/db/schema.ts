@@ -50,6 +50,8 @@ export const authUser = pgTable('auth_user', {
   reminderHour: smallint('reminder_hour').notNull().default(8),
   reminderEmail: boolean('reminder_email').notNull().default(true),
   reminderAmounts: boolean('reminder_amounts').notNull().default(false),
+  country: text('country'),
+  currency: text('currency').notNull().default('INR'),
   /** The person's own calendar day of their last summary, so there is at most one a day. */
   lastSummaryOn: date('last_summary_on', { mode: 'string' }),
   createdAt: createdAt(),
@@ -349,6 +351,16 @@ export const transactionTag = pgTable(
 );
 
 const bytes = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
+
+/** A small square. Kept apart, so that reading a person never reads their picture too. */
+export const profilePicture = pgTable('profile_picture', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => authUser.id, { onDelete: 'cascade' }),
+  type: text('type', { enum: ['image/jpeg', 'image/png', 'image/webp'] }).notNull(),
+  data: bytes('data').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
 
 /** Receipts and invoices. In the database, so that a backup has them and nobody has to look after a folder. */
 export const attachment = pgTable(

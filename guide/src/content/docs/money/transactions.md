@@ -16,7 +16,7 @@ Choose **Add** from any page. On a phone it is the round button at the bottom.
 5. Choose a category. The ones you use most are there to tap, and any other is found by typing. Type a new name to add it. Often one is [suggested](../categories/#suggestions) already.
 6. Choose **Save**.
 
-Have the receipt at hand? **Fill in from a receipt** [reads it from a photo](../read-scans/#read-a-receipt), if your server has text recognition.
+Have the receipt at hand? **Upload a bill** or **Scan a bill** [reads it from a photo](../read-scans/#read-a-receipt), if your server has text recognition.
 
 ## Who is it for?
 
@@ -48,7 +48,7 @@ The address of the page holds your filters, so you can bookmark them.
 
 - **Green** is money that came, **red** is money that went, and **blue** is money you only moved.
 - The picture is the category. Its name shows when you point at it.
-- **People** shows who has a part in it: only you, everyone in the family, or those you split it with.
+- **People** shows who else has a part in it: the others in the family, or those you split it with. It is empty when it is only yours.
 - A round arrow on a green row is a **refund**. Point at it to see what it was for, and choose it to open that expense.
 - Up to three category pictures on top of each other mean that it is divided. Point at them to see the categories, and choose **Show more** or click for all of them.
 - Other small pictures say that it is split, paid for a family, an EMI or a prepayment of a loan, or still waits to be checked.

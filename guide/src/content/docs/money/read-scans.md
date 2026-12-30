@@ -31,11 +31,11 @@ This was tested with made-up statements, and photos that were tilted, blurred an
 
 ## Read a receipt
 
-1. Choose **Add**, then **Spent**, then **Fill in from a receipt**.
+1. Choose **Add**, then **Spent**, then **Upload a bill**, or **Scan a bill** to take a photo with your phone. The window for splitting has the same.
 2. Take a photo, or choose one. A PDF works too.
 3. Check the **amount**, the shop and the day. Choose the category, and save.
 
-The app looks for what was really paid, not the sum before a discount, the cash you gave or the change. If it cannot find the shop or the day, it says so. The photo is not kept.
+The app looks for what was really paid, not the sum before a discount, the cash you gave or the change. If it cannot find the shop or the day, it says so. The photo is kept with the expense, unless you take it out before you save. When you split one, it is not kept.
 
 You can also split the expense or give it to your family, like any other. When the same payment comes with a bank statement later, it is recognised.
 

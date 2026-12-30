@@ -6,6 +6,21 @@ What people notice in each version. The release takes its notes from here, and t
 
 Nothing yet.
 
+## 0.3.7
+
+### New
+
+- **Profile:** add a picture, change your name, choose your country, and see your totals in a second currency.
+- **Calendar:** a week view, the net result of each time, milestones such as a paid off loan or a new home, and what is coming up.
+- **Bills:** scan or upload one while splitting too, read by your own server.
+- **Splitting:** type 100+200 or 500−120, and it is worked out.
+- **About** under **Settings** shows which version runs, what is new in it, and where to find the guide, the source code and the licence.
+
+### Changed
+
+- Theme and language moved to the top of every page. The button that hides amounts stands beside your net worth.
+- **People** in the list of transactions shows only the others.
+
 ## 0.3.6
 
 ### New

@@ -114,6 +114,8 @@ export interface Space {
 }
 
 export interface Me {
+  /** Of the app that runs on the server. */
+  version: string;
   id: string;
   name: string;
   email: string;
@@ -127,6 +129,17 @@ export interface Me {
   /** Kinds of notifications this person turned off. */
   muted: NotificationCategory[];
   reminders: ReminderSettings;
+  /** Two letters, such as IN. Empty until someone chooses. */
+  country: string | null;
+  /** Totals are also shown in it. */
+  currency: string;
+}
+
+/** Only for people with a picture. The version changes with it, so browsers can keep one for long. */
+export interface PersonPicture {
+  userId: string;
+  name: string;
+  version: string;
 }
 
 export interface Member {
@@ -1483,6 +1496,18 @@ export interface CalendarDay {
   balance: Paise | null;
 }
 
+/** Something worth remembering, worked out from what is written down. */
+export interface Milestone {
+  kind: 'home' | 'vehicle' | 'loan' | 'prepayment' | 'goal' | 'worth' | 'card_fee' | 'lounge' | 'card_goal';
+  date: Day;
+  /** Of the home, loan, goal or card. Empty for net worth. */
+  name: string;
+  /** What the card gives. */
+  detail?: string;
+  amount: Paise | null;
+}
+
+/** A month, or a week. */
 export interface CalendarMonth {
   month: string;
   days: CalendarDay[];

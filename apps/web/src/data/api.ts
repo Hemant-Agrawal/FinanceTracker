@@ -73,6 +73,7 @@ import type {
   NewAiConnection,
   NewApiKey,
   NewMessageKey,
+  Milestone,
   Notification,
   NotificationCategory,
   OpenLink,
@@ -80,6 +81,7 @@ import type {
   Paise,
   PastHoldingImport,
   Person,
+  PersonPicture,
   Portfolio,
   Prepayment,
   PrepaymentAnswer,
@@ -148,7 +150,7 @@ import { addDays, today } from '@/lib/date';
 import { readEntrySlug } from '@/lib/slug';
 import { actionsWith } from '@/pages/history-words';
 import { request, RequestError } from '@/lib/http';
-import { smaller } from '@/lib/picture';
+import { smaller, squareOf } from '@/lib/picture';
 import { addPasskey, askForPasskey, type Passkey } from '@/lib/passkey';
 import { dropWaiting, forgetSaved, isOfflineOn, keepForLater, markProblem, readQueue } from '@/lib/offline';
 import { byTitle, categoriesWith } from '@/lib/wording';
@@ -324,8 +326,9 @@ export const useAllCategories = (spaceId: string) =>
     select: allInOrder,
   });
 
-export const useCalendar = (space: SpaceFilter, month: string, everyday: boolean) => {
-  const params = { space, month, everyday: String(everyday), today: today() };
+/** A month, or the week around a day. */
+export const useCalendar = (space: SpaceFilter, month: string, everyday: boolean, week?: Day) => {
+  const params = { space, month, everyday: String(everyday), today: today(), ...(week && { week }) };
   return useQuery({
     queryKey: ['calendar', params],
     queryFn: () => request<CalendarMonth>('GET', `/calendar?${new URLSearchParams(params)}`),
@@ -335,6 +338,17 @@ export const useCalendar = (space: SpaceFilter, month: string, everyday: boolean
     },
   });
 };
+
+export const useMilestones = (from: Day | undefined, to: Day | undefined) =>
+  useQuery({
+    queryKey: ['milestones', from, to, today()],
+    queryFn: () =>
+      request<Milestone[]>(
+        'GET',
+        `/calendar/milestones?${new URLSearchParams({ from: from!, to: to!, today: today() })}`
+      ),
+    enabled: from !== undefined && to !== undefined && from <= today(),
+  });
 
 export interface WorthQuery {
   space?: SpaceFilter;
@@ -383,8 +397,8 @@ export const useBalanceAt = (accountId: string, date: Day) =>
     enabled: date !== '',
   });
 
-export const useCurrencies = () =>
-  useQuery({ queryKey: ['currencies'], queryFn: () => request<Currency[]>('GET', '/currencies') });
+export const useCurrencies = (enabled = true) =>
+  useQuery({ enabled, queryKey: ['currencies'], queryFn: () => request<Currency[]>('GET', '/currencies') });
 
 /** Categories of every space a filter covers. The same name in two spaces is there twice. */
 export function useCategoriesIn(space: SpaceFilter): (Category & { spaceId: string })[] {
@@ -884,6 +898,13 @@ export const useTags = (space: SpaceFilter) =>
     queryKey: ['tags', space],
     queryFn: () => request<Tag[]>('GET', `/tags?${new URLSearchParams({ space })}`),
   });
+export const usePictures = () =>
+  useQuery({ queryKey: ['pictures'], queryFn: () => request<PersonPicture[]>('GET', '/pictures') });
+export const useSaveProfile = () =>
+  useChange((body: { name: string; country: string | null; currency: string }) => request('PUT', '/me/profile', body));
+export const useSetPicture = () => useChange(async (file: File) => request('PUT', '/me/picture', await squareOf(file)));
+export const useRemovePicture = () => useChange(() => request('DELETE', '/me/picture'));
+
 export const useSetTags = () =>
   useChange(({ id, tags }: { id: string; tags: string[] }) => request('PUT', `/transactions/${id}/tags`, { tags }));
 export const useRenameTag = () =>

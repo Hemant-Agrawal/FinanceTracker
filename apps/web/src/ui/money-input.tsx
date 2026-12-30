@@ -1,15 +1,17 @@
 import { useRef, type ChangeEvent, type ComponentProps } from 'react';
-import { groupMoney } from '@/lib/money';
+import { groupMoney, groupSum } from '@/lib/money';
 
 export type MoneyInputProps = Omit<ComponentProps<'input'>, 'value' | 'defaultValue'> & {
   value?: string;
   defaultValue?: string;
   /** Decides where the commas go. Rupees when left out. */
   currency?: string;
+  /** Several numbers may be added up, such as 100+200. */
+  sums?: boolean;
 };
 
 const isMark = (letter: string | undefined) => letter === ',';
-const lengthOf = (text: string) => text.replaceAll(',', '').length;
+const lengthOf = (text: string) => text.replace(/[,\s]/g, '').length;
 
 /** The place in a text after this many letters, not counting commas. */
 function placeAfter(text: string, count: number): number {
@@ -19,7 +21,8 @@ function placeAfter(text: string, count: number): number {
 }
 
 /** An amount that gets its commas while it is typed. The cursor stays where it was. */
-export function MoneyInput({ value, defaultValue, currency, onChange, onKeyDown, ...props }: MoneyInputProps) {
+export function MoneyInput({ value, defaultValue, currency, sums, onChange, onKeyDown, ...props }: MoneyInputProps) {
+  const group = sums ? groupSum : groupMoney;
   const before = useRef<string>(undefined);
   const format = (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget;
@@ -37,7 +40,7 @@ export function MoneyInput({ value, defaultValue, currency, onChange, onKeyDown,
       if (inputType === 'deleteContentForward') text = plain.slice(0, behind) + plain.slice(behind + 1);
       else if (behind > 0) text = plain.slice(0, --behind) + plain.slice(behind + 1);
     }
-    const grouped = groupMoney(text, currency);
+    const grouped = group(text, currency);
     if (grouped !== input.value) {
       input.value = grouped;
       const place = placeAfter(grouped, behind);
@@ -51,8 +54,8 @@ export function MoneyInput({ value, defaultValue, currency, onChange, onKeyDown,
       inputMode="decimal"
       autoComplete="off"
       {...props}
-      {...(value !== undefined && { value: groupMoney(value, currency) })}
-      {...(defaultValue !== undefined && { defaultValue: groupMoney(defaultValue, currency) })}
+      {...(value !== undefined && { value: group(value, currency) })}
+      {...(defaultValue !== undefined && { defaultValue: group(defaultValue, currency) })}
       onKeyDown={event => {
         before.current = event.currentTarget.value;
         onKeyDown?.(event);

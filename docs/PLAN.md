@@ -44,7 +44,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 ## Other currencies
 
-- Everything is added up in rupees. That cannot be changed.
+- Everything is added up in rupees. That cannot be changed. Someone can choose a second currency in their profile. The largest totals are then also shown in it, by the newest daily rate.
 - A bank account, cash, card or other account can be in another currency. Each of its transactions stores the amount in that currency and what it was worth in rupees on that day. So budgets, reports and past totals never change with the rate.
 - Balances are turned into rupees with the newest rate: the last one typed for that account, or the daily one, whichever is newer.
 - Money moved between two currencies needs both amounts. For spending, what the bank really charged in rupees can be typed instead of using the rate.
@@ -104,6 +104,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Animation: CSS only. No animation library.
 - Tests: Vitest for logic, Playwright for key screens.
 - Shipping: Docker Compose and GitHub Actions.
+- A profile picture is made a small square on the device, and kept in the database. Only people who share a space or group with someone can load it.
 - What people notice in a version goes into `CHANGELOG.md`, under **Unreleased** until the release gives it a number. The release takes its notes from there, and fails without them. The app shows them to admins when an update is out (`updates.ts`).
 - Branches: every change goes to `develop`. The only pull request to `master` is a release, with its version in the title.
 - Business rules and permission checks live in a plain TypeScript core. API, MCP and worker are thin callers.
@@ -256,6 +257,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 ## Calendar and forecast
 
+- Milestones (`core/milestones.ts`) are worked out each time and never stored, so a correction changes them too. Net worth counts only levels it reaches for the first time, and none in the first month, when people still type in what they have.
 - For 60 days ahead, the balance of bank and cash accounts is worked out day by day from open bills, SIPs, EMIs, card payments and expected income. Late payments are expected today.
 - Everyday spending is the average of the last three months without bills, and can be left out. It is an estimate, and says so.
 - It names each account that would run short, on which day, and because of what.

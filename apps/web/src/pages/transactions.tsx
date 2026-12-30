@@ -143,9 +143,11 @@ function RefundLink({ row, onOpen }: { row: Transaction; onOpen: (row: Linked) =
   );
 }
 
-/** Everyone it concerns, with how many when it is more than the person themself. */
+/** Everyone else it concerns. That it is also one's own goes without saying. */
 function People({ row }: { row: Transaction }) {
-  const { people } = row;
+  const { name: own } = useCurrentUser();
+  const people = row.people.filter(name => name !== own);
+  if (people.length === 0) return null;
   return (
     <Hint
       text={
@@ -160,8 +162,7 @@ function People({ row }: { row: Transaction }) {
       }
     >
       <span className="inline-flex items-center gap-2 align-middle">
-        <AvatarStack names={people} />
-        {people.length > 1 && <span className="font-medium text-muted">{people.length}</span>}
+        <AvatarStack names={people} shown={3} />
         <span className="sr-only">{people.join(', ')}</span>
       </span>
     </Hint>
@@ -398,12 +399,9 @@ export function TransactionsPage() {
                 {row.tags.map(name => `, #${name}`)}
               </p>
             </div>
-            {row.people.length > 1 && (
-              <span className="shrink-0">
-                <AvatarStack names={row.people} shown={2} />
-                <span className="sr-only">{row.people.join(', ')}</span>
-              </span>
-            )}
+            <span className="shrink-0 empty:hidden">
+              <People row={row} />
+            </span>
             <div className="shrink-0 text-right">
               <TransactionAmount row={row} />
               <p className="text-small text-muted">{formatDay(row.date)}</p>

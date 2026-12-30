@@ -216,14 +216,17 @@ function goOn(
   return { ahead, short, lowest };
 }
 
-/** A month with what happened, what is expected, and what bank and cash accounts would hold on each day. */
+/** A month, or the week around a day, with what happened, what is expected, and what bank and cash accounts would hold on each day. */
 export async function getCalendar(
   db: Queryable,
   actor: Actor,
-  query: { space: SpaceFilter; month: string; today: Day; everyday: boolean }
+  query: { space: SpaceFilter; month: string; today: Day; everyday: boolean; week?: Day }
 ): Promise<CalendarMonth> {
-  const { space, month, today, everyday } = query;
-  const [first, last] = [`${month}-01`, endOfMonth(`${month}-01`)];
+  const { space, month, today, everyday, week } = query;
+  // Weeks start on Monday, as the months in the app do.
+  const monday = week && addDays(week, -((new Date(`${week}T00:00:00Z`).getUTCDay() + 6) % 7));
+  const first = monday ?? `${month}-01`;
+  const last = monday ? addDays(monday, 6) : endOfMonth(first);
   const soonest = addDays(today, AHEAD_DAYS);
   const until = last > soonest ? last : soonest;
   const start = await lookAt(db, actor, { space, today, until, everyday });

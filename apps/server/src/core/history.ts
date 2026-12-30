@@ -80,7 +80,7 @@ export async function listHistory(
 
 const SERVER_ACTIONS = ['user.%', 'feature.%', 'backup.%', 'server.%', 'reset.%', 'secret.%', 'reader.%'];
 /** What people do with their own login is theirs, also on a server someone else runs. */
-const THEIR_OWN = ['user.login', 'user.password', 'user.password_used'];
+const THEIR_OWN = ['user.profile', 'user.login', 'user.password', 'user.password_used'];
 
 /** What was done to the server and to logins. Never anything about money. */
 export async function listServerHistory(db: Queryable, actor: Actor, query: LogQuery): Promise<Page<HistoryItem>> {

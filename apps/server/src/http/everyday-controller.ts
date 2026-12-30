@@ -4,6 +4,7 @@ import type {
   CalendarMonth,
   LoanPayment,
   LoansPage,
+  Milestone,
   PrepaymentAnswer,
   PurchaseCheck,
   MessageKey,
@@ -19,6 +20,7 @@ import type { Actor } from '@/core/actor';
 import * as checks from '@/core/bank-check';
 import { checkPurchase, getCalendar } from '@/core/forecast';
 import { checkPrepayment, listLoanPayments, listLoans, loanSteps, setLoanPayment } from '@/core/loans';
+import { listMilestones } from '@/core/milestones';
 import * as messages from '@/core/messages';
 import { netWorthHistory } from '@/core/net-worth-history';
 import * as reconcile from '@/core/reconcile';
@@ -43,6 +45,14 @@ export class EverydayController {
     @Query(new input.Check(input.calendarQuery)) query: z.infer<typeof input.calendarQuery>
   ): Promise<CalendarMonth> {
     return getCalendar(this.db, actor, query);
+  }
+
+  @Get('calendar/milestones')
+  milestones(
+    @CurrentActor() actor: Actor,
+    @Query(new input.Check(input.milestonesQuery)) query: z.infer<typeof input.milestonesQuery>
+  ): Promise<Milestone[]> {
+    return listMilestones(this.db, actor, query);
   }
 
   /** A POST that changes nothing, so that amounts stay out of addresses and logs. */

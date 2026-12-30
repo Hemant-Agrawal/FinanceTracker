@@ -28,6 +28,8 @@ import { useWorthChart } from '@/pages/worth-chart';
 import { AddWorth } from '@/pages/add-worth';
 import { Amount, RollingAmount } from '@/ui/amount';
 import { Button } from '@/ui/button';
+import { HideAmounts } from '@/ui/hide-amounts';
+import { InOwnCurrency } from '@/ui/second-currency';
 import { IconTile } from '@/ui/icon-tile';
 import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
@@ -72,8 +74,12 @@ export function NetWorthPage() {
             <section aria-label={t('Overall')} className="rounded-card border border-line bg-surface p-5">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <p className="text-muted">{t('Net worth')}</p>
-                  <RollingAmount value={data.net} className="mt-2 block text-hero font-semibold" />
+                  <p className="flex items-center gap-1 text-muted">
+                    {t('Net worth')}
+                    <HideAmounts />
+                  </p>
+                  <RollingAmount value={data.net} className="mt-1 block text-hero font-semibold" />
+                  <InOwnCurrency value={data.net} className="mt-1.5" />
                 </div>
                 {canAdd && (
                   <Button look="main" onClick={() => setAdding(true)}>

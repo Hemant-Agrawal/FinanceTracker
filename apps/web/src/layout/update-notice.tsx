@@ -1,5 +1,6 @@
 import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
+import { GUIDE } from '@/config';
 import { useUpdates } from '@/data/api';
 import { formatFullDay } from '@/lib/date';
 import { t } from '@/lib/i18n';
@@ -7,8 +8,6 @@ import { LINK_BUTTON } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
 import { Hint } from '@/ui/hint';
 import { Notes } from '@/ui/notes';
-
-const GUIDE = 'https://hemant-agrawal.github.io/RicheButler/docs/server/update/';
 
 /** Stands in the menu while a newer version is out. It opens what changed since the one that runs. */
 export function UpdateNotice({ folded = false }: { folded?: boolean }) {
@@ -40,7 +39,7 @@ export function UpdateNotice({ folded = false }: { folded?: boolean }) {
             version: newest.version,
           })}
         </p>
-        <a href={GUIDE} target="_blank" rel="noreferrer" className={`${LINK_BUTTON} mt-3`}>
+        <a href={`${GUIDE}/server/update/`} target="_blank" rel="noreferrer" className={`${LINK_BUTTON} mt-3`}>
           {t('How to update')}
         </a>
         <div className="mt-4 flex flex-col divide-y divide-line border-t border-line">

@@ -9,6 +9,9 @@ import {
   roughly,
   symbolOf,
   groupMoney,
+  groupSum,
+  isSum,
+  sumMoney,
   typedMoney,
   typedRate,
 } from '@/lib/money';
@@ -94,6 +97,19 @@ describe('other currencies', () => {
     expect(typed('.5')).toEqual(['.5', '.5']);
     expect(typed('about 1000')).toEqual(['about 1000', 'about 1000']);
     expect(typed('')).toEqual(['', '']);
+  });
+
+  it('adds and takes off what is typed', () => {
+    expect(sumMoney('100 + 200')).toBe(300_00);
+    expect(sumMoney('1,250.50+300-50')).toBe(1500_50);
+    expect(sumMoney('500 − 120')).toBe(380_00);
+    // Still typing.
+    expect(sumMoney('100+')).toBe(100_00);
+    expect(sumMoney('100')).toBe(100_00);
+    expect(sumMoney('0.1+0.2')).toBe(30);
+    for (const wrong of ['', '+', '100++200', '100+x', '100*2']) expect(sumMoney(wrong)).toBeNull();
+    expect(groupSum('125000 + 1000')).toBe('1,25,000+1,000');
+    expect([isSum('100'), isSum('-100'), isSum('100-')]).toEqual([false, false, true]);
   });
 
   it('reads rates exactly', () => {

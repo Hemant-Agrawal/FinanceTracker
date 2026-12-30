@@ -87,7 +87,7 @@ The first page shows what needs attention, not a wall of charts:
 
 New payments that wait to be checked show as one line above everything, only when there are any. Someone who asks to read the family handover shows there too, in the colour for what is due, because silence would open it.
 
-Charts are one tap away, under Reports. A "hide amounts" button covers every number.
+Charts are one tap away, under Reports. A "hide amounts" button stands beside the net worth, on Home and its own page, and covers every number in the app.
 
 ## Sign-in pages
 
@@ -123,6 +123,9 @@ Sign in, first setup, invites, password reset and "no connection" share one look
 - Other choices are chips to tap, with a picture or a face.
 - An expense is for the person alone, unless they say so: small links under the form lead to splitting, or to a family.
 - Splitting has a window of its own (`split-sheet.tsx`). Whom to split with, how, and who paid are steps that slide in over the form, as the settings do in the menu. Choosing a group splits equally at once.
+- Theme and language are at the top of every page, and in the profile.
+- Avatars show the picture of a person where there is one, found by name. In lists, one's own is left out.
+- The calendar has a month and a week. Both start with the net result, and mark milestones on their day.
 - A loan, deposit or property has one page. Its address under accounts leads there too.
 - A payment for several categories shows up to three pictures on top of each other. The mouse shows the first three names, a click all of them.
 - Every field for an amount puts in commas while someone types (`MoneyInput`): 1,25,000 for rupees, 125,000 for other currencies.

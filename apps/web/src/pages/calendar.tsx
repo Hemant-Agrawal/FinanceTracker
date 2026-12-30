@@ -1,11 +1,23 @@
 import { Split } from '@/ui/page';
 import { AccountLink } from '@/ui/account-link';
-import type { CalendarDay, CalendarMonth, ExpectedItem } from '@richebutler/contract';
+import { MilestoneChip, MilestoneRow, Milestones, Result, Upcoming } from '@/pages/calendar-parts';
+import { PillTabs } from '@/ui/pill-tabs';
+import type { CalendarDay, CalendarMonth, ExpectedItem, Milestone } from '@richebutler/contract';
 import { CalendarClock, ChevronLeft, ChevronRight, CircleCheck, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { useCalendar, useCurrentUser } from '@/data/api';
-import { addMonths, daysBetween, formatDay, formatFullDay, formatMonth, today, WEEKDAYS, weekdayOf } from '@/lib/date';
+import { useCalendar, useCurrentUser, useMilestones } from '@/data/api';
+import {
+  addDays,
+  addMonths,
+  daysBetween,
+  formatDay,
+  formatFullDay,
+  formatMonth,
+  today,
+  WEEKDAYS,
+  weekdayOf,
+} from '@/lib/date';
 import { PHONE, useMedia } from '@/lib/media';
 import { PayDialog } from '@/pages/bill-parts';
 import { NotFoundPage } from '@/pages/not-found';
@@ -29,14 +41,31 @@ export function CalendarPage() {
   const [everyday, setEveryday] = useState(true);
   const [opened, setOpened] = useState<string>();
   const [paying, setPaying] = useState<string>();
-  const { data, error, isPlaceholderData } = useCalendar('all', month, everyday);
+  const week = params.get('view') === 'week' ? (dayOf(params.get('day')) ?? today()) : undefined;
+  const { data, error, isPlaceholderData } = useCalendar('all', month, everyday, week);
+  const [first, last] = [data?.days[0]?.date, data?.days.at(-1)?.date];
+  const milestones = useMilestones(first, last).data ?? [];
   if (!features.bills) return <NotFoundPage />;
-  const step = (count: number) => setParams({ month: addMonths(`${month}-01`, count).slice(0, 7) });
+  const step = (count: number) =>
+    setParams(
+      week ? { view: 'week', day: addDays(week, 7 * count) } : { month: addMonths(`${month}-01`, count).slice(0, 7) }
+    );
+  /** The other view starts with the days that are on the screen. */
+  const changeView = (view: View) => {
+    const isNow = first !== undefined && last !== undefined && first <= today() && today() <= last;
+    const from = isNow || !first ? today() : first;
+    setParams(view === 'week' ? { view, day: from } : { month: from.slice(0, 7) });
+  };
+  const title = week && first && last ? `${formatDay(first)} – ${formatFullDay(last)}` : formatMonth(month);
+  const isNow = week ? first !== undefined && first <= today() && today() <= last! : month === today().slice(0, 7);
   const day = data?.days.find(item => item.date === opened);
 
   return (
     <div className="page-wide flex flex-col gap-4 pb-4">
-      <h1 className="text-title font-bold">{t('Calendar')}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-title font-bold">{t('Calendar')}</h1>
+        <PillTabs label={t('View')} value={week ? 'week' : 'month'} options={VIEWS} onChange={changeView} />
+      </div>
       <Problem error={error} />
       {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-80 rounded-card" />}
       {data && (
@@ -50,27 +79,32 @@ export function CalendarPage() {
               </>
             }
           >
-            <section aria-label={formatMonth(month)} className="rounded-card border border-line bg-surface">
+            <section aria-label={title} className="rounded-card border border-line bg-surface">
               <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
                 <div className="flex items-center gap-1">
                   <Button small icon aria-label={t('Earlier')} onClick={() => step(-1)}>
                     <ChevronLeft size={16} />
                   </Button>
-                  <h2 className="min-w-0 px-1 text-center sm:min-w-36 sm:px-2 text-section font-semibold">
-                    {formatMonth(month)}
-                  </h2>
+                  <h2 className="min-w-0 px-1 text-center sm:min-w-36 sm:px-2 text-section font-semibold">{title}</h2>
                   <Button small icon aria-label={t('Later')} onClick={() => step(1)}>
                     <ChevronRight size={16} />
                   </Button>
                 </div>
-                {month !== today().slice(0, 7) && (
-                  <Button small onClick={() => setParams({})}>
+                {!isNow && (
+                  <Button small onClick={() => setParams(week ? { view: 'week' } : {})}>
                     {t('Today')}
                   </Button>
                 )}
               </div>
-              {isPhone ? <DayList data={data} onOpen={setOpened} /> : <Grid data={data} onOpen={setOpened} />}
+              <Result data={data} />
+              {isPhone ? (
+                <DayList data={data} milestones={milestones} isWeek={week !== undefined} onOpen={setOpened} />
+              ) : (
+                <Grid data={data} milestones={milestones} isWeek={week !== undefined} onOpen={setOpened} />
+              )}
             </section>
+            <Milestones items={milestones} />
+            <Upcoming items={data.items} onPay={setPaying} />
           </Split>
         </div>
       )}
@@ -83,6 +117,7 @@ export function CalendarPage() {
           <DayDetails
             day={day}
             items={data.items.filter(item => item.date === day.date)}
+            milestones={milestones.filter(item => item.date === day.date)}
             onPay={billId => {
               setOpened(undefined);
               setPaying(billId);
@@ -94,6 +129,13 @@ export function CalendarPage() {
     </div>
   );
 }
+
+type View = 'month' | 'week';
+const VIEWS: { value: View; label: string }[] = [
+  { value: 'month', label: t('Month') },
+  { value: 'week', label: t('Week') },
+];
+const dayOf = (text: string | null) => (/^20\d\d-\d\d-\d\d$/.test(text ?? '') ? text! : undefined);
 
 interface OutlookProps {
   data: CalendarMonth;
@@ -197,10 +239,13 @@ function Outlook({ data, everyday, onEveryday }: OutlookProps) {
 
 interface DaysProps {
   data: CalendarMonth;
+  milestones: Milestone[];
+  /** With room for everything on each day. */
+  isWeek: boolean;
   onOpen: (date: string) => void;
 }
 
-function Grid({ data, onOpen }: DaysProps) {
+function Grid({ data, milestones, isWeek, onOpen }: DaysProps) {
   const blanks = weekdayOf(data.days[0]!.date);
   const after = 6 - weekdayOf(data.days.at(-1)!.date);
   return (
@@ -216,7 +261,13 @@ function Grid({ data, onOpen }: DaysProps) {
         ))}
         {data.days.map(day => (
           <li key={day.date} className="bg-surface">
-            <Cell day={day} items={data.items.filter(item => item.date === day.date)} onOpen={onOpen} />
+            <Cell
+              day={day}
+              items={data.items.filter(item => item.date === day.date)}
+              milestones={milestones.filter(item => item.date === day.date)}
+              isWeek={isWeek}
+              onOpen={onOpen}
+            />
           </li>
         ))}
         {Array.from({ length: after }, (_, index) => (
@@ -227,14 +278,27 @@ function Grid({ data, onOpen }: DaysProps) {
   );
 }
 
+/** With more refunds than spending on a day, money came back. */
+const spentText = (spent: number) =>
+  spent < 0
+    ? rich('{amount} came back', { amount: <Amount value={-spent} /> })
+    : rich('{amount} spent', { amount: <Amount value={spent} /> });
+
 const SHOWN = 2;
 
-function Cell({ day, items, onOpen }: { day: CalendarDay; items: ExpectedItem[]; onOpen: (date: string) => void }) {
+interface CellProps extends Pick<DaysProps, 'milestones' | 'isWeek' | 'onOpen'> {
+  day: CalendarDay;
+  items: ExpectedItem[];
+}
+
+function Cell({ day, items, milestones, isWeek, onOpen }: CellProps) {
+  const shown = isWeek ? items : items.slice(0, SHOWN);
+  const net = day.received - day.spent;
   const isToday = day.date === today();
   return (
     <button
       onClick={() => onOpen(day.date)}
-      className="flex h-full min-h-28 w-full flex-col gap-1 p-1.5 text-left transition-colors hover:bg-hover focus-visible:-outline-offset-2"
+      className={`flex h-full w-full flex-col gap-1 p-1.5 text-left transition-colors hover:bg-hover focus-visible:-outline-offset-2 ${isWeek ? 'min-h-56' : 'min-h-28'}`}
     >
       <span className="flex items-center justify-between gap-1 text-small">
         <span
@@ -255,20 +319,37 @@ function Cell({ day, items, onOpen }: { day: CalendarDay; items: ExpectedItem[];
           />
         )}
       </span>
-      {items.slice(0, SHOWN).map((item, index) => (
+      {milestones.map((item, index) => (
+        <MilestoneChip key={index} item={item} />
+      ))}
+      {shown.map((item, index) => (
         <span
           key={index}
           className={`shrink-0 truncate rounded-[4px] px-1.5 py-0.5 text-small ${item.amount > 0 ? 'tint-1' : item.isLate ? 'tint-4' : 'tint-0'}`}
         >
-          {item.name}
+          <span className="block truncate">{item.name}</span>
+          {isWeek && <Amount value={item.amount} format="signed" className="block truncate font-semibold" />}
         </span>
       ))}
-      {items.length > SHOWN && (
-        <span className="px-1.5 text-small text-muted">{rich('{count} more', { count: items.length - SHOWN })}</span>
+      {items.length > shown.length && (
+        <span className="px-1.5 text-small text-muted">
+          {rich('{count} more', { count: items.length - shown.length })}
+        </span>
       )}
-      {day.spent > 0 && (
-        <span className="mt-auto truncate text-small text-muted">
-          {rich('{amount} spent', { amount: <Amount value={day.spent} /> })}
+      {(day.spent !== 0 || day.received !== 0) && (
+        <span className="mt-auto flex flex-col text-small text-muted">
+          {isWeek && day.received !== 0 && (
+            <span className="truncate">{rich('{amount} received', { amount: <Amount value={day.received} /> })}</span>
+          )}
+          {isWeek && day.spent !== 0 && <span className="truncate">{spentText(day.spent)}</span>}
+          <span title={t('Net result')}>
+            <span className="sr-only">{t('Net result')}: </span>
+            <Amount
+              value={net}
+              format="signed"
+              className={`block truncate font-semibold ${net < 0 ? 'text-loss' : 'text-gain'}`}
+            />
+          </span>
         </span>
       )}
     </button>
@@ -276,16 +357,25 @@ function Cell({ day, items, onOpen }: { day: CalendarDay; items: ExpectedItem[];
 }
 
 /** Phones only list the days on which something happens. */
-function DayList({ data, onOpen }: DaysProps) {
+function DayList({ data, milestones, isWeek, onOpen }: DaysProps) {
   const [showPast, setShowPast] = useState(false);
   const active = data.days.filter(
     day =>
-      day.spent !== 0 || day.received !== 0 || day.date === today() || data.items.some(item => item.date === day.date)
+      day.spent !== 0 ||
+      day.received !== 0 ||
+      day.date === today() ||
+      data.items.some(item => item.date === day.date) ||
+      milestones.some(item => item.date === day.date)
   );
   // In the running month, what is still to come is the question. The rest is one tap away.
   const isRunning = data.days.some(day => day.date === today());
-  const days = isRunning && !showPast ? active.filter(day => day.date >= today()) : active;
-  if (days.length === 0) return <p className="px-4 py-3 text-muted">{t('Nothing planned in this month.')}</p>;
+  const days = isRunning && !isWeek && !showPast ? active.filter(day => day.date >= today()) : active;
+  if (days.length === 0)
+    return (
+      <p className="px-4 py-3 text-muted">
+        {isWeek ? t('Nothing in this week.') : t('Nothing planned in this month.')}
+      </p>
+    );
   return (
     <ul className="divide-y divide-line">
       {days.length < active.length && (
@@ -307,6 +397,13 @@ function DayList({ data, onOpen }: DaysProps) {
                 <span className="text-[10px] leading-3">{WEEKDAYS[weekdayOf(day.date)]}</span>
               </span>
               <span className="min-w-0 flex-1">
+                {milestones
+                  .filter(item => item.date === day.date)
+                  .map((item, index) => (
+                    <span key={`m${index}`} className="mb-0.5 flex">
+                      <MilestoneChip item={item} />
+                    </span>
+                  ))}
                 {items.map((item, index) => (
                   <span key={index} className="flex justify-between gap-3">
                     <span className="truncate font-semibold">{item.name}</span>
@@ -315,7 +412,7 @@ function DayList({ data, onOpen }: DaysProps) {
                 ))}
                 {(day.spent !== 0 || day.received !== 0) && (
                   <span className="block text-small text-muted">
-                    {day.spent !== 0 && <>{rich('{amount} spent', { amount: <Amount value={day.spent} /> })}</>}
+                    {day.spent !== 0 && spentText(day.spent)}
                     {day.spent !== 0 && day.received !== 0 && ', '}
                     {day.received !== 0 && (
                       <>{rich('{amount} received', { amount: <Amount value={day.received} /> })}</>
@@ -339,13 +436,21 @@ function DayList({ data, onOpen }: DaysProps) {
 interface DayDetailsProps {
   day: CalendarDay;
   items: ExpectedItem[];
+  milestones: Milestone[];
   onPay: (billId: string) => void;
 }
 
-function DayDetails({ day, items, onPay }: DayDetailsProps) {
+function DayDetails({ day, items, milestones, onPay }: DayDetailsProps) {
   const isPast = day.date <= today();
   return (
     <div className="flex flex-col gap-4">
+      {milestones.length > 0 && (
+        <div className="-mx-4 divide-y divide-line">
+          {milestones.map((item, index) => (
+            <MilestoneRow key={index} item={item} />
+          ))}
+        </div>
+      )}
       {day.balance !== null && (
         <p>
           <span className="block text-muted">{t('Expected that evening')}</span>
@@ -397,7 +502,7 @@ function DayDetails({ day, items, onPay }: DayDetailsProps) {
           {t('See what was spent and received')}
         </Link>
       )}
-      {items.length === 0 && day.spent === 0 && day.received === 0 && (
+      {items.length === 0 && milestones.length === 0 && day.spent === 0 && day.received === 0 && (
         <p className="text-muted">{t('Nothing planned and nothing written down.')}</p>
       )}
     </div>

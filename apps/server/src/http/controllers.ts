@@ -11,6 +11,7 @@ import {
   Post,
   Put,
   Query,
+  Res,
 } from '@nestjs/common';
 import type {
   Account,
@@ -26,6 +27,7 @@ import type {
   Me,
   Member,
   Page,
+  PersonPicture,
   ServerStatus,
   Space,
   SpendingReport,
@@ -33,6 +35,7 @@ import type {
   Transaction,
 } from '@richebutler/contract';
 import { eq } from 'drizzle-orm';
+import type { Response } from 'express';
 import { hashPassword } from 'better-auth/crypto';
 import type { z } from 'zod';
 import type { BackupService } from '@/backup/service';
@@ -49,14 +52,17 @@ import { addForFamily, addTransaction, shareWithFamily, takeBackFromFamily } fro
 import { withRewards } from '@/core/rewards';
 import * as ledger from '@/core/ledger';
 import { spendingReport } from '@/core/report';
+import * as profile from '@/core/profile';
 import * as spaces from '@/core/spaces';
 import { getToday } from '@/core/today';
 import type { Database } from '@/db/client';
 import { authUser } from '@/db/schema';
 import { BeforeOwnPassword, CurrentActor, OpenedAt, Public } from '@/http/guards';
 import * as input from '@/http/input';
+import { sendFile } from '@/http/tags-controller';
 import { setReminderSettings } from '@/reminders';
 import { BACKUPS, DATABASE } from '@/http/tokens';
+import { version } from '../../package.json';
 
 const Id = (name: string) => Param(name, new input.Check(input.uuid));
 
@@ -225,7 +231,49 @@ export class AccessController {
       reminders: { timezone, hour: reminderHour, email: reminderEmail, showAmounts: reminderAmounts },
       spaces: await spaces.listSpaces(this.db, actor),
       features: await readFeatures(this.db),
+      version,
+      country: user!.country,
+      currency: user!.currency,
     };
+  }
+
+  @Put('me/profile')
+  @HttpCode(204)
+  async saveProfile(
+    @CurrentActor() actor: Actor,
+    @Body(new input.Check(input.profileInput)) body: z.infer<typeof input.profileInput>
+  ): Promise<void> {
+    await profile.saveProfile(this.db, actor, body);
+  }
+
+  /** The picture itself is the body, see app.ts. */
+  @Put('me/picture')
+  @HttpCode(204)
+  async setPicture(@CurrentActor() actor: Actor, @Body() body: unknown): Promise<void> {
+    await profile.setPicture(this.db, actor, Buffer.isBuffer(body) ? body : Buffer.alloc(0));
+  }
+
+  @Delete('me/picture')
+  @HttpCode(204)
+  async removePicture(@CurrentActor() actor: Actor): Promise<void> {
+    await profile.removePicture(this.db, actor);
+  }
+
+  @Get('pictures')
+  pictures(@CurrentActor() actor: Actor): Promise<PersonPicture[]> {
+    return profile.listPictures(this.db, actor);
+  }
+
+  @Get('pictures/:userId')
+  async picture(
+    @CurrentActor() actor: Actor,
+    @Param('userId', new input.Check(input.userId)) userId: string,
+    @Res() response: Response
+  ): Promise<void> {
+    const found = await profile.readPicture(this.db, actor, userId);
+    // Its address has a version, so it can stay on the device of this person.
+    response.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+    sendFile(response, found);
   }
 
   @Put('me/reminders')
