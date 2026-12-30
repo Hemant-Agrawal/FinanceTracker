@@ -175,14 +175,13 @@ async function land(
     .orderBy(asc(ledgerTransaction.createdAt))
     .limit(1);
   const done = async (transactionId: string) => {
-    const [{ balance, at }] = (await tx
+    const [row] = await tx
       .update(bankMessage)
       .set({ status: 'added', transactionId })
       .where(eq(bankMessage.id, id))
-      .returning({ balance: bankMessage.balance, at: bankMessage.createdAt })) as [
-      { balance: number | null; at: Date },
-    ];
-    if (balance !== null) await noteBankBalance(tx, accountId, { date: message.date, balance, at });
+      .returning({ balance: bankMessage.balance, at: bankMessage.createdAt });
+    if (row && row.balance !== null)
+      await noteBankBalance(tx, accountId, { date: message.date, balance: row.balance, at: row.at });
   };
   if (same) {
     await done(same.id);
