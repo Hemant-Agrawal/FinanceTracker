@@ -2585,6 +2585,8 @@ export default {
   'The file is empty.': 'Le fichier est vide.',
   'The file is opened on this device, and only its rows are sent to the server.':
     'Le fichier est ouvert sur cet appareil, et seules ses lignes sont envoyées au serveur.',
+  'The file is opened on this device. Its password and your PAN are not sent to the server.':
+    'Le fichier est ouvert sur cet appareil. Son mot de passe et votre PAN ne sont pas envoyés au serveur.',
   'The file is opened on this device. The file, its password and your PAN are not sent to the server.':
     'Le fichier est ouvert sur cet appareil. Le fichier, son mot de passe et votre PAN ne sont pas envoyés au serveur.',
   'The file is opened on this device. The PDF, its password, your PAN, address and full account numbers are not sent to the server.':

@@ -2485,6 +2485,8 @@ export default {
   'The file is empty.': 'फ़ाइल खाली है।',
   'The file is opened on this device, and only its rows are sent to the server.':
     'फ़ाइल इसी डिवाइस पर खुलती है, और सर्वर को सिर्फ़ उसकी लाइनें भेजी जाती हैं।',
+  'The file is opened on this device. Its password and your PAN are not sent to the server.':
+    'फ़ाइल इसी डिवाइस पर खुलती है। उसका पासवर्ड और आपका PAN सर्वर पर नहीं भेजे जाते।',
   'The file is opened on this device. The file, its password and your PAN are not sent to the server.':
     'फ़ाइल इसी डिवाइस पर खुलती है। फ़ाइल, उसका पासवर्ड और आपका PAN सर्वर पर नहीं भेजे जाते।',
   'The file is opened on this device. The PDF, its password, your PAN, address and full account numbers are not sent to the server.':

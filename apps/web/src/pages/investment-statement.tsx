@@ -183,9 +183,13 @@ function OpenFile({ accounts, mailed, onRead }: OpenFileProps) {
             autoComplete="off"
             data-1p-ignore
             data-lpignore="true"
-            hint={t(
-              'The file is opened on this device. The file, its password and your PAN are not sent to the server.'
-            )}
+            hint={
+              mailed
+                ? t('The file is opened on this device. Its password and your PAN are not sent to the server.')
+                : t(
+                    'The file is opened on this device. The file, its password and your PAN are not sent to the server.'
+                  )
+            }
           />
         </div>
         {mailed && <KeepPassword />}

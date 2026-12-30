@@ -43,7 +43,7 @@ interface PasswordFormProps {
   error: string | undefined;
   onOpen: (password: string, keep: boolean) => void;
   onCancel: () => void;
-  /** Offers to keep the password on this device. */
+  /** Of a file that came through the server from someone's mail. Offers to keep the password on this device. */
   canKeep?: boolean;
 }
 
@@ -77,9 +77,13 @@ export function PasswordForm({ name, busy, error, onOpen, onCancel, canKeep }: P
         autoComplete="off"
         data-1p-ignore
         data-lpignore="true"
-        hint={t(
-          'The email with the file usually says what it is. The file is opened on this device. The file and its password are not sent to the server.'
-        )}
+        hint={
+          canKeep
+            ? t('The file is opened on this device. Its password and your PAN are not sent to the server.')
+            : t(
+                'The email with the file usually says what it is. The file is opened on this device. The file and its password are not sent to the server.'
+              )
+        }
       />
       {canKeep && <KeepPassword />}
       <Problem error={error} />

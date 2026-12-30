@@ -2563,6 +2563,8 @@ export default {
   'The file is empty.': 'El archivo está vacío.',
   'The file is opened on this device, and only its rows are sent to the server.':
     'El archivo se abre en este dispositivo y solo sus filas se envían al servidor.',
+  'The file is opened on this device. Its password and your PAN are not sent to the server.':
+    'El archivo se abre en este dispositivo. Ni su contraseña ni tu PAN se envían al servidor.',
   'The file is opened on this device. The file, its password and your PAN are not sent to the server.':
     'El archivo se abre en este dispositivo. Ni el archivo, ni su contraseña, ni tu PAN se envían al servidor.',
   'The file is opened on this device. The PDF, its password, your PAN, address and full account numbers are not sent to the server.':
