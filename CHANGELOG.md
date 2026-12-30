@@ -4,6 +4,10 @@ What people notice in each version. The release takes its notes from here, and t
 
 ## Unreleased
 
+### New
+
+- **Balance from bank messages:** when a text message of your bank names what is left in the account, the app compares it and says so when a payment may be missing.
+
 ### Fixed
 
 - **Bank messages:** more payments are found, such as UPI from SBI and Union Bank and cards of IDFC FIRST. Card payments of HDFC get their right day, and those of Axis and ICICI the right name.

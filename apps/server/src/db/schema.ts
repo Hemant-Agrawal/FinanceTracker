@@ -235,6 +235,10 @@ export const ledgerAccount = pgTable(
     lockedUntil: date('locked_until', { mode: 'string' }),
     lockedBalance: bigint('locked_balance', { mode: 'number' }),
     endings: text('endings').array().notNull().default([]),
+    /** The newest balance that a bank message printed, the day it is for, and when the message came. */
+    bankBalance: bigint('bank_balance', { mode: 'number' }),
+    bankBalanceDate: date('bank_balance_date', { mode: 'string' }),
+    bankBalanceAt: timestamp('bank_balance_at', { withTimezone: true }),
     /**
      * Not an account anyone has, but the place in someone's books for what a splitting group owes them. Never listed as an
      * account. Stays set when the group is gone.
@@ -467,6 +471,8 @@ export const bankMessage = pgTable(
     amount: bigint('amount', { mode: 'number' }).notNull(),
     payee: text('payee').notNull(),
     ending: text('ending'),
+    /** What the message said is left in the account. Empty when it did not. */
+    balance: bigint('balance', { mode: 'number' }),
     /** waiting: the account is not known yet. */
     status: text('status', { enum: ['waiting', 'added', 'ignored'] }).notNull(),
     transactionId: uuid('transaction_id').references(() => ledgerTransaction.id, { onDelete: 'set null' }),

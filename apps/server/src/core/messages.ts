@@ -2,6 +2,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { MessageKey, NewMessageKey, WaitingMessage } from '@richebutler/contract';
 import { and, asc, between, desc, eq, inArray, isNull, notExists, sql } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
+import { forgetBankBalance, noteBankBalance } from '@/core/bank-balances';
+import { readBalance } from '@/core/bank-balance';
 import { readMessage, type BankMessage } from '@/core/bank-message';
 import { RUPEE } from '@/core/currency';
 import { CoreError, LOCKED } from '@/core/errors';
@@ -87,8 +89,8 @@ export async function openMessageKey(db: Queryable, token: string): Promise<{ id
 // Messages
 
 export interface Received {
-  /** known: it was already there. ignored: not a payment, or not understood. */
-  status: 'added' | 'waiting' | 'known' | 'ignored';
+  /** known: it was already there. noted: only a balance. ignored: not a payment, or not understood. */
+  status: 'added' | 'waiting' | 'known' | 'noted' | 'ignored';
 }
 
 /** Takes one message in. The text is read and then forgotten. Only a fingerprint stays, to notice it a second time. */
@@ -98,12 +100,25 @@ export async function receiveMessage(db: Database, actor: Actor, text: string, n
     const [user] = await tx.select().from(authUser).where(eq(authUser.id, actor.userId)).for('update');
     const { day: today } = localTime(now, user!.timezone);
     const message = readMessage(text, today);
-    if (!message) return { status: 'ignored' };
+    const printed = readBalance(text, today);
+    if (!message) {
+      const about = printed && (await accountFor(tx, actor, printed.ending));
+      if (!about) return { status: 'ignored' };
+      await noteBankBalance(tx, about, { ...printed, at: now });
+      return { status: 'noted' };
+    }
     const plain = text.replace(/\s+/g, ' ').trim().toLowerCase();
     const fingerprint = createHash('sha256').update(`${message.date}|${plain}`).digest('base64url');
     const [saved] = await tx
       .insert(bankMessage)
-      .values({ ...message, userId: actor.userId, fingerprint, status: 'waiting' })
+      .values({
+        ...message,
+        balance: printed?.balance ?? null,
+        userId: actor.userId,
+        fingerprint,
+        status: 'waiting',
+        createdAt: now,
+      })
       .onConflictDoNothing()
       .returning({ id: bankMessage.id });
     if (!saved) return { status: 'known' };
@@ -159,8 +174,16 @@ async function land(
     )
     .orderBy(asc(ledgerTransaction.createdAt))
     .limit(1);
-  const done = (transactionId: string) =>
-    tx.update(bankMessage).set({ status: 'added', transactionId }).where(eq(bankMessage.id, id));
+  const done = async (transactionId: string) => {
+    const [{ balance, at }] = (await tx
+      .update(bankMessage)
+      .set({ status: 'added', transactionId })
+      .where(eq(bankMessage.id, id))
+      .returning({ balance: bankMessage.balance, at: bankMessage.createdAt })) as [
+      { balance: number | null; at: Date },
+    ];
+    if (balance !== null) await noteBankBalance(tx, accountId, { date: message.date, balance, at });
+  };
   if (same) {
     await done(same.id);
     return { status: 'known' };
@@ -259,6 +282,7 @@ export async function setEndings(db: Database, actor: Actor, accountId: string, 
       .update(ledgerAccount)
       .set({ endings: [...new Set(endings)] })
       .where(eq(ledgerAccount.id, accountId));
+    await forgetBankBalance(tx, accountId);
     await audit(tx, actor, { action: 'account.endings', spaceId, subjectId: accountId, before });
   });
 }

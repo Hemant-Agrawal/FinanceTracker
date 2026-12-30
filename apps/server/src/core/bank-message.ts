@@ -16,7 +16,7 @@ export interface BankMessage {
 }
 
 /** Codes, offers, reminders and things that did not go through. */
-const NOT_A_PAYMENT =
+export const NOT_A_PAYMENT =
   /\b(otp|one[- ]time|password|verification code|will be (debited|deducted|charged|credited)|to be debited|is due|due (on|date|by)|total due|min(imum)? (amt|amount) due|overdue|reminder|request(ed|ing)?( money)?|collect request|declined|failed|unsuccessful|not (been )?(processed|successful)|insufficient|reversed due|pre-?approved|eligible|offer|apply now|win|cashback up ?to|statement (is|has been|for)|e-?mandate (is )?(registered|created)|autopay (is )?(set|registered))\b/i;
 const MONEY = /(?:\brs\.?|\binr\.?|₹)\s*:?\s*([\d,]+(?:\.\d{1,2})?)/gi;
 /** SBI writes "debited by 305.0" for UPI, without a currency. */
@@ -70,10 +70,24 @@ function nameOf(found: string): string | null {
   return /\p{L}{2}/u.test(name) && !/^atm\b/i.test(name) ? name.slice(0, 80) : null;
 }
 
+/** What the patterns look at: one line, in ordinary letters. Some senders write in ones that only look like them. */
+export const plainText = (text: string) => text.normalize('NFKC').replace(/\s+/g, ' ').trim();
+
+export const endingOf = (clean: string) => ENDING.exec(clean)?.[1]?.slice(-4) ?? null;
+
+export function dayOf(clean: string, today: Day): Day {
+  for (const [, found] of clean.matchAll(DATE)) {
+    // "26Dec26" and "2026:12:26" need the usual dashes.
+    const day = parseDate(found!.replace(/^(\d{1,2})([a-z]{3})(\d+)$/i, '$1-$2-$3').replace(/:/g, '-'), 'dmy');
+    if (!day || day > addDays(today, 1) || day < addDays(today, -31)) continue;
+    return day;
+  }
+  return today;
+}
+
 /** `today` is used when the message has no date, or one that cannot be right. */
 export function readMessage(text: string, today: Day): BankMessage | null {
-  // Some senders write in letters that only look like ordinary ones.
-  const clean = text.normalize('NFKC').replace(/\s+/g, ' ').trim();
+  const clean = plainText(text);
   if (clean.length < 15 || clean.length > 1000 || NOT_A_PAYMENT.test(clean)) return null;
   const money = [...clean.matchAll(MONEY)].find(match => !BALANCE.test(clean.slice(0, match.index)));
   const written = money?.[1] ?? BARE_MONEY.exec(clean)?.[1];
@@ -96,13 +110,5 @@ export function readMessage(text: string, today: Day): BankMessage | null {
   if (!payee)
     payee = /\batm\b|cash withdrawal|withdrawn/i.test(clean) ? 'Cash withdrawal' : isOut ? 'Payment' : 'Money received';
 
-  let date = today;
-  for (const [, found] of clean.matchAll(DATE)) {
-    // "26Dec26" and "2026:12:26" need the usual dashes.
-    const day = parseDate(found!.replace(/^(\d{1,2})([a-z]{3})(\d+)$/i, '$1-$2-$3').replace(/:/g, '-'), 'dmy');
-    if (!day || day > addDays(today, 1) || day < addDays(today, -31)) continue;
-    date = day;
-    break;
-  }
-  return { date, amount: isOut ? -paise : paise, payee, ending: ENDING.exec(clean)?.[1]?.slice(-4) ?? null };
+  return { date: dayOf(clean, today), amount: isOut ? -paise : paise, payee, ending: endingOf(clean) };
 }

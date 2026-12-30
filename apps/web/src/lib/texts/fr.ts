@@ -3663,4 +3663,11 @@ export default {
     'Ce sont les réglages de ce serveur qui en décident. Modifiez-le là-bas.',
   'Decided by {name} in the settings of this server.': 'Décidé par {name} dans les réglages de ce serveur.',
   '₹1,25,000 a year is free, over everything you sell.': '₹1,25,000 par an sont exonérés, sur tout ce que vous vendez.',
+  'A message from your bank said {bank} on {day}. The app agrees.':
+    'Un message de votre banque indiquait {bank} au {day}. L’application est d’accord.',
+  'A message from your bank said {bank} on {day}, but the app has {app}. A payment may be missing, or there twice. {link}':
+    'Un message de votre banque indiquait {bank} au {day}, mais l’application a {app}. Un paiement manque peut-être, ou y est deux fois. {link}',
+  'Not what your bank says': 'Différent de votre banque',
+  'The last message from your bank named another balance. Open the account to compare.':
+    'Le dernier message de votre banque indiquait un autre solde. Ouvrez le compte pour comparer.',
 } satisfies Texts;
