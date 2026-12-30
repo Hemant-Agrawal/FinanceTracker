@@ -10,15 +10,16 @@ Friendly, minimalist and calm. Numbers are the most important thing on every scr
 
 ## Colours
 
-Dark is the default, in the same blacks, text and lit-window yellow as the sign-in page, so signing in does not change the look. Light is a choice in the profile menu: a soft blue-grey mist, never pure white, so it does not glare. There the top bar, the sidebar and the bars on phones (`.frame`) wear the colours of the icon: its jacket `#2E3C5E`, with the bow tie as accent. One accent colour. Green and red only mean gain and loss, or owed and owing, always with a sign or words.
+Dark is the default: a slate with a little teal in it, with the text and lit-window yellow of the sign-in page. Light is a choice in the profile menu: warm sand, never pure white, so it does not glare. In both, the top bar, the sidebar and the bars on phones (`.frame`) are teal, so the blue icon stands out on them and they stand apart from the page by at least 3 to 1. What is chosen there, and its Add button, wear the gold of the coin. One accent colour. Green and red only mean gain and loss, or owed and owing, always with a sign or words.
 
 | Role    | Light     | Dark      |
 | ------- | --------- | --------- |
-| Page    | `#E1E6ED` | `#05070D` |
-| Surface | `#EFF2F6` | `#0D121C` |
-| Line    | `#D0D7E1` | `#1F2737` |
-| Ink     | `#1F2636` | `#E8EAE9` |
-| Muted   | `#515B6F` | `#9AA4B8` |
+| Page    | `#E9E4DA` | `#070C0E` |
+| Surface | `#F5F1EA` | `#101A1D` |
+| Line    | `#D9D1C3` | `#223034` |
+| Ink     | `#29241D` | `#E8EAE9` |
+| Muted   | `#5F564A` | `#9AABAF` |
+| Frame   | `#164F50` | `#20696A` |
 | Accent  | `#2F49AD` | `#93A7FF` |
 | Gain    | `#17663F` | `#5CC48D` |
 | Loss    | `#A32D27` | `#F08A80` |

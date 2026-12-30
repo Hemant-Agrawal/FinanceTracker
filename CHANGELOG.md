@@ -6,7 +6,7 @@ What people notice in each version. The release takes its notes from here, and t
 
 ### Changed
 
-- **Light mode is softer:** a calm blue-grey instead of bright white, with the top bar and sidebar in the navy of the logo.
+- **New colours:** light mode is a warm sand instead of bright white, dark mode is a soft slate, and the top bar and sidebar are teal in both.
 
 ## 0.3.7
 

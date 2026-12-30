@@ -6,20 +6,20 @@
 @custom-variant tall (@media (min-height: 560px));
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* Light is the same city by day: a soft blue-grey mist instead of white, so it does not glare. */
+/* Light is warm sand instead of white, so it does not glare. It is the counterpart to the blue of the logo. */
 :root {
   color-scheme: light;
-  --page: #e1e6ed;
-  --surface: #eff2f6;
-  --line: #d0d7e1;
-  --field-line: #7a8496;
-  --scroll-thumb: #a5aebd;
-  --ink: #1f2636;
-  --muted: #515b6f;
+  --page: #e9e4da;
+  --surface: #f5f1ea;
+  --line: #d9d1c3;
+  --field-line: #857b6c;
+  --scroll-thumb: #b9af9e;
+  --ink: #29241d;
+  --muted: #5f564a;
   --accent: #2f49ad;
   --on-accent: #ffffff;
-  --accent-soft: #dbe2f5;
-  --hover: #d8dfe9;
+  --accent-soft: #dde2f1;
+  --hover: #e0d8ca;
   --gain: #17663f;
   --loss: #a32d27;
   --due: #754c00;
@@ -45,20 +45,20 @@
   --menu-w-folded: 60px;
 }
 
-/* The night of the sign-in page goes on inside: the same blacks, text and lit-window yellow. */
+/* Dark is a slate with a little of the teal in it, and keeps the text and lit-window yellow of the sign-in page. */
 [data-theme='dark'] {
   color-scheme: dark;
-  --page: #05070d;
-  --surface: #0d121c;
-  --line: #1f2737;
-  --field-line: #6b7588;
-  --scroll-thumb: #38445c;
+  --page: #070c0e;
+  --surface: #101a1d;
+  --line: #223034;
+  --field-line: #6b7b80;
+  --scroll-thumb: #3a4b50;
   --ink: #e8eae9;
-  --muted: #9aa4b8;
+  --muted: #9aabaf;
   --accent: #93a7ff;
   --on-accent: #0a0e18;
   --accent-soft: #1a2342;
-  --hover: #161d2b;
+  --hover: #18262a;
   --gain: #5cc48d;
   --loss: #f08a80;
   --due: #f0b866;
@@ -76,22 +76,33 @@
 }
 
 /*
- * The frame around every page: top bar, sidebar and the bars on phones. In light it wears the colours of the logo:
- * the jacket behind, the night for what is chosen, and the bow tie as accent. Change --surface to change all of it.
+ * The frame around every page: top bar, sidebar and the bars on phones. A teal that the blue of the logo stands out
+ * on, with the gold of its coin as accent. It is lighter in dark, so it stands apart from the page there too.
  */
-[data-theme='light'] .frame {
+.frame {
   color-scheme: dark;
-  --surface: #2e3c5e;
-  --line: #43527a;
-  --field-line: #8d9abb;
-  --scroll-thumb: #5a6a96;
-  --ink: #f2f4fb;
-  --muted: #bcc6de;
-  --accent: #a9b9ff;
-  --on-accent: #131a2a;
-  --accent-soft: #1d2742;
-  --hover: #3a4a72;
+  --surface: #164f50;
+  --line: #2f6b6b;
+  --field-line: #86aeac;
+  --scroll-thumb: #4a8584;
+  --ink: #f0f8f6;
+  --muted: #bfdcd9;
+  --accent: #f3c67e;
+  --on-accent: #10292a;
+  --accent-soft: #0e3637;
+  --hover: #216162;
+  --gain: #8fe0b4;
+  --loss: #ffb8b0;
+  --due: #f3c67e;
   color: var(--ink);
+}
+[data-theme='dark'] .frame {
+  --surface: #20696a;
+  --line: #3a8081;
+  --muted: #d3e8e6;
+  --accent: #ffdf9e;
+  --accent-soft: #10393a;
+  --hover: #2b7a7b;
 }
 
 /* Touch screens get larger targets everywhere at once. */
