@@ -535,6 +535,9 @@ export const useTransaction = (link: string | undefined) =>
   });
 
 /** Versions that came out since. Only admins are asked, and nobody else is told. */
+/** Asks GitHub now. A new version then also shows in the menu and under the bell. */
+export const useCheckUpdates = () => useChange(() => request<UpdateInfo>('POST', '/admin/updates/check'));
+
 export function useUpdates() {
   const { role, features } = useCurrentUser();
   return useQuery({

@@ -47,7 +47,8 @@ import { HistoryController } from '@/http/history-controller';
 import { addressOf, wrongOrigin } from '@/http/address';
 import { SameOriginGuard, SessionGuard } from '@/http/guards';
 import type { Jobs } from '@/jobs';
-import { ASK_MODEL, AUTH, BACKUPS, CONFIG, DATABASE, GMAIL, JOBS, MAILER, SCANNER } from '@/http/tokens';
+import { loadFromGitHub, type LoadReleases } from '@/updates';
+import { ASK_MODEL, AUTH, BACKUPS, CONFIG, DATABASE, GMAIL, JOBS, LOAD_RELEASES, MAILER, SCANNER } from '@/http/tokens';
 
 @Module({
   controllers: [
@@ -89,6 +90,8 @@ interface AppParts {
   askModel?: AskModel;
   /** Replaced in tests, so they never ask Google. */
   gmail?: Gmail;
+  /** Replaced in tests, so they never ask GitHub. */
+  loadReleases?: LoadReleases;
   /** Holds the built web app. Left out in development. */
   webFolder?: string;
 }
@@ -102,6 +105,7 @@ export async function createApp({
   webFolder,
   askModel = askAiModel,
   gmail = gmailApi,
+  loadReleases = loadFromGitHub,
 }: AppParts) {
   fixFeatures(config.features);
   const auth = createAuth(db, config);
@@ -118,6 +122,7 @@ export async function createApp({
         { provide: SCANNER, useValue: new Scanner(config.ML_URL) },
         { provide: ASK_MODEL, useValue: askModel },
         { provide: GMAIL, useValue: gmail },
+        { provide: LOAD_RELEASES, useValue: loadReleases },
         SameOriginGuard,
         SessionGuard,
       ],

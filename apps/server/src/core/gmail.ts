@@ -174,7 +174,13 @@ export async function finishGmail(
     const isSame = connection.email === email;
     await tx
       .update(gmailConnection)
-      .set({ data, email, problem: null, busyUntil: null, ...(!isSame && { startedAt: now, checkedUntil: now, lastSyncAt: null }) })
+      .set({
+        data,
+        email,
+        problem: null,
+        busyUntil: null,
+        ...(!isSame && { startedAt: now, checkedUntil: now, lastSyncAt: null }),
+      })
       .where(eq(gmailConnection.id, connection.id));
     await audit(tx, actor, { action: 'gmail.connect', subjectId: connection.id });
     await notify(tx, [actor.userId], {
@@ -458,7 +464,8 @@ export async function fetchStatement(
     const token = connection && (await tokenFor(cipher, gmail, connection));
     if (!token) throw new CoreError('missing', 'Gmail is not connected.');
     const part = pdfOf(await gmail.get(token, statement.mailId));
-    if (!part || (part.body?.size ?? 0) > MAX_FILE) throw new CoreError('missing', 'The mail has no statement any more.');
+    if (!part || (part.body?.size ?? 0) > MAX_FILE)
+      throw new CoreError('missing', 'The mail has no statement any more.');
     return await gmail.file(token, statement.mailId, part.body!.attachmentId!);
   } catch (error) {
     if (error instanceof CoreError) throw error;

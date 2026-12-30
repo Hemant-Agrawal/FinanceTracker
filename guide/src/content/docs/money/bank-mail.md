@@ -32,13 +32,13 @@ Payments are read from that moment on. Older ones are part of your balances alre
 
 The first time, the app asks under **To check** which account the last digits belong to. After that:
 
-| What came                                                          | What happens                       |
-| ------------------------------------------------------------------ | ---------------------------------- |
-| An ordinary payment                                                | Added, and you confirm the category |
-| One that a text message, a statement or you yourself brought before | Counted once                       |
-| Mail whose sender Google could not confirm                         | Waits for you                      |
-| A second mail with the same amount, account and day                | Waits for you                      |
-| ₹10,000 or more, and over three times your largest in six months   | Waits for you                      |
+| What came                                                           | What happens                        |
+| ------------------------------------------------------------------- | ----------------------------------- |
+| An ordinary payment                                                 | Added, and you confirm the category |
+| One that a text message, a statement or you yourself brought before | Counted once                        |
+| Mail whose sender Google could not confirm                          | Waits for you                       |
+| A second mail with the same amount, account and day                 | Waits for you                       |
+| ₹10,000 or more, and over three times your largest in six months    | Waits for you                       |
 
 What waits is not counted until you choose **Add it**. With **Leave out** it never is. Look in the app of your bank when you are not sure, because anyone can send a mail that looks like one from a bank.
 

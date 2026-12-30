@@ -80,7 +80,8 @@ describe('reading the mail of a bank', () => {
   });
 
   it('reads money that came in', () => {
-    const text = 'Dear Customer,\nRs. 5,000.00 is credited to your account XX1234 on 26-12-26 by VPA asha@upi.\nRegards';
+    const text =
+      'Dear Customer,\nRs. 5,000.00 is credited to your account XX1234 on 26-12-26 by VPA asha@upi.\nRegards';
     expect(read({ text })).toMatchObject({ amount: 5000_00, ending: '1234', payee: 'Asha' });
   });
 
@@ -209,7 +210,9 @@ describe('a connected mailbox', () => {
     };
     const list = async () => {
       const page = { page: 1, pageSize: 50, sort: 'date', direction: 'desc', type: 'all', search: '' } as const;
-      return (await listTransactions(db, actor, { ...page, space: spaceId })).rows.filter(row => row.type !== 'opening');
+      return (await listTransactions(db, actor, { ...page, space: spaceId })).rows.filter(
+        row => row.type !== 'opening'
+      );
     };
     const waiting = () => messages.listWaiting(db, actor);
     const sms = async (text: string) => (await messages.receiveMessage(db, actor, text, NOW)).status;
@@ -390,7 +393,11 @@ describe('a connected mailbox', () => {
       const { connect, receive, actor, gmail } = await person('meera');
       const stranger = await person('nina');
       await connect();
-      await receive(cas('old'), cas('new', undefined, { at: later(6) }), cas('news', undefined, { subject: 'NFO open' }));
+      await receive(
+        cas('old'),
+        cas('new', undefined, { at: later(6) }),
+        cas('news', undefined, { subject: 'NFO open' })
+      );
       const [found, ...others] = await core.listMailedStatements(db, actor);
       expect(others).toEqual([]);
       expect(found).toMatchObject({ sender: 'camsonline.com', status: 'found', doubts: [] });

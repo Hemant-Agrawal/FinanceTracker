@@ -69,7 +69,7 @@ export async function sendPushes(db: Database, send: SendPush, now = new Date())
   const hour = sql`extract(hour from ${now.toISOString()}::timestamptz at time zone ${authUser.timezone})`;
   // Payments come at the hour the person chose, and approvals while they talk to their assistant.
   const isTime = or(
-    notInArray(notification.category, ['people', 'backup']),
+    notInArray(notification.category, ['people', 'backup', 'updates']),
     sql`${hour} >= ${WAKES_AT} and ${hour} < ${SLEEPS_AT}`
   );
   let failed = 0;

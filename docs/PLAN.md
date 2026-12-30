@@ -105,7 +105,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Tests: Vitest for logic, Playwright for key screens.
 - Shipping: Docker Compose and GitHub Actions.
 - A profile picture is made a small square on the device, and kept in the database. Only people who share a space or group with someone can load it.
-- What people notice in a version goes into `CHANGELOG.md`, under **Unreleased** until the release gives it a number. The release takes its notes from there, and fails without them. The app shows them to admins when an update is out (`updates.ts`).
+- What people notice in a version goes into `CHANGELOG.md`, under **Unreleased** until the release gives it a number. The release takes its notes from there, and fails without them. The app shows them to admins when an update is out (`updates.ts`), and notifies them once per version, never by email. After the update, that notification counts as read.
 - Branches: every change goes to `develop`. The only pull request to `master` is a release, with its version in the title.
 - Business rules and permission checks live in a plain TypeScript core. API, MCP and worker are thin callers.
 
