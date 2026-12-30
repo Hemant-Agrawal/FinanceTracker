@@ -1,0 +1,93 @@
+//
+// AUTO-GENERATED FILE, DO NOT MODIFY!
+//
+// @dart=2.18
+
+// ignore_for_file: unused_element, unused_import
+// ignore_for_file: always_put_required_named_parameters_first
+// ignore_for_file: constant_identifier_names
+// ignore_for_file: lines_longer_than_80_chars
+
+library openapi.api;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:collection/collection.dart';
+import 'package:http/http.dart';
+import 'package:intl/intl.dart';
+import 'package:meta/meta.dart';
+
+part 'api_client.dart';
+part 'api_helper.dart';
+part 'api_exception.dart';
+part 'auth/authentication.dart';
+part 'auth/api_key_auth.dart';
+part 'auth/oauth.dart';
+part 'auth/http_basic_auth.dart';
+part 'auth/http_bearer_auth.dart';
+
+part 'api/accounts_api.dart';
+part 'api/login_api.dart';
+part 'api/server_api.dart';
+part 'api/spaces_api.dart';
+part 'api/transactions_api.dart';
+
+part 'model/account.dart';
+part 'model/account_holds.dart';
+part 'model/account_kind.dart';
+part 'model/added_by.dart';
+part 'model/api_error.dart';
+part 'model/bill_kind.dart';
+part 'model/category.dart';
+part 'model/category_kind.dart';
+part 'model/category_names.dart';
+part 'model/created_transaction.dart';
+part 'model/due_item.dart';
+part 'model/entry_part.dart';
+part 'model/entry_part_input.dart';
+part 'model/entry_type.dart';
+part 'model/entry_type_filter.dart';
+part 'model/foreign_amount.dart';
+part 'model/foreign_balance.dart';
+part 'model/loan_payment_kind.dart';
+part 'model/me.dart';
+part 'model/new_transaction_input.dart';
+part 'model/notification_category.dart';
+part 'model/refunded_expense.dart';
+part 'model/reminder_settings.dart';
+part 'model/reward_kind.dart';
+part 'model/server_role.dart';
+part 'model/server_status.dart';
+part 'model/sign_in.dart';
+part 'model/sign_in_answer.dart';
+part 'model/sort_direction.dart';
+part 'model/sort_key.dart';
+part 'model/space.dart';
+part 'model/space_kind.dart';
+part 'model/space_role.dart';
+part 'model/today_summary.dart';
+part 'model/transaction.dart';
+part 'model/transaction_input.dart';
+part 'model/transaction_loan_payment.dart';
+part 'model/transaction_mark.dart';
+part 'model/transaction_page.dart';
+part 'model/transaction_reward.dart';
+part 'model/transaction_split.dart';
+part 'model/transaction_type.dart';
+part 'model/two_factor_code.dart';
+
+/// An [ApiClient] instance that uses the default values obtained from
+/// the OpenAPI specification file.
+var defaultApiClient = ApiClient();
+
+const _delimiters = {'csv': ',', 'ssv': ' ', 'tsv': '\t', 'pipes': '|'};
+const _dateEpochMarker = 'epoch';
+const _deepEquality = DeepCollectionEquality();
+final _dateFormatter = DateFormat('yyyy-MM-dd');
+final _regList = RegExp(r'^List<(.*)>$');
+final _regSet = RegExp(r'^Set<(.*)>$');
+final _regMap = RegExp(r'^Map<String,(.*)>$');
+
+bool _isEpochMarker(String? pattern) => pattern == _dateEpochMarker || pattern == '/$_dateEpochMarker/';

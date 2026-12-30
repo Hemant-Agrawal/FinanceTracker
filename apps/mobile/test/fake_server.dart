@@ -1,0 +1,254 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+/// Stands in for a RicheButler server, with made-up data. It is as strict as the real one about what it is sent.
+class FakeServer {
+  FakeServer({this.origin = 'http://192.168.1.20:7227', this.needsCode = false, this.mustChangePassword = false});
+
+  final String origin;
+  final bool needsCode;
+  bool mustChangePassword;
+  bool needsSetup = false;
+  bool isOff = false;
+  bool isSessionOver = false;
+
+  /// Requests as "METHOD /path", with what was sent.
+  final requests = <http.Request>[];
+  List<String> get log => [for (final request in requests) '${request.method} ${request.url.path}'];
+  Map<String, Object?> get lastBody => jsonDecode(requests.last.body) as Map<String, Object?>;
+
+  static const space = '01890000-0000-7000-8000-000000000001';
+  static const bank = '01890000-0000-7000-8000-00000000000a';
+  static const card = '01890000-0000-7000-8000-00000000000b';
+  static const dollars = '01890000-0000-7000-8000-00000000000c';
+
+  final accounts = <Map<String, Object?>>[
+    account(bank, 'HDFC Savings', 'bank', 12500050),
+    account(card, 'ICICI Credit Card', 'card', -845000),
+    account(
+      dollars,
+      'Travel dollars',
+      'bank',
+      929000,
+      foreign: {
+        'currency': 'USD',
+        'decimals': 2,
+        'amount': 10000,
+        'rate': 92900000,
+        'rateDate': '2026-12-29',
+        'byHand': false,
+      },
+    ),
+  ];
+
+  late List<Map<String, Object?>> rows = [
+    entry('t1', 'Blinkit', -45050, tags: ['Party']),
+    entry('t2', 'Salary', 14500000, type: 'income', category: 'Salary'),
+    entry('t3', 'Card bill', 845000, type: 'transfer', category: 'ICICI Credit Card', targetId: card),
+    for (var i = 4; i <= 60; i++) entry('t$i', 'Namma Metro $i', -3000 - i, category: 'Travel'),
+  ];
+
+  static Map<String, Object?> account(
+    String id,
+    String name,
+    String kind,
+    int balance, {
+    Map<String, Object?>? foreign,
+  }) => {
+    'id': id,
+    'spaceId': space,
+    'spaceName': 'Private',
+    'name': name,
+    'kind': kind,
+    'holder': null,
+    'balance': balance,
+    'foreign': foreign,
+    'holds': null,
+    'canEdit': true,
+    'lockedUntil': null,
+    'endings': <String>[],
+  };
+
+  static Map<String, Object?> entry(
+    String id,
+    String description,
+    int amount, {
+    String type = 'expense',
+    String category = 'Groceries',
+    String targetId = 'category',
+    List<String> tags = const [],
+    Map<String, Object?> more = const {},
+  }) => {
+    'id': id,
+    'spaceId': space,
+    'date': '2026-12-28',
+    'description': description,
+    'type': type,
+    'category': category,
+    'account': 'HDFC Savings',
+    'accountId': bank,
+    'targetId': targetId,
+    'amount': amount,
+    'foreign': null,
+    'received': null,
+    'addedBy': 'user',
+    'addedByName': 'Asha',
+    'bankText': null,
+    'canEdit': true,
+    'acrossSpaces': false,
+    'split': null,
+    'family': null,
+    'parts': null,
+    'people': ['Asha'],
+    'loanPayment': null,
+    'refundOf': null,
+    'refunded': 0,
+    'needsReview': false,
+    'tags': tags,
+    'files': 0,
+    ...more,
+  };
+
+  http.Client client() => MockClient((request) async {
+    requests.add(request);
+    if (isOff) throw http.ClientException('off');
+    return _answer(request);
+  });
+
+  static http.Response json(Object? body, [int status = 200, Map<String, String> headers = const {}]) =>
+      http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json; charset=utf-8', ...headers});
+
+  static http.Response refuse(int status, String message) => json({'message': message}, status);
+
+  http.Response _answer(http.Request request) {
+    final path = request.url.path;
+    if (request.url.origin != origin) return refuse(404, 'Not here');
+    if (path == '/api/status') return json({'needsSetup': needsSetup});
+    if (request.method != 'GET' && request.headers['origin'] != origin) return refuse(403, 'Wrong origin');
+    final cookies = (request.headers['cookie'] ?? '').split('; ');
+    final body = request.body.isEmpty ? null : jsonDecode(request.body) as Map<String, Object?>;
+    if (body?.values.contains(null) ?? false) return refuse(400, 'null is not allowed');
+
+    switch (path) {
+      case '/api/auth/sign-in/email':
+        if (body!['password'] != 'right-password') return refuse(401, 'Invalid email or password');
+        if (needsCode) return json({'twoFactorRedirect': true}, 200, {'set-cookie': 'ft.two_factor=half; Path=/'});
+        return json({'token': 'x'}, 200, {'set-cookie': 'ft.session=whole%3D; Max-Age=1209600; Path=/; HttpOnly'});
+      case '/api/auth/two-factor/verify-totp' || '/api/auth/two-factor/verify-backup-code':
+        if (!cookies.contains('ft.two_factor=half')) return refuse(401, 'Invalid two factor cookie');
+        if (body!['code'] != '123456' && body['code'] != 'backup-1') return refuse(401, 'Invalid code');
+        return json(
+          {'token': 'x'},
+          200,
+          {'set-cookie': 'ft.session=whole%3D; Path=/; HttpOnly,ft.two_factor=; Max-Age=0; Path=/'},
+        );
+      case '/api/auth/sign-out':
+        return json({'success': true}, 200, {'set-cookie': 'ft.session=; Max-Age=0; Path=/'});
+    }
+    if (isSessionOver || !cookies.contains('ft.session=whole%3D')) return refuse(401, 'Log in first.');
+    if (path == '/api/me') return json(_me);
+    if (mustChangePassword) return refuse(403, 'Choose your own password first.');
+    return switch ((request.method, path)) {
+      ('GET', '/api/accounts') => json(accounts),
+      ('GET', '/api/today') => json(_today),
+      ('GET', '/api/transactions') => _page(request.url.queryParameters),
+      ('POST', '/api/transactions') => _add(body!),
+      ('PUT', _) => _update(path.split('/').last, body!),
+      ('DELETE', _) => _delete(path.split('/').last),
+      ('GET', '/api/spaces/$space/categories') => json({
+        'expense': ['Groceries', 'Travel', 'Other spending'],
+        'income': ['Salary'],
+      }),
+      ('GET', '/api/spaces/$space/categories/all') => json(<Object>[]),
+      _ => refuse(404, 'Not found'),
+    };
+  }
+
+  http.Response _page(Map<String, String> query) {
+    final page = int.parse(query['page']!);
+    final size = int.parse(query['pageSize']!);
+    final found = rows.where((row) => query['account'] == null || row['accountId'] == query['account']).toList();
+    return json({
+      'rows': found.skip((page - 1) * size).take(size).toList(),
+      'total': found.length,
+      'page': page,
+      'pageCount': (found.length + size - 1) ~/ size,
+    });
+  }
+
+  http.Response _add(Map<String, Object?> body) {
+    // Sending the same id twice adds it once.
+    if (rows.every((row) => row['id'] != body['id'])) {
+      final amount = body['amount']! as int;
+      rows = [
+        entry(
+          body['id']! as String,
+          body['description']! as String,
+          body['type'] == 'expense' ? -amount : amount,
+          type: body['type']! as String,
+          category: '${body['category'] ?? 'Other'}',
+        ),
+        ...rows,
+      ];
+    }
+    return json({'id': body['id']}, 201);
+  }
+
+  http.Response _update(String id, Map<String, Object?> body) {
+    if (body['description'] == 'Locked') return refuse(409, 'This day was checked against the bank.');
+    rows = [
+      for (final row in rows) row['id'] == id ? {...row, 'description': body['description']} : row,
+    ];
+    return http.Response('', 204);
+  }
+
+  http.Response _delete(String id) {
+    rows = rows.where((row) => row['id'] != id).toList();
+    return http.Response('', 204);
+  }
+
+  Map<String, Object?> get _me => {
+    'version': '0.3.8',
+    'id': 'u1',
+    'name': 'Asha Rao',
+    'email': 'asha@example.test',
+    'role': 'admin',
+    'mustChangePassword': mustChangePassword,
+    'twoFactor': needsCode,
+    'spaces': [
+      {'id': space, 'name': 'Private', 'kind': 'private', 'role': 'owner'},
+    ],
+    'features': {'bills': true},
+    'muted': <String>[],
+    'reminders': {'timezone': 'Asia/Kolkata', 'hour': 8, 'email': false, 'showAmounts': false},
+    'country': 'IN',
+    'currency': 'INR',
+  };
+
+  Map<String, Object?> get _today => {
+    'income': 14500000,
+    'spent': 4218050,
+    'saved': 1500000,
+    'stillDue': 320000,
+    'left': 8461950,
+    'dues': [
+      {
+        'billId': 'b1',
+        'spaceId': space,
+        'name': 'Broadband',
+        'kind': 'bill',
+        'amount': 117900,
+        'dueDate': '2026-12-31',
+        'account': 'HDFC Savings',
+        'shortBy': 0,
+        'isNext': true,
+        'canEdit': true,
+      },
+    ],
+    'netWorth': 162500000,
+    'accountCount': accounts.length,
+    'recent': rows.take(5).toList(),
+  };
+}

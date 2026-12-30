@@ -4,7 +4,9 @@ What people notice in each version. The release takes its notes from here, and t
 
 ## Unreleased
 
-Nothing yet.
+### New
+
+- **App for Android and iOS:** a first version with login, Today, accounts and transactions. It is not in the app stores yet. To build it yourself, see `apps/mobile`.
 
 ## 0.3.8
 
