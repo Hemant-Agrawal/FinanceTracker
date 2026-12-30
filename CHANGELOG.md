@@ -6,7 +6,7 @@ What people notice in each version. The release takes its notes from here, and t
 
 ### Changed
 
-- **New colours from the logo:** the top bar and sidebar are the blue of the bow tie, light mode is a soft grey instead of bright white, and dark mode has the navy of the logo.
+- **Light mode is softer:** a calm blue-grey instead of bright white, on every page.
 
 ## 0.3.7
 

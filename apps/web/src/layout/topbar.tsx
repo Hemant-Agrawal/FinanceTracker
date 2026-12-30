@@ -25,7 +25,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
   const add = useAdd();
   const canAdd = spaces.some(item => item.role !== 'viewer');
   return (
-    <header className="frame flex h-(--topbar-h) shrink-0 items-center gap-1 border-b border-line bg-surface px-4">
+    <header className="flex h-(--topbar-h) shrink-0 items-center gap-1 border-b border-line bg-surface px-4">
       {isPhone ? (
         <button
           type="button"

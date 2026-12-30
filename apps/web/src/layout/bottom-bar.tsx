@@ -18,19 +18,14 @@ export function BottomBar({ onMenu }: { onMenu: () => void }) {
       key={item.to}
       to={item.to}
       aria-current={isWithin(item, pathname) ? 'page' : undefined}
-      className={`${TAB} group aria-[current=page]:font-semibold aria-[current=page]:text-accent`}
+      className={`${TAB} aria-[current=page]:text-accent`}
     >
-      <span className="rounded-full px-4 py-0.5 group-aria-[current=page]:bg-accent-soft">
-        <item.icon size={20} strokeWidth={1.75} aria-hidden="true" />
-      </span>
+      <item.icon size={20} strokeWidth={1.75} aria-hidden="true" />
       {item.label}
     </Link>
   );
   return (
-    <nav
-      aria-label={t('Main')}
-      className="frame shrink-0 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]"
-    >
+    <nav aria-label={t('Main')} className="shrink-0 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
       <div className="flex h-(--bottombar-h)">
         {PHONE_ITEMS.slice(0, 2).map(tab)}
         {canAdd && (
@@ -46,7 +41,7 @@ export function BottomBar({ onMenu }: { onMenu: () => void }) {
         )}
         {PHONE_ITEMS.slice(2).map(tab)}
         <button type="button" aria-haspopup="dialog" className={TAB} onClick={onMenu}>
-          <span className="relative my-0.5">
+          <span className="relative">
             <Menu size={20} strokeWidth={1.75} aria-hidden="true" />
             {waiting > 0 && (
               <span aria-hidden="true" className="absolute -top-0.5 -right-1 size-2 rounded-full bg-accent" />

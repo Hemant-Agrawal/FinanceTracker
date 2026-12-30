@@ -18,7 +18,7 @@ export function PhoneMenu({ open, onOpenChange }: PhoneMenuProps) {
         <Dialog.Overlay className="float-enter fixed inset-0 z-40 bg-black/40" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="frame side-enter fixed inset-y-0 left-0 z-50 flex w-[300px] max-w-[85vw] flex-col border-r border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-float"
+          className="side-enter fixed inset-y-0 left-0 z-50 flex w-[300px] max-w-[85vw] flex-col border-r border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-float"
         >
           <div className="flex h-(--topbar-h) shrink-0 items-center justify-between gap-2 pr-2 pl-4">
             <Logo />

@@ -23,7 +23,6 @@ export function Shell() {
     if (!isInSettings(pathname)) rememberPage(pathname + search);
   }, [pathname, search]);
   usePhoneNotifications();
-  useFrameColour();
   const { country } = useCurrentUser();
   useEffect(() => rememberCountry(country ?? ''), [country]);
   return (
@@ -60,26 +59,6 @@ export function Shell() {
       </CategoryPictures>
     </PersonPictures>
   );
-}
-
-/** The bar of a phone's browser continues the top bar. The sign-in pages get their own colour back. */
-function useFrameColour(): void {
-  useEffect(() => {
-    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    const frame = document.querySelector('header.frame');
-    if (!meta || !frame) return;
-    const before = meta.content;
-    const update = () => {
-      meta.content = getComputedStyle(frame).backgroundColor;
-    };
-    update();
-    const observer = new MutationObserver(update);
-    observer.observe(document.documentElement, { attributeFilter: ['data-theme'] });
-    return () => {
-      observer.disconnect();
-      meta.content = before;
-    };
-  }, []);
 }
 
 function usePhoneNotifications(): void {
