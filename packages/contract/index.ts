@@ -30,6 +30,7 @@ export type FeatureKey =
   | 'reports'
   | 'rewards'
   | 'handover'
+  | 'brokers'
   | 'checks'
   | 'api';
 
@@ -1349,6 +1350,35 @@ export interface DematItem {
 export interface DematPreview {
   date: Day;
   items: DematItem[];
+}
+
+export type Broker = 'zerodha' | 'upstox' | 'groww' | 'indmoney';
+
+/** A broker someone reads their own shares from. What was saved to log in there never leaves the server. */
+export interface BrokerConnection {
+  id: string;
+  broker: Broker;
+  accountId: string;
+  account: string;
+  lastReadAt: string | null;
+}
+
+export interface BrokerHolding {
+  isin: string;
+  symbol: string;
+  units: Units;
+  /** Empty when the broker does not say, for example for shares moved in from elsewhere. */
+  cost: Paise | null;
+  price: Price | null;
+}
+
+/** What a broker lists. Nothing of it is saved until the person has looked at it. */
+export interface BrokerReading {
+  /** The day before, because brokers add what was bought today only on the next day. */
+  date: Day;
+  holdings: BrokerHolding[];
+  /** Symbols of what came without an ISIN or a readable number. */
+  leftOut: string[];
 }
 
 export interface CasPreview {

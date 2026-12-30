@@ -66,6 +66,7 @@ FEATURE_FUND_PRICES=0
 | `FEATURE_MESSAGES`       | Bank messages                        |
 | `FEATURE_REWARDS`        | Card rewards: cashback and points    |
 | `FEATURE_HANDOVER`       | Family handover                      |
+| `FEATURE_BROKERS`        | Broker connections                   |
 | `FEATURE_CHECKS`         | Bank check                           |
 | `FEATURE_API`            | Access for other programs            |
 | `FEATURE_EXCHANGE_RATES` | Daily exchange rates                 |

@@ -4,7 +4,9 @@ What people notice in each version. The release takes its notes from here, and t
 
 ## Unreleased
 
-Nothing yet.
+### New
+
+- **Brokers:** read your shares and what you paid from Zerodha, Upstox, Groww or INDmoney, without a file. You allow each update, and see what would change before it is saved. Tested only with made-up answers so far, so compare the first update with your broker's app.
 
 ## 0.3.8
 

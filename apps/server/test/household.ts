@@ -39,6 +39,7 @@ export async function fillSpace(server: Server, person: Person, spaceId: string,
   const card = await account('Card', 'card');
   const purse = await account('Purse', 'cash');
   const stocks = await account('Stocks', 'investment');
+  const demat = await account('Demat', 'investment');
   const category = await idOf(`/api/spaces/${spaceId}/categories`, { kind: 'expense', name: `${word} Things` });
   const spend = (description: string, more = {}) =>
     idOf('/api/transactions', {
@@ -366,6 +367,13 @@ export async function fillSpace(server: Server, person: Person, spaceId: string,
     fields: { accountNumber: '99887766', note: `${word} secret` },
   };
   const item = await idOf('/api/vault', vault);
+  const broker = { broker: 'upstox', accountId: demat, key: `${word} key`, secret: `${word} secret` };
+  const connected = await idOf('/api/brokers', broker);
+  const listed = {
+    date: DAY,
+    holdings: [{ isin: 'INE000X01AA1', symbol: 'DEMOBANK', units: 50_000, cost: 500, price: 1_200_000 }],
+    leftOut: [],
+  };
   await add('/api/handover/plan', { letter: `${word} letter`, showAmounts: true }, 'PUT');
   const note = { id: null, accountId: null, title: `${word} Locker`, fields: { papers: word } };
   await add('/api/handover/notes', note, 'PUT');
@@ -465,6 +473,13 @@ export async function fillSpace(server: Server, person: Person, spaceId: string,
     { route: 'POST /api/splitting/entries/:id/restore', params: [entry] },
     { route: 'GET /api/dashboards/:id', params: [dashboard] },
     { route: 'PUT /api/dashboards/:id', params: [dashboard], body: { ...board, version: 1 } },
+    { route: 'GET /api/brokers' },
+    { route: 'POST /api/brokers/:id/login', params: [connected], body: { state: 'x'.repeat(20) } },
+    { route: 'POST /api/brokers/:id/read', params: [connected], body: { pass: 'code' } },
+    { route: 'POST /api/brokers/:id/preview', params: [connected], body: listed },
+    { route: 'POST /api/brokers/:id/import', params: [connected], body: listed },
+    { route: 'DELETE /api/brokers/:id', params: [connected] },
+    { route: 'POST /api/brokers', body: broker },
     { route: 'POST /api/vault', body: { ...vault, accountId: second } },
     { route: 'PUT /api/vault/:id', params: [item], body: vault },
     { route: 'POST /api/vault/:id/reveal', params: [item] },

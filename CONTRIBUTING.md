@@ -43,7 +43,7 @@ npm run dev:seed
 - **The database:** never edit a migration that was released. Change `apps/server/src/db/schema.ts`, then add one with `npm run db:generate -w @richebutler/server`.
 - **Imports** from `src/` use the `@/` alias, such as `@/ui/button`.
 - **Libraries:** only add one when it is really needed, and only with a permissive licence such as MIT, Apache-2.0, BSD or ISC. Say in the pull request why it is worth it.
-- **Outside services:** the app calls none by itself, except for two public price lists that an admin can turn off. No tracking of any kind.
+- **Outside services:** the app calls none by itself, except for two public price lists that an admin can turn off. Brokers are asked only when someone taps Update. No tracking of any kind.
 - **Words on screen** are short and plain. Say what happened and what to do next.
 - **Screens** have to work from 320 pixels wide, with a keyboard, in light and dark.
 

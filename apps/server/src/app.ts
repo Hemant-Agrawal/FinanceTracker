@@ -11,6 +11,8 @@ import helmet from 'helmet';
 import { CLIENT_IP_HEADER, createAuth, OPEN_PATHS } from '@/auth';
 import { Scanner } from '@/scanner';
 import { askModel as askAiModel } from '@/ai-model';
+import { askBroker as askRealBroker } from '@/broker-apis';
+import type { AskBroker } from '@/core/brokers';
 import type { AskModel } from '@/core/file-reader';
 import type { BackupService } from '@/backup/service';
 import type { Config } from '@/config';
@@ -31,6 +33,7 @@ import { RewardsController } from '@/http/rewards-controller';
 import { VaultController } from '@/http/vault-controller';
 import { HandoverController } from '@/http/handover-controller';
 import { InvestmentsController } from '@/http/investments-controller';
+import { BrokersController } from '@/http/brokers-controller';
 import { ImportsController } from '@/http/imports-controller';
 import { ApiKeysController } from '@/http/api-keys-controller';
 import { createMessageHandler } from '@/http/bank-messages';
@@ -45,7 +48,18 @@ import { addressOf, wrongOrigin } from '@/http/address';
 import { SameOriginGuard, SessionGuard } from '@/http/guards';
 import type { Jobs } from '@/jobs';
 import { loadFromGitHub, type LoadReleases } from '@/updates';
-import { ASK_MODEL, AUTH, BACKUPS, CONFIG, DATABASE, JOBS, LOAD_RELEASES, MAILER, SCANNER } from '@/http/tokens';
+import {
+  ASK_BROKER,
+  ASK_MODEL,
+  AUTH,
+  BACKUPS,
+  CONFIG,
+  DATABASE,
+  JOBS,
+  LOAD_RELEASES,
+  MAILER,
+  SCANNER,
+} from '@/http/tokens';
 
 @Module({
   controllers: [
@@ -58,6 +72,7 @@ import { ASK_MODEL, AUTH, BACKUPS, CONFIG, DATABASE, JOBS, LOAD_RELEASES, MAILER
     BillsController,
     ImportsController,
     InvestmentsController,
+    BrokersController,
     AssetsController,
     GoalsController,
     SplittingController,
@@ -86,6 +101,8 @@ interface AppParts {
   askModel?: AskModel;
   /** Replaced in tests, so they never ask GitHub. */
   loadReleases?: LoadReleases;
+  /** Replaced in tests, so they never ask a real broker. */
+  askBroker?: AskBroker;
   /** Holds the built web app. Left out in development. */
   webFolder?: string;
 }
@@ -99,6 +116,7 @@ export async function createApp({
   webFolder,
   askModel = askAiModel,
   loadReleases = loadFromGitHub,
+  askBroker = askRealBroker,
 }: AppParts) {
   fixFeatures(config.features);
   const auth = createAuth(db, config);
@@ -115,6 +133,7 @@ export async function createApp({
         { provide: SCANNER, useValue: new Scanner(config.ML_URL) },
         { provide: ASK_MODEL, useValue: askModel },
         { provide: LOAD_RELEASES, useValue: loadReleases },
+        { provide: ASK_BROKER, useValue: askBroker },
         SameOriginGuard,
         SessionGuard,
       ],
@@ -159,7 +178,10 @@ export async function createApp({
     answerLogin(request, response);
   });
   // Statements are larger than anything else that is sent.
-  app.use(['/api/imports', '/api/investments/statements', '/api/investments/trades'], express.json({ limit: '8mb' }));
+  app.use(
+    ['/api/imports', '/api/brokers', '/api/investments/statements', '/api/investments/trades'],
+    express.json({ limit: '8mb' })
+  );
   app.use('/api/transactions/:id/files', express.raw({ type: () => true, limit: MOST_BYTES }));
   app.use('/api/me/picture', express.raw({ type: () => true, limit: MOST_PICTURE_BYTES }));
   app.use(express.json({ limit: '100kb' }));

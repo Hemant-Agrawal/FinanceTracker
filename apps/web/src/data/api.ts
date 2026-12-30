@@ -35,6 +35,9 @@ import type {
   DashboardName,
   DashboardPeriod,
   Day,
+  Broker,
+  BrokerConnection,
+  BrokerReading,
   DematPreview,
   DematStatement,
   EntryPart,
@@ -1124,6 +1127,35 @@ export const usePreviewDemat = (input: DematInput) =>
 export const useImportDemat = () =>
   useChange((body: DematInput) =>
     request<{ id: string; count: number }>('POST', '/investments/statements/demat', body)
+  );
+
+export const useBrokers = () =>
+  useQuery({ queryKey: ['brokers'], queryFn: () => request<BrokerConnection[]>('GET', '/brokers') });
+export const useConnectBroker = () =>
+  useChange((body: { broker: Broker; accountId: string; key?: string; secret?: string }) =>
+    request<{ id: string }>('POST', '/brokers', body)
+  );
+export const useDisconnectBroker = () => useChange((id: string) => request('DELETE', `/brokers/${id}`));
+export const useBrokerLogin = () =>
+  useMutation({
+    mutationFn: ({ id, state }: { id: string; state: string }) =>
+      request<{ url: string }>('POST', `/brokers/${id}/login`, { state }),
+  });
+/** Asks the broker. Nothing is saved until the person agrees. */
+export const useReadBroker = () =>
+  useMutation({
+    mutationFn: ({ id, pass }: { id: string; pass?: string }) =>
+      request<BrokerReading>('POST', `/brokers/${id}/read`, { pass }),
+    gcTime: 0,
+  });
+export const usePreviewBroker = (id: string, reading: BrokerReading) =>
+  useQuery({
+    queryKey: ['broker', id, reading],
+    queryFn: () => request<DematPreview>('POST', `/brokers/${id}/preview`, reading),
+  });
+export const useImportBroker = (id: string) =>
+  useChange((reading: BrokerReading) =>
+    request<{ id: string; count: number }>('POST', `/brokers/${id}/import`, reading)
   );
 
 export const usePastTrades = () =>

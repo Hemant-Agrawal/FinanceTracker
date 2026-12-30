@@ -643,6 +643,8 @@ export const holding = pgTable(
     statementPriceDate: date('statement_price_date', { mode: 'string' }),
     /** Cost as printed on the last statement, for holdings without a complete history. */
     statementCost: bigint('statement_cost', { mode: 'number' }),
+    /** Only for stocks: how many shares that cost was for. With any other number it no longer counts. */
+    statementUnits: bigint('statement_units', { mode: 'number' }),
     /** A price someone typed in. */
     typedPrice: bigint('typed_price', { mode: 'number' }),
     typedPriceDate: date('typed_price_date', { mode: 'string' }),
@@ -723,6 +725,29 @@ export const holdingEntry = pgTable(
     ratioTo: integer('ratio_to'),
   },
   table => [unique().on(table.holdingId, table.key), index().on(table.importId)]
+);
+
+/**
+ * A broker someone reads their shares from, into one investment account. It belongs to that person alone, also when the
+ * account is a family's. `data` holds the key and secret, only ever encrypted. Tokens for a day are never stored.
+ */
+export const brokerConnection = pgTable(
+  'broker_connection',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => ledgerAccount.id, { onDelete: 'cascade' }),
+    broker: text('broker', { enum: ['zerodha', 'upstox', 'groww', 'indmoney'] }).notNull(),
+    /** Empty where nothing is saved, because the person brings a token each time. */
+    data: text('data'),
+    lastReadAt: timestamp('last_read_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  table => [unique().on(table.ownerId, table.accountId), index().on(table.accountId)]
 );
 
 /** A deposit, provident fund, pension or gold. It has an investment account of its own, so money can be moved into it. */
