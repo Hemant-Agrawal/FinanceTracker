@@ -10,19 +10,19 @@ Friendly, minimalist and calm. Numbers are the most important thing on every scr
 
 ## Colours
 
-Dark is the default, in the same blacks, text and lit-window yellow as the sign-in page, so signing in does not change the look. Light is a choice in the profile menu. One accent colour. Green and red only mean gain and loss, or owed and owing, always with a sign or words.
+Dark is the default, in the same blacks, text and lit-window yellow as the sign-in page, so signing in does not change the look. Light is a choice in the profile menu: a soft blue-grey mist, never pure white, so it does not glare. One accent colour. Green and red only mean gain and loss, or owed and owing, always with a sign or words.
 
 | Role    | Light     | Dark      |
 | ------- | --------- | --------- |
-| Page    | `#F6F7F9` | `#05070D` |
-| Surface | `#FFFFFF` | `#0D121C` |
-| Line    | `#E3E6EB` | `#1F2737` |
-| Ink     | `#1B2130` | `#E8EAE9` |
-| Muted   | `#5D667A` | `#9AA4B8` |
-| Accent  | `#2B46B8` | `#93A7FF` |
-| Gain    | `#1B7A4B` | `#5CC48D` |
-| Loss    | `#B8322A` | `#F08A80` |
-| Due     | `#8A5A00` | `#F0B866` |
+| Page    | `#E1E6ED` | `#05070D` |
+| Surface | `#EFF2F6` | `#0D121C` |
+| Line    | `#D0D7E1` | `#1F2737` |
+| Ink     | `#1F2636` | `#E8EAE9` |
+| Muted   | `#515B6F` | `#9AA4B8` |
+| Accent  | `#2F49AD` | `#93A7FF` |
+| Gain    | `#17663F` | `#5CC48D` |
+| Loss    | `#A32D27` | `#F08A80` |
+| Due     | `#754C00` | `#F0B866` |
 
 Six soft tints tell people and categories apart. They carry no meaning, so a name or icon is always there too. A person keeps the same tint everywhere.
 
