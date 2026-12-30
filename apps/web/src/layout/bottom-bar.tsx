@@ -25,7 +25,10 @@ export function BottomBar({ onMenu }: { onMenu: () => void }) {
     </Link>
   );
   return (
-    <nav aria-label={t('Main')} className="shrink-0 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
+    <nav
+      aria-label={t('Main')}
+      className="frame shrink-0 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]"
+    >
       <div className="flex h-(--bottombar-h)">
         {PHONE_ITEMS.slice(0, 2).map(tab)}
         {canAdd && (

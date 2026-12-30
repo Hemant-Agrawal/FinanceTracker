@@ -10,7 +10,7 @@ Friendly, minimalist and calm. Numbers are the most important thing on every scr
 
 ## Colours
 
-Dark is the default, in the same blacks, text and lit-window yellow as the sign-in page, so signing in does not change the look. Light is a choice in the profile menu: a soft blue-grey mist, never pure white, so it does not glare. One accent colour. Green and red only mean gain and loss, or owed and owing, always with a sign or words.
+Dark is the default, in the same blacks, text and lit-window yellow as the sign-in page, so signing in does not change the look. Light is a choice in the profile menu: a soft blue-grey mist, never pure white, so it does not glare. There the top bar, the sidebar and the bars on phones (`.frame`) wear the colours of the icon: its jacket `#2E3C5E`, with the bow tie as accent. One accent colour. Green and red only mean gain and loss, or owed and owing, always with a sign or words.
 
 | Role    | Light     | Dark      |
 | ------- | --------- | --------- |

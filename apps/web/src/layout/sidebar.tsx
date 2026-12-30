@@ -31,7 +31,7 @@ export function Sidebar() {
   const folded = useMenuFolded();
   return (
     <aside
-      className="flex shrink-0 flex-col overflow-hidden border-r border-line bg-surface pt-3 transition-[width] duration-200"
+      className="frame flex shrink-0 flex-col overflow-hidden border-r border-line bg-surface pt-3 transition-[width] duration-200"
       style={{ width: folded ? 'var(--menu-w-folded)' : 'var(--menu-w)' }}
     >
       <NavList folded={folded} />

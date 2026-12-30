@@ -6,7 +6,7 @@ What people notice in each version. The release takes its notes from here, and t
 
 ### Changed
 
-- **Light mode is softer:** a calm blue-grey instead of bright white, on every page.
+- **Light mode is softer:** a calm blue-grey instead of bright white, with the top bar and sidebar in the navy of the logo.
 
 ## 0.3.7
 

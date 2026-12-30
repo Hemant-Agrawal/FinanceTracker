@@ -75,6 +75,25 @@
   --series-8: #eb6263;
 }
 
+/*
+ * The frame around every page: top bar, sidebar and the bars on phones. In light it wears the colours of the logo:
+ * the jacket behind, the night for what is chosen, and the bow tie as accent. Change --surface to change all of it.
+ */
+[data-theme='light'] .frame {
+  color-scheme: dark;
+  --surface: #2e3c5e;
+  --line: #43527a;
+  --field-line: #8d9abb;
+  --scroll-thumb: #5a6a96;
+  --ink: #f2f4fb;
+  --muted: #bcc6de;
+  --accent: #a9b9ff;
+  --on-accent: #131a2a;
+  --accent-soft: #1d2742;
+  --hover: #3a4a72;
+  color: var(--ink);
+}
+
 /* Touch screens get larger targets everywhere at once. */
 @media (pointer: coarse), (max-width: 767px) {
   :root {
