@@ -1,0 +1,187 @@
+import { readFile } from 'node:fs/promises';
+import { createOTP } from '@better-auth/utils/otp';
+import { base32 } from '@better-auth/utils/base32';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { z } from 'zod';
+import { appSpec, OPERATIONS } from '@/http/app-spec';
+import { SPEC_FILE, specText } from '../dev/api-spec';
+import { routesOf, startServer, type Answer, type Server } from './server';
+
+type Json = Record<string, unknown>;
+const spec = appSpec();
+
+/** Every part of the description that is an object, with the place it is in. */
+function* objectsIn(value: unknown, place = ''): Generator<[string, Json]> {
+  if (value === null || typeof value !== 'object') return;
+  if (!Array.isArray(value)) yield [place, value as Json];
+  for (const [key, item] of Object.entries(value)) yield* objectsIn(item, `${place}/${key}`);
+}
+const everything = [...objectsIn(spec)];
+
+describe('the description of the app routes', () => {
+  it('is up to date. If not, run: npm run api:spec', async () => {
+    expect(await readFile(SPEC_FILE, 'utf8')).toBe(await specText());
+  });
+
+  it('uses only what OpenAPI 3.0 knows, and gives every object a name', () => {
+    expect(spec.openapi).toMatch(/^3\.0\./);
+    for (const [place, part] of everything) {
+      for (const word of ['const', '$defs', 'prefixItems', 'propertyNames', 'anyOf', 'oneOf']) {
+        expect(part, place).not.toHaveProperty(word);
+      }
+      if (typeof part.$ref === 'string') {
+        // Anything next to a reference is ignored in 3.0.
+        expect(Object.keys(part), place).toEqual(['$ref']);
+        const [, , kind, name] = part.$ref.split('/');
+        expect((spec.components as unknown as Record<string, Json>)[kind!], place).toHaveProperty([name!]);
+      }
+      if (part.type === 'object' && part.properties) expect(place).toMatch(/^\/components\/schemas\/\w+$/);
+      if (Array.isArray(part.enum)) expect(place).toMatch(/^\/components\/schemas\/\w+$/);
+      // Money is never a decimal, and a day never a moment in a timezone.
+      expect(part.type, place).not.toBe('number');
+      expect(['date', 'date-time'], place).not.toContain(part.format);
+    }
+    expect(new Set(OPERATIONS.map(({ id }) => id)).size).toBe(OPERATIONS.length);
+  });
+});
+
+describe('the app routes', () => {
+  let server: Server;
+  beforeAll(async () => void (server = await startServer()));
+  afterAll(() => server.app.close());
+
+  const tried = new Set<string>();
+  /** Checks an answer against the description, also for what it does not mention. */
+  function check<T = Json>(id: string, { status, body }: Answer): T {
+    tried.add(id);
+    const operation = OPERATIONS.find(item => item.id === id)!;
+    expect(status, id).toBe(operation.status);
+    if (operation.answer) {
+      const read = (operation.answer as z.ZodType).parse(body);
+      // The login library answers more than the app uses.
+      if (operation.tag !== 'Login' || id === 'getMe') expect(read, id).toEqual(body);
+    }
+    return body as T;
+  }
+
+  it('are the ones in the controllers, with the same checks', () => {
+    const routes = routesOf(server.app);
+    for (const { path, method, query, body } of OPERATIONS.filter(item => !item.path.startsWith('/api/auth/'))) {
+      const name = `${method.toUpperCase()} ${path}`;
+      const route = routes.find(item => item.name.replace(/:(\w+)/g, '{$1}') === name);
+      expect(route, name).toBeDefined();
+      expect(route!.query, name).toBe(query);
+      expect(route!.body, name).toBe(body);
+    }
+  });
+
+  it('answer as described', async () => {
+    const { visitor, admin } = server;
+    const today = new Date().toISOString().slice(0, 10);
+    const { spaceId, call } = admin;
+    check('getServerStatus', await visitor('GET', '/api/status'));
+    check('getMe', await call('GET', '/api/me'));
+    check('listCategories', await call('GET', `/api/spaces/${spaceId}/categories/all`));
+    const names = check<{ expense: string[]; income: string[] }>(
+      'listCategoryNames',
+      await call('GET', `/api/spaces/${spaceId}/categories`)
+    );
+
+    const open = async (name: string, more: Json = {}) => {
+      const body = { spaceId, name, kind: 'bank', openingBalance: 500_000, date: today, ...more };
+      return (await call('POST', '/api/accounts', body)).body.id as string;
+    };
+    const bank = await open('Bank');
+    const dollars = await open('Dollars', { currency: 'USD', rate: 92_900_000 });
+    const accounts = check<Json[]>('listAccounts', await call('GET', '/api/accounts?space=all'));
+    expect(accounts.find(account => account.id === dollars)!.foreign).toMatchObject({ currency: 'USD', decimals: 2 });
+
+    const expense = { type: 'expense', accountId: bank, amount: 12_550, date: today, description: 'Lunch' };
+    const parts = names.expense.slice(0, 2).map((category, index) => ({ category, amount: index ? 2_550 : 10_000 }));
+    const add = async (body: Json) =>
+      check<{ id: string }>('addTransaction', await call('POST', '/api/transactions', body)).id;
+    const lunch = await add({ ...expense, category: names.expense[0] });
+    await add({ ...expense, parts, tags: ['Trip'] });
+    await add({ ...expense, accountId: dollars, category: names.expense[0] });
+    await add({ ...expense, type: 'income', category: names.income[0] });
+    await add({ ...expense, type: 'transfer', toAccountId: dollars, toAmount: 100 });
+    expect(
+      (await call('POST', `/api/transactions/${lunch}/refunds`, { amount: 50, date: today, accountId: bank })).status
+    ).toBeLessThan(300);
+    const bill = { name: 'Power', kind: 'bill', amount: 90_000, accountId: bank, category: names.expense[0] };
+    const due = { ...bill, frequency: 'monthly', nextDue: today, remindDaysBefore: 3 };
+    expect((await call('POST', '/api/bills', due)).status).toBeLessThan(300);
+
+    check(
+      'updateTransaction',
+      await call('PUT', `/api/transactions/${lunch}`, { ...expense, category: names.expense[1] })
+    );
+    const list = check<{ rows: Json[]; total: number }>(
+      'listTransactions',
+      await call('GET', `/api/transactions?type=all&account=${bank}&account=${dollars}&review=false&pageSize=50`)
+    );
+    for (const key of ['foreign', 'received', 'parts', 'refundOf']) {
+      expect(
+        list.rows.some(row => row[key]),
+        key
+      ).toBe(true);
+    }
+    const summary = check<{ dues: Json[]; recent: Json[] }>('getToday', await call('GET', `/api/today?today=${today}`));
+    expect(summary.dues).toHaveLength(1);
+    const last = await add({ ...expense, category: names.expense[0] });
+    check('deleteTransaction', await call('DELETE', `/api/transactions/${last}`));
+
+    // Mistakes are described too.
+    for (const [status, answer] of [
+      [400, await call('GET', '/api/today')],
+      [401, await visitor('GET', '/api/me')],
+      [404, await call('DELETE', `/api/transactions/${spaceId}`)],
+    ] as const) {
+      expect(answer.status).toBe(status);
+      expect(answer.body).toEqual({ message: expect.any(String) });
+    }
+  });
+
+  it('sign in and out as described, also with a code', async () => {
+    const person = await server.join('phone');
+    const withCookies = async (cookie: string, path: string, body?: Json) => {
+      const response = await fetch(server.base + path, {
+        method: 'POST',
+        headers: { origin: 'http://localhost:3000', cookie, ...(body && { 'content-type': 'application/json' }) },
+        body: body && JSON.stringify(body),
+      });
+      const cookies = response.headers.getSetCookie().map(item => item.split(';')[0]);
+      const text = await response.text();
+      return { status: response.status, text, body: text ? JSON.parse(text) : null, ms: 0, cookie: cookies.join('; ') };
+    };
+    const { email, password } = person;
+    const signIn = () => withCookies('', '/api/auth/sign-in/email', { email, password });
+
+    const plain = await signIn();
+    expect(check('signIn', plain).twoFactorRedirect).toBeUndefined();
+    expect(plain.cookie).toContain(`${spec.components.securitySchemes.session.name}=`);
+    const setup = await withCookies(plain.cookie, '/api/auth/two-factor/enable', { password });
+    const key = new URL(setup.body.totpURI).searchParams.get('secret')!;
+    const code = await createOTP(new TextDecoder().decode(base32.decode(key))).totp();
+    await withCookies(plain.cookie, '/api/auth/two-factor/verify-totp', { code });
+
+    const half = await signIn();
+    expect(check('signIn', half).twoFactorRedirect).toBe(true);
+    const wrong = await withCookies(half.cookie, '/api/auth/two-factor/verify-totp', { code: '000000' });
+    expect(wrong.status).toBe(401);
+    expect(wrong.body.message).toEqual(expect.any(String));
+    check('verifyTwoFactorCode', await withCookies(half.cookie, '/api/auth/two-factor/verify-totp', { code }));
+
+    const again = await signIn();
+    const backup = { code: setup.body.backupCodes[0], trustDevice: false };
+    const full = await withCookies(again.cookie, '/api/auth/two-factor/verify-backup-code', backup);
+    check('verifyBackupCode', full);
+    // Without a body, as a generated client sends it.
+    check('signOut', await withCookies(full.cookie, '/api/auth/sign-out'));
+    expect((await server.callWith({ cookie: full.cookie })('GET', '/api/me')).status).toBe(401);
+  });
+
+  it('were all tried here', () => {
+    expect(OPERATIONS.map(({ id }) => id).filter(id => !tried.has(id))).toEqual([]);
+  });
+});
