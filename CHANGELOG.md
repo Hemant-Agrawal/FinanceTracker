@@ -9,6 +9,14 @@ What people notice in each version. The release takes its notes from here, and t
 - **Bank mail:** connect your Gmail, and payments are read from the emails of your bank. One that also came as a text message counts once. Mail with an unconfirmed sender, second mails and unusually large payments wait for your approval.
 - **CAS from your mail:** statements of CAMS, KFintech, NSDL and CDSL are found in Gmail. With the password remembered on your device, they are read by themselves, and wait for you when something does not fit.
 - **Balance from bank messages:** when a text message of your bank names what is left in the account, the app compares it and says so when a payment may be missing.
+- **Forgot password?** sends a link by email, when email is set up on the server.
+- **Invites and reset links** can be sent by email from **User management**. Without email, you copy the link as before.
+
+### Changed
+
+- **Light mode is softer:** a calm blue-grey instead of bright white, on every page.
+- **Transactions:** only the amount is coloured, not the whole row.
+- Setting a new password with a reset link ends all other reset links for that login.
 
 ### Fixed
 
