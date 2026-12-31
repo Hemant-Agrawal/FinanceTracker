@@ -116,6 +116,60 @@ describe('reading a statement', () => {
     ]);
   });
 
+  describe('layouts of real statements', () => {
+    const ONE = '05-Apr-2026 Purchase 1,000.00 100.000 10.0000 100.000';
+    const FOOTER = ['Closing Unit Balance: 100.000 NAV on 24-Dec-2026: INR 10.0000 Total Cost Value: 1,000.00'];
+    const read = (header: string[], lines = [ONE], footer = FOOTER) =>
+      parseCas([
+        ...HEAD('01-Apr-2026', '24-Dec-2026'),
+        'Folio No: 10000001 / 23 PAN: AAAPA0000A KYC: OK PAN: OK',
+        'Test Person',
+        ...header,
+        'Opening Unit Balance: 0.000',
+        ...lines,
+        ...footer,
+        'Folio No: 10000002',
+      ]).schemes[0]!;
+    const PLAIN = ['EX01-Example Fund - Growth - ISIN: INF000X01AA1(Advisor: DIRECT) Registrar : CAMS'];
+
+    it('finds price and cost below the closing balance', () => {
+      const footer = [
+        'Closing Unit Balance: 100.000',
+        'NAV on 24-Dec-2026: INR 10.0000',
+        'Total Cost Value: 1,000.00',
+        'Market Value on 24-Dec-2026: INR 1,000.00',
+      ];
+      expect(read(PLAIN, [ONE], footer)).toMatchObject({ price: 10_0000, cost: 1_000_00, problem: null });
+    });
+
+    it('keeps the name of the holder out, and the whole name of the fund', () => {
+      const spaced = read(['127 EXGPG-Example Fund - Growth - ISIN: INF000X01AA1(Advisor: DIRECT) Registrar : CAMS']);
+      expect(spaced.name).toBe('Example Fund - Growth');
+      const unknown = read(['Example Fund - Growth - ISIN: INF000X01AA1 Registrar : CAMS']);
+      expect(unknown.name).toBe('Example Fund - Growth');
+      const middle = read([
+        'EX01-Example Fund - IDCW - ISIN: INF000X01AA1 - Payout (Advisor: DIRECT) Registrar : CAMS',
+      ]);
+      expect(middle).toMatchObject({ name: 'Example Fund - IDCW - Payout', isin: 'INF000X01AA1' });
+    });
+
+    it('joins an ISIN that broke in two, but only when its check digit fits', () => {
+      const broken = (end: string) =>
+        read(['EX01-Example Fund - Growth - ISIN: INF000X Registrar : CAMS', `${end}(Advisor: DIRECT)`]);
+      expect(broken('01AA3')).toMatchObject({ name: 'Example Fund - Growth', isin: 'INF000X01AA3', problem: null });
+      expect(broken('01AA4').problem).toMatch(/no ISIN/);
+    });
+
+    it('knows a transfer plan of KFintech, and takes no balance for a payment', () => {
+      const lines = [
+        '05-Apr-2026 S T P In (1/12) 1,000.00 100.000 10.0000 100.000',
+        '06-Apr-2026 ***Transmission of Units*** 100.000',
+        '07-Apr-2026 ***Registration of Nominee***',
+      ];
+      expect(read(PLAIN, lines).entries.map(entry => entry.type)).toEqual(['switch_in']);
+    });
+  });
+
   it('refuses other files and summary statements', () => {
     expect(() => parseCas(['Some other PDF'])).toThrow(/does not look like/);
     expect(() => parseCas(HEAD('01-Apr-2026', '24-Dec-2026'))).toThrow(/detailed statement/);
