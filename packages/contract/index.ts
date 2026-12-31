@@ -274,6 +274,35 @@ export interface Attachment {
   createdAt: string;
 }
 
+/** The original file of a statement. Only whoever sent it sees it. */
+export interface StatementFile {
+  id: string;
+  name: string;
+  type: string;
+  size: number;
+  /** Needs the password of the bank to be opened. */
+  isLocked: boolean;
+  createdAt: string;
+  accounts: { id: string; name: string }[];
+  /** First and last day of what was imported from it. A CAS only has the last. */
+  from: Day | null;
+  to: Day | null;
+}
+
+/** The password of a kind of statement, or what helps to remember it. */
+export interface FilePassword {
+  id: string;
+  label: string;
+  hint: string | null;
+  hasPassword: boolean;
+}
+
+export interface FilePasswordInput {
+  label: string;
+  password: string | null;
+  hint: string | null;
+}
+
 export interface Tag {
   id: string;
   spaceId: string;
@@ -506,6 +535,8 @@ export interface ImportBatch {
   by: string;
   added: number;
   canUndo: boolean;
+  /** The original, for whoever sent it. */
+  fileId: string | null;
 }
 
 /** income: money that is expected, such as a salary. */
@@ -1281,6 +1312,8 @@ export interface PastHoldingImport {
   to: Day;
   createdAt: string;
   canUndo: boolean;
+  /** The original, for whoever sent it. */
+  fileId: string | null;
 }
 
 /** Which column of a broker's file holds what. Numbers count from 0. */

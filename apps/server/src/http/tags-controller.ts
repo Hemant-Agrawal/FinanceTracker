@@ -14,8 +14,8 @@ const Id = () => Param('id', new input.Check(input.uuid));
 
 /** Sends a file so that a browser shows or saves it, and never runs anything in it. */
 export function sendFile(response: Response, file: { name: string; type: string; data: Buffer }): void {
-  // A PDF is saved instead of opened, because its viewer does not work with the strict rules below.
-  const how = file.type === 'application/pdf' ? 'attachment' : 'inline';
+  // Only pictures are shown. A PDF is saved instead, because its viewer does not work with the strict rules below.
+  const how = file.type.startsWith('image/') ? 'inline' : 'attachment';
   response.setHeader('Content-Type', file.type);
   response.setHeader('Content-Disposition', `${how}; filename*=UTF-8''${encodeURIComponent(file.name)}`);
   response.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");

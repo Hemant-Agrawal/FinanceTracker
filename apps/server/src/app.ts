@@ -19,6 +19,7 @@ import type { Config } from '@/config';
 import { fixFeatures } from '@/core/features';
 import { MOST_BYTES } from '@/core/attachments';
 import { MOST_PICTURE_BYTES } from '@/core/profile';
+import { MOST_STATEMENT_BYTES } from '@/core/statement-files';
 import type { Database } from '@/db/client';
 import type { SendEmail } from '@/email';
 import { AdminController, NotificationsController } from '@/http/admin-controllers';
@@ -42,6 +43,7 @@ import { EverydayController } from '@/http/everyday-controller';
 import { createMcpHandler } from '@/mcp/http';
 import { AccessController, BackupsController, LedgerController, SpacesController } from '@/http/controllers';
 import { ErrorFilter } from '@/http/errors';
+import { StatementsController } from '@/http/statements-controller';
 import { TagsController } from '@/http/tags-controller';
 import { HistoryController } from '@/http/history-controller';
 import { addressOf, wrongOrigin } from '@/http/address';
@@ -75,6 +77,7 @@ import { ASK_MODEL, AUTH, BACKUPS, CONFIG, DATABASE, GMAIL, JOBS, LOAD_RELEASES,
     GmailController,
     ApiKeysController,
     TagsController,
+    StatementsController,
     HistoryController,
   ],
 })
@@ -103,6 +106,7 @@ const ENTRIES_PER_MINUTE = 20;
 const STATEMENTS = ['/api/imports', '/api/investments/statements', '/api/investments/trades', '/api/gmail/statements'];
 const FILES = '/api/transactions/:id/files';
 const PICTURE = '/api/me/picture';
+const ORIGINALS = '/api/statements';
 
 export async function createApp({
   config,
@@ -183,13 +187,14 @@ export async function createApp({
   }
   // Statements and files are larger than anything else that is sent. The server only takes them in for someone who is
   // logged in, or strangers could fill its memory. The real check of who may do what comes later, as everywhere.
-  app.use([...STATEMENTS, FILES, PICTURE], async (request: Request, response: Response, next: NextFunction) => {
+  app.use([...STATEMENTS, FILES, PICTURE, ORIGINALS], async (request: Request, response: Response, next: NextFunction) => {
     const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
     if (session) next();
     else response.status(401).json({ message: 'Log in first.' });
   });
   app.use(STATEMENTS, express.json({ limit: '8mb' }));
   app.use(FILES, express.raw({ type: () => true, limit: MOST_BYTES }));
+  app.use(ORIGINALS, express.raw({ type: () => true, limit: MOST_STATEMENT_BYTES }));
   app.use(PICTURE, express.raw({ type: () => true, limit: MOST_PICTURE_BYTES }));
   app.use(express.json({ limit: '100kb' }));
 

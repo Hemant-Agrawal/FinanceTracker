@@ -574,6 +574,25 @@ const tagList = z.array(tagName).max(10, 'Use at most 10 tags.');
 export const tagInput = z.object({ name: tagName });
 export const tagsInput = z.object({ tags: tagList });
 export const fileQuery = z.object({ name: z.string().trim().min(1).max(200) });
+/** Says what the file belongs to: an import, an import of holdings, or an account whose value came from it. */
+export const statementQuery = z
+  .object({
+    name: z.string().trim().min(1).max(200),
+    import: z.uuid().optional(),
+    holdings: z.uuid().optional(),
+    account: z.uuid().optional(),
+  })
+  .refine(
+    ({ import: batch, holdings, account }) => [batch, holdings, account].filter(Boolean).length === 1,
+    'Say which import this file belongs to.'
+  );
+export const statementsQuery = z.object({ account: z.uuid().optional() });
+export const filePasswordInput = z.object({
+  label: z.string().trim().min(1, 'Enter a name.').max(80),
+  // Spaces can be part of a password.
+  password: z.string().max(200).nullable(),
+  hint: z.string().trim().max(200).nullable(),
+});
 const loanPaymentKind = z.enum(['emi', 'prepayment']);
 /** Nothing for the kind takes back what was said. */
 export const loanPaymentInput = z.object({ loanId: z.uuid('Choose a loan.'), kind: loanPaymentKind.nullable() });
