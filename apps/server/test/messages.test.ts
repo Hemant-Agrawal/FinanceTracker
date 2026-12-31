@@ -85,7 +85,7 @@ describe('reading a bank message', () => {
       250_00,
       'Zoya Khan',
       '4321',
-      TODAY,
+      '2026-12-26',
     ],
     [
       'Avl Bal INR 10,000. INR 75.00 debited from A/c 4321 to VPA 9876543210@ybl on 26-12-26',
@@ -98,7 +98,124 @@ describe('reading a bank message', () => {
     expect(read(text)).toEqual({ amount, payee, ending, date });
   });
 
+  // The wording that each bank is known to use, with every name, number and amount replaced.
   it.each([
+    [
+      'Dear UPI user A/C X4321 debited by 305.0 on date 26Dec26 trf to EXAMPLE CAFE Refno 100000000001 If not u? call-18001234567 for other services',
+      -305_00,
+      'Example Cafe',
+      '4321',
+    ],
+    [
+      'Dear Customer, Your A/C XXXXX654321 has a debit by transfer of Rs 1,500.00 on 26/12/26. Avl Bal Rs 8,500.00.',
+      -1500_00,
+      'Payment',
+      '4321',
+    ],
+    [
+      'Your A/C XXXXX654321 Credited INR 5,000.00 on 26/12/26 -Deposit by transfer from EXAMPLE LTD. Avl Bal INR 15,000.00',
+      5000_00,
+      'Example Ltd',
+      '4321',
+    ],
+    [
+      'Spent Rs.750 On HDFC Bank Card 5678 At EXAMPLE STORES On 2026-12-26:19:05:10.Not You? To Block Call 18001234',
+      -750_00,
+      'Example Stores',
+      '5678',
+    ],
+    [
+      'Update! INR 50,000.00 deposited in HDFC Bank A/c XX1234 on 26-DEC-26 for NEFT Cr-ICIC0000001-EXAMPLE TOOLS LTD-TEST PERSON-ICIN000000001.Avl bal INR 60,000.00',
+      50000_00,
+      'Example Tools Ltd',
+      '1234',
+    ],
+    [
+      'UPDATE: INR 5,000.00 debited from HDFC Bank XX1234 on 26-DEC-26. Info: ACH D- EXAMPLE FUND-ABC123. Avl bal:INR 10,000.00',
+      -5000_00,
+      'Example Fund',
+      '1234',
+    ],
+    [
+      'INR 1,234.50 spent using ICICI Bank Card XX5678 on 26-Dec-26 on EXAMPLE STORES. Avl Limit: INR 1,00,000.00. If not you, call 18001234',
+      -1234_50,
+      'Example Stores',
+      '5678',
+    ],
+    [
+      'ICICI Bank Acc XX123 debited Rs. 5,000.00 on 26-Dec-26 InfoACH*EXAMPLE FUND*. Avl Bal Rs. 10,000.00',
+      -5000_00,
+      'Example Fund',
+      '123',
+    ],
+    [
+      'INR 75.00 debited\nA/c no. XX4321\n26-12-26, 19:05:10\nUPI/P2M/635200000001/EXAMPLE STORES\nNot you? SMS BLOCKUPI Cust ID to 910000000000\nAxis Bank',
+      -75_00,
+      'Example Stores',
+      '4321',
+    ],
+    [
+      'INR 500.00 credited\nA/c no. XX4321\n26-12-26, 19:05:10 IST\nUPI/P2A/635200000001/ASHA RAO/HDFC BANK/pay - Axis Bank',
+      500_00,
+      'Asha Rao',
+      '4321',
+    ],
+    [
+      'Spent\nCard no. XX5678\nINR 750\n26-12-26 19:05:10\nEXAMPLE STO\nAvl Lmt INR 99250.5\nSMS BLOCK 5678 to 910000000000, if not you - Axis Bank',
+      -750_00,
+      'Example Sto',
+      '5678',
+    ],
+    [
+      'Rs.120.00 debited A/cX4321 and credited to examplestores@okaxis via UPI Ref No 635200000001 on 26Dec26. Call 18001234, if not done by you.',
+      -120_00,
+      'Examplestores',
+      '4321',
+    ],
+    [
+      'Rs.120 Dr. from A/C XXXXXX4321 and Cr. to examplestores@okaxis. Ref:635200000001. AvlBal:Rs900.10(2026:12:26 19:05:10)',
+      -120_00,
+      'Examplestores',
+      '4321',
+    ],
+    [
+      'A/c *4321 Debited for Rs:120.00 on 26-12-2026 19:05:10 by Mob Bk ref no 635200000001 Avl Bal Rs:900.10.If not you, Call 18001234',
+      -120_00,
+      'Payment',
+      '4321',
+    ],
+    [
+      'Your IDFC FIRST Bank Credit Card ending 5678 has been used for INR 750.00 at EXAMPLE STORES on 26 DEC 2026 at 07:05 PM. Avbl Limit: INR 99250',
+      -750_00,
+      'Example Stores',
+      '5678',
+    ],
+    [
+      'Your A/c XX4321 has been credited with Rs.90.00 on 26-12-26 by reversal of UPI txn 635200000001.',
+      90_00,
+      'Money received',
+      '4321',
+    ],
+    [
+      'Dear Customer, your autopay for EXAMPLE VIDEO of Rs.199.00 was successfully debited from ICICI Bank Card XX5678 on 26-Dec-26',
+      -199_00,
+      'Example Video',
+      '5678',
+    ],
+    [
+      '𝖱𝗌.499.00 spent on your Credit Card ending 5678 at EXAMPLE STORES on 26/12/26',
+      -499_00,
+      'Example Stores',
+      '5678',
+    ],
+  ])('knows the wording of the bank: %s', (text, amount, payee, ending) => {
+    expect(read(text)).toEqual({ amount, payee, ending, date: '2026-12-26' });
+  });
+
+  it.each([
+    'USD 11.80 spent using ICICI Bank Card XX5678 on 26-Dec-26 on EXAMPLE CLOUD. Avl Limit: INR 17,95,899.53',
+    'E-Mandate! Rs.199.00 will be deducted on 30/12/26 For EXAMPLE VIDEO mandate UMN abc@okaxis Maintain Balance',
+    'Rs.500.00 payment to EXAMPLE STORES from A/c XX1234 failed on 26-12-26. Amount if debited will be reversed.',
     '123456 is your OTP for a transaction of INR 500.00 at AMAZON on card XX5678. Do not share it.',
     'Rs.999.00 will be debited from A/c XX1234 on 01-01-27 for NETFLIX autopay',
     'Your Credit Card XX5678 statement is ready. Total due Rs 12,345.00, minimum amount due Rs 617.00 by 05-01-27',

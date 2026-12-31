@@ -35,7 +35,8 @@ export interface ParsedDemat {
 const TITLE = /^DEMAT CAS AS ON (\S+)$/;
 const ACCOUNT = /^DEMAT ACCOUNT (\w{4})$/;
 const ISIN = /\b(IN[A-Z0-9]{9}\d)\b/;
-const NUMBER = /^\(?-?\d[\d,]*(\.\d+)?\)?%?$/;
+/** CDSL prints less than one unit as ".196". */
+const NUMBER = /^\(?-?(\d[\d,]*(\.\d+)?|\.\d+)\)?%?$/;
 const FOLIO = /^\d{5,16}(\/\d{1,3})?$/;
 
 export const isDematCas = (rows: string[]) => TITLE.test(rows[0] ?? '');
@@ -57,14 +58,20 @@ const fits = (units: Printed, price: Printed, value: Printed) =>
 
 /**
  * Finds units, price and value among the numbers of a row. Statements differ in what they print between them, such as
- * face value and pledged shares, so the sum decides which is which.
+ * face value and pledged shares, so the sum decides which is which. Money has two decimals, which keeps lists of
+ * movements out: 2.000 and 2.000 shares make 4.000 as well.
  */
 function solve(numbers: Printed[]) {
   for (let last = numbers.length - 1; last >= 2; last--) {
-    const [price, value] = [numbers[last - 1]!, numbers[last]!];
-    if (price.value <= 0 || value.value <= 0) continue;
-    for (let first = last - 2; first >= 0; first--) {
-      if (numbers[first]!.value > 0 && fits(numbers[first]!, price, value)) return { first, last };
+    const value = numbers[last]!;
+    if (value.value <= 0 || value.decimals !== 2) continue;
+    // CDSL prints what a fund did cost between its price and its value.
+    for (const at of [last - 1, last - 2]) {
+      const price = numbers[at]!;
+      if (price.value <= 0) continue;
+      for (let first = at - 1; first >= 0; first--) {
+        if (numbers[first]!.value > 0 && fits(numbers[first]!, price, value)) return { first, price: at, last };
+      }
     }
   }
   return null;
@@ -119,17 +126,20 @@ export function parseDemat(rows: string[]): ParsedDemat {
 function readBlock(isin: string, block: string[]) {
   // Everything is usually on the first line. In narrow columns, the numbers continue on the next ones.
   for (let lines = 1; lines <= block.length; lines++) {
-    const words = block.slice(0, lines).join(' ').split(' ');
+    // A long folio number is broken before its end, such as "910121125 82/0".
+    const text = block.slice(0, lines).join(' ');
+    const words = text.replace(/\b(\d{5,14}) (\d{1,4}\/\d{1,3})(?= )/, '$1$2').split(' ');
     const numbers = words.filter(word => NUMBER.test(word) || FOLIO.test(word)).map(printed);
     const found = solve(numbers);
     if (!found) continue;
     const units = numbers[found.first]!;
-    const [price, value] = [numbers[found.last - 1]!, numbers[found.last]!];
+    const [price, value] = [numbers[found.price]!, numbers[found.last]!];
     const before = numbers.slice(0, found.first).map(item => item.text);
     const folio = isin.startsWith('INF') ? before.findLast(text => FOLIO.test(text)) : undefined;
     // What a folio cost stands between its units and today's price.
-    const between = numbers.slice(found.first + 1, found.last - 1);
-    const cost = between.length >= 2 && fits(units, between[0]!, between[1]!) ? between[1]! : null;
+    const between = numbers.slice(found.first + 1, found.price);
+    let cost = between.length >= 2 && fits(units, between[0]!, between[1]!) ? between[1]! : null;
+    if (found.price < found.last - 1) cost = numbers[found.last - 1]!;
     const read = {
       units: parseFixed(units.text, 4),
       price: parseFixed(price.text, 4),
@@ -151,10 +161,10 @@ function readBlock(isin: string, block: string[]) {
 }
 
 function nameOf(isin: string, block: string[]): string {
-  const words = block[0]!
-    .slice(block[0]!.indexOf(isin) + isin.length)
-    .trim()
-    .split(' ');
+  const [before, after] = block[0]!.split(isin) as [string, string];
+  // CDSL starts a row of funds with the name, and the fund's code before it.
+  const isAfter = !/[a-z]{3}/i.test(before);
+  const words = (isAfter ? after.replace(/^\s*@/, '') : before.replace(/^\s*[A-Z0-9-]+\s+-\s+/, '')).trim().split(' ');
   const end = words.findIndex(word => word === '--' || (NUMBER.test(word) && /[.,]|\d{5}/.test(word)));
   const first = (end === -1 ? words : words.slice(0, end)).join(' ');
   // A long name goes on below, on lines without numbers.

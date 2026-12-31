@@ -12,6 +12,14 @@ What people notice in each version. The release takes its notes from here, and t
 
 - **On phones,** your picture stands at the bottom right instead of **Menu**, and opens the same menu, now with your profile and **Log out** in it. The search and filters of a list stay at the top while you scroll.
 
+### Fixed
+
+- **Bank messages:** more payments are found, such as UPI from SBI and Union Bank and cards of IDFC FIRST. Card payments of HDFC get their right day, and those of Axis and ICICI the right name.
+- **CAS from CDSL:** several demat accounts in one statement are kept apart, funds show their units and cost, and less than one unit is read too.
+- **CAS from CAMS and KFintech:** funds are read when their price stands on a line of its own, or when their ISIN is broken in two.
+- **PDF statements:** card payments beside a side panel are no longer missed, and an account that starts next to a limit no longer shows a false warning.
+- **EPF passbook:** money moved from an earlier employer is counted, instead of stopping the import.
+
 ## 0.3.9
 
 ### New
