@@ -245,8 +245,23 @@ interface Found {
   opening: Paise | null;
 }
 
+/**
+ * Some cards print a panel beside the list, such as the limits or the points. Its text comes before the date on the same
+ * line. A date that stands exactly where other rows start is the start of a row too, if an amount follows.
+ */
+function withoutPanel(words: Word[][]): Word[][] {
+  const starts = words.flatMap(line => (line.length > 0 && readStart(line, []) ? [line[0]!.x] : []));
+  return words.map(line => {
+    if (line.length === 0 || readStart(line, [])) return line;
+    const at = line.findIndex(
+      (word, index) => index > 0 && starts.some(x => Math.abs(x - word.x) <= 2) && dayAt(line, index) !== null
+    );
+    return at > 0 && readMoney(line, at).money.length > 0 ? line.slice(at) : line;
+  });
+}
+
 function findRows(lines: PdfLine[]): Found {
-  const words = lines.map(wordsOf);
+  const words = withoutPanel(lines.map(wordsOf));
   const rows: Row[] = [];
   let columns: Columns = { out: null, in: null, balance: null };
   let opening: Paise | null = null;

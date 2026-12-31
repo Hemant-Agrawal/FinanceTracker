@@ -254,17 +254,60 @@ export const CARD_PLUS: Line[] = [
     [30, 'DATE & TIME'],
     [120, 'TRANSACTION DESCRIPTION'],
     [500, 'AMOUNT'],
+    [550, 'PI'],
   ],
   [
     [30, '03/04/2026| 12:33'],
     [120, 'METRO CARD'],
     [500, 'C 300.00'],
+    [550, 'l'],
   ],
   [
     [30, '04/04/2026| 09:10'],
     [120, 'REFUND SHOP'],
     [492, '+'],
     [500, 'C 80.00'],
+    [550, 'l'],
+  ],
+];
+
+/** A card with a panel on the left, whose text can share a line with a transaction. */
+export const CARD_PANEL: Line[] = [
+  [
+    [200, 'Date'],
+    [250, 'SerNo.'],
+    [310, 'Transaction Details'],
+    [440, 'Reward'],
+    [480, 'Intl.#'],
+    [520, 'Amount (in`)'],
+  ],
+  [
+    [30, 'CREDIT SUMMARY'],
+    [440, 'Points'],
+    [480, 'amount'],
+  ],
+  [[200, '4000XXXXXXXX0001']],
+  [
+    [200, '05/04/2026'],
+    [250, '10000000001'],
+    [310, 'GROCER EXAMPLETOWN IN'],
+    [450, '2'],
+    [520, '111.00'],
+  ],
+  [
+    [30, '50,000.00'],
+    [200, '09/04/2026'],
+    [250, '10000000002'],
+    [310, 'BBPS Payment received'],
+    [450, '0'],
+    [520, '2,222.22 CR'],
+  ],
+  [
+    [200, '08/04/2026'],
+    [250, '10000000003'],
+    [310, 'VIDEO SI EXAMPLETOWN IN'],
+    [450, '0'],
+    [520, '333.00'],
   ],
 ];
 

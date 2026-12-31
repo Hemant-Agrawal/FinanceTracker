@@ -29,6 +29,15 @@ describe('statements in a PDF', () => {
     expect(doubts).toEqual([]);
   });
 
+  it('reads a transaction that shares its line with a panel beside the list', async () => {
+    const { rows } = await read(sample.CARD_PANEL, true);
+    expect(rows.map(([date, , out, back]) => [date, out, back])).toEqual([
+      ['2026-04-05', '111.00', ''],
+      ['2026-04-09', '', '2222.22'],
+      ['2026-04-08', '333.00', ''],
+    ]);
+  });
+
   it('puts dates back together that a narrow column broke', async () => {
     const { rows, doubts } = await read(sample.BROKEN_DATES);
     expect(rows).toEqual([
