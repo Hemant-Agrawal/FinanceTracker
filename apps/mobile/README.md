@@ -4,7 +4,7 @@ What the app does and why is in [docs/PLAN.md](../../docs/PLAN.md) under **Mobil
 
 ## Start it
 
-You need [Flutter](https://docs.flutter.dev/get-started/install) 3.50 or newer, with Xcode for iOS or Android Studio for Android.
+You need [Flutter](https://docs.flutter.dev/get-started/install) 3.50.4 or newer, with Xcode for iOS or Android Studio for Android.
 
 Start a server with made-up data in the main folder. The logins are in `apps/server/dev/settings.ts`.
 
