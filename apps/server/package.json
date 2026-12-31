@@ -14,7 +14,8 @@
     "dev:db": "tsx dev/postgres.ts",
     "dev:ml": "tsx dev/reading.ts",
     "dev:seed": "tsx dev/seed.ts",
-    "measure": "tsx dev/measure.ts"
+    "measure": "tsx dev/measure.ts",
+    "api:spec": "tsx dev/api-spec.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
@@ -51,6 +52,7 @@
     "embedded-postgres": "18.7.0-beta.19",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
     "tsx": "^4.0.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.77.0",

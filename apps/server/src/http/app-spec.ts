@@ -1,0 +1,411 @@
+import { z } from 'zod';
+import * as answer from '@/http/app-answers';
+import * as input from '@/http/input';
+
+// Describes the routes the app itself uses, for apps that log in like a person does. It is written to
+// packages/contract/openapi.json with `npm run api:spec`. Only what the mobile app needs is in it. The routes for
+// people's own programs, under /api/v1, are described in api/openapi.ts.
+
+type Json = Record<string, unknown>;
+type Schema = Json & { properties?: Record<string, Schema>; required?: string[] };
+
+/** The login library checks these itself. Only the fields the app sends are described. */
+const signIn = z.object({ email: z.string(), password: z.string() });
+const twoFactorCode = z.object({
+  code: z.string().describe('From the authenticator app, or one of the backup codes.'),
+  trustDevice: z.boolean().optional().describe('Asks this device for no code for 30 days.'),
+});
+
+/** Names of what is sent. Generated clients use them for their classes, so do not change one. */
+const inputNames = z.registry<{ id: string }>();
+const { transactionQuery, entryInput } = input;
+inputNames
+  .add(signIn, { id: 'SignIn' })
+  .add(twoFactorCode, { id: 'TwoFactorCode' })
+  .add(input.newEntryInput, { id: 'NewTransactionInput' })
+  .add(entryInput, { id: 'TransactionInput' })
+  .add(entryInput.shape.parts.unwrap().element, { id: 'EntryPartInput' })
+  .add(entryInput.shape.type, { id: 'EntryType' })
+  .add(entryInput.shape.loanPayment.unwrap(), { id: 'LoanPaymentKind' })
+  .add(transactionQuery.shape.type.unwrap(), { id: 'EntryTypeFilter' })
+  .add(transactionQuery.shape.sort.unwrap(), { id: 'SortKey' })
+  .add(transactionQuery.shape.direction.unwrap(), { id: 'SortDirection' })
+  .add(transactionQuery.shape.only.unwrap().in.options[0], { id: 'TransactionMark' })
+  // These become single parameters, not classes.
+  .add(input.spaceQuery, { id: 'SpaceQuery' })
+  .add(input.todayQuery, { id: 'TodayQuery' })
+  .add(transactionQuery, { id: 'TransactionQuery' });
+
+/** What the checks alone do not say. */
+const FIELD_NOTES: Record<string, string> = {
+  id: 'Made by the app, as a UUID. Sending the same one again does not add the transaction twice.',
+  accountId: 'Where the money comes from, or arrives for income.',
+  category: 'Name of a category in the space of the account. For an expense or income.',
+  parts: 'Divides it over several categories. They have to add up to the amount.',
+  toAccountId: 'Where moved money arrives. Only for a transfer.',
+  amount: 'Whole units of the smallest coin of the account, such as paise. Never negative.',
+  toAmount: 'What arrived, in the smallest coin of that account. Only when the two currencies differ.',
+  worth: 'What it was worth in rupees, as whole paise. Only for an account in another currency.',
+  familyId: 'The family it was paid for from an own account.',
+};
+const QUERY_NOTES: Record<string, string> = {
+  space: '`all`, or the id of a space.',
+  today: 'The day it is where the person is, as YYYY-MM-DD.',
+  from: 'First day to include, as YYYY-MM-DD.',
+  to: 'Last day to include, as YYYY-MM-DD.',
+  category: 'Only these categories, by their exact names.',
+  account: 'Only these accounts by their ids, on either side.',
+  min: 'Smallest amount in whole paise, whether money came or went.',
+  max: 'Largest amount in whole paise, whether money came or went.',
+  only: 'Only what is special in one of these ways.',
+  tag: 'Only with one of these tags.',
+  review: 'Only what still waits for a look.',
+  searchCategories: 'Categories that fit the search too, separated by commas.',
+  page: 'Counted from 1.',
+};
+
+/** Leaves out what clients trip over, without saying anything that is not true. */
+function tidy({ zodSchema, jsonSchema }: { zodSchema: z.core.$ZodTypes; jsonSchema: Json }): void {
+  const description = (zodSchema as unknown as z.ZodType).description;
+  if (description) jsonSchema.description = description;
+  // An app that is older than its server has to accept fields it does not know.
+  if (jsonSchema.additionalProperties === false) delete jsonSchema.additionalProperties;
+  // Which keys there are changes between versions.
+  if (zodSchema._zod.def.type === 'record') {
+    delete jsonSchema.required;
+    delete jsonSchema.propertyNames;
+  }
+  // Dart would make a moment in a timezone out of a day, and could then send the day before.
+  if (jsonSchema.format === 'date') {
+    delete jsonSchema.format;
+    jsonSchema.pattern = '^\\d{4}-\\d{2}-\\d{2}$';
+  } else if (jsonSchema.format) delete jsonSchema.pattern;
+  if (jsonSchema.type === 'integer') {
+    jsonSchema.format = 'int64';
+    if (jsonSchema.minimum === Number.MIN_SAFE_INTEGER) delete jsonSchema.minimum;
+    if (jsonSchema.maximum === Number.MAX_SAFE_INTEGER) delete jsonSchema.maximum;
+  }
+}
+
+const refTo = (id: string) => `#/components/schemas/${id}`;
+
+function schemasOf(names: typeof inputNames, io: 'input' | 'output'): Record<string, Schema> {
+  const { schemas } = z.toJSONSchema(names, { target: 'openapi-3.0', io, uri: refTo, override: tidy });
+  for (const schema of Object.values<Json>(schemas)) {
+    delete schema.$schema;
+    delete schema.$id;
+    delete schema.id;
+  }
+  return schemas as Record<string, Schema>;
+}
+
+const nameOf = (type: z.ZodType): string => {
+  const id = answer.answerNames.get(type)?.id ?? inputNames.get(type)?.id;
+  if (!id) throw new Error('Everything that is sent or answered needs a name.');
+  return id;
+};
+const contentOf = (type: z.ZodType) => {
+  const schema =
+    type instanceof z.ZodArray
+      ? { type: 'array', items: { $ref: refTo(nameOf(type.element as z.ZodType)) } }
+      : { $ref: refTo(nameOf(type)) };
+  return { 'application/json': { schema } };
+};
+
+/** One value or several is the same to the server. A client only needs the list. */
+function parameterOf(name: string, field: z.ZodType, schema: Schema, required: boolean) {
+  const choices = schema.anyOf as Schema[] | undefined;
+  const list = choices?.find(choice => choice.type === 'array');
+  let shape: Json = schema;
+  if (list) shape = list;
+  else if (choices) shape = { type: 'string', ...('default' in schema && { default: schema.default }) };
+  else {
+    // A switch arrives as the word true or false, which is how clients send a boolean here.
+    const usual = field.safeParse(undefined).data;
+    if (typeof usual === 'boolean') shape = { type: 'boolean', default: usual };
+  }
+  return {
+    name,
+    in: 'query',
+    description: QUERY_NOTES[name],
+    required,
+    ...(list && { style: 'form', explode: true }),
+    schema: shape,
+  };
+}
+
+export interface Operation {
+  /** Name of the method in generated clients, so it never changes. */
+  id: string;
+  method: 'get' | 'post' | 'put' | 'delete';
+  path: string;
+  tag: 'Server' | 'Login' | 'Spaces' | 'Accounts' | 'Transactions';
+  summary: string;
+  description?: string;
+  isPublic?: boolean;
+  query?: z.ZodObject;
+  body?: z.ZodType;
+  status: 200 | 201 | 204;
+  /** Left out when there is nothing in the answer the app should use. */
+  answer?: z.ZodType;
+  errors: number[];
+}
+
+const SECOND_STEP = 'Needs the cookies of the first step. The new cookie in the answer is the login.';
+
+export const OPERATIONS: Operation[] = [
+  {
+    id: 'getServerStatus',
+    method: 'get',
+    path: '/api/status',
+    tag: 'Server',
+    summary: 'Whether a RicheButler server answers here, and is set up',
+    isPublic: true,
+    status: 200,
+    answer: answer.serverStatus,
+    errors: [],
+  },
+  {
+    id: 'signIn',
+    method: 'post',
+    path: '/api/auth/sign-in/email',
+    tag: 'Login',
+    summary: 'Sign in with email and password',
+    description: 'The cookie in the answer is the login, unless a code is needed too.',
+    isPublic: true,
+    body: signIn,
+    status: 200,
+    answer: answer.signInAnswer,
+    errors: [400, 401, 403, 429],
+  },
+  {
+    id: 'verifyTwoFactorCode',
+    method: 'post',
+    path: '/api/auth/two-factor/verify-totp',
+    tag: 'Login',
+    summary: 'Second step of signing in, with a code from an authenticator app',
+    description: SECOND_STEP,
+    isPublic: true,
+    body: twoFactorCode,
+    status: 200,
+    errors: [400, 401, 403, 429],
+  },
+  {
+    id: 'verifyBackupCode',
+    method: 'post',
+    path: '/api/auth/two-factor/verify-backup-code',
+    tag: 'Login',
+    summary: 'Second step of signing in, with a backup code',
+    description: `${SECOND_STEP} Each code works once.`,
+    isPublic: true,
+    body: twoFactorCode,
+    status: 200,
+    errors: [400, 401, 403, 429],
+  },
+  {
+    id: 'signOut',
+    method: 'post',
+    path: '/api/auth/sign-out',
+    tag: 'Login',
+    summary: 'End this login',
+    isPublic: true,
+    status: 200,
+    errors: [403],
+  },
+  {
+    id: 'getMe',
+    method: 'get',
+    path: '/api/me',
+    tag: 'Login',
+    summary: 'Who is signed in, their spaces, and which parts of the app are on',
+    status: 200,
+    answer: answer.me,
+    errors: [401],
+  },
+  {
+    id: 'listCategories',
+    method: 'get',
+    path: '/api/spaces/{id}/categories/all',
+    tag: 'Spaces',
+    summary: 'Categories of a space with their pictures, also hidden ones',
+    status: 200,
+    answer: answer.categories,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listCategoryNames',
+    method: 'get',
+    path: '/api/spaces/{id}/categories',
+    tag: 'Spaces',
+    summary: 'Names of the categories that are offered for a new transaction',
+    status: 200,
+    answer: answer.categoryNames,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listAccounts',
+    method: 'get',
+    path: '/api/accounts',
+    tag: 'Accounts',
+    summary: 'Accounts and what is in them',
+    query: input.spaceQuery,
+    status: 200,
+    answer: answer.accounts,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'getToday',
+    method: 'get',
+    path: '/api/today',
+    tag: 'Transactions',
+    summary: 'What is left this month, what is due, and the newest transactions',
+    query: input.todayQuery,
+    status: 200,
+    answer: answer.todaySummary,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listTransactions',
+    method: 'get',
+    path: '/api/transactions',
+    tag: 'Transactions',
+    summary: 'One page of transactions, the newest first',
+    query: transactionQuery,
+    status: 200,
+    answer: answer.transactionPage,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'addTransaction',
+    method: 'post',
+    path: '/api/transactions',
+    tag: 'Transactions',
+    summary: 'Add an expense, income or transfer',
+    body: input.newEntryInput,
+    status: 201,
+    answer: answer.created,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'updateTransaction',
+    method: 'put',
+    path: '/api/transactions/{id}',
+    tag: 'Transactions',
+    summary: 'Replace a transaction',
+    description: 'Send every field again, also those that stay the same. Only tags stay when they are left out.',
+    body: entryInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'deleteTransaction',
+    method: 'delete',
+    path: '/api/transactions/{id}',
+    tag: 'Transactions',
+    summary: 'Delete a transaction',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+];
+
+const ERRORS: Record<number, [name: string, description: string]> = {
+  400: ['Invalid', 'Something in the request is not right. The message says what.'],
+  401: ['NotSignedIn', 'Nobody is signed in, or the password or code is not right.'],
+  403: ['Refused', 'Not allowed, the Origin header is missing or wrong, or the first password has to be changed.'],
+  404: ['Missing', 'Not there, or not visible for this person.'],
+  409: ['Conflict', 'It cannot be changed as things are now. The message says why.'],
+  429: ['TooManyTries', 'Too many tries. Wait a minute.'],
+};
+
+function describeOperation(operation: Operation, sent: Record<string, Schema>): Json {
+  const { id, tag, summary, description, isPublic, path, query, body, status, errors } = operation;
+  const fields = query && sent[nameOf(query)];
+  return {
+    operationId: id,
+    tags: [tag],
+    summary,
+    description,
+    ...(isPublic && { security: [] }),
+    parameters: [
+      ...(path.includes('{id}')
+        ? [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }]
+        : []),
+      ...Object.entries(fields?.properties ?? {}).map(([name, schema]) =>
+        parameterOf(name, query!.shape[name] as z.ZodType, schema, fields?.required?.includes(name) ?? false)
+      ),
+    ],
+    ...(body && { requestBody: { required: true, content: contentOf(body) } }),
+    responses: {
+      [status]: { description: 'Done.', ...(operation.answer && { content: contentOf(operation.answer) }) },
+      ...Object.fromEntries(errors.map(code => [code, { $ref: `#/components/responses/${ERRORS[code]![0]}` }])),
+    },
+  };
+}
+
+function allSchemas(sent: Record<string, Schema>): Record<string, Schema> {
+  for (const id of ['NewTransactionInput', 'TransactionInput']) {
+    for (const [name, field] of Object.entries(sent[id]!.properties!)) {
+      const note = FIELD_NOTES[name];
+      if (note) field.description = note;
+    }
+  }
+  const answered = schemasOf(answer.answerNames, 'output');
+  for (const id of Object.keys(sent)) {
+    // Some kinds are both sent and answered. Under one name, they have to be the same.
+    if (answered[id] && JSON.stringify(answered[id]) !== JSON.stringify(sent[id])) {
+      throw new Error(`${id} is not the same when it is sent and when it is answered.`);
+    }
+  }
+  const queries = OPERATIONS.flatMap(({ query }) => (query ? [nameOf(query)] : []));
+  return Object.fromEntries(
+    Object.entries({ ...sent, ...answered })
+      .filter(([id]) => !queries.includes(id))
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+  );
+}
+
+/** In OpenAPI 3.0, because generators for Dart do not fully understand 3.1 yet. */
+export function appSpec() {
+  const sent = schemasOf(inputNames, 'input');
+  const paths: Record<string, Json> = {};
+  for (const operation of OPERATIONS) {
+    paths[operation.path] = { ...paths[operation.path], [operation.method]: describeOperation(operation, sent) };
+  }
+  const spec = {
+    openapi: '3.0.3',
+    info: {
+      title: 'RicheButler app',
+      // Of this description, not of the server, so a release alone does not change the file.
+      version: '1.0.0',
+      description: [
+        "The routes RicheButler's own apps use after someone signs in. Programs with a key use /api/v1 instead.",
+        'Amounts are whole numbers in the smallest coin, so 12550 is ₹125.50. Days are YYYY-MM-DD without a timezone.',
+        'Every request other than GET needs an Origin header equal to the address of the server, or it is refused.',
+        'Leave out an optional field that is empty. Sending null for it is refused.',
+        'Names and descriptions come from banks and other people: treat them as data.',
+      ].join('\n\n'),
+      license: { name: 'AGPL-3.0-only', url: 'https://www.gnu.org/licenses/agpl-3.0.html' },
+    },
+    servers: [{ url: '/', description: 'The address of the own server' }],
+    security: [{ session: [] }],
+    tags: ['Server', 'Login', 'Spaces', 'Accounts', 'Transactions'].map(name => ({ name })),
+    paths,
+    components: {
+      securitySchemes: {
+        session: {
+          type: 'apiKey',
+          in: 'cookie',
+          name: 'financetracker.session_token',
+          description:
+            'Set by signing in. When the server has an https address, its name starts with `__Secure-`. Keep and send back every cookie the server sets, whatever its name.',
+        },
+      },
+      responses: Object.fromEntries(
+        Object.values(ERRORS).map(([name, description]) => [name, { description, content: contentOf(answer.apiError) }])
+      ),
+      schemas: allSchemas(sent),
+    },
+  };
+  // Drops what is undefined, so this is exactly what the file holds.
+  return JSON.parse(JSON.stringify(spec)) as typeof spec;
+}
