@@ -687,7 +687,6 @@ export default {
   '{word} Add one to the same space first. {link}': '{word} Añade primero una en el mismo espacio. {link}',
   '{word} into {category}': '{word} a {category}',
   '{word} Nothing is added before you have checked the rows.': '{word} No se añade nada hasta que revises las filas.',
-  '{word} The file stays on this device.': '{word} El archivo se queda en este dispositivo.',
   '{word} then, in {currencyName}': '{word} ese día, en {currencyName}',
   '{word} today, in {currencyName}': '{word} hoy, en {currencyName}',
   '{years} years': '{years} años',
@@ -1264,8 +1263,6 @@ export default {
   'Download {label}': 'Descargar {label}',
   'Download the statement from your bank or card as CSV, Excel or PDF, and check it here before anything is saved.':
     'Descarga el extracto de tu banco o tarjeta en CSV, Excel o PDF y revísalo aquí antes de que se guarde nada.',
-  'Download your equity tradebook or order history from your broker as CSV or Excel, from your first trade until today. The file itself is not kept.':
-    'Descarga de tu bróker el registro de operaciones de acciones o el historial de órdenes en CSV o Excel, desde tu primera operación hasta hoy. El archivo en sí no se guarda.',
   'Downloads the public price list from amfiindia.com once a day and keeps only the prices of funds people here hold. AMFI allows its site for personal, non-commercial use, so check that this fits you. When off, prices come from your statements.':
     'Descarga la lista pública de precios de amfiindia.com una vez al día y guarda solo los precios de los fondos que hay aquí. AMFI permite usar su sitio con fines personales y no comerciales, así que comprueba que sea tu caso. Si está desactivado, los precios vienen de tus extractos.',
   'Downloads the public reference rates of the European Central Bank once a day, for accounts in other currencies. Nothing about people here is sent. When off, or for currencies it does not list such as the dirham, people type the rate themselves.':
@@ -1983,8 +1980,6 @@ export default {
   'of {title}': 'de {title}',
   'Of a program that answers like OpenAI, such as Ollama or LM Studio. It usually ends in /v1. From inside Docker, localhost is not your computer: use its address in your network.':
     'De un programa que responda como OpenAI, por ejemplo Ollama o LM Studio. Suele terminar en /v1. Desde Docker, localhost no es tu computadora: usa su dirección en tu red.',
-  'Of a scan or photo, your server gets the picture, and does not keep it.':
-    'Si es un escaneo o una foto, tu servidor recibe la imagen y no la guarda.',
   Off: 'Desactivados',
   'Off keeps them out of inboxes and lock screens.':
     'Si se desactiva, no aparecen en el correo ni en pantallas de bloqueo.',
@@ -2574,19 +2569,9 @@ export default {
   'The day of this statement could not be read.': 'No se pudo leer la fecha de este extracto.',
   'The email could not be sent. Check SMTP_URL, and that the server can reach it.':
     'No se pudo enviar el correo. Revisa SMTP_URL y que el servidor pueda conectar.',
-  'The email with the file usually says what it is. The file is opened on this device. The file and its password are not sent to the server.':
-    'El correo que trae el archivo suele decir cuál es. El archivo se abre en este dispositivo. El archivo y su contraseña no se envían al servidor.',
   'The end date is before the next payment.': 'La fecha de fin es anterior al próximo pago.',
   'The file has no text.': 'El archivo no tiene texto.',
   'The file is empty.': 'El archivo está vacío.',
-  'The file is opened on this device, and only its rows are sent to the server.':
-    'El archivo se abre en este dispositivo y solo sus filas se envían al servidor.',
-  'The file is opened on this device. Its password and your PAN are not sent to the server.':
-    'El archivo se abre en este dispositivo. Ni su contraseña ni tu PAN se envían al servidor.',
-  'The file is opened on this device. The file, its password and your PAN are not sent to the server.':
-    'El archivo se abre en este dispositivo. Ni el archivo, ni su contraseña, ni tu PAN se envían al servidor.',
-  'The file is opened on this device. The PDF, its password, your PAN, address and full account numbers are not sent to the server.':
-    'El archivo se abre en este dispositivo. El PDF, su contraseña, tu PAN, tu dirección y los números de cuenta completos no se envían al servidor.',
   'The file is too large.': 'El archivo es demasiado grande.',
   'The first day the share traded at its new price.': 'El primer día en que la acción cotizó a su nuevo precio.',
   'The fund has no ISIN in this statement, so it cannot be recognised.':
@@ -3698,8 +3683,6 @@ export default {
   'Copy the whole address of that page, and paste it here.': 'Copia la dirección completa de esa página y pégala aquí.',
   'Open Google': 'Abrir Google',
   'Address of that page': 'Dirección de esa página',
-  'Remember the password on this device, and read new statements from my mail by itself':
-    'Recordar la contraseña en este dispositivo y leer solos los extractos nuevos de mi correo',
   'The file is from your mail.': 'El archivo es de tu correo.',
   'Investment statements from your mail': 'Extractos de inversión de tu correo',
   'Should these be added?': '¿Se deben añadir estos?',
@@ -3746,4 +3729,92 @@ export default {
     'Gmail no respondió. Activa primero la API de Gmail en tu proyecto de Google.',
   'The client ID ends with .apps.googleusercontent.com.': 'El ID de cliente termina en .apps.googleusercontent.com.',
   'Enter the client secret.': 'Introduce el secreto del cliente.',
+  Statements: 'Extractos',
+  'The file is opened on this device. After the import, the PDF is kept on your server as it came, encrypted and only for you.':
+    'El archivo se abre en este dispositivo. Después de importar, el PDF se guarda tal como llegó en tu servidor, cifrado y solo para ti.',
+  'Remember the password, and read new statements from my mail by itself':
+    'Recordar la contraseña y leer por sí sola los extractos nuevos de mi correo',
+  'Remember the password for the next file. It is saved encrypted on your server.':
+    'Recordar la contraseña para el próximo archivo. Se guarda cifrada en tu servidor.',
+  'Your hints': 'Tus pistas',
+  'The email with the file usually says what it is. The file is opened on this device.':
+    'El correo con el archivo suele decir cuál es. El archivo se abre en este dispositivo.',
+  'Kept the original of a statement': 'Guardó el original de un extracto',
+  'Deleted the original of a statement': 'Eliminó el original de un extracto',
+  'Saved the password or hint of a file': 'Guardó la contraseña o la pista de un archivo',
+  'Deleted the password or hint of a file': 'Eliminó la contraseña o la pista de un archivo',
+  'This looks like the weekly statement of funds from Upstox, which cannot be read yet. For your shares, import the trades file from Upstox under Investments.':
+    'Parece el extracto semanal de fondos de Upstox, que aún no se puede leer. Para tus acciones, importa el archivo de operaciones de Upstox en Inversiones.',
+  'This looks like the monthly demat statement from Upstox, which cannot be read yet. Import the statement of NSDL or CDSL instead, which has the same shares.':
+    'Parece el extracto demat mensual de Upstox, que aún no se puede leer. Importa en su lugar el extracto de NSDL o CDSL, que tiene las mismas acciones.',
+  'This is a statement of investments, and that part of the app is turned off on this server.':
+    'Es un extracto de inversiones, y esa parte de la app está desactivada en este servidor.',
+  'After the import, the original file is kept on your server, encrypted and only for you.':
+    'Después de importar, el archivo original se guarda en tu servidor, cifrado y solo para ti.',
+  'A scan or photo is read by your server.': 'Un escaneo o una foto los lee tu servidor.',
+  'Saved, with the original file.': 'Guardado, con el archivo original.',
+  'Find it from the file': 'Detectarla a partir del archivo',
+  'Statements of mutual funds (CAS), demat accounts, EPF and NPS can be chosen here too. They open on their own page.':
+    'Aquí también puedes elegir extractos de fondos (CAS), cuentas demat, EPF y NPS. Se abren en su propia página.',
+  'Another account': 'Otra cuenta',
+  'Which account is it for?': '¿Para qué cuenta es?',
+  'looks like a card, {what}.': 'parece de una tarjeta, {what}.',
+  'looks like {what}.': 'parece de {what}.',
+  'Choose an account': 'Elige una cuenta',
+  'To have it found next time, put the name of the bank into the name of the account, or add its last digits on the page of the account.':
+    'Para que se encuentre la próxima vez, pon el nombre del banco en el nombre de la cuenta o añade sus últimos dígitos en la página de la cuenta.',
+  'Leave it empty to try the passwords you saved.': 'Déjalo vacío para probar las contraseñas que guardaste.',
+  'The rows were imported, but the original file could not be kept.':
+    'Las filas se importaron, pero no se pudo guardar el archivo original.',
+  'The original file is kept for you.': 'El archivo original está guardado para ti.',
+  'See statements': 'Ver extractos',
+  'Keeping the original file…': 'Guardando el archivo original…',
+  'Open the original file of {name}': 'Abrir el archivo original de {name}',
+  'Original file': 'Archivo original',
+  'From this statement': 'De este extracto',
+  'EPF passbook': 'Libreta de EPF',
+  'NPS statement': 'Extracto de NPS',
+  'Which one is it for?': '¿Para cuál es?',
+  'A new one': 'Una nueva',
+  '{word} The original file is kept for you when you save.':
+    '{word} Al guardar, el archivo original queda guardado para ti.',
+  'The original files you imported, exactly as they came. They are encrypted on your server, and only you see them, also when an account is shared.':
+    'Los archivos originales que importaste, tal como llegaron. Están cifrados en tu servidor y solo tú los ves, aunque la cuenta sea compartida.',
+  'No statements yet': 'Aún no hay extractos',
+  'From now on, each file you import is kept here. Older imports only kept their rows.':
+    'Desde ahora, cada archivo que importes se guarda aquí. De las importaciones anteriores solo quedaron las filas.',
+  'All accounts': 'Todas las cuentas',
+  'Kept {createdAt}': 'Guardado {createdAt}',
+  'Opens with its password.': 'Se abre con su contraseña.',
+  'Delete the file {name}? The transactions that came from it stay.':
+    '¿Eliminar el archivo {name}? Los movimientos que salieron de él se quedan.',
+  'Passwords of files': 'Contraseñas de archivos',
+  'Saved passwords are tried by themselves when you choose a protected file. If you would rather not save one, write down a hint. Both are encrypted, and only you see them.':
+    'Las contraseñas guardadas se prueban solas cuando eliges un archivo protegido. Si prefieres no guardar una, anota una pista. Ambas están cifradas y solo tú las ves.',
+  'Password of a file': 'Contraseña de un archivo',
+  'This cannot be read any more. Enter it again.': 'Ya no se puede leer. Escríbela de nuevo.',
+  'Hide the password of {name}': 'Ocultar la contraseña de {name}',
+  'Show the password of {name}': 'Mostrar la contraseña de {name}',
+  'HDFC card': 'Tarjeta HDFC',
+  'With a name that is already there, the new password takes the place of the old one.':
+    'Con un nombre que ya existe, la contraseña nueva sustituye a la anterior.',
+  'Leave it empty to save only a hint.': 'Déjalo vacío para guardar solo una pista.',
+  Hint: 'Pista',
+  'First four letters of my name, then day and month of birth':
+    'Las cuatro primeras letras de mi nombre, luego día y mes de nacimiento',
+  'Download your equity tradebook or order history from your broker as CSV or Excel, from your first trade until today. The original file is kept for you after the import.':
+    'Descarga de tu bróker el tradebook de acciones o el historial de órdenes en CSV o Excel, desde tu primera operación hasta hoy. Después de importar, el archivo original se guarda para ti.',
+  'This file was saved with another APP_SECRET. Put the old one back to open it.':
+    'Este archivo se guardó con otro APP_SECRET. Vuelve a poner el anterior para abrirlo.',
+  'This file was changed outside the app and cannot be trusted.':
+    'Este archivo se modificó fuera de la app y no es de fiar.',
+  'Choose a CSV, Excel or PDF file, or a picture.': 'Elige un archivo CSV, Excel o PDF, o una imagen.',
+  'There is no room for more statements. Delete some you no longer need.':
+    'No hay espacio para más extractos. Elimina los que ya no necesites.',
+  'Enter the password, or a hint for it.': 'Escribe la contraseña o una pista.',
+  'You can save up to {v1} passwords. Delete some you no longer need.':
+    'Puedes guardar hasta {v1} contraseñas. Elimina las que ya no necesites.',
+  'Password not found.': 'Contraseña no encontrada.',
+  'Keep the original file': 'Guardar el archivo original',
+  'until {to}': 'hasta el {to}',
 } satisfies Texts;

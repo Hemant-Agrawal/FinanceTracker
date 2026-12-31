@@ -1,5 +1,5 @@
 {
-  "id": "d23490cf-59da-47d2-b4d9-13f33777d9fa",
+  "id": "a38b9698-0f31-4d88-a605-843613249ee1",
   "prevId": "d6f838f0-07b3-42a5-bdc7-036ced809f9e",
   "version": "7",
   "dialect": "postgresql",
@@ -1759,12 +1759,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "balance": {
-          "name": "balance",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
         "status": {
           "name": "status",
           "type": "text",
@@ -2753,6 +2747,77 @@
       },
       "indexes": {},
       "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.file_password": {
+      "name": "file_password",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data": {
+          "name": "data",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "saved_at": {
+          "name": "saved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "file_password_owner_id_index": {
+          "name": "file_password_owner_id_index",
+          "columns": [
+            {
+              "expression": "owner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "file_password_owner_id_auth_user_id_fk": {
+          "name": "file_password_owner_id_auth_user_id_fk",
+          "tableFrom": "file_password",
+          "tableTo": "auth_user",
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -3827,6 +3892,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "file_id": {
+          "name": "file_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -3835,7 +3906,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "holding_import_file_id_index": {
+          "name": "holding_import_file_id_index",
+          "columns": [
+            {
+              "expression": "file_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "holding_import_created_by_auth_user_id_fk": {
           "name": "holding_import_created_by_auth_user_id_fk",
@@ -3844,6 +3931,15 @@
           "columnsFrom": ["created_by"],
           "columnsTo": ["id"],
           "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "holding_import_file_id_statement_file_id_fk": {
+          "name": "holding_import_file_id_statement_file_id_fk",
+          "tableFrom": "holding_import",
+          "tableTo": "statement_file",
+          "columnsFrom": ["file_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "holding_import_account": {
@@ -3917,6 +4013,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "file_id": {
+          "name": "file_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -3925,7 +4027,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "import_batch_file_id_index": {
+          "name": "import_batch_file_id_index",
+          "columns": [
+            {
+              "expression": "file_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "import_batch_created_by_auth_user_id_fk": {
           "name": "import_batch_created_by_auth_user_id_fk",
@@ -3934,6 +4052,15 @@
           "columnsFrom": ["created_by"],
           "columnsTo": ["id"],
           "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "import_batch_file_id_statement_file_id_fk": {
+          "name": "import_batch_file_id_statement_file_id_fk",
+          "tableFrom": "import_batch",
+          "tableTo": "statement_file",
+          "columnsFrom": ["file_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "import_batch_account": {
@@ -4199,24 +4326,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'{}'"
-        },
-        "bank_balance": {
-          "name": "bank_balance",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "bank_balance_date": {
-          "name": "bank_balance_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "bank_balance_at": {
-          "name": "bank_balance_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         },
         "for_splitting": {
           "name": "for_splitting",
@@ -6170,6 +6279,172 @@
           "value": "\"split_share\".\"amount\" > 0"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.statement_file": {
+      "name": "statement_file",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "owner_id": {
+          "name": "owner_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "size": {
+          "name": "size",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "is_locked": {
+          "name": "is_locked",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fingerprint": {
+          "name": "fingerprint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data": {
+          "name": "data",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "statement_file_owner_id_fingerprint_index": {
+          "name": "statement_file_owner_id_fingerprint_index",
+          "columns": [
+            {
+              "expression": "owner_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "fingerprint",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "statement_file_owner_id_auth_user_id_fk": {
+          "name": "statement_file_owner_id_auth_user_id_fk",
+          "tableFrom": "statement_file",
+          "tableTo": "auth_user",
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.statement_file_account": {
+      "name": "statement_file_account",
+      "schema": "",
+      "columns": {
+        "file_id": {
+          "name": "file_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "statement_file_account_account_id_index": {
+          "name": "statement_file_account_account_id_index",
+          "columns": [
+            {
+              "expression": "account_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "statement_file_account_file_id_statement_file_id_fk": {
+          "name": "statement_file_account_file_id_statement_file_id_fk",
+          "tableFrom": "statement_file_account",
+          "tableTo": "statement_file",
+          "columnsFrom": ["file_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "statement_file_account_account_id_ledger_account_id_fk": {
+          "name": "statement_file_account_account_id_ledger_account_id_fk",
+          "tableFrom": "statement_file_account",
+          "tableTo": "ledger_account",
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "statement_file_account_file_id_account_id_pk": {
+          "name": "statement_file_account_file_id_account_id_pk",
+          "columns": ["file_id", "account_id"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.tag": {

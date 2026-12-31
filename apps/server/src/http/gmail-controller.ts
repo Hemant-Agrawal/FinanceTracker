@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, StreamableFile } from '@nestjs/common';
-import type { GmailConnection, MailedStatement, StatementDoubt } from '@richebutler/contract';
+import type { GmailConnection, MailedStatement } from '@richebutler/contract';
 import type { z } from 'zod';
 import type { Config } from '@/config';
 import type { Actor } from '@/core/actor';
@@ -78,7 +78,7 @@ export class GmailController {
     @CurrentActor() actor: Actor,
     @Id() id: string,
     @Body(new input.Check(input.dematRows)) body: z.infer<typeof input.dematRows>
-  ): Promise<{ status: 'imported' | 'held'; doubts: StatementDoubt[] }> {
+  ): Promise<core.StatementReading> {
     return core.readStatement(this.db, actor, this.config.APP_SECRET, id, body.rows);
   }
 

@@ -46,15 +46,15 @@ What waits is not counted until you choose **Add it**. With **Leave out** it nev
 
 A CAS that is found shows under **To check**. Choose **Open it**, enter its password, and import it as usual.
 
-Tick **Remember the password on this device**, and the next ones are read by themselves while the app is open in this browser. One that only carries on what you have is imported, and you get a notification. It waits for you when something is new or missing in it, or when its numbers do not fit.
+Tick **Remember the password**, and the next ones are read by themselves while the app is open. One that only carries on what you have is imported, and you get a notification. It waits for you when something is new or missing in it, or when its numbers do not fit.
 
-- The password stays in this browser, encrypted, and goes when you log out. The server never gets it.
-- Remembering needs [HTTPS](../../server/https/), or the computer that runs the server. Browsers do not offer it otherwise.
+- The password is saved encrypted on your server, and only you see it. Change or delete it under [Statements](../kept-statements/#passwords-of-files).
+- The original of a statement that is imported is [kept for you](../kept-statements/).
 
 ## Good to know
 
 - **Only reading.** The permission does not allow sending, changing or deleting mail. It does cover the whole mailbox, because Google offers nothing smaller. The app only asks for mail of banks and registrars.
-- **No mail is kept,** only the payment and a fingerprint. The access is stored encrypted.
+- **No mail is kept,** only the payment, a fingerprint, and the investment statements you import. The access is stored encrypted.
 - **Take it back** any time with **Disconnect**, or in your [Google account](https://myaccount.google.com/connections).
 - **"Google ended the access"** can come after you changed your Google password. Connect again.
 

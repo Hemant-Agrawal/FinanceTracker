@@ -156,7 +156,6 @@ import { actionsWith } from '@/pages/history-words';
 import { request, RequestError } from '@/lib/http';
 import { smaller, squareOf } from '@/lib/picture';
 import { addPasskey, askForPasskey, type Passkey } from '@/lib/passkey';
-import { forgetPasswords } from '@/lib/file-password';
 import { dropWaiting, forgetSaved, isOfflineOn, keepForLater, markProblem, readQueue } from '@/lib/offline';
 import { byTitle, categoriesWith } from '@/lib/wording';
 
@@ -285,7 +284,6 @@ async function startSession(): Promise<void> {
 export async function logOut(): Promise<void> {
   await request('POST', '/auth/sign-out', {});
   await forgetSaved();
-  await forgetPasswords();
   await navigator.clearAppBadge?.().catch(() => {});
   localStorage.removeItem('space');
   // A full reload drops everything held in memory.
@@ -712,7 +710,7 @@ export const useServerInfo = () =>
 /** The answer to a change that waits on this device. */
 const KEPT = { id: '' };
 
-function useChange<Input, Output>(run: (input: Input) => Promise<Output>) {
+export function useChange<Input, Output>(run: (input: Input) => Promise<Output>) {
   const client = useQueryClient();
   const busy = useRef(false);
   const mutation = useMutation({
@@ -828,7 +826,11 @@ export const useFinishGmail = () => useChange((address: string) => request('POST
 export const useSyncGmail = () => useChange(() => request('POST', '/gmail/sync'));
 export const useRemoveGmail = () => useChange(() => request('DELETE', '/gmail'));
 export const readMailedStatement = (id: string, rows: string[]) =>
-  request<{ status: 'imported' | 'held'; doubts: StatementDoubt[] }>('POST', `/gmail/statements/${id}/read`, { rows });
+  request<{ status: 'imported' | 'held'; doubts: StatementDoubt[]; imports: string[] }>(
+    'POST',
+    `/gmail/statements/${id}/read`,
+    { rows }
+  );
 export const useCloseMailedStatement = () =>
   useChange(({ id, imported }: { id: string; imported: boolean }) =>
     request('POST', `/gmail/statements/${id}/close`, { imported })
