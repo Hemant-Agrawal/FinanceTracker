@@ -4,6 +4,10 @@ What people notice in each version. The release takes its notes from here, and t
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.3.9
+
 ### New
 
 - **Forgot password?** sends a link by email, when email is set up on the server.
