@@ -26,6 +26,20 @@ describe('reading an EPF passbook', () => {
     expect(readPassbook(running, 'epf')).toEqual({ day: '2026-04-14', value: 1_68_200_00, invested: null });
   });
 
+  it('counts money that came from an earlier employer', () => {
+    const moved = EPF.map(row =>
+      row
+        .replace(/^(Total Transfer-Ins.*\]) 0 0 0$/, '$1 30,000 10,000 0')
+        .replace('1,19,850 60,725', '1,49,850 70,725')
+    );
+    expect(readPassbook(moved, 'epf')).toEqual({ day: '2026-03-31', value: 2_20_575_00, invested: null });
+  });
+
+  it('reads rows with a Hindi name before the English one', () => {
+    const running = EPF.filter(row => !/^(Closing|Int\.)/.test(row)).map(row => row.replace(/^(OB|Total)/, 'कुल $1'));
+    expect(readPassbook(running, 'epf').value).toBe(1_68_200_00);
+  });
+
   it('stops when the sums do not fit', () => {
     const wrong = EPF.map(row => row.replace('1,19,850', '1,91,850'));
     expect(() => readPassbook(wrong, 'epf')).toThrow('do not add up');

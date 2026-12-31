@@ -305,10 +305,21 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 
 ## On a phone
 
-- The web app can be installed from the browser, with a button under Settings where the browser allows it. There is no app store version.
+- The web app can be installed from the browser, with a button under Settings where the browser allows it. The app for Android and iOS is not in any app store yet.
 - Adding money without a connection is a switch for each device, off at first, because it keeps account names, balances and categories on that device. Turning it off or logging out deletes them.
 - Entries wait on the device and are sent when the server answers. Each has its id from the start, so sending twice adds it once. What the server refuses stays there with the reason. Entries that were not sent yet stay on the device after logging out, for the person who made them.
 - Only adding works without a connection, not looking things up, splitting or changing. It needs HTTPS.
+
+## Mobile app
+
+`apps/mobile` is an app for Android and iOS, made with Flutter. It talks to one server that the person types in, and needs no other service.
+
+- The first version has the server address, login with two-factor and backup codes, Today, accounts, the list of transactions with search and filters, and adding, changing and deleting one. Everything else is in the browser: passkeys, adding accounts, choosing a first password, undoing a delete.
+- Rules stay on the server. The app shows what it returns, and only checks whether something was typed.
+- It logs in like the web app, with the same session cookie. That is in the Keychain of iOS or encrypted with the Keystore of Android, and left out of backups. It is only ever sent to the address that was typed. Changes carry that address as `Origin`, because the server refuses them otherwise.
+- An address without `https://` is tried with encryption first. Plain http is allowed, because a server at home often has no certificate, and the login page warns about it. An invalid certificate is an error and never a reason to fall back to http.
+- The client in `apps/mobile/openapi` is generated from `packages/contract/openapi.json` and never edited. A test fails when it is older than the description. Values that only a newer server knows do not stop the app.
+- A new transaction gets its id on the phone, so sending it again after a lost connection does not add it twice.
 
 ## Loans and net worth
 
@@ -491,14 +502,14 @@ First step: app shell, today screen and transactions table on marked sample data
 
 ## Not planned
 
-Native mobile app, envelope budgeting, plugins, built-in chat, broker connections, tax reports, moving money, WhatsApp.
+Envelope budgeting, plugins, built-in chat, broker connections, tax reports, moving money, WhatsApp.
 
 ## Still open
 
-- CAS import is tested with made-up PDFs in the CAMS and KFintech layout. It still has to be tried with real statements.
+- CAS import is tested with made-up PDFs in the CAMS and KFintech layout, and with lines in the variants that others who read these files describe. It still has to be tried with real statements.
 - Usage terms for exchange price files need checking.
-- Statements in PDF, the CAS of NSDL and CDSL, the EPF passbook and the NPS statement are tested only with made-up files in the usual layouts. Real ones, with the details removed, still have to be tried.
+- The account statement of HDFC, the card statements of HDFC, ICICI and Scapia, and the CAS of CDSL were tried once with real files, which are not kept. Statements of other banks, the CAS of NSDL, the EPF passbook and the NPS statement are tested only with made-up files in the usual layouts. Not read yet, but refused: statements with dates without a year or amounts without paise, such as the PDF of Paytm. Its Excel file works. In statements that centre each row, a part of a description can land at the row before. Amounts stay right.
 - Bank mail was compared with real mails of HDFC, ICICI and Scapia Federal in December 2026, and the tests copy their wording. Other banks are tested only with made-up mails. Connecting to a real Google account and opening a real CAS from mail still have to be tried.
 - Excel files with a password cannot be opened.
-- Bank messages are read by the usual shapes, tested only with made-up ones. Real messages of each bank, with the details removed, still have to be tried.
+- Bank messages are read by the usual shapes, tested with made-up ones in the known wording of the larger banks. Real messages of each bank, with the details removed, still have to be tried.
 - The Hindi, German, Spanish and French texts were written by an AI and have not been read by native speakers yet.
