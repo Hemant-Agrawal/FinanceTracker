@@ -471,6 +471,17 @@ export const endingsInput = z.object({
   endings: z.array(z.string().regex(/^\d{3,4}$/, 'Enter the last 3 or 4 digits.')).max(10),
 });
 export const messageKeyInput = z.object({ name });
+export const gmailInput = z.object({
+  clientId: z
+    .string('Enter the client ID.')
+    .trim()
+    .regex(/^[\w-]{5,200}\.apps\.googleusercontent\.com$/, 'The client ID ends with .apps.googleusercontent.com.'),
+  clientSecret: z.string('Enter the client secret.').trim().min(10, 'Enter the client secret.').max(200),
+});
+export const gmailAnswer = z.object({
+  address: z.string('Paste the address.').trim().min(1, 'Paste the address.').max(4000),
+});
+export const closeStatementInput = z.object({ imported: z.boolean('Say whether it was imported.') });
 export const placeInput = z.object({ accountId: z.uuid('Choose an account.') });
 export const exportQuery = z.object({ today: day });
 

@@ -2581,6 +2581,8 @@ export default {
   'The file is empty.': 'El archivo está vacío.',
   'The file is opened on this device, and only its rows are sent to the server.':
     'El archivo se abre en este dispositivo y solo sus filas se envían al servidor.',
+  'The file is opened on this device. Its password and your PAN are not sent to the server.':
+    'El archivo se abre en este dispositivo. Ni su contraseña ni tu PAN se envían al servidor.',
   'The file is opened on this device. The file, its password and your PAN are not sent to the server.':
     'El archivo se abre en este dispositivo. Ni el archivo, ni su contraseña, ni tu PAN se envían al servidor.',
   'The file is opened on this device. The PDF, its password, your PAN, address and full account numbers are not sent to the server.':
@@ -3658,4 +3660,83 @@ export default {
     'Esto lo deciden los ajustes de este servidor. Cámbialo allí.',
   'Decided by {name} in the settings of this server.': 'Lo decide {name} en los ajustes de este servidor.',
   '₹1,25,000 a year is free, over everything you sell.': '₹1,25,000 al año están libres, sobre todo lo que vendas.',
+  'Bank mail': 'Correo del banco',
+  'Set up bank mail': 'Configurar el correo del banco',
+  'Your bank sends an email for each payment. This server looks for them in your Gmail every 15 minutes and writes the payments down. It may only read, asks for nothing but mail of banks and investment statements, and keeps the payment but not the mail.':
+    'Tu banco envía un correo por cada pago. Este servidor los busca en tu Gmail cada 15 minutos y anota los pagos. Solo puede leer, pide únicamente correos de bancos y extractos de inversión, y guarda el pago, pero no el correo.',
+  'A payment that also came as a text message, or that you typed yourself, is added only once. Mail with an unconfirmed sender, a second mail that looks the same, and unusually large payments wait for your approval.':
+    'Un pago que también llegó por SMS o que anotaste tú se añade una sola vez. Los correos con remitente sin confirmar, un segundo correo que parece igual y los pagos inusualmente grandes esperan tu aprobación.',
+  'What waits for you is under {link}': 'Lo que te espera está en {link}',
+  'Disconnect Gmail? Payments that were read stay.': '¿Desconectar Gmail? Los pagos ya leídos se quedan.',
+  'Last looked {time}': 'Última consulta {time}',
+  'New mail is read from now on.': 'Los correos nuevos se leen a partir de ahora.',
+  'Gmail did not answer the last time. It is tried again by itself.':
+    'Gmail no respondió la última vez. Se volverá a intentar solo.',
+  'Looking…': 'Buscando…',
+  'Look now': 'Buscar ahora',
+  'Google ended the access, so no new payments are read. Connect again below.':
+    'Google terminó el acceso, así que no se leen pagos nuevos. Vuelve a conectar abajo.',
+  'Connect Gmail': 'Conectar Gmail',
+  'Google asks you to make a client of your own first. It is free and takes about ten minutes. {link}':
+    'Google pide que primero crees tu propio cliente. Es gratis y lleva unos diez minutos. {link}',
+  'Show me each step': 'Ver cada paso',
+  'Client ID': 'ID de cliente',
+  'Client secret': 'Secreto del cliente',
+  'Kept encrypted on this server.': 'Se guarda cifrado en este servidor.',
+  'Agree at Google': 'Aceptar en Google',
+  'Open Google, choose your account and allow reading your mail.':
+    'Abre Google, elige tu cuenta y permite leer tu correo.',
+  'Your browser then says that a page cannot be reached. That is expected.':
+    'Tu navegador dirá entonces que no se puede acceder a una página. Es lo esperado.',
+  'Copy the whole address of that page, and paste it here.': 'Copia la dirección completa de esa página y pégala aquí.',
+  'Open Google': 'Abrir Google',
+  'Address of that page': 'Dirección de esa página',
+  'Remember the password on this device, and read new statements from my mail by itself':
+    'Recordar la contraseña en este dispositivo y leer solos los extractos nuevos de mi correo',
+  'The file is from your mail.': 'El archivo es de tu correo.',
+  'Investment statements from your mail': 'Extractos de inversión de tu correo',
+  'Should these be added?': '¿Se deben añadir estos?',
+  'It could not be confirmed who sent it. Compare the address with an earlier one first.':
+    'No se pudo confirmar quién lo envió. Compara antes la dirección con una anterior.',
+  'Choose once which account it goes into. The next one goes there by itself.':
+    'Elige una vez a qué cuenta va. El siguiente irá allí solo.',
+  'It has something that was not here before.': 'Tiene algo que antes no estaba aquí.',
+  'Something that is here is missing in it.': 'Le falta algo que está aquí.',
+  'Its numbers do not fit what is here.': 'Sus números no encajan con lo que hay aquí.',
+  'A part of it could not be read.': 'Una parte no se pudo leer.',
+  'CAS from {sender}': 'CAS de {sender}',
+  'It has not been opened yet.': 'Aún no se ha abierto.',
+  'Open it': 'Abrirlo',
+  'It could not be confirmed that this mail is from your bank. Look in the app of your bank first.':
+    'No se pudo confirmar que este correo sea de tu banco. Mira antes en la app de tu banco.',
+  'Another mail named the same amount on this day. It may be the same payment.':
+    'Otro correo indicó el mismo importe ese día. Puede ser el mismo pago.',
+  'This is far more than you usually pay from this account.': 'Es mucho más de lo que sueles pagar desde esta cuenta.',
+  'Add it': 'Añadirlo',
+  'Connected Gmail': 'Conectó Gmail',
+  'Disconnected Gmail': 'Desconectó Gmail',
+  'Gmail is not connected.': 'Gmail no está conectado.',
+  'Gmail is connected already. Disconnect it first.': 'Gmail ya está conectado. Desconéctalo primero.',
+  'Start again with the first step.': 'Empieza de nuevo por el primer paso.',
+  'Copy the whole address, from http up to its end.': 'Copia la dirección completa, desde http hasta el final.',
+  'Google was not allowed to connect. Try again and agree.':
+    'No se permitió la conexión en Google. Inténtalo de nuevo y acepta.',
+  'This address belongs to an earlier try. Start again with the first step.':
+    'Esta dirección es de un intento anterior. Empieza de nuevo por el primer paso.',
+  'Your mail is being read right now. Wait a minute.': 'Tu correo se está leyendo ahora mismo. Espera un minuto.',
+  'Google ended the access. Connect Gmail again.': 'Google terminó el acceso. Vuelve a conectar Gmail.',
+  'Gmail cannot be reached right now. Try again later.': 'No se puede acceder a Gmail ahora. Inténtalo más tarde.',
+  'This statement is no longer waiting.': 'Este extracto ya no está en espera.',
+  'The mail has no statement any more.': 'El correo ya no tiene ningún extracto.',
+  'Google does not know this client. Check the client ID and its secret.':
+    'Google no conoce este cliente. Revisa el ID de cliente y su secreto.',
+  'This address was used before or is too old. Start again with the first step.':
+    'Esta dirección ya se usó o es demasiado antigua. Empieza de nuevo por el primer paso.',
+  'Google cannot be reached right now. Try again later.': 'No se puede acceder a Google ahora. Inténtalo más tarde.',
+  'Google gave no permission to read mail. Start again, and tick the box for it.':
+    'Google no dio permiso para leer el correo. Empieza de nuevo y marca la casilla.',
+  'Gmail did not answer. Turn on the Gmail API for your Google project first.':
+    'Gmail no respondió. Activa primero la API de Gmail en tu proyecto de Google.',
+  'The client ID ends with .apps.googleusercontent.com.': 'El ID de cliente termina en .apps.googleusercontent.com.',
+  'Enter the client secret.': 'Introduce el secreto del cliente.',
 } satisfies Texts;

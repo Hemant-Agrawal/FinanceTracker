@@ -11,6 +11,8 @@ import helmet from 'helmet';
 import { CLIENT_IP_HEADER, createAuth, OPEN_PATHS } from '@/auth';
 import { Scanner } from '@/scanner';
 import { askModel as askAiModel } from '@/ai-model';
+import { gmailApi } from '@/gmail-api';
+import type { Gmail } from '@/core/gmail';
 import type { AskModel } from '@/core/file-reader';
 import type { BackupService } from '@/backup/service';
 import type { Config } from '@/config';
@@ -35,6 +37,7 @@ import { ImportsController } from '@/http/imports-controller';
 import { ApiKeysController } from '@/http/api-keys-controller';
 import { createMessageHandler } from '@/http/bank-messages';
 import { createApiHandler } from '@/api/handler';
+import { GmailController } from '@/http/gmail-controller';
 import { EverydayController } from '@/http/everyday-controller';
 import { createMcpHandler } from '@/mcp/http';
 import { AccessController, BackupsController, LedgerController, SpacesController } from '@/http/controllers';
@@ -46,7 +49,7 @@ import { limitVisitors } from '@/http/limits';
 import { SameOriginGuard, SessionGuard } from '@/http/guards';
 import type { Jobs } from '@/jobs';
 import { loadFromGitHub, type LoadReleases } from '@/updates';
-import { ASK_MODEL, AUTH, BACKUPS, CONFIG, DATABASE, JOBS, LOAD_RELEASES, MAILER, SCANNER } from '@/http/tokens';
+import { ASK_MODEL, AUTH, BACKUPS, CONFIG, DATABASE, GMAIL, JOBS, LOAD_RELEASES, MAILER, SCANNER } from '@/http/tokens';
 
 @Module({
   controllers: [
@@ -69,6 +72,7 @@ import { ASK_MODEL, AUTH, BACKUPS, CONFIG, DATABASE, JOBS, LOAD_RELEASES, MAILER
     HandoverController,
     AssistantsController,
     EverydayController,
+    GmailController,
     ApiKeysController,
     TagsController,
     HistoryController,
@@ -85,6 +89,8 @@ interface AppParts {
   sendEmail: SendEmail | null;
   /** Replaced in tests, so they never ask a real AI model. */
   askModel?: AskModel;
+  /** Replaced in tests, so they never ask Google. */
+  gmail?: Gmail;
   /** Replaced in tests, so they never ask GitHub. */
   loadReleases?: LoadReleases;
   /** Holds the built web app. Left out in development. */
@@ -94,7 +100,7 @@ interface AppParts {
 /** Tries to get in with a link, from one visitor. */
 const ENTRIES_PER_MINUTE = 20;
 /** Where statements are sent, up to 8 MB. */
-const STATEMENTS = ['/api/imports', '/api/investments/statements', '/api/investments/trades'];
+const STATEMENTS = ['/api/imports', '/api/investments/statements', '/api/investments/trades', '/api/gmail/statements'];
 const FILES = '/api/transactions/:id/files';
 const PICTURE = '/api/me/picture';
 
@@ -106,6 +112,7 @@ export async function createApp({
   sendEmail,
   webFolder,
   askModel = askAiModel,
+  gmail = gmailApi,
   loadReleases = loadFromGitHub,
 }: AppParts) {
   fixFeatures(config.features);
@@ -122,6 +129,7 @@ export async function createApp({
         { provide: MAILER, useValue: sendEmail },
         { provide: SCANNER, useValue: new Scanner(config.ML_URL) },
         { provide: ASK_MODEL, useValue: askModel },
+        { provide: GMAIL, useValue: gmail },
         { provide: LOAD_RELEASES, useValue: loadReleases },
         SameOriginGuard,
         SessionGuard,

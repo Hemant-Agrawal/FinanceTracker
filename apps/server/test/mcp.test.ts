@@ -48,6 +48,7 @@ beforeAll(async () => {
     sendEmail: null,
     sendPush: async () => 'sent',
     appUrl: APP_URL,
+    readGmail: async () => {},
   });
   app = await createApp({ config, db, backups, jobs, sendEmail: null });
   await app.listen(0, '127.0.0.1');

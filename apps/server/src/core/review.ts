@@ -6,7 +6,7 @@ import { CoreError } from '@/core/errors';
 import { saveRule } from '@/core/rules';
 import { listSpaces, requireRole, visibleSpaces } from '@/core/spaces';
 import type { Database, Queryable } from '@/db/client';
-import { bankMessage, ledgerTransaction } from '@/db/schema';
+import { bankMessage, gmailStatement, ledgerTransaction } from '@/db/schema';
 
 // Statements and bank messages are sorted by themselves where that is sure. The rest waits here for one look.
 
@@ -16,9 +16,11 @@ const waiting = and(eq(ledgerTransaction.needsReview, true), isNull(ledgerTransa
 export async function countReview(db: Queryable, actor: Actor): Promise<number> {
   const editable = (await listSpaces(db, actor)).filter(space => space.role !== 'viewer').map(space => space.id);
   const messages = and(eq(bankMessage.userId, actor.userId), eq(bankMessage.status, 'waiting'));
+  const statements = and(eq(gmailStatement.userId, actor.userId), inArray(gmailStatement.status, ['found', 'held']));
   return (
     (await db.$count(ledgerTransaction, and(waiting, inArray(ledgerTransaction.spaceId, editable)))) +
-    (await db.$count(bankMessage, messages))
+    (await db.$count(bankMessage, messages)) +
+    (await db.$count(gmailStatement, statements))
   );
 }
 

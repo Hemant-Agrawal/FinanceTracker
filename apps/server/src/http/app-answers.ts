@@ -112,6 +112,7 @@ const featureKey = z.enum([
   'exchange_rates',
   'update_check',
   'messages',
+  'gmail',
   'reports',
   'rewards',
   'handover',

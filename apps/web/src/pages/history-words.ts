@@ -113,6 +113,8 @@ const ACTIONS: Record<string, string> = {
   'api_key.remove': t('Deleted an API key'),
   'message_key.add': t('Connected a phone for bank messages'),
   'message_key.remove': t('Disconnected a phone for bank messages'),
+  'gmail.connect': t('Connected Gmail'),
+  'gmail.disconnect': t('Disconnected Gmail'),
   'data.export': t('Exported data'),
   'user.login': t('Logged in'),
   'user.password_used': t('Entered the right password'),
