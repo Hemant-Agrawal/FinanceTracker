@@ -201,7 +201,7 @@
   "upTo": "Jusqu’à {amount}",
   "fromTo": "{from} – {to}",
   "orMore": "{amount} ou plus",
-  "searchHint": "Rechercher un nom, une catégorie ou un compte",
+  "searchHint": "Rechercher des opérations",
   "noMatches": "Aucune opération correspondante",
   "clearSearch": "Effacer la recherche et le filtre",
   "noMatchesText": "Essayez un mot plus court ou moins de filtres.",
@@ -215,6 +215,5 @@
   "menuOf": "Menu, {name}",
   "fromTitle": "Du",
   "toTitle": "Au",
-  "apply": "OK",
   "clearSearchText": "Effacer la recherche"
 }

@@ -201,7 +201,7 @@
   "upTo": "{amount} तक",
   "fromTo": "{from} से {to}",
   "orMore": "{amount} या ज़्यादा",
-  "searchHint": "नाम, श्रेणी या खाता खोजें",
+  "searchHint": "लेन-देन खोजें",
   "noMatches": "कोई मिलता-जुलता लेन-देन नहीं",
   "clearSearch": "खोज और फ़िल्टर हटाएँ",
   "noMatchesText": "छोटा शब्द या कम फ़िल्टर आज़माएँ।",
@@ -215,6 +215,5 @@
   "menuOf": "मेन्यू, {name}",
   "fromTitle": "शुरू",
   "toTitle": "अंत",
-  "apply": "लागू करें",
   "clearSearchText": "खोज हटाएँ"
 }

@@ -201,7 +201,7 @@
   "upTo": "Bis {amount}",
   "fromTo": "{from} bis {to}",
   "orMore": "{amount} oder mehr",
-  "searchHint": "Name, Kategorie oder Konto suchen",
+  "searchHint": "Buchungen durchsuchen",
   "noMatches": "Keine passenden Buchungen",
   "clearSearch": "Suche und Filter löschen",
   "noMatchesText": "Versuche ein kürzeres Wort oder weniger Filter.",
@@ -215,6 +215,5 @@
   "menuOf": "Menü, {name}",
   "fromTitle": "Von",
   "toTitle": "Bis",
-  "apply": "Los",
   "clearSearchText": "Suche löschen"
 }

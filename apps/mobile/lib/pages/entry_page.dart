@@ -118,15 +118,18 @@ class _EntryPageState extends ConsumerState<EntryPage> {
         title: Text(row == null ? texts.add : texts.changeEntry(fixedName(texts, row.description))),
       ),
       body: SafeArea(
-        // The bar with the button goes down to the edge, and keeps clear of it by itself.
+        // The bar with the button goes to the edges, and keeps clear of them by itself.
         bottom: false,
+        left: false,
+        right: false,
         child: switch (accounts) {
           AsyncValue(:final value?) => _form(texts, value),
-          AsyncError(:final error) => Problem(
-            text: failureText(texts, error),
-            onRetry: () => ref.invalidate(accountsProvider),
+          AsyncError(:final error) => _Narrow(
+            child: Problem(text: failureText(texts, error), onRetry: () => ref.invalidate(accountsProvider)),
           ),
-          _ => const Padding(padding: EdgeInsets.all(Sizes.side), child: Skeleton(height: 220)),
+          _ => const _Narrow(
+            child: Padding(padding: EdgeInsets.all(Sizes.side), child: Skeleton(height: 220)),
+          ),
         },
       ),
     );
@@ -353,9 +356,13 @@ class _Narrow extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Center(
-    heightFactor: 1,
-    child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: child),
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    bottom: false,
+    child: Center(
+      heightFactor: 1,
+      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: child),
+    ),
   );
 }
 

@@ -21,7 +21,8 @@ class TransactionsPage extends StatelessWidget {
     builder: (context, size) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (size.maxHeight > 480)
+        // Of the whole screen, so nothing jumps under a finger when the keyboard opens.
+        if (MediaQuery.sizeOf(context).height > 500)
           Padding(
             padding: const EdgeInsets.fromLTRB(Sizes.side, Sizes.side, Sizes.side, Sizes.gap),
             child: Heading(Texts.of(context).transactions),

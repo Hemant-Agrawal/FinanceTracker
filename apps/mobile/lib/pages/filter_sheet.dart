@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +15,7 @@ import 'package:richebutler/utils/money.dart';
 import 'package:richebutler/utils/wording.dart';
 import 'package:richebutler/widgets/filter_pill.dart';
 import 'package:richebutler/widgets/money_input.dart';
+import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler/widgets/transaction_filters.dart';
 import 'package:richebutler_api/api.dart' show Category, CategoryKind, EntryTypeFilter, SpaceKind, Tag;
 
@@ -25,11 +28,18 @@ Future<void> showFilterSheet(BuildContext context) => showModalBottomSheet<void>
 );
 
 /// Every filter. Each works at once, and the button at the bottom says how many transactions are left.
-class FilterSheet extends ConsumerWidget {
+class FilterSheet extends ConsumerStatefulWidget {
   const FilterSheet({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FilterSheet> createState() => _FilterSheetState();
+}
+
+class _FilterSheetState extends ConsumerState<FilterSheet> {
+  final _amounts = GlobalKey<_AmountsState>();
+
+  @override
+  Widget build(BuildContext context) {
     final texts = Texts.of(context);
     final filter = ref.watch(filterProvider);
     final me = ref.watch(signedInProvider).me;
@@ -82,110 +92,113 @@ class FilterSheet extends ConsumerWidget {
             ),
           ),
           Flexible(
-            child: ListView(
-              shrinkWrap: true,
+            // Not a list that forgets what is out of sight, such as a typed amount.
+            child: SingleChildScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-              children: [
-                if (spaces.length > 1)
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (spaces.length > 1)
+                    _Group(
+                      title: texts.space,
+                      children: [
+                        for (final (id, name) in [
+                          (null, texts.allMoney),
+                          for (final space in spaces) (space.id, spaceTitle(texts, space.name)),
+                        ])
+                          FilterPill(label: name, isOn: filter.spaceId == id, onTap: () => set(filter.withSpace(id))),
+                      ],
+                    ),
                   _Group(
-                    title: texts.space,
+                    title: texts.type,
                     children: [
-                      for (final (id, name) in [
-                        (null, texts.allMoney),
-                        for (final space in spaces) (space.id, spaceTitle(texts, space.name)),
-                      ])
-                        FilterPill(label: name, isOn: filter.spaceId == id, onTap: () => set(filter.withSpace(id))),
+                      for (final (type, label) in typesOf(texts))
+                        FilterPill(
+                          label: label,
+                          isOn: filter.type == type,
+                          // Moved money has no category, and the two kinds have different ones.
+                          onTap: () => set(filter.copyWith(type: type, categories: const {})),
+                        ),
                     ],
                   ),
-                _Group(
-                  title: texts.type,
-                  children: [
-                    for (final (type, label) in typesOf(texts))
-                      FilterPill(
-                        label: label,
-                        isOn: filter.type == type,
-                        // Moved money has no category, and the two kinds have different ones.
-                        onTap: () => set(filter.copyWith(type: type, categories: const {})),
-                      ),
-                  ],
-                ),
-                _Group(
-                  title: texts.date,
-                  below: _Days(
-                    period: filter.period,
-                    onChanged: (period) => set(filter.copyWith(period: period)),
+                  _Group(
+                    title: texts.date,
+                    below: _Days(
+                      period: filter.period,
+                      onChanged: (period) => set(filter.copyWith(period: period)),
+                    ),
+                    children: [
+                      for (final period in [
+                        anyTime,
+                        months.thisMonth,
+                        months.lastMonth,
+                        months.lastMonths,
+                        months.financialYear,
+                      ])
+                        FilterPill(
+                          label: periodTitle(texts, period),
+                          isOn: filter.period == period,
+                          onTap: () => set(filter.copyWith(period: period)),
+                        ),
+                    ],
                   ),
-                  children: [
-                    for (final period in [
-                      anyTime,
-                      months.thisMonth,
-                      months.lastMonth,
-                      months.lastMonths,
-                      months.financialYear,
-                    ])
-                      FilterPill(
-                        label: periodTitle(texts, period),
-                        isOn: filter.period == period,
-                        onTap: () => set(filter.copyWith(period: period)),
-                      ),
-                  ],
-                ),
-                _Group(
-                  title: texts.amount,
-                  below: _Amounts(
-                    // Starts again when another range was chosen above.
-                    key: ValueKey(filter.amount),
-                    range: filter.amount,
-                    onChanged: (range) => set(filter.copyWith(amount: range)),
+                  _Group(
+                    title: texts.amount,
+                    below: _Amounts(
+                      key: _amounts,
+                      range: filter.amount,
+                      // From the filter of that moment, because this can come a little later.
+                      onChanged: (range) => set(ref.read(filterProvider).copyWith(amount: range)),
+                    ),
+                    children: [
+                      for (final range in [anyAmount, ...amountRanges])
+                        FilterPill(
+                          label: amountTitle(texts, range),
+                          isOn: filter.amount == range,
+                          onTap: () => set(filter.copyWith(amount: range)),
+                        ),
+                    ],
                   ),
-                  children: [
-                    for (final range in [anyAmount, ...amountRanges])
-                      FilterPill(
-                        label: amountTitle(texts, range),
-                        isOn: filter.amount == range,
-                        onTap: () => set(filter.copyWith(amount: range)),
-                      ),
-                  ],
-                ),
-                if (categories.isNotEmpty)
-                  _LongGroup(
-                    title: texts.category,
-                    items: categories,
-                    chosen: filter.categories,
-                    labelOf: (name) => categoryTitle(texts, name),
-                    onTap: (name) => set(filter.copyWith(categories: toggled(filter.categories, name))),
+                  if (categories.isNotEmpty)
+                    _LongGroup(
+                      title: texts.category,
+                      items: categories,
+                      chosen: filter.categories,
+                      labelOf: (name) => categoryTitle(texts, name),
+                      onTap: (name) => set(filter.copyWith(categories: toggled(filter.categories, name))),
+                    ),
+                  if (accounts.length > 1)
+                    _LongGroup(
+                      title: texts.accounts,
+                      items: accounts.map((account) => account.id).toList(),
+                      chosen: filter.accounts,
+                      labelOf: (id) => accounts.firstWhere((account) => account.id == id).name,
+                      iconOf: (id) => lookOf(texts, accounts.firstWhere((account) => account.id == id)).icon,
+                      onTap: (id) => set(filter.copyWith(accounts: toggled(filter.accounts, id))),
+                    ),
+                  _Group(
+                    title: texts.onlyWith,
+                    children: [
+                      for (final (mark, label, icon) in marksOf(texts, me))
+                        FilterPill(
+                          label: label,
+                          icon: icon,
+                          isOn: filter.only.contains(mark),
+                          onTap: () => set(filter.copyWith(only: toggled(filter.only, mark))),
+                        ),
+                    ],
                   ),
-                if (accounts.length > 1)
-                  _LongGroup(
-                    title: texts.accounts,
-                    items: accounts.map((account) => account.id).toList(),
-                    chosen: filter.accounts,
-                    labelOf: (id) => accounts.firstWhere((account) => account.id == id).name,
-                    iconOf: (id) => lookOf(texts, accounts.firstWhere((account) => account.id == id)).icon,
-                    onTap: (id) => set(filter.copyWith(accounts: toggled(filter.accounts, id))),
-                  ),
-                _Group(
-                  title: texts.onlyWith,
-                  children: [
-                    for (final (mark, label, icon) in marksOf(texts, me))
-                      FilterPill(
-                        label: label,
-                        icon: icon,
-                        isOn: filter.only.contains(mark),
-                        onTap: () => set(filter.copyWith(only: toggled(filter.only, mark))),
-                      ),
-                  ],
-                ),
-                if (tags.isNotEmpty)
-                  _LongGroup(
-                    title: texts.tags,
-                    items: tags,
-                    chosen: filter.tags,
-                    labelOf: (name) => name,
-                    onTap: (name) => set(filter.copyWith(tags: toggled(filter.tags, name))),
-                  ),
-              ],
+                  if (tags.isNotEmpty)
+                    _LongGroup(
+                      title: texts.tags,
+                      items: tags,
+                      chosen: filter.tags,
+                      labelOf: (name) => name,
+                      onTap: (name) => set(filter.copyWith(tags: toggled(filter.tags, name))),
+                    ),
+                ],
+              ),
             ),
           ),
           const Divider(),
@@ -193,7 +206,10 @@ class FilterSheet extends ConsumerWidget {
             top: false,
             minimum: const EdgeInsets.all(Sizes.gap),
             child: FilledButton(
-              onPressed: () => Navigator.pop(context),
+              // What was typed last counts too. A wrong amount keeps the sheet open.
+              onPressed: () {
+                if (_amounts.currentState?.apply() ?? true) Navigator.pop(context);
+              },
               child: Text(total == 1 ? texts.showOne : texts.showCount('${total ?? '…'}')),
             ),
           ),
@@ -300,15 +316,19 @@ class _Days extends StatelessWidget {
 
     Widget field(String label, Day? day, Future<void> Function() onTap) => Expanded(
       child: OutlinedButton(
+        style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10)),
         onPressed: onTap,
         child: Row(
           spacing: 8,
           children: [
             Icon(LucideIcons.calendar, size: 16, color: context.colors.muted),
             Expanded(
-              child: Text(
-                day == null ? label : '$label: ${day.full(texts.localeName)}',
-                style: context.styles.bodyMedium,
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: ShrinkingText(
+                  day == null ? label : '$label: ${day.full(texts.localeName)}',
+                  style: context.styles.bodyMedium,
+                ),
               ),
             ),
           ],
@@ -346,53 +366,115 @@ class _AmountsState extends State<_Amounts> {
 
   late String _min = _typedOf(widget.range.min);
   late String _max = _typedOf(widget.range.max);
-  bool _isWrong = false;
 
-  void _apply() {
+  /// What these fields asked for last. Any other range was chosen above them, and they start again with it.
+  late AmountRange _asked = widget.range;
+  int _round = 0;
+  bool _isWrong = false;
+  Timer? _wait;
+  final _problem = GlobalKey();
+
+  @override
+  void didUpdateWidget(_Amounts old) {
+    super.didUpdateWidget(old);
+    if (widget.range == _asked) return;
+    _wait?.cancel();
+    _asked = widget.range;
+    _min = _typedOf(widget.range.min);
+    _max = _typedOf(widget.range.max);
+    _isWrong = false;
+    _round++;
+  }
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    super.dispose();
+  }
+
+  /// Empty when it is no range.
+  AmountRange? get _typed {
     final [min, max] = [_min, _max].map((text) => text.trim().isEmpty ? null : parseMoney(text)).toList();
     final isBad =
         (min == null && _min.trim().isNotEmpty) ||
         (max == null && _max.trim().isNotEmpty) ||
         (min != null && max != null && max < min);
-    setState(() => _isWrong = isBad);
-    if (isBad) return;
-    FocusManager.instance.primaryFocus?.unfocus();
-    widget.onChanged((min: min, max: max));
+    return isBad ? null : (min: min, max: max);
+  }
+
+  void _onTyped() {
+    _wait?.cancel();
+    // Half of an amount can look wrong, so nothing is said about it yet.
+    _wait = Timer(const Duration(milliseconds: 500), () {
+      final range = _typed;
+      if (range == null) return;
+      if (_isWrong) setState(() => _isWrong = false);
+      _ask(range);
+    });
+  }
+
+  void _ask(AmountRange range) {
+    if (range == _asked) return;
+    _asked = range;
+    widget.onChanged(range);
+  }
+
+  /// Uses what is typed now. False when it is no range, and then it says so.
+  bool apply() {
+    _wait?.cancel();
+    final range = _typed;
+    setState(() => _isWrong = range == null);
+    if (range != null) {
+      _ask(range);
+      return true;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final place = _problem.currentContext;
+      // It could stand behind the button or far above.
+      if (place != null) unawaited(Scrollable.ensureVisible(place, alignment: 0.5));
+    });
+    return false;
   }
 
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 4,
-      children: [
-        Row(
-          spacing: 8,
-          children: [
-            Expanded(
-              child: MoneyInput(
-                text: _min,
-                decoration: InputDecoration(hintText: texts.lowest),
-                onChanged: (text) => _min = text,
-              ),
-            ),
-            Expanded(
-              child: MoneyInput(
-                text: _max,
-                decoration: InputDecoration(hintText: texts.highest),
-                onChanged: (text) => _max = text,
-              ),
-            ),
-            OutlinedButton(onPressed: _apply, child: Text(texts.apply)),
-          ],
-        ),
-        if (_isWrong)
-          Semantics(
-            liveRegion: true,
-            child: Text(texts.twoAmounts, style: context.styles.bodyMedium!.copyWith(color: context.colors.loss)),
+    Widget field(String name, String text, ValueChanged<String> onChanged) => Expanded(
+      child: MoneyInput(
+        key: ValueKey((name, _round)),
+        text: text,
+        decoration: InputDecoration(hintText: name),
+        onChanged: (text) {
+          onChanged(text);
+          _onTyped();
+        },
+      ),
+    );
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (hasFocus) {
+        if (!hasFocus && mounted) apply();
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
+        children: [
+          Row(
+            spacing: 8,
+            children: [
+              field(texts.lowest, _min, (text) => _min = text),
+              field(texts.highest, _max, (text) => _max = text),
+            ],
           ),
-      ],
+          if (_isWrong)
+            Semantics(
+              key: _problem,
+              liveRegion: true,
+              child: Text(texts.twoAmounts, style: context.styles.bodyMedium!.copyWith(color: context.colors.loss)),
+            ),
+        ],
+      ),
     );
   }
 }

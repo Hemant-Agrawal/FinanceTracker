@@ -201,7 +201,7 @@
   "upTo": "Hasta {amount}",
   "fromTo": "{from} a {to}",
   "orMore": "{amount} o más",
-  "searchHint": "Buscar nombre, categoría o cuenta",
+  "searchHint": "Buscar movimientos",
   "noMatches": "Ningún movimiento coincide",
   "clearSearch": "Borrar búsqueda y filtro",
   "noMatchesText": "Prueba con una palabra más corta o menos filtros.",
@@ -215,6 +215,5 @@
   "menuOf": "Menú, {name}",
   "fromTitle": "Desde",
   "toTitle": "Hasta",
-  "apply": "Ir",
   "clearSearchText": "Borrar la búsqueda"
 }

@@ -426,7 +426,7 @@
       }
     }
   },
-  "searchHint": "Search name, category or account",
+  "searchHint": "Search transactions",
   "noMatches": "No matching transactions",
   "clearSearch": "Clear search and filter",
   "noMatchesText": "Try a shorter word, or fewer filters.",
@@ -468,6 +468,5 @@
   },
   "fromTitle": "From",
   "toTitle": "To",
-  "apply": "Go",
   "clearSearchText": "Clear the search"
 }

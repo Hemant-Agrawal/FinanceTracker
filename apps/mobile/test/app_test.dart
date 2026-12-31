@@ -273,6 +273,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(field, findsOneWidget);
     expect(find.text('This month').hitTestable(), findsOneWidget);
+    final place = tester.getTopLeft(field);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 672);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(field), place, reason: 'nothing jumps when the keyboard opens');
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
     await _shoot(tester, 'transactions-scrolled');
 
     final before = server.requests.length;
@@ -303,14 +309,28 @@ void main() {
     await tester.tap(find.widgetWithText(FilterPill, '₹500 to ₹2,000'));
     await tester.pumpAndSettle();
     expect(find.text('Show 0 transactions'), findsOneWidget);
+    // With the keyboard open, the sheet has little room.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+    await tester.showKeyboard(find.byType(MoneyInput).at(0));
     await tester.enterText(find.byType(MoneyInput).at(0), '500');
     await tester.enterText(find.byType(MoneyInput).at(1), '30.05');
-    await _tap(tester, 'Go');
-    expect(find.text('Enter two amounts, the lower one first.'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(milliseconds: 600));
+    expect(find.text('Enter two amounts, the lower one first.'), findsNothing, reason: 'still typing');
+    await tester.tap(find.textContaining('Show ').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Enter two amounts, the lower one first.').hitTestable(), findsOneWidget);
     await tester.enterText(find.byType(MoneyInput).at(0), '30');
-    await _tap(tester, 'Go');
+    // Counts without leaving the field first.
+    await tester.tap(find.textContaining('Show ').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
     final asked = server.requests.last.url.queryParameters;
     expect([asked['type'], asked['min'], asked['max']], ['expense', '3000', '3005']);
+    await tester.tap(find.byTooltip('Filters'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(MoneyInput, '30.05'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.widgetWithText(FilterPill, 'Travel'),
       200,
@@ -357,6 +377,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TextField).hitTestable(), findsOneWidget);
     expect(find.text('Blinkit').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('has a bar from edge to edge behind Save, also beside a camera', (tester) async {
+    await _home(tester, FakeServer(), size: const Size(844, 390));
+    tester.view.padding = const FakeViewPadding(left: 118, right: 118);
+    await tester.tap(find.byTooltip('Add'));
+    await tester.pumpAndSettle();
+    final button = find.widgetWithText(FilledButton, 'Save');
+    final bar = find.ancestor(
+      of: button,
+      matching: find.byWidgetPredicate((widget) => widget is SafeArea && !widget.top && widget.bottom),
+    );
+    expect(tester.getSize(bar.first).width, 844);
+    expect(tester.getTopLeft(button).dx, greaterThanOrEqualTo(59));
+    await _shoot(tester, 'add-sideways');
   });
 
   testWidgets('shows the picture of the person in the bar', (tester) async {

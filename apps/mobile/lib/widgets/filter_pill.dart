@@ -36,7 +36,7 @@ class FilterPill extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 36, maxWidth: 260),
+            constraints: const BoxConstraints(minHeight: 36, maxWidth: 320),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: Row(
@@ -47,6 +47,8 @@ class FilterPill extends StatelessWidget {
                   Flexible(
                     child: Text(
                       label,
+                      // With larger text, most would be cut off.
+                      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.6),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: context.styles.labelLarge!.copyWith(color: color),
