@@ -2509,6 +2509,11 @@ export default {
   'That took too long or too many tries. Go back and sign in again.':
     'Pasó demasiado tiempo o hubo demasiados intentos. Vuelve atrás e inicia sesión de nuevo.',
   'That transaction already paid another bill.': 'Ese movimiento ya pagó otra factura.',
+  'Too many wrong passwords for this email. Wait an hour, or use a passkey.':
+    'Demasiadas contraseñas incorrectas para este correo. Espera una hora o usa una llave de acceso.',
+  'Someone is guessing your password': 'Alguien intenta adivinar tu contraseña',
+  'Logging in with it is paused for up to an hour on new devices. A passkey still works. Turn on two-factor codes if they are off.':
+    'Entrar con ella queda en pausa hasta una hora en dispositivos nuevos. Una llave de acceso sigue funcionando. Activa los códigos de dos factores si no lo están.',
   'That was a lot at once. Wait a minute.': 'Fue demasiado de una vez. Espera un minuto.',
   'The 6 digits your authenticator app shows for RicheButler.':
     'Los 6 dígitos que tu app de autenticación muestra para RicheButler.',

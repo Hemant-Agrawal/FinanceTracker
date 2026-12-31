@@ -2437,6 +2437,11 @@ export default {
   'That took too long or too many tries. Go back and sign in again.':
     'इसमें बहुत समय लगा या बहुत बार कोशिश हुई। वापस जाएँ और फिर से साइन इन करें।',
   'That transaction already paid another bill.': 'उस लेन-देन से पहले ही एक और बिल चुकाया जा चुका है।',
+  'Too many wrong passwords for this email. Wait an hour, or use a passkey.':
+    'इस ईमेल के लिए बहुत बार गलत पासवर्ड डाला गया। एक घंटा रुकें, या पासकी इस्तेमाल करें।',
+  'Someone is guessing your password': 'कोई आपका पासवर्ड पता करने की कोशिश कर रहा है',
+  'Logging in with it is paused for up to an hour on new devices. A passkey still works. Turn on two-factor codes if they are off.':
+    'नए डिवाइस पर पासवर्ड से लॉगिन एक घंटे तक रुका रह सकता है। पासकी अब भी काम करती है। दो-चरणीय कोड बंद हों तो चालू करें।',
   'That was a lot at once. Wait a minute.': 'एक साथ बहुत ज़्यादा हो गया। एक मिनट रुकें।',
   'The 6 digits your authenticator app shows for RicheButler.': 'आपके ऑथेंटिकेटर ऐप में RicheButler के लिए दिखने वाले 6 अंक।',
   'The AI model cannot be reached right now. Try again later.':

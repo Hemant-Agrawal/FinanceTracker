@@ -140,6 +140,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Nobody can sign up alone. An admin makes the login and hands over a first password, or sends an invite link. Without SMTP, the admin copies the invite or reset link.
 - A login made by an admin can do nothing before its person chooses their own password. The first one then stops working, on every device.
 - A server command recovers a locked-out admin.
+- One visitor may ask 1,200 times a minute. After 50 wrong passwords in an hour for one email, only networks where that person is logged in may try, so a stranger can neither guess on nor lock them out. Large attacks are for a service in front, which the guide explains.
 - Login is rate limited, and people can see and end their active sessions.
 
 ## AI access through MCP
