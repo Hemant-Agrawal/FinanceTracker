@@ -64,10 +64,9 @@ All sizes are shared CSS variables. No one-off sizes on single screens.
 - **Pages use the whole width**, up to 1760px. No page is one long column on a laptop. The pieces are in `ui/page.tsx`: `Split` for an answer next to what it is made of, `Columns` for two equal halves, `columns` on a `Section` for short rows side by side, and card grids. Below 1024px they stack, the answer first.
 - What is special about a row is a badge from `ui/badge.tsx`: a picture with one or two words, and a whole sentence for screen readers. In tables only the picture is left below 1280px, and on phones.
 - Transactions are filtered as in a shop: a **Filters** button opens all of them in a drawer at the side, and quick filters stand under the search. Several of one kind widen the list, another kind narrows it. All of it is in the address.
-- A row there is green for money that came, red for money that went, blue for money that only moved. The sign of the amount and the arrows say the same without colour. It has no column for the category, because its icon says it, with the name under the mouse and for screen readers.
+- Rows are plain, and only the amount is coloured, as on every other page: green for money that came, red for money that went, blue for money that only moved. The sign of the amount and the arrows say the same without colour. The table has no column for the category, because its icon says it, with the name under the mouse and for screen readers.
 - A transaction opens in a drawer at the side (`Dialog` with `side`), with **Edit** at its bottom. It is in the address too, so another one can link to it and Back closes it.
 - Addresses hold names, not ids: `/accounts/hdfc-savings`. Two of the same name also get the end of their id, and a transaction has its name, day and the end of its id (`lib/slug.ts`). An address with an id still works, and changes to the name.
-- On other pages than Transactions, only the amount is coloured, not the row.
 - Only running text keeps a width that is easy to read.
 - On phones, a bottom bar plus menu replaces the sidebar. It has Home, Transactions, Add, Accounts and Menu.
 - There is no space picker for the whole app. Reports and net worth have quiet pills for it. Transactions has it among its filters, and investments and loans show it as faces. They are left out for someone with a single space. Elsewhere, what is shared carries a small mark with the name of the family, and private is not marked. On the right of the top bar are Add, hide amounts, notifications and the profile, which shows who is signed in.
@@ -115,7 +114,7 @@ Sign in, first setup, invites, password reset and "no connection" share one look
 
 ## Adding money
 
-- One sheet for everything, opened from any page. It starts with one big number and what it was for, on a panel in the colour the transaction gets in the list.
+- One sheet for everything, opened from any page. It starts with one big number and what it was for, on a panel in a soft shade of the colour its amount gets in the list.
 - The day and the account are tiles (`ui/tile.tsx`) that always say what is chosen, side by side where there is room. The Save button stays in reach at the bottom.
 - A day is always written out in full, and starts with today. `DayField` opens our own calendar, with the usual days on top, such as today and yesterday. No form uses the date picker of the browser.
 - Accounts are listed in three groups: accounts, cards and loans, investments.

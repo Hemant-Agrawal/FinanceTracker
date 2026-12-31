@@ -386,26 +386,17 @@
 }
 
 /*
- * Rows of money that came, went or only moved. The sign of the amount says the same without colour.
+ * The panel at the top of the sheet for adding: money that came, went or only moved. A word says the same.
  * Light has colours of its own, because green and red mixed into its blue-grey turn muddy.
  */
-.row-in {
-  --row: light-dark(#dbebe2, color-mix(in srgb, var(--gain) 13%, transparent));
-  --row-hover: light-dark(#cbe1d5, color-mix(in srgb, var(--gain) 21%, transparent));
+.tone-in {
+  background: light-dark(#dbebe2, color-mix(in srgb, var(--gain) 13%, transparent));
 }
-.row-out {
-  --row: light-dark(#f3e3df, color-mix(in srgb, var(--loss) 13%, transparent));
-  --row-hover: light-dark(#edd5d0, color-mix(in srgb, var(--loss) 21%, transparent));
+.tone-out {
+  background: light-dark(#f3e3df, color-mix(in srgb, var(--loss) 13%, transparent));
 }
-.row-moved {
-  --row: light-dark(#dfe6f6, color-mix(in srgb, var(--accent) 13%, transparent));
-  --row-hover: light-dark(#d0daf1, color-mix(in srgb, var(--accent) 21%, transparent));
-}
-:is(.row-in, .row-out, .row-moved) {
-  background: var(--row);
-}
-:is(tr, li):is(.row-in, .row-out, .row-moved):hover {
-  background: var(--row-hover);
+.tone-moved {
+  background: light-dark(#dfe6f6, color-mix(in srgb, var(--accent) 13%, transparent));
 }
 
 /* A saved card. Dark in both themes, like the sign-in scene, so white text is always readable on it. */
