@@ -25,10 +25,11 @@ Everything below is optional. Add a line to `.env` only when you want something 
 
 The port, and whether only this computer can open it, are [set in `docker-compose.yml`](../../start/other-ways/#choose-who-can-open-it).
 
-| Setting       | Default | What it is                                                                                                                                |
-| ------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `APP_URL`     |         | Only for [HTTPS](../../server/https/) or email. The address people open, exactly as in the browser. When set, signing in works only there |
-| `TRUST_PROXY` | `0`     | How many reverse proxies are in front, usually `1`. A wrong number lets visitors fake their address                                       |
+| Setting               | Default | What it is                                                                                                                                |
+| --------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_URL`             |         | Only for [HTTPS](../../server/https/) or email. The address people open, exactly as in the browser. When set, signing in works only there |
+| `TRUST_PROXY`         | `0`     | How many reverse proxies are in front, usually `1`. A wrong number lets visitors fake their address                                       |
+| `REQUESTS_PER_MINUTE` | `1200`  | How often one visitor may ask, see [Attacks](../../server/attacks/). `0` turns this limit and the one for invite and reset links off      |
 
 ## First admin
 
@@ -64,6 +65,7 @@ FEATURE_FUND_PRICES=0
 | `FEATURE_GOALS`          | Goals                                |
 | `FEATURE_REPORTS`        | Reports                              |
 | `FEATURE_MESSAGES`       | Bank messages                        |
+| `FEATURE_GMAIL`          | Bank mail from Gmail                 |
 | `FEATURE_REWARDS`        | Card rewards: cashback and points    |
 | `FEATURE_HANDOVER`       | Family handover                      |
 | `FEATURE_CHECKS`         | Bank check                           |

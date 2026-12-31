@@ -55,7 +55,7 @@ All sizes are shared CSS variables. No one-off sizes on single screens.
 
 - Sidebar and top bar stay still. Only the content area changes or moves.
 - The logo and the name stand in the top bar and never move. Only the sidebar below folds to icons. It remembers the choice, and shows names on hover or keyboard focus.
-- On phones the top bar has only the icon. It opens the sidebar from the left, with the full logo and name. **Menu** in the bottom bar opens the same.
+- On phones the top bar has only the icon. It opens the sidebar from the left, with the full logo and name. The picture of the person in the bottom bar opens the same. Their name stands at its top and leads to their profile, and **Log out** at its bottom.
 - The name of an account opens its page wherever it shows (`AccountLink`), except inside a button. In the list of transactions, a small button for a new tab shows next to it under the mouse.
 - The list on the page of an account is as high as the screen at most. Only its rows scroll.
 - The sidebar has Home, then five groups that open to show their pages: Money for what happened, Plan for what is coming, Wealth for what is owned, Insights for what it adds up to, and Family and friends. One is open at a time, so the menu fits on a small laptop, and it opens by itself where someone is. With the sidebar folded, the pages open next to the icon.
@@ -63,13 +63,13 @@ All sizes are shared CSS variables. No one-off sizes on single screens.
 - Every page has an entry of its own, so there are no tabs between pages. Cards are the exception: they are a part of Accounts, and their page opens from there. What waits to be checked has none. It is a count on Transactions, and a line on Home and Transactions.
 - **Pages use the whole width**, up to 1760px. No page is one long column on a laptop. The pieces are in `ui/page.tsx`: `Split` for an answer next to what it is made of, `Columns` for two equal halves, `columns` on a `Section` for short rows side by side, and card grids. Below 1024px they stack, the answer first.
 - What is special about a row is a badge from `ui/badge.tsx`: a picture with one or two words, and a whole sentence for screen readers. In tables only the picture is left below 1280px, and on phones.
-- Transactions are filtered as in a shop: a **Filters** button opens all of them in a drawer at the side, and quick filters stand under the search. Several of one kind widen the list, another kind narrows it. All of it is in the address.
+- Transactions are filtered as in a shop: a **Filters** button opens all of them in a drawer at the side, and quick filters stand under the search. Several of one kind widen the list, another kind narrows it. All of it is in the address. In the mobile app the search and the quick filters stay above the list while it scrolls, and **Filters** opens a sheet from the bottom.
 - Rows are plain, and only the amount is coloured, as on every other page: green for money that came, red for money that went, blue for money that only moved. The sign of the amount and the arrows say the same without colour. The table has no column for the category, because its icon says it, with the name under the mouse and for screen readers.
 - A transaction opens in a drawer at the side (`Dialog` with `side`), with **Edit** at its bottom. It is in the address too, so another one can link to it and Back closes it.
 - Addresses hold names, not ids: `/accounts/hdfc-savings`. Two of the same name also get the end of their id, and a transaction has its name, day and the end of its id (`lib/slug.ts`). An address with an id still works, and changes to the name.
 - Only running text keeps a width that is easy to read.
-- On phones, a bottom bar plus menu replaces the sidebar. It has Home, Transactions, Add, Accounts and Menu.
-- There is no space picker for the whole app. Reports and net worth have quiet pills for it. Transactions has it among its filters, and investments and loans show it as faces. They are left out for someone with a single space. Elsewhere, what is shared carries a small mark with the name of the family, and private is not marked. On the right of the top bar are Add, hide amounts, notifications and the profile, which shows who is signed in.
+- On phones, a bottom bar plus menu replaces the sidebar. It has Home, Transactions, Add, Accounts and the picture of the person, or their letters, which opens the menu. The mobile app has the same bar.
+- There is no space picker for the whole app. Reports and net worth have quiet pills for it. Transactions has it among its filters, and investments and loans show it as faces. They are left out for someone with a single space. Elsewhere, what is shared carries a small mark with the name of the family, and private is not marked. On the right of the top bar are Add, hide amounts, notifications and the profile, which shows who is signed in. On phones the profile is in the bottom bar instead.
 - On phones, a round Add button sits in the middle of the bottom bar.
 - Title, tabs, search and first column start on the same left line. Main actions sit on the right.
 - One tab style: small pills, one row, scrolling sideways when they do not fit.
@@ -127,7 +127,7 @@ Sign in, first setup, invites, password reset and "no connection" share one look
 - The calendar has a month and a week. Both start with the net result, and mark milestones on their day.
 - A loan, deposit or property has one page. Its address under accounts leads there too.
 - A payment for several categories shows up to three pictures on top of each other. The mouse shows the first three names, a click all of them.
-- Every field for an amount puts in commas while someone types (`MoneyInput`): 1,25,000 for rupees, 125,000 for other currencies.
+- Every field for an amount puts in commas while someone types (`MoneyInput`): 1,25,000 for rupees, 125,000 for other currencies. The mobile app puts them in when someone leaves the field, because changing the text under the keyboard of a phone can lose a digit.
 - A line of what something was worth has seven choices below it, from 1D to All. Lines about the future have none.
 - Investments and loans share one table (`wealth-table.tsx`) under an overview with the total, a ring and a line. Each one has a page of its own with what comes next and what can be worked out. Whose it is shows as faces, also in the filters.
 - An expense that is already there can be split or given to a family from its own details, and turned back.
@@ -195,7 +195,7 @@ Sign in, first setup, invites, password reset and "no connection" share one look
 ## Tables
 
 - One shared table component for every list.
-- On desktop the headings and page controls stay fixed and only rows scroll. Phones use stacked rows and normal scrolling.
+- On desktop the headings and page controls stay fixed and only rows scroll. Phones use stacked rows and normal scrolling, with the search and filters fixed at the top.
 - Paging is done by the server: 10, 25 or 50 rows, 25 by default. Phones use "load more".
 - A new search, filter or sort returns to page 1.
 

@@ -65,7 +65,10 @@ import type {
   LoanStep,
   Me,
   Member,
+  GmailConnection,
+  MailedStatement,
   MessageKey,
+  StatementDoubt,
   MoneyMatch,
   Minor,
   NetWorth,
@@ -391,6 +394,19 @@ export const useWaitingMessages = () =>
 export const useMessageKeys = () =>
   useQuery({ queryKey: ['message-keys'], queryFn: () => request<MessageKey[]>('GET', '/message-keys') });
 
+export const useGmail = () =>
+  useQuery({
+    queryKey: ['gmail'],
+    queryFn: () => request<{ connection: GmailConnection | null }>('GET', '/gmail'),
+  });
+export const useMailedStatements = (enabled: boolean) =>
+  useQuery({
+    queryKey: ['gmail', 'statements'],
+    queryFn: () => request<MailedStatement[]>('GET', '/gmail/statements'),
+    enabled,
+    refetchInterval: 5 * 60_000,
+  });
+
 export const useBalanceAt = (accountId: string, date: Day) =>
   useQuery({
     queryKey: ['balance-at', accountId, date],
@@ -683,7 +699,7 @@ export const useServerInfo = () =>
 /** The answer to a change that waits on this device. */
 const KEPT = { id: '' };
 
-function useChange<Input, Output>(run: (input: Input) => Promise<Output>) {
+export function useChange<Input, Output>(run: (input: Input) => Promise<Output>) {
   const client = useQueryClient();
   const busy = useRef(false);
   const mutation = useMutation({
@@ -791,6 +807,23 @@ export const usePlaceMessage = () =>
     request<{ count: number }>('POST', `/messages/${id}/account`, { accountId })
   );
 export const useIgnoreMessage = () => useChange((id: string) => request('DELETE', `/messages/${id}`));
+export const useStartGmail = () =>
+  useMutation({
+    mutationFn: (body: { clientId: string; clientSecret: string }) => request<{ url: string }>('POST', '/gmail', body),
+  });
+export const useFinishGmail = () => useChange((address: string) => request('POST', '/gmail/finish', { address }));
+export const useSyncGmail = () => useChange(() => request('POST', '/gmail/sync'));
+export const useRemoveGmail = () => useChange(() => request('DELETE', '/gmail'));
+export const readMailedStatement = (id: string, rows: string[]) =>
+  request<{ status: 'imported' | 'held'; doubts: StatementDoubt[]; imports: string[] }>(
+    'POST',
+    `/gmail/statements/${id}/read`,
+    { rows }
+  );
+export const useCloseMailedStatement = () =>
+  useChange(({ id, imported }: { id: string; imported: boolean }) =>
+    request('POST', `/gmail/statements/${id}/close`, { imported })
+  );
 export const useAddMessageKey = () =>
   useChange((name: string) => request<NewMessageKey>('POST', '/message-keys', { name }));
 export const useRemoveMessageKey = () => useChange((id: string) => request('DELETE', `/message-keys/${id}`));

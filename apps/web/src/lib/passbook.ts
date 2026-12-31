@@ -44,13 +44,15 @@ function readEpf(rows: string[]): PassbookValue | null {
     const row = rows.findLast(item => pattern.test(item) && shares(item));
     return row ? { row, sum: shares(row)! } : null;
   };
-  const start = last(/^ob\b|opening balance/i);
+  // Hindi names can stand before the English ones.
+  const start = last(/\bob\b|opening balance/i);
   const paid = last(/total contributions?/i);
+  const moved = last(/total transfer/i);
   const taken = last(/total withdrawals?/i);
-  const interest = last(/^int(erest)?\b.*(updated|upto|credit)/i);
+  const interest = last(/^(?!.*\bob\b).*\bint(erest)?\b.*(updated|upto|credit)/i);
   const end = last(/closing balance/i);
   const own = (item: { sum: [number, number, number] } | null) => (item ? item.sum[0] + item.sum[1] : 0);
-  const added = start && paid ? own(start) + own(paid) - own(taken) + own(interest) : null;
+  const added = start && paid ? own(start) + own(paid) + own(moved) - own(taken) + own(interest) : null;
   if (end) {
     const day = lastDay(end.row);
     // Interest of the running year is printed, but not credited yet.

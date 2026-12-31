@@ -16,6 +16,8 @@ For gains, also import [your trades](../../wealth/stocks/), or the [detailed CAS
 
 ## Import it
 
+With [your Gmail connected](../../money/bank-mail/#investment-statements), the app finds the file by itself.
+
 1. Open **Net worth**, choose **Add asset or loan**, then **Everything in demat, and folios**.
 2. Choose the PDF and enter its password.
 3. Choose an investment account for each demat account. Funds need one of their own, apart from shares.
@@ -23,4 +25,4 @@ For gains, also import [your trades](../../wealth/stocks/), or the [detailed CAS
 
 Where your trades say something else, nothing is changed, and you see the difference. Then a trade or split is usually missing.
 
-Your browser opens the PDF. Your PAN, address and full account numbers are not sent to the server.
+Your browser opens the PDF. After the import, it is [kept on your server](../../money/kept-statements/), encrypted and only for you.

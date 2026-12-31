@@ -670,7 +670,6 @@ export default {
   '{word} Add one to the same space first. {link}': '{word} पहले इसी स्पेस में एक जोड़ें। {link}',
   '{word} into {category}': '{category} में {word}',
   '{word} Nothing is added before you have checked the rows.': '{word} जब तक आप एंट्री जाँच नहीं लेते, कुछ नहीं जोड़ा जाता।',
-  '{word} The file stays on this device.': '{word} फ़ाइल इसी डिवाइस पर रहती है।',
   '{word} then, in {currencyName}': 'उस दिन {word}, {currencyName} में',
   '{word} today, in {currencyName}': 'आज {word}, {currencyName} में',
   '{years} years': '{years} साल',
@@ -1233,8 +1232,6 @@ export default {
   'Download {label}': '{label} डाउनलोड करें',
   'Download the statement from your bank or card as CSV, Excel or PDF, and check it here before anything is saved.':
     'अपने बैंक या कार्ड का स्टेटमेंट CSV, Excel या PDF में डाउनलोड करें, और कुछ भी सेव होने से पहले उसे यहाँ जाँच लें।',
-  'Download your equity tradebook or order history from your broker as CSV or Excel, from your first trade until today. The file itself is not kept.':
-    'अपने ब्रोकर से इक्विटी ट्रेडबुक या ऑर्डर हिस्ट्री CSV या Excel में डाउनलोड करें, अपने पहले ट्रेड से आज तक की। फ़ाइल खुद यहाँ नहीं रखी जाती।',
   'Downloads the public price list from amfiindia.com once a day and keeps only the prices of funds people here hold. AMFI allows its site for personal, non-commercial use, so check that this fits you. When off, prices come from your statements.':
     'दिन में एक बार amfiindia.com से सार्वजनिक कीमत सूची डाउनलोड करता है और सिर्फ़ उन फ़ंड की कीमतें रखता है जो यहाँ लोगों के पास हैं। AMFI अपनी साइट के निजी, गैर-व्यावसायिक इस्तेमाल की ही अनुमति देता है, इसलिए देख लें कि यह आपके लिए ठीक है। बंद होने पर कीमतें आपके स्टेटमेंट से ली जाती हैं।',
   'Downloads the public reference rates of the European Central Bank once a day, for accounts in other currencies. Nothing about people here is sent. When off, or for currencies it does not list such as the dirham, people type the rate themselves.':
@@ -1923,8 +1920,6 @@ export default {
   'of {title}': '{title} के लिए',
   'Of a program that answers like OpenAI, such as Ollama or LM Studio. It usually ends in /v1. From inside Docker, localhost is not your computer: use its address in your network.':
     'ऐसे प्रोग्राम का पता जो OpenAI की तरह जवाब देता है, जैसे Ollama या LM Studio। यह आम तौर पर /v1 पर खत्म होता है। Docker के अंदर से localhost आपका कंप्यूटर नहीं होता: अपने नेटवर्क में उसका पता डालें।',
-  'Of a scan or photo, your server gets the picture, and does not keep it.':
-    'स्कैन या फ़ोटो हो तो तस्वीर आपके सर्वर को भेजी जाती है, पर वह उसे रखता नहीं है।',
   Off: 'बंद',
   'Off keeps them out of inboxes and lock screens.': 'बंद रखने पर रकम इनबॉक्स और लॉक स्क्रीन पर नहीं दिखती।',
   'Off-server storage could not be reached.': 'बाहरी स्टोरेज तक नहीं पहुँचा जा सका।',
@@ -2448,6 +2443,11 @@ export default {
   'That took too long or too many tries. Go back and sign in again.':
     'इसमें बहुत समय लगा या बहुत बार कोशिश हुई। वापस जाएँ और फिर से साइन इन करें।',
   'That transaction already paid another bill.': 'उस लेन-देन से पहले ही एक और बिल चुकाया जा चुका है।',
+  'Too many wrong passwords for this email. Wait an hour, or use a passkey.':
+    'इस ईमेल के लिए बहुत बार गलत पासवर्ड डाला गया। एक घंटा रुकें, या पासकी इस्तेमाल करें।',
+  'Someone is guessing your password': 'कोई आपका पासवर्ड पता करने की कोशिश कर रहा है',
+  'Logging in with it is paused for up to an hour on new devices. A passkey still works. Turn on two-factor codes if they are off.':
+    'नए डिवाइस पर पासवर्ड से लॉगिन एक घंटे तक रुका रह सकता है। पासकी अब भी काम करती है। दो-चरणीय कोड बंद हों तो चालू करें।',
   'That was a lot at once. Wait a minute.': 'एक साथ बहुत ज़्यादा हो गया। एक मिनट रुकें।',
   'The 6 digits your authenticator app shows for RicheButler.': 'आपके ऑथेंटिकेटर ऐप में RicheButler के लिए दिखने वाले 6 अंक।',
   'The AI model cannot be reached right now. Try again later.':
@@ -2489,17 +2489,9 @@ export default {
   'The day of this statement could not be read.': 'इस स्टेटमेंट की तारीख पढ़ी नहीं जा सकी।',
   'The email could not be sent. Check SMTP_URL, and that the server can reach it.':
     'ईमेल नहीं भेजा जा सका। SMTP_URL जाँचें, और यह भी कि सर्वर उस तक पहुँच पा रहा है।',
-  'The email with the file usually says what it is. The file is opened on this device. The file and its password are not sent to the server.':
-    'पासवर्ड क्या है, यह आम तौर पर फ़ाइल वाले ईमेल में लिखा होता है। फ़ाइल इसी डिवाइस पर खुलती है। फ़ाइल और उसका पासवर्ड सर्वर को नहीं भेजे जाते।',
   'The end date is before the next payment.': 'आखिरी तारीख अगले पेमेंट से पहले की है।',
   'The file has no text.': 'फ़ाइल में कोई टेक्स्ट नहीं है।',
   'The file is empty.': 'फ़ाइल खाली है।',
-  'The file is opened on this device, and only its rows are sent to the server.':
-    'फ़ाइल इसी डिवाइस पर खुलती है, और सर्वर को सिर्फ़ उसकी लाइनें भेजी जाती हैं।',
-  'The file is opened on this device. The file, its password and your PAN are not sent to the server.':
-    'फ़ाइल इसी डिवाइस पर खुलती है। फ़ाइल, उसका पासवर्ड और आपका PAN सर्वर पर नहीं भेजे जाते।',
-  'The file is opened on this device. The PDF, its password, your PAN, address and full account numbers are not sent to the server.':
-    'फ़ाइल इसी डिवाइस पर खुलती है। PDF, उसका पासवर्ड, आपका PAN, पता और पूरे खाता नंबर सर्वर को नहीं भेजे जाते।',
   'The file is too large.': 'फ़ाइल बहुत बड़ी है।',
   'The first day the share traded at its new price.': 'जिस दिन शेयर पहली बार नई कीमत पर ट्रेड हुआ।',
   'The fund has no ISIN in this statement, so it cannot be recognised.':
@@ -3544,4 +3536,164 @@ export default {
   'The settings of this server decide this. Change it there.': 'इसे इस सर्वर की सेटिंग तय करती है। वहीं बदलें।',
   'Decided by {name} in the settings of this server.': 'इस सर्वर की सेटिंग में {name} से तय है।',
   '₹1,25,000 a year is free, over everything you sell.': 'साल में ₹1,25,000 टैक्स मुक्त हैं, आप जो भी बेचें उस सब पर।',
+  'Bank mail': 'बैंक के ईमेल',
+  'Set up bank mail': 'बैंक के ईमेल सेट करें',
+  'Your bank sends an email for each payment. This server looks for them in your Gmail every 15 minutes and writes the payments down. It may only read, asks for nothing but mail of banks and investment statements, and keeps the payment but not the mail.':
+    'आपका बैंक हर भुगतान का ईमेल भेजता है। यह सर्वर हर 15 मिनट में आपके Gmail में उन्हें खोजता है और भुगतान लिख लेता है। यह सिर्फ़ पढ़ सकता है, सिर्फ़ बैंकों के ईमेल और निवेश स्टेटमेंट माँगता है, और भुगतान रखता है, ईमेल नहीं।',
+  'A payment that also came as a text message, or that you typed yourself, is added only once. Mail with an unconfirmed sender, a second mail that looks the same, and unusually large payments wait for your approval.':
+    'जो भुगतान SMS से भी आया या आपने खुद लिखा, वह एक ही बार जुड़ता है। जिस ईमेल का भेजने वाला पक्का नहीं, वैसा ही दिखने वाला दूसरा ईमेल, और असामान्य रूप से बड़े भुगतान आपकी मंज़ूरी का इंतज़ार करते हैं।',
+  'What waits for you is under {link}': 'जो आपका इंतज़ार कर रहा है, वह यहाँ है: {link}',
+  'Disconnect Gmail? Payments that were read stay.': 'Gmail हटाएँ? पढ़े जा चुके भुगतान बने रहेंगे।',
+  'Last looked {time}': 'पिछली बार देखा {time}',
+  'New mail is read from now on.': 'अब से नए ईमेल पढ़े जाएँगे।',
+  'Gmail did not answer the last time. It is tried again by itself.':
+    'पिछली बार Gmail ने जवाब नहीं दिया। अपने आप फिर कोशिश होगी।',
+  'Looking…': 'देख रहे हैं…',
+  'Look now': 'अभी देखें',
+  'Google ended the access, so no new payments are read. Connect again below.':
+    'Google ने पहुँच बंद कर दी, इसलिए नए भुगतान नहीं पढ़े जा रहे। नीचे फिर से जोड़ें।',
+  'Connect Gmail': 'Gmail जोड़ें',
+  'Google asks you to make a client of your own first. It is free and takes about ten minutes. {link}':
+    'Google चाहता है कि आप पहले अपना खुद का क्लाइंट बनाएँ। यह मुफ़्त है और करीब दस मिनट लगते हैं। {link}',
+  'Show me each step': 'हर कदम दिखाएँ',
+  'Client ID': 'क्लाइंट ID',
+  'Client secret': 'क्लाइंट सीक्रेट',
+  'Kept encrypted on this server.': 'इस सर्वर पर एन्क्रिप्ट करके रखा जाता है।',
+  'Agree at Google': 'Google पर सहमति दें',
+  'Open Google, choose your account and allow reading your mail.': 'Google खोलें, अपना खाता चुनें और ईमेल पढ़ने की अनुमति दें।',
+  'Your browser then says that a page cannot be reached. That is expected.':
+    'फिर आपका ब्राउज़र कहेगा कि पेज नहीं खुल रहा। ऐसा ही होना चाहिए।',
+  'Copy the whole address of that page, and paste it here.': 'उस पेज का पूरा पता कॉपी करें और यहाँ पेस्ट करें।',
+  'Open Google': 'Google खोलें',
+  'Address of that page': 'उस पेज का पता',
+  'The file is from your mail.': 'यह फ़ाइल आपके ईमेल से है।',
+  'Investment statements from your mail': 'आपके ईमेल से निवेश स्टेटमेंट',
+  'Should these be added?': 'क्या इन्हें जोड़ें?',
+  'It could not be confirmed who sent it. Compare the address with an earlier one first.':
+    'भेजने वाला पक्का नहीं हो सका। पहले पता किसी पुराने ईमेल से मिलाएँ।',
+  'Choose once which account it goes into. The next one goes there by itself.':
+    'एक बार चुनें कि यह किस खाते में जाए। अगला अपने आप वहीं जाएगा।',
+  'It has something that was not here before.': 'इसमें कुछ ऐसा है जो पहले यहाँ नहीं था।',
+  'Something that is here is missing in it.': 'यहाँ मौजूद कोई चीज़ इसमें नहीं है।',
+  'Its numbers do not fit what is here.': 'इसके आँकड़े यहाँ मौजूद जानकारी से मेल नहीं खाते।',
+  'A part of it could not be read.': 'इसका एक हिस्सा पढ़ा नहीं जा सका।',
+  'CAS from {sender}': '{sender} से CAS',
+  'It has not been opened yet.': 'इसे अभी खोला नहीं गया है।',
+  'Open it': 'इसे खोलें',
+  'It could not be confirmed that this mail is from your bank. Look in the app of your bank first.':
+    'यह पक्का नहीं हो सका कि यह ईमेल आपके बैंक का है। पहले अपने बैंक के ऐप में देखें।',
+  'Another mail named the same amount on this day. It may be the same payment.':
+    'इस दिन एक और ईमेल में यही रकम थी। शायद यह वही भुगतान है।',
+  'This is far more than you usually pay from this account.': 'यह इस खाते से आपके आम भुगतान से बहुत ज़्यादा है।',
+  'Add it': 'इसे जोड़ें',
+  'Connected Gmail': 'Gmail जोड़ा',
+  'Disconnected Gmail': 'Gmail हटाया',
+  'Gmail is not connected.': 'Gmail जुड़ा नहीं है।',
+  'Gmail is connected already. Disconnect it first.': 'Gmail पहले से जुड़ा है। पहले उसे हटाएँ।',
+  'Start again with the first step.': 'पहले कदम से फिर शुरू करें।',
+  'Copy the whole address, from http up to its end.': 'पूरा पता कॉपी करें, http से आख़िर तक।',
+  'Google was not allowed to connect. Try again and agree.':
+    'Google को जोड़ने की अनुमति नहीं मिली। फिर कोशिश करें और सहमति दें।',
+  'This address belongs to an earlier try. Start again with the first step.':
+    'यह पता पिछली कोशिश का है। पहले कदम से फिर शुरू करें।',
+  'Your mail is being read right now. Wait a minute.': 'आपके ईमेल अभी पढ़े जा रहे हैं। एक मिनट रुकें।',
+  'Google ended the access. Connect Gmail again.': 'Google ने पहुँच बंद कर दी। Gmail फिर से जोड़ें।',
+  'Gmail cannot be reached right now. Try again later.': 'अभी Gmail से संपर्क नहीं हो पा रहा। बाद में फिर कोशिश करें।',
+  'This statement is no longer waiting.': 'यह स्टेटमेंट अब इंतज़ार में नहीं है।',
+  'The mail has no statement any more.': 'उस ईमेल में अब कोई स्टेटमेंट नहीं है।',
+  'Google does not know this client. Check the client ID and its secret.':
+    'Google इस क्लाइंट को नहीं पहचानता। क्लाइंट ID और उसका सीक्रेट जाँचें।',
+  'This address was used before or is too old. Start again with the first step.':
+    'यह पता पहले इस्तेमाल हो चुका है या बहुत पुराना है। पहले कदम से फिर शुरू करें।',
+  'Google cannot be reached right now. Try again later.': 'अभी Google से संपर्क नहीं हो पा रहा। बाद में फिर कोशिश करें।',
+  'Google gave no permission to read mail. Start again, and tick the box for it.':
+    'Google ने ईमेल पढ़ने की अनुमति नहीं दी। फिर शुरू करें और उसका बॉक्स चुनें।',
+  'Gmail did not answer. Turn on the Gmail API for your Google project first.':
+    'Gmail ने जवाब नहीं दिया। पहले अपने Google प्रोजेक्ट में Gmail API चालू करें।',
+  'The client ID ends with .apps.googleusercontent.com.': 'क्लाइंट ID .apps.googleusercontent.com पर ख़त्म होती है।',
+  'Enter the client secret.': 'क्लाइंट सीक्रेट डालें।',
+  Statements: 'स्टेटमेंट',
+  'The file is opened on this device. After the import, the PDF is kept on your server as it came, encrypted and only for you.':
+    'फ़ाइल इसी डिवाइस पर खुलती है। इंपोर्ट के बाद PDF जैसी आई वैसी ही आपके सर्वर पर रखी जाती है, एन्क्रिप्ट करके और सिर्फ़ आपके लिए।',
+  'Remember the password, and read new statements from my mail by itself':
+    'पासवर्ड याद रखें, और मेरे मेल से नए स्टेटमेंट अपने आप पढ़ें',
+  'Remember the password for the next file. It is saved encrypted on your server.':
+    'अगली फ़ाइल के लिए पासवर्ड याद रखें। यह आपके सर्वर पर एन्क्रिप्ट करके रखा जाता है।',
+  'Your hints': 'आपके संकेत',
+  'The email with the file usually says what it is. The file is opened on this device.':
+    'जिस ईमेल में फ़ाइल आई, उसमें आम तौर पर पासवर्ड बताया होता है। फ़ाइल इसी डिवाइस पर खुलती है।',
+  'Kept the original of a statement': 'स्टेटमेंट की मूल फ़ाइल रखी',
+  'Deleted the original of a statement': 'स्टेटमेंट की मूल फ़ाइल हटाई',
+  'Saved the password or hint of a file': 'फ़ाइल का पासवर्ड या संकेत सहेजा',
+  'Deleted the password or hint of a file': 'फ़ाइल का पासवर्ड या संकेत हटाया',
+  'This looks like the weekly statement of funds from Upstox, which cannot be read yet. For your shares, import the trades file from Upstox under Investments.':
+    'यह Upstox का साप्ताहिक फ़ंड स्टेटमेंट लगता है, जिसे अभी पढ़ा नहीं जा सकता। अपने शेयरों के लिए निवेश में Upstox की ट्रेड फ़ाइल इंपोर्ट करें।',
+  'This looks like the monthly demat statement from Upstox, which cannot be read yet. Import the statement of NSDL or CDSL instead, which has the same shares.':
+    'यह Upstox का मासिक demat स्टेटमेंट लगता है, जिसे अभी पढ़ा नहीं जा सकता। इसकी जगह NSDL या CDSL का स्टेटमेंट इंपोर्ट करें, जिसमें यही शेयर होते हैं।',
+  'This is a statement of investments, and that part of the app is turned off on this server.':
+    'यह निवेश का स्टेटमेंट है, और ऐप का वह हिस्सा इस सर्वर पर बंद है।',
+  'After the import, the original file is kept on your server, encrypted and only for you.':
+    'इंपोर्ट के बाद मूल फ़ाइल आपके सर्वर पर रखी जाती है, एन्क्रिप्ट करके और सिर्फ़ आपके लिए।',
+  'A scan or photo is read by your server.': 'स्कैन या फ़ोटो आपका सर्वर पढ़ता है।',
+  'Saved, with the original file.': 'मूल फ़ाइल के साथ सहेजा गया।',
+  'Find it from the file': 'फ़ाइल से पता करें',
+  'Statements of mutual funds (CAS), demat accounts, EPF and NPS can be chosen here too. They open on their own page.':
+    'म्यूचुअल फ़ंड (CAS), demat खाते, EPF और NPS के स्टेटमेंट भी यहाँ चुने जा सकते हैं। वे अपने पेज पर खुलते हैं।',
+  'Another account': 'दूसरा खाता',
+  'Which account is it for?': 'यह किस खाते के लिए है?',
+  'looks like a card, {what}.': 'कार्ड लगता है, {what}।',
+  'looks like {what}.': '{what} लगता है।',
+  'Choose an account': 'खाता चुनें',
+  'To have it found next time, put the name of the bank into the name of the account, or add its last digits on the page of the account.':
+    'अगली बार यह अपने आप मिल जाए, इसके लिए खाते के नाम में बैंक का नाम लिखें, या खाते के पेज पर उसके आखिरी अंक जोड़ें।',
+  'Leave it empty to try the passwords you saved.': 'सहेजे हुए पासवर्ड आज़माने के लिए इसे खाली छोड़ें।',
+  'The rows were imported, but the original file could not be kept.': 'पंक्तियाँ इंपोर्ट हो गईं, पर मूल फ़ाइल नहीं रखी जा सकी।',
+  'The original file is kept for you.': 'मूल फ़ाइल आपके लिए रख ली गई है।',
+  'See statements': 'स्टेटमेंट देखें',
+  'Keeping the original file…': 'मूल फ़ाइल रखी जा रही है…',
+  'Open the original file of {name}': '{name} की मूल फ़ाइल खोलें',
+  'Original file': 'मूल फ़ाइल',
+  'From this statement': 'इस स्टेटमेंट से',
+  'EPF passbook': 'EPF पासबुक',
+  'NPS statement': 'NPS स्टेटमेंट',
+  'Which one is it for?': 'यह किसके लिए है?',
+  'A new one': 'नया',
+  '{word} The original file is kept for you when you save.': '{word} सहेजने पर मूल फ़ाइल आपके लिए रख ली जाती है।',
+  'The original files you imported, exactly as they came. They are encrypted on your server, and only you see them, also when an account is shared.':
+    'आपकी इंपोर्ट की हुई मूल फ़ाइलें, जैसी आई थीं वैसी ही। वे आपके सर्वर पर एन्क्रिप्ट हैं और सिर्फ़ आप उन्हें देखते हैं, चाहे खाता साझा हो।',
+  'No statements yet': 'अभी कोई स्टेटमेंट नहीं',
+  'From now on, each file you import is kept here. Older imports only kept their rows.':
+    'अब से आपकी इंपोर्ट की हुई हर फ़ाइल यहाँ रखी जाएगी। पुराने इंपोर्ट की सिर्फ़ पंक्तियाँ रखी गई थीं।',
+  'All accounts': 'सभी खाते',
+  'Kept {createdAt}': '{createdAt} को रखा गया',
+  'Opens with its password.': 'अपने पासवर्ड से खुलती है।',
+  'Delete the file {name}? The transactions that came from it stay.': 'फ़ाइल {name} हटाएँ? उससे आए लेनदेन बने रहेंगे।',
+  'Passwords of files': 'फ़ाइलों के पासवर्ड',
+  'Saved passwords are tried by themselves when you choose a protected file. If you would rather not save one, write down a hint. Both are encrypted, and only you see them.':
+    'पासवर्ड वाली फ़ाइल चुनने पर सहेजे हुए पासवर्ड अपने आप आज़माए जाते हैं। पासवर्ड नहीं सहेजना चाहते तो संकेत लिख लें। दोनों एन्क्रिप्ट रहते हैं और सिर्फ़ आप उन्हें देखते हैं।',
+  'Password of a file': 'फ़ाइल का पासवर्ड',
+  'This cannot be read any more. Enter it again.': 'इसे अब पढ़ा नहीं जा सकता। इसे फिर से डालें।',
+  'Hide the password of {name}': '{name} का पासवर्ड छिपाएँ',
+  'Show the password of {name}': '{name} का पासवर्ड दिखाएँ',
+  'HDFC card': 'HDFC कार्ड',
+  'With a name that is already there, the new password takes the place of the old one.':
+    'पहले से मौजूद नाम देने पर नया पासवर्ड पुराने की जगह ले लेता है।',
+  'Leave it empty to save only a hint.': 'सिर्फ़ संकेत सहेजने के लिए इसे खाली छोड़ें।',
+  Hint: 'संकेत',
+  'First four letters of my name, then day and month of birth': 'मेरे नाम के पहले चार अक्षर, फिर जन्म का दिन और महीना',
+  'Download your equity tradebook or order history from your broker as CSV or Excel, from your first trade until today. The original file is kept for you after the import.':
+    'अपने ब्रोकर से equity tradebook या ऑर्डर हिस्ट्री CSV या Excel में डाउनलोड करें, पहले ट्रेड से आज तक की। इंपोर्ट के बाद मूल फ़ाइल आपके लिए रख ली जाती है।',
+  'This file was saved with another APP_SECRET. Put the old one back to open it.':
+    'यह फ़ाइल किसी दूसरे APP_SECRET के साथ सहेजी गई थी। इसे खोलने के लिए पुराना वापस लगाएँ।',
+  'This file was changed outside the app and cannot be trusted.':
+    'यह फ़ाइल ऐप के बाहर बदली गई है और इस पर भरोसा नहीं किया जा सकता।',
+  'Choose a CSV, Excel or PDF file, or a picture.': 'CSV, Excel या PDF फ़ाइल चुनें, या कोई तस्वीर।',
+  'There is no room for more statements. Delete some you no longer need.':
+    'और स्टेटमेंट के लिए जगह नहीं है। जिनकी ज़रूरत नहीं, उन्हें हटाएँ।',
+  'Enter the password, or a hint for it.': 'पासवर्ड या उसका संकेत डालें।',
+  'You can save up to {v1} passwords. Delete some you no longer need.':
+    'आप ज़्यादा से ज़्यादा {v1} पासवर्ड सहेज सकते हैं। जिनकी ज़रूरत नहीं, उन्हें हटाएँ।',
+  'Password not found.': 'पासवर्ड नहीं मिला।',
+  'Keep the original file': 'मूल फ़ाइल रखें',
+  'until {to}': '{to} तक',
 } satisfies Texts;

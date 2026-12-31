@@ -691,7 +691,6 @@ export default {
   '{word} into {category}': '{word} dans {category}',
   '{word} Nothing is added before you have checked the rows.':
     '{word} Rien n’est ajouté avant que vous ayez vérifié les lignes.',
-  '{word} The file stays on this device.': '{word} Le fichier reste sur cet appareil.',
   '{word} then, in {currencyName}': '{word} ce jour-là ({currencyName})',
   '{word} today, in {currencyName}': '{word} aujourd’hui, en {currencyName}',
   '{years} years': '{years} ans',
@@ -1276,8 +1275,6 @@ export default {
   'Download {label}': 'Télécharger : {label}',
   'Download the statement from your bank or card as CSV, Excel or PDF, and check it here before anything is saved.':
     'Téléchargez le relevé de votre banque ou carte en CSV, Excel ou PDF, et vérifiez-le ici avant tout enregistrement.',
-  'Download your equity tradebook or order history from your broker as CSV or Excel, from your first trade until today. The file itself is not kept.':
-    'Téléchargez votre carnet d’ordres exécutés sur actions, ou leur historique, chez votre courtier en CSV ou Excel, du premier ordre à aujourd’hui. Le fichier lui-même n’est pas gardé.',
   'Downloads the public price list from amfiindia.com once a day and keeps only the prices of funds people here hold. AMFI allows its site for personal, non-commercial use, so check that this fits you. When off, prices come from your statements.':
     'Télécharge une fois par jour la liste publique des prix sur amfiindia.com et ne garde que les prix des fonds détenus ici. AMFI autorise son site pour un usage personnel et non commercial : vérifiez que cela vous convient. Sans cette option, les prix viennent de vos relevés.',
   'Downloads the public reference rates of the European Central Bank once a day, for accounts in other currencies. Nothing about people here is sent. When off, or for currencies it does not list such as the dirham, people type the rate themselves.':
@@ -2003,8 +2000,6 @@ export default {
   'of {title}': 'pour « {title} »',
   'Of a program that answers like OpenAI, such as Ollama or LM Studio. It usually ends in /v1. From inside Docker, localhost is not your computer: use its address in your network.':
     'Celle d’un programme qui répond comme OpenAI, tel qu’Ollama ou LM Studio. Elle finit en général par /v1. Depuis Docker, localhost n’est pas votre ordinateur : utilisez son adresse dans votre réseau.',
-  'Of a scan or photo, your server gets the picture, and does not keep it.':
-    'Pour un scan ou une photo, votre serveur reçoit l’image et ne la garde pas.',
   Off: 'Désactivé',
   'Off keeps them out of inboxes and lock screens.':
     'Désactivé, ils n’apparaissent ni dans les boîtes de réception ni sur les écrans verrouillés.',
@@ -2545,6 +2540,11 @@ export default {
   'That took too long or too many tries. Go back and sign in again.':
     'C’était trop long, ou il y a eu trop d’essais. Revenez en arrière et reconnectez-vous.',
   'That transaction already paid another bill.': 'Cette opération a déjà payé une autre facture.',
+  'Too many wrong passwords for this email. Wait an hour, or use a passkey.':
+    'Trop de mots de passe erronés pour cette adresse e-mail. Attendez une heure, ou utilisez une clé d’accès.',
+  'Someone is guessing your password': 'Quelqu’un essaie de deviner votre mot de passe',
+  'Logging in with it is paused for up to an hour on new devices. A passkey still works. Turn on two-factor codes if they are off.':
+    'La connexion par mot de passe est suspendue pendant une heure au plus sur les nouveaux appareils. Une clé d’accès fonctionne toujours. Activez les codes à deux facteurs s’ils sont désactivés.',
   'That was a lot at once. Wait a minute.': 'Cela fait beaucoup à la fois. Attendez une minute.',
   'The 6 digits your authenticator app shows for RicheButler.':
     'Les 6 chiffres que votre application d’authentification affiche pour RicheButler.',
@@ -2592,17 +2592,9 @@ export default {
   'The day of this statement could not be read.': 'La date de ce relevé n’a pas pu être lue.',
   'The email could not be sent. Check SMTP_URL, and that the server can reach it.':
     'L’e-mail n’a pas pu être envoyé. Vérifiez SMTP_URL, et que le serveur peut l’atteindre.',
-  'The email with the file usually says what it is. The file is opened on this device. The file and its password are not sent to the server.':
-    'L’e-mail reçu avec le fichier l’indique en général. Le fichier est ouvert sur cet appareil. Le fichier et son mot de passe ne sont pas envoyés au serveur.',
   'The end date is before the next payment.': 'La date de fin est avant le prochain paiement.',
   'The file has no text.': 'Le fichier ne contient pas de texte.',
   'The file is empty.': 'Le fichier est vide.',
-  'The file is opened on this device, and only its rows are sent to the server.':
-    'Le fichier est ouvert sur cet appareil, et seules ses lignes sont envoyées au serveur.',
-  'The file is opened on this device. The file, its password and your PAN are not sent to the server.':
-    'Le fichier est ouvert sur cet appareil. Le fichier, son mot de passe et votre PAN ne sont pas envoyés au serveur.',
-  'The file is opened on this device. The PDF, its password, your PAN, address and full account numbers are not sent to the server.':
-    'Le fichier est ouvert sur cet appareil. Le PDF, son mot de passe, votre PAN, votre adresse et les numéros de compte complets ne sont pas envoyés au serveur.',
   'The file is too large.': 'Le fichier est trop volumineux.',
   'The first day the share traded at its new price.': 'Le premier jour où l’action s’est échangée à son nouveau prix.',
   'The fund has no ISIN in this statement, so it cannot be recognised.':
@@ -3687,4 +3679,171 @@ export default {
     'Ce sont les réglages de ce serveur qui en décident. Modifiez-le là-bas.',
   'Decided by {name} in the settings of this server.': 'Décidé par {name} dans les réglages de ce serveur.',
   '₹1,25,000 a year is free, over everything you sell.': '₹1,25,000 par an sont exonérés, sur tout ce que vous vendez.',
+  'Bank mail': 'E-mails de la banque',
+  'Set up bank mail': 'Configurer les e-mails de la banque',
+  'Your bank sends an email for each payment. This server looks for them in your Gmail every 15 minutes and writes the payments down. It may only read, asks for nothing but mail of banks and investment statements, and keeps the payment but not the mail.':
+    'Votre banque envoie un e-mail pour chaque paiement. Ce serveur les cherche dans votre Gmail toutes les 15 minutes et note les paiements. Il peut seulement lire, ne demande que les e-mails de banques et les relevés de placements, et garde le paiement mais pas l’e-mail.',
+  'A payment that also came as a text message, or that you typed yourself, is added only once. Mail with an unconfirmed sender, a second mail that looks the same, and unusually large payments wait for your approval.':
+    'Un paiement aussi reçu par SMS, ou que vous avez saisi vous-même, n’est ajouté qu’une fois. Les e-mails dont l’expéditeur n’est pas confirmé, un second e-mail qui semble identique et les paiements inhabituellement élevés attendent votre accord.',
+  'What waits for you is under {link}': 'Ce qui vous attend se trouve sous {link}',
+  'Disconnect Gmail? Payments that were read stay.': 'Déconnecter Gmail ? Les paiements déjà lus restent.',
+  'Last looked {time}': 'Dernière vérification {time}',
+  'New mail is read from now on.': 'Les nouveaux e-mails sont lus à partir de maintenant.',
+  'Gmail did not answer the last time. It is tried again by itself.':
+    'Gmail n’a pas répondu la dernière fois. Un nouvel essai se fait tout seul.',
+  'Looking…': 'Recherche…',
+  'Look now': 'Vérifier maintenant',
+  'Google ended the access, so no new payments are read. Connect again below.':
+    'Google a mis fin à l’accès, aucun nouveau paiement n’est donc lu. Reconnectez-vous ci-dessous.',
+  'Connect Gmail': 'Connecter Gmail',
+  'Google asks you to make a client of your own first. It is free and takes about ten minutes. {link}':
+    'Google vous demande d’abord de créer votre propre client. C’est gratuit et prend une dizaine de minutes. {link}',
+  'Show me each step': 'Voir chaque étape',
+  'Client ID': 'ID client',
+  'Client secret': 'Code secret du client',
+  'Kept encrypted on this server.': 'Conservé chiffré sur ce serveur.',
+  'Agree at Google': 'Accepter chez Google',
+  'Open Google, choose your account and allow reading your mail.':
+    'Ouvrez Google, choisissez votre compte et autorisez la lecture de vos e-mails.',
+  'Your browser then says that a page cannot be reached. That is expected.':
+    'Votre navigateur indique ensuite qu’une page est inaccessible. C’est normal.',
+  'Copy the whole address of that page, and paste it here.':
+    'Copiez l’adresse complète de cette page et collez-la ici.',
+  'Open Google': 'Ouvrir Google',
+  'Address of that page': 'Adresse de cette page',
+  'The file is from your mail.': 'Le fichier vient de vos e-mails.',
+  'Investment statements from your mail': 'Relevés de placements de vos e-mails',
+  'Should these be added?': 'Faut-il les ajouter ?',
+  'It could not be confirmed who sent it. Compare the address with an earlier one first.':
+    'L’expéditeur n’a pas pu être confirmé. Comparez d’abord l’adresse avec une précédente.',
+  'Choose once which account it goes into. The next one goes there by itself.':
+    'Choisissez une fois le compte où il va. Le suivant ira là tout seul.',
+  'It has something that was not here before.': 'Il contient quelque chose qui n’était pas ici avant.',
+  'Something that is here is missing in it.': 'Il manque quelque chose qui est ici.',
+  'Its numbers do not fit what is here.': 'Ses chiffres ne correspondent pas à ce qui est ici.',
+  'A part of it could not be read.': 'Une partie n’a pas pu être lue.',
+  'CAS from {sender}': 'CAS de {sender}',
+  'It has not been opened yet.': 'Il n’a pas encore été ouvert.',
+  'Open it': 'L’ouvrir',
+  'It could not be confirmed that this mail is from your bank. Look in the app of your bank first.':
+    'Impossible de confirmer que cet e-mail vient de votre banque. Vérifiez d’abord dans l’application de votre banque.',
+  'Another mail named the same amount on this day. It may be the same payment.':
+    'Un autre e-mail indiquait le même montant ce jour-là. C’est peut-être le même paiement.',
+  'This is far more than you usually pay from this account.':
+    'C’est bien plus que ce que vous payez d’habitude depuis ce compte.',
+  'Add it': 'L’ajouter',
+  'Connected Gmail': 'Gmail connecté',
+  'Disconnected Gmail': 'Gmail déconnecté',
+  'Gmail is not connected.': 'Gmail n’est pas connecté.',
+  'Gmail is connected already. Disconnect it first.': 'Gmail est déjà connecté. Déconnectez-le d’abord.',
+  'Start again with the first step.': 'Recommencez à la première étape.',
+  'Copy the whole address, from http up to its end.': 'Copiez l’adresse complète, de http jusqu’à la fin.',
+  'Google was not allowed to connect. Try again and agree.':
+    'La connexion n’a pas été autorisée chez Google. Réessayez et acceptez.',
+  'This address belongs to an earlier try. Start again with the first step.':
+    'Cette adresse vient d’un essai précédent. Recommencez à la première étape.',
+  'Your mail is being read right now. Wait a minute.': 'Vos e-mails sont en cours de lecture. Attendez une minute.',
+  'Google ended the access. Connect Gmail again.': 'Google a mis fin à l’accès. Reconnectez Gmail.',
+  'Gmail cannot be reached right now. Try again later.': 'Gmail est injoignable pour le moment. Réessayez plus tard.',
+  'This statement is no longer waiting.': 'Ce relevé n’est plus en attente.',
+  'The mail has no statement any more.': 'L’e-mail ne contient plus de relevé.',
+  'Google does not know this client. Check the client ID and its secret.':
+    'Google ne connaît pas ce client. Vérifiez l’ID client et son code secret.',
+  'This address was used before or is too old. Start again with the first step.':
+    'Cette adresse a déjà servi ou est trop ancienne. Recommencez à la première étape.',
+  'Google cannot be reached right now. Try again later.': 'Google est injoignable pour le moment. Réessayez plus tard.',
+  'Google gave no permission to read mail. Start again, and tick the box for it.':
+    'Google n’a pas donné la permission de lire les e-mails. Recommencez et cochez la case.',
+  'Gmail did not answer. Turn on the Gmail API for your Google project first.':
+    'Gmail n’a pas répondu. Activez d’abord l’API Gmail pour votre projet Google.',
+  'The client ID ends with .apps.googleusercontent.com.': 'L’ID client se termine par .apps.googleusercontent.com.',
+  'Enter the client secret.': 'Saisissez le code secret du client.',
+  Statements: 'Relevés',
+  'The file is opened on this device. After the import, the PDF is kept on your server as it came, encrypted and only for you.':
+    'Le fichier est ouvert sur cet appareil. Après l’import, le PDF est conservé tel quel sur votre serveur, chiffré et pour vous seul.',
+  'Remember the password, and read new statements from my mail by itself':
+    'Retenir le mot de passe et lire automatiquement les nouveaux relevés de mes e-mails',
+  'Remember the password for the next file. It is saved encrypted on your server.':
+    'Retenir le mot de passe pour le prochain fichier. Il est enregistré chiffré sur votre serveur.',
+  'Your hints': 'Vos indices',
+  'The email with the file usually says what it is. The file is opened on this device.':
+    'L’e-mail qui contient le fichier l’indique en général. Le fichier est ouvert sur cet appareil.',
+  'Kept the original of a statement': 'Original d’un relevé conservé',
+  'Deleted the original of a statement': 'Original d’un relevé supprimé',
+  'Saved the password or hint of a file': 'Mot de passe ou indice d’un fichier enregistré',
+  'Deleted the password or hint of a file': 'Mot de passe ou indice d’un fichier supprimé',
+  'This looks like the weekly statement of funds from Upstox, which cannot be read yet. For your shares, import the trades file from Upstox under Investments.':
+    'Cela ressemble au relevé hebdomadaire de fonds d’Upstox, qui ne peut pas encore être lu. Pour vos actions, importez le fichier des opérations d’Upstox dans Placements.',
+  'This looks like the monthly demat statement from Upstox, which cannot be read yet. Import the statement of NSDL or CDSL instead, which has the same shares.':
+    'Cela ressemble au relevé demat mensuel d’Upstox, qui ne peut pas encore être lu. Importez plutôt le relevé de NSDL ou CDSL, qui contient les mêmes actions.',
+  'This is a statement of investments, and that part of the app is turned off on this server.':
+    'C’est un relevé de placements, et cette partie de l’app est désactivée sur ce serveur.',
+  'After the import, the original file is kept on your server, encrypted and only for you.':
+    'Après l’import, le fichier d’origine est conservé sur votre serveur, chiffré et pour vous seul.',
+  'A scan or photo is read by your server.': 'Un scan ou une photo est lu par votre serveur.',
+  'Saved, with the original file.': 'Enregistré, avec le fichier d’origine.',
+  'Find it from the file': 'Le trouver d’après le fichier',
+  'Statements of mutual funds (CAS), demat accounts, EPF and NPS can be chosen here too. They open on their own page.':
+    'Vous pouvez aussi choisir ici les relevés de fonds (CAS), de comptes demat, d’EPF et de NPS. Ils s’ouvrent sur leur propre page.',
+  'Another account': 'Autre compte',
+  'Which account is it for?': 'Pour quel compte est-ce ?',
+  'looks like a card, {what}.': 'ressemble à une carte, {what}.',
+  'looks like {what}.': 'ressemble à {what}.',
+  'Choose an account': 'Choisissez un compte',
+  'To have it found next time, put the name of the bank into the name of the account, or add its last digits on the page of the account.':
+    'Pour qu’il soit trouvé la prochaine fois, mettez le nom de la banque dans le nom du compte, ou ajoutez ses derniers chiffres sur la page du compte.',
+  'Leave it empty to try the passwords you saved.': 'Laissez vide pour essayer les mots de passe enregistrés.',
+  'The rows were imported, but the original file could not be kept.':
+    'Les lignes ont été importées, mais le fichier d’origine n’a pas pu être conservé.',
+  'The original file is kept for you.': 'Le fichier d’origine est conservé pour vous.',
+  'See statements': 'Voir les relevés',
+  'Keeping the original file…': 'Conservation du fichier d’origine…',
+  'Open the original file of {name}': 'Ouvrir le fichier d’origine de {name}',
+  'Original file': 'Fichier d’origine',
+  'From this statement': 'De ce relevé',
+  'EPF passbook': 'Livret EPF',
+  'NPS statement': 'Relevé NPS',
+  'Which one is it for?': 'Pour lequel est-ce ?',
+  'A new one': 'Un nouveau',
+  '{word} The original file is kept for you when you save.':
+    '{word} À l’enregistrement, le fichier d’origine est conservé pour vous.',
+  'The original files you imported, exactly as they came. They are encrypted on your server, and only you see them, also when an account is shared.':
+    'Les fichiers d’origine que vous avez importés, tels quels. Ils sont chiffrés sur votre serveur et vous seul les voyez, même si un compte est partagé.',
+  'No statements yet': 'Pas encore de relevé',
+  'From now on, each file you import is kept here. Older imports only kept their rows.':
+    'Désormais, chaque fichier importé est conservé ici. Des imports plus anciens, il ne reste que les lignes.',
+  'All accounts': 'Tous les comptes',
+  'Kept {createdAt}': 'Conservé {createdAt}',
+  'Opens with its password.': 'S’ouvre avec son mot de passe.',
+  'Delete the file {name}? The transactions that came from it stay.':
+    'Supprimer le fichier {name} ? Les opérations qui en viennent restent.',
+  'Passwords of files': 'Mots de passe des fichiers',
+  'Saved passwords are tried by themselves when you choose a protected file. If you would rather not save one, write down a hint. Both are encrypted, and only you see them.':
+    'Les mots de passe enregistrés sont essayés automatiquement quand vous choisissez un fichier protégé. Si vous préférez ne pas en enregistrer un, notez un indice. Les deux sont chiffrés et vous seul les voyez.',
+  'Password of a file': 'Mot de passe d’un fichier',
+  'This cannot be read any more. Enter it again.': 'Cela ne peut plus être lu. Saisissez-le à nouveau.',
+  'Hide the password of {name}': 'Masquer le mot de passe de {name}',
+  'Show the password of {name}': 'Afficher le mot de passe de {name}',
+  'HDFC card': 'Carte HDFC',
+  'With a name that is already there, the new password takes the place of the old one.':
+    'Avec un nom qui existe déjà, le nouveau mot de passe remplace l’ancien.',
+  'Leave it empty to save only a hint.': 'Laissez vide pour n’enregistrer qu’un indice.',
+  Hint: 'Indice',
+  'First four letters of my name, then day and month of birth':
+    'Les quatre premières lettres de mon nom, puis jour et mois de naissance',
+  'Download your equity tradebook or order history from your broker as CSV or Excel, from your first trade until today. The original file is kept for you after the import.':
+    'Téléchargez chez votre courtier le tradebook d’actions ou l’historique des ordres en CSV ou Excel, de votre première opération à aujourd’hui. Après l’import, le fichier d’origine est conservé pour vous.',
+  'This file was saved with another APP_SECRET. Put the old one back to open it.':
+    'Ce fichier a été enregistré avec un autre APP_SECRET. Remettez l’ancien pour l’ouvrir.',
+  'This file was changed outside the app and cannot be trusted.':
+    'Ce fichier a été modifié en dehors de l’app et n’est pas fiable.',
+  'Choose a CSV, Excel or PDF file, or a picture.': 'Choisissez un fichier CSV, Excel ou PDF, ou une image.',
+  'There is no room for more statements. Delete some you no longer need.':
+    'Il n’y a plus de place pour d’autres relevés. Supprimez ceux dont vous n’avez plus besoin.',
+  'Enter the password, or a hint for it.': 'Saisissez le mot de passe ou un indice.',
+  'You can save up to {v1} passwords. Delete some you no longer need.':
+    'Vous pouvez enregistrer jusqu’à {v1} mots de passe. Supprimez ceux dont vous n’avez plus besoin.',
+  'Password not found.': 'Mot de passe introuvable.',
+  'Keep the original file': 'Conserver le fichier d’origine',
+  'until {to}': 'jusqu’au {to}',
 } satisfies Texts;

@@ -23,6 +23,7 @@ import { knownCategory, namedCategory, payeeKey, payeeOf } from '@/core/payee';
 import { listRules, matchRule } from '@/core/rules';
 import { addDays, daysBetween } from '@/core/schedule';
 import { closingBalance, guessMapping, parseCsv, readRows, StatementError, type StatementRow } from '@/core/statement';
+import { releaseFile } from '@/core/statement-files';
 import type { Database, Queryable, Transaction } from '@/db/client';
 import { newId } from '@/db/ids';
 import {
@@ -47,6 +48,7 @@ import {
   splitAccount,
   splitEntry,
   splitLink,
+  statementFile,
   vaultItem,
 } from '@/db/schema';
 
@@ -293,7 +295,7 @@ async function classify(db: Queryable, account: typeof ledgerAccount.$inferSelec
   return { ...parsed, rows, known, similar };
 }
 
-/** Shows what a file holds. Nothing is saved, not even the file. */
+/** Shows what a file holds. Nothing is saved. */
 export async function previewImport(db: Database, actor: Actor, file: StatementFile): Promise<ImportPreview> {
   refuseAi(actor);
   return db.transaction(async tx => {
@@ -571,11 +573,14 @@ export async function listImports(db: Queryable, actor: Actor): Promise<ImportBa
       by: authUser.name,
       added: db.$count(importRow, and(eq(importRow.batchId, importBatch.id), eq(importRow.created, true))),
       role: spaceMember.role,
+      fileId: statementFile.id,
     })
     .from(importBatch)
     .leftJoin(ledgerAccount, eq(ledgerAccount.id, importBatch.accountId))
     .innerJoin(authUser, eq(authUser.id, importBatch.createdBy))
     .innerJoin(spaceMember, and(eq(spaceMember.spaceId, importBatch.spaceId), eq(spaceMember.userId, actor.userId)))
+    // Only whoever sent the file is told that it is here.
+    .leftJoin(statementFile, and(eq(statementFile.id, importBatch.fileId), eq(statementFile.ownerId, actor.userId)))
     .orderBy(desc(importBatch.createdAt), desc(importBatch.id))
     .limit(10);
   return rows.map(({ role, createdAt, ...row }) => ({
@@ -633,6 +638,7 @@ export async function undoImport(db: Database, actor: Actor, batchId: string): P
     const gone = batch.madeAccounts.length > 0 ? (await created).map(row => row.id) : [];
     await tx.delete(importRow).where(inArray(importRow.transactionId, created));
     await tx.delete(importBatch).where(eq(importBatch.id, batchId));
+    await releaseFile(tx, actor, batch);
     await removeUnused(tx, batch.madeAccounts, gone);
     await audit(tx, actor, { action: 'import.undo', spaceId: batch.spaceId, subjectId: batchId });
   });

@@ -65,10 +65,10 @@ import type { SendEmail } from '@/email';
 import { fixedAddress } from '@/http/address';
 import { BeforeOwnPassword, CurrentActor, OpenedAt, Public } from '@/http/guards';
 import * as input from '@/http/input';
+import { Limiter, visitorOf } from '@/http/limits';
 import { sendFile } from '@/http/tags-controller';
 import { setReminderSettings } from '@/reminders';
 import { BACKUPS, CONFIG, DATABASE, MAILER } from '@/http/tokens';
-import { Limiter } from '@/mcp/http';
 import { version } from '../../package.json';
 
 const Id = (name: string) => Param(name, new input.Check(input.uuid));
@@ -133,7 +133,7 @@ export class AccessController {
     if (!this.sendEmail) {
       throw new CoreError('invalid', 'Email is not set up. Add SMTP_URL and SMTP_FROM on the server.');
     }
-    if (!this.forgotLimiter.allows(request.ip ?? 'unknown')) {
+    if (!this.forgotLimiter.allows(visitorOf(request.ip))) {
       throw new CoreError('conflict', 'That was a lot at once. Wait a minute.');
     }
     requestReset(this.db, fixedAddress(this.config), this.sendEmail, body.email).catch((error: unknown) =>

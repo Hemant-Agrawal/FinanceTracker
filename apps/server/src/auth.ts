@@ -9,6 +9,8 @@ import { z } from 'zod';
 import type { Config } from '@/config';
 import { addressOf, fixedAddress } from '@/http/address';
 import { notify } from '@/core/notifications';
+import { PasswordGuesses } from '@/core/password-guesses';
+import { visitorOf } from '@/http/limits';
 import { audit } from '@/core/actor';
 import type { CodeCipher } from '@/core/secret-change';
 import type { Database } from '@/db/client';
@@ -129,6 +131,7 @@ const passwordCheck = {
 } satisfies BetterAuthPlugin;
 
 export function createAuth(db: Database, config: Config) {
+  const guesses = new PasswordGuesses(db);
   return betterAuth({
     appName: 'RicheButler',
     baseURL: fixedAddress(config),
@@ -179,6 +182,16 @@ export function createAuth(db: Database, config: Config) {
     },
     hooks: {
       before: createAuthMiddleware(async context => {
+        if (context.path === '/sign-in/email') {
+          const { email } = (context.body ?? {}) as { email?: unknown };
+          const visitor = visitorOf(context.headers?.get(CLIENT_IP_HEADER) ?? undefined);
+          if (typeof email === 'string' && !(await guesses.allows(email, visitor, visitorOf))) {
+            throw new APIError('TOO_MANY_REQUESTS', {
+              message: 'Too many wrong passwords for this email. Wait an hour, or use a passkey.',
+            });
+          }
+          return;
+        }
         if (!NEEDS_PASSWORD.includes(context.path)) return;
         const session = await getSessionFromCtx(context);
         if (!session) throw new APIError('UNAUTHORIZED', { message: 'Log in first.' });
@@ -187,6 +200,7 @@ export function createAuth(db: Database, config: Config) {
       }),
       after: createAuthMiddleware(async context => {
         if (context.context.returned instanceof APIError) return;
+        if (context.path === '/sign-in/email') guesses.right((context.body as { email: string }).email);
         const user = (context.context.session ?? context.context.newSession)?.user;
         const message = MESSAGES[context.path];
         const login = context.context.newSession && LOGINS[context.path];

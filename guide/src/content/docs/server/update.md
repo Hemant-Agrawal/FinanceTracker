@@ -23,7 +23,7 @@ Do this at least once a month, also when there is no new version of the app. It 
 Set it in `.env`:
 
 ```ini
-APP_VERSION=0.3.9
+APP_VERSION=0.3.10
 ```
 
 ## Go back

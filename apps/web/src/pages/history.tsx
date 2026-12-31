@@ -16,7 +16,7 @@ interface Area {
 }
 
 const OWN_AREAS: Area[] = [
-  { label: t('Transactions'), parts: ['transaction', 'file', 'import', 'review'] },
+  { label: t('Transactions'), parts: ['transaction', 'file', 'import', 'statement', 'file_password', 'review'] },
   { label: t('Accounts'), parts: ['account', 'check'] },
   { label: t('Cards'), parts: ['vault', 'reward'] },
   { label: t('Bills and budgets'), parts: ['bill', 'budget', 'goal'] },
@@ -26,7 +26,7 @@ const OWN_AREAS: Area[] = [
   { label: t('People'), parts: ['space', 'invite', 'member', 'connection', 'handover'] },
   {
     label: t('Login and access'),
-    parts: ['user', 'reset', 'two_factor', 'passkey', 'ai', 'api_key', 'message_key', 'data'],
+    parts: ['user', 'reset', 'two_factor', 'passkey', 'ai', 'api_key', 'message_key', 'gmail', 'data'],
   },
 ];
 

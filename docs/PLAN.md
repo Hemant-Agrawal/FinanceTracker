@@ -143,6 +143,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Emails with such a link are sent at once and never wait in the database, where only the hash of a link is kept. Only admins can send invites by email, so nobody else can make the server write to strangers.
 - A login made by an admin can do nothing before its person chooses their own password. The first one then stops working, on every device.
 - A server command recovers a locked-out admin.
+- One visitor may ask 1,200 times a minute. After 50 wrong passwords in an hour for one email, only networks where that person is logged in may try, so a stranger can neither guess on nor lock them out. Large attacks are for a service in front, which the guide explains.
 - Login is rate limited, and people can see and end their active sessions.
 
 ## AI access through MCP
@@ -166,10 +167,22 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Every AI action is logged on behalf of the user, and any connection can be revoked at once.
 - Bank text, emails and imported files are untrusted input and never treated as instructions.
 
+## Kept statements
+
+Asked for by the owner in December 2026. It replaces the earlier choice that neither files nor their passwords reach the server.
+
+- Every imported file is kept exactly as it came: bank and card statements, CAS, demat, trades, EPF, NPS and Wallet. A protected PDF stays protected, and its password is not stored with it.
+- Files are encrypted with a key made from `APP_SECRET`, in the database, so every backup has them. The limits are 15 MB for a file and 2 GB for a person.
+- Only the person who uploaded a file can see or delete it, also in a shared space. A CAS shows a PAN and everything someone owns, which is more than its rows.
+- Undoing an import deletes its file, unless another import or account still uses it. Deleting a file leaves the transactions.
+- Passwords of files can be saved, or only a hint. Both are optional, encrypted, and only for that person. The browser fetches them when a file needs one and tries them. A CAS password is often the PAN, so treat them like cards.
+- `lib/statement-kind.ts` recognises what a file is by its words: the kind, the bank, and the last digits. It only decides where the file goes. When more than one account fits, the app asks.
+- Not read: the weekly and monthly statements of Upstox. They are recognised by their file names, and the app says so.
+
 ## Statement import
 
 - CSV, Excel and PDF. The columns are guessed, can be corrected, and are remembered per account and layout.
-- The browser opens the file, also a protected PDF, and sends its rows as CSV. So all formats share the same checks, and the file and its password never reach the server. The one exception is under Reading files with AI.
+- The browser opens the file, also a protected PDF, and sends its rows as CSV. So all formats share the same checks. The original is sent only after the import, to be kept, see Kept statements.
 - Excel files are read by our own small reader. The usual library is large, and its public version has known weaknesses.
 - Every bank draws its own PDF, so nothing is made for one bank. A row starts with a date and ends with amounts. The printed balance decides between money in and out, and days on which it does not fit are named before the import.
 - A line is identified by account, date, amount, bank text, and how often it appears that day. The same line can never come in twice, even from overlapping files.
@@ -178,7 +191,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - If the file has a balance column, the result is compared with the bank's own balance.
 - The date, amount and account of an imported transaction cannot be edited. Its name and category can.
 - An import can be undone as a whole, unless one of its transactions paid a bill.
-- The file is not stored. The bank's text of each imported row is, so its origin can be checked later.
+- The original is stored, see Kept statements. The bank's text of each imported row is too, so its origin can be checked later.
 
 ## Moving from another app
 
@@ -232,7 +245,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Owners are reminded a week before something matures, on the day, and weekly until it is closed. Closing can move the money to an account, and can be undone.
 - The totals include them. The yearly return covers funds and stocks only, because the others have no list of payments.
 - Re-importing never duplicates. If units do not match the statement, the import stops and shows the mismatch.
-- The browser opens the CAS. The PDF, its password, the PAN, email and address are never sent to the server.
+- The browser opens the CAS and sends its rows without PAN, email and address. The protected PDF is kept after the import, see Kept statements.
 - The full folio number is not stored, only its last 4 digits and a fingerprint that recognises it in the next statement.
 - Every line is checked against the unit balance printed next to it, so a missing or misread line stops that fund.
 - An investment account with funds shows what they are worth, plus money moved in after the last statement.
@@ -258,6 +271,19 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - The first message about new last digits asks for the account, and then remembers it. One about a day that was already checked against the bank waits until the account is unlocked.
 - A payment that was already typed by hand, of the same amount and within a day, is not added again.
 
+## Bank mail from Gmail
+
+- Read through the Gmail API with the permission to read only. Each person makes a Google client of their own, so there is no company in between, and no client of ours that Google would have to audit. An app password would be quicker to set up, but could also send and delete mail.
+- ICICI sends two mails for a standing instruction. Only the usual card alert is read, so that it counts once.
+- Google sends people back to an address on their own computer, where nothing answers. They paste it into the app. So it works without HTTPS and at any address of the server.
+- Every 15 minutes, the server asks for mail of known banks and registrars, never for all mail. A mail is read by the same reader as text messages (`core/bank-mail.ts` puts it into their words) and forgotten. Only the payment and a fingerprint stay.
+- Anyone can write a mail that looks like one of a bank. So Google's own check of the sender has to fit the address of the bank. Only banks can have an address in `bank.in`.
+- A payment has at most one text message and one mail. The number of the bank decides whether two are the same, otherwise the day, amount and account.
+- These wait for a yes, and do not count before: an unconfirmed sender, a second mail that looks the same, and at least ₹10,000 that is over three times the largest payment of that account in 180 days, once there are ten.
+- Payments from before the connection are never read, because the balances have them already.
+- A CAS is found too, but the server cannot open it. The browser gets the protected PDF through the server, and opens it as an uploaded one, with a saved password if there is one. It is kept once it is imported. Statements are read while the app is open, and not in the background.
+- One that only carries on what is here is imported and can be undone. It waits when something is new, gone or does not fit, or when it is not known where it goes. `readStatement` decides that on the server.
+
 ## Calendar and forecast
 
 - Milestones (`core/milestones.ts`) are worked out each time and never stored, so a correction changes them too. Net worth counts only levels it reaches for the first time, and none in the first month, when people still type in what they have.
@@ -279,10 +305,21 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 ## On a phone
 
-- The web app can be installed from the browser, with a button under Settings where the browser allows it. There is no app store version.
+- The web app can be installed from the browser, with a button under Settings where the browser allows it. The app for Android and iOS is not in any app store yet.
 - Adding money without a connection is a switch for each device, off at first, because it keeps account names, balances and categories on that device. Turning it off or logging out deletes them.
 - Entries wait on the device and are sent when the server answers. Each has its id from the start, so sending twice adds it once. What the server refuses stays there with the reason. Entries that were not sent yet stay on the device after logging out, for the person who made them.
 - Only adding works without a connection, not looking things up, splitting or changing. It needs HTTPS.
+
+## Mobile app
+
+`apps/mobile` is an app for Android and iOS, made with Flutter. It talks to one server that the person types in, and needs no other service.
+
+- The first version has the server address, login with two-factor and backup codes, Today, accounts, the list of transactions with search and filters, and adding, changing and deleting one. Everything else is in the browser: passkeys, adding accounts, choosing a first password, undoing a delete.
+- Rules stay on the server. The app shows what it returns, and only checks whether something was typed.
+- It logs in like the web app, with the same session cookie. That is in the Keychain of iOS or encrypted with the Keystore of Android, and left out of backups. It is only ever sent to the address that was typed. Changes carry that address as `Origin`, because the server refuses them otherwise.
+- An address without `https://` is tried with encryption first. Plain http is allowed, because a server at home often has no certificate, and the login page warns about it. An invalid certificate is an error and never a reason to fall back to http.
+- The client in `apps/mobile/openapi` is generated from `packages/contract/openapi.json` and never edited. A test fails when it is older than the description. Values that only a newer server knows do not stop the app.
+- A new transaction gets its id on the phone, so sending it again after a lost connection does not add it twice.
 
 ## Loans and net worth
 
@@ -465,13 +502,14 @@ First step: app shell, today screen and transactions table on marked sample data
 
 ## Not planned
 
-Native mobile app, envelope budgeting, plugins, built-in chat, broker connections, tax reports, moving money, WhatsApp.
+Envelope budgeting, plugins, built-in chat, broker connections, tax reports, moving money, WhatsApp.
 
 ## Still open
 
-- CAS import is tested with made-up PDFs in the CAMS and KFintech layout. It still has to be tried with real statements.
+- CAS import is tested with made-up PDFs in the CAMS and KFintech layout, and with lines in the variants that others who read these files describe. It still has to be tried with real statements.
 - Usage terms for exchange price files need checking.
-- Statements in PDF, the CAS of NSDL and CDSL, the EPF passbook and the NPS statement are tested only with made-up files in the usual layouts. Real ones, with the details removed, still have to be tried.
+- The account statement of HDFC, the card statements of HDFC, ICICI and Scapia, and the CAS of CDSL were tried once with real files, which are not kept. Statements of other banks, the CAS of NSDL, the EPF passbook and the NPS statement are tested only with made-up files in the usual layouts. Not read yet, but refused: statements with dates without a year or amounts without paise, such as the PDF of Paytm. Its Excel file works. In statements that centre each row, a part of a description can land at the row before. Amounts stay right.
+- Bank mail was compared with real mails of HDFC, ICICI and Scapia Federal in December 2026, and the tests copy their wording. Other banks are tested only with made-up mails. Connecting to a real Google account and opening a real CAS from mail still have to be tried.
 - Excel files with a password cannot be opened.
-- Bank messages are read by the usual shapes, tested only with made-up ones. Real messages of each bank, with the details removed, still have to be tried.
+- Bank messages are read by the usual shapes, tested with made-up ones in the known wording of the larger banks. Real messages of each bank, with the details removed, still have to be tried.
 - The Hindi, German, Spanish and French texts were written by an AI and have not been read by native speakers yet.

@@ -23,6 +23,7 @@ What a system that holds people's money needs before others rely on it, in this 
 - [x] No public sign-up. The first person to open a new server becomes its admin, and everyone else needs an invite. Until then, anyone who can reach the address could be first. Compose opens it to the home network, so the guides say to create the login right after the start.
 - [x] **Two-factor codes**, with backup codes, trusted devices and a lock after ten wrong codes.
 - [x] Sign-in is limited to 5 tries a minute for each address. Sessions can be seen and ended, and end when a password changes.
+- [x] **Guessing from many addresses** is stopped too: after 50 wrong passwords in an hour for one email, only networks where that person is logged in may try. The person is told.
 - [x] Changes sent from other websites are refused, twice: by the cookie rules and by checking where a request comes from. Without `APP_URL`, that is compared with the address the app was opened at.
 - [ ] **Should: ask for the password again** before showing card details, when the last sign-in was long ago. Today an unlocked, signed-in phone is enough.
 - [ ] **Should: an admin rule that everyone, or every admin, must use two-factor codes.**
@@ -38,7 +39,8 @@ What a system that holds people's money needs before others rely on it, in this 
 - [ ] **Should: an outside security test** before it is offered to strangers. Our own tests only find what we thought of.
 
 - [x] The key a phone uses to pass on bank messages can only add payments. It reads nothing, opens no other address, is stored as a hash, and is limited to 60 messages a minute. The messages themselves are not stored or logged.
-- [x] Statements are opened in the browser. PDFs, their passwords, PAN and address do not reach the server, except for text or a picture that someone chooses to have read by AI. An Excel file made to fill the memory is stopped at 60 MB.
+- [x] Statements are opened in the browser. After an import, the original is kept encrypted, for the person who uploaded it only. Passwords of files are saved only if someone chooses that, encrypted as well. An Excel file made to fill the memory is stopped at 60 MB.
+- [x] Bank mail is only asked for by people who connected their Gmail, with a Google client of their own and a permission to read only. The access is stored encrypted, and mails are neither stored nor logged. A protected CAS passes through the server, but never its password.
 - [x] Keys for other programs are stored as a hash, work only in the chosen spaces, are limited to 120 requests a minute, and never reach cards, people, logins or settings. They can be removed at once.
 - [x] Attached files are recognised by their content, only pictures and PDFs are taken, and browsers are told to run nothing in them. Pictures lose the place where they were taken before they leave the phone.
 - [x] Text recognition runs in a container of its own without root or stored data, and is scanned like the app. It has no login, and its port is not open outside Docker. An optional file in the guide, under Security, also cuts it off from the internet.
@@ -50,6 +52,12 @@ What a system that holds people's money needs before others rely on it, in this 
 - [x] Of the login library, only the addresses the app uses answer.
 - [x] Nonsense in any field gets a clear refusal, never a crash: hidden characters, impossible dates, huge numbers, broken or deeply nested requests, and small ones that unpack to large ones.
 - [x] Who changed what, with old and new values, can be read by everyone in a space and changed by nobody.
+
+### Floods
+
+- [x] One visitor can ask 1,200 times a minute, and try 20 invite or reset links. An IPv6 network counts as one visitor.
+- [x] More than 100 KB is only taken from someone who is logged in. Slow senders are cut off after 15 seconds for the headers and 2 minutes for the rest.
+- [ ] **Must, if it is open to the internet: a service in front that filters large attacks**, or no open port at all. No app can do that, because the line is full before it. See Attacks in the guide.
 
 ### The server itself
 
@@ -110,7 +118,7 @@ A cache in front of money has a price: after every change, each balance, budget,
 
 Add Redis when one of these is true:
 
-1. **The app runs on more than one server.** Then the counters that limit AI assistants, which are kept in memory today, have to be shared.
+1. **The app runs on more than one server.** Then the counters that limit visitors, guesses and AI assistants, which are kept in memory today, have to be shared.
 2. **Reading sessions is a measurable part of the load**, from about a few hundred requests a second.
 3. **A screen stays above 200 milliseconds** on the real server after its query was fixed.
 
@@ -157,7 +165,7 @@ These steps are estimates from the measurements above, not tested. Measure again
 Before a second app server can run:
 
 - [x] Updates, backups, reminders and emails each take a lock in the database, so two servers never do the same one.
-- [ ] **Must before that: shared limits** for AI assistants, see Redis.
+- [ ] **Must before that: shared limits** for visitors, guesses and AI assistants, see Redis.
 
 ## Before it goes out
 

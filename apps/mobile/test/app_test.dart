@@ -1,0 +1,546 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:richebutler/app.dart';
+import 'package:richebutler/pages/home_page.dart';
+import 'package:richebutler/providers/look_provider.dart';
+import 'package:richebutler/providers/session_provider.dart';
+import 'package:richebutler/services/storage_service.dart';
+import 'package:richebutler/widgets/avatar.dart';
+import 'package:richebutler/widgets/choice_tile.dart';
+import 'package:richebutler/widgets/filter_pill.dart';
+import 'package:richebutler/widgets/money_input.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fake_server.dart';
+
+/// Where to put pictures of the screens: PICTURES=/tmp/pictures flutter test test/app_test.dart
+final _pictures = Platform.environment['PICTURES'];
+final _picture = GlobalKey();
+const _lucide = 'packages/lucide_icons_flutter/assets/lucide.ttf';
+
+void main() {
+  setUpAll(() async {
+    // The real letters, or nothing on the screen has the size it has on a phone.
+    for (final (family, file) in [
+      ('Anek Latin', 'AnekLatin'),
+      ('Anek Latin Ext', 'AnekLatinExt'),
+      ('Anek Devanagari', 'AnekDevanagari'),
+      ('packages/lucide_icons_flutter/Lucide', null),
+    ]) {
+      final path = file == null ? _lucide : 'assets/fonts/$file.ttf';
+      await (FontLoader(family)..addFont(rootBundle.load(path))).load();
+    }
+  });
+
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
+  testWidgets('finds the server, warns about plain http, signs in and stays signed in', (tester) async {
+    final server = FakeServer();
+    await _open(tester, server);
+    await _shoot(tester, 'server');
+    await tester.enterText(find.byType(TextField), '192.168.1.20:7227');
+    server.isOff = true;
+    await _tap(tester, 'Continue');
+    expect(find.byType(TextField), findsOneWidget);
+    server.isOff = false;
+    await _tap(tester, 'Continue');
+
+    expect(find.textContaining('not encrypted'), findsOneWidget);
+    await _shoot(tester, 'sign-in');
+    await _signIn(tester, password: 'wrong');
+    expect(find.byType(HomePage), findsNothing);
+    await _signIn(tester, password: 'one-too-many');
+    expect(find.textContaining('Wait an hour'), findsOneWidget);
+    await _signIn(tester);
+    expect(find.byType(HomePage), findsOneWidget);
+
+    final saved = await const FlutterSecureStorage().read(key: 'server');
+    expect(saved, contains('ft.session'));
+    expect(saved, isNot(contains('right-password')));
+
+    // Opened again later.
+    await tester.pumpWidget(const SizedBox());
+    await _open(tester, server);
+    expect(find.byType(HomePage), findsOneWidget);
+  });
+
+  test('forgets a login that was left by an app someone deleted', () async {
+    const storage = FlutterSecureStorage();
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({'server': 'left over'});
+    await StorageService().clearAfterInstall();
+    expect(await storage.readAll(), isEmpty);
+    // From then on it stays.
+    await storage.write(key: 'server', value: 'mine');
+    await StorageService().clearAfterInstall();
+    expect(await storage.read(key: 'server'), 'mine');
+  });
+
+  testWidgets('does not warn about a server with encryption', (tester) async {
+    await _open(tester, FakeServer(origin: 'https://money.example.com'));
+    await tester.enterText(find.byType(TextField), 'money.example.com');
+    await _tap(tester, 'Continue');
+    expect(find.textContaining('money.example.com'), findsOneWidget);
+    expect(find.textContaining('not encrypted'), findsNothing);
+  });
+
+  testWidgets('asks for a code, and takes a backup code instead', (tester) async {
+    final server = FakeServer(needsCode: true);
+    await _connect(tester, server);
+    await _signIn(tester);
+    await _shoot(tester, 'code');
+    await tester.enterText(find.byType(TextField), '000 000');
+    await tester.testTextInput.receiveAction(TextInputAction.go);
+    await tester.pumpAndSettle();
+    expect(find.byType(HomePage), findsNothing);
+    await _tap(tester, 'Use a backup code');
+    await tester.enterText(find.byType(TextField), 'backup-1');
+    await tester.testTextInput.receiveAction(TextInputAction.go);
+    await tester.pumpAndSettle();
+    expect(server.log, contains('POST /api/auth/two-factor/verify-backup-code'));
+    expect(find.byType(HomePage), findsOneWidget);
+  });
+
+  testWidgets('sends someone with a password from an admin to the browser', (tester) async {
+    final server = FakeServer(mustChangePassword: true);
+    await _connect(tester, server);
+    await _signIn(tester);
+    expect(find.byType(HomePage), findsNothing);
+    expect(find.textContaining(server.origin), findsWidgets);
+    await _shoot(tester, 'own-password');
+  });
+
+  testWidgets('shows what the server says on every page', (tester) async {
+    await _home(tester, FakeServer());
+    expect(find.text('₹84,619.50'), findsOneWidget);
+    expect(find.text('Broadband'), findsOneWidget);
+    await _shoot(tester, 'today');
+    await _tap(tester, 'Accounts');
+    expect(find.text('₹1,25,000.50'), findsWidgets);
+    expect(find.text('−₹8,450'), findsOneWidget);
+    expect(find.text(r'$100'), findsOneWidget);
+    await _shoot(tester, 'accounts');
+    await tester.tap(find.text('HDFC Savings').last);
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'account');
+  });
+
+  testWidgets('loads the next pages while someone scrolls, and tries again after a failure', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _tap(tester, 'Transactions');
+    await _shoot(tester, 'transactions');
+    final list = find.byType(CustomScrollView).hitTestable();
+    server.isOff = true;
+    await tester.fling(list, const Offset(0, -3000), 8000);
+    await tester.pumpAndSettle();
+    final failed = server.requests.length;
+    await tester.fling(list, const Offset(0, -200), 800);
+    await tester.pumpAndSettle();
+    expect(server.requests, hasLength(failed), reason: 'waits for a tap');
+    server.isOff = false;
+    await _tap(tester, 'Try again');
+    for (var i = 0; i < 4; i++) {
+      await tester.fling(list, const Offset(0, -3000), 8000);
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Namma Metro 60'), findsOneWidget);
+    final pages = [
+      for (final request in server.requests)
+        if (request.url.path == '/api/transactions') request.url.queryParameters['page'],
+    ];
+    expect(pages, containsAllInOrder(['1', '2', '2', '3']));
+    expect(pages.where((page) => page == '3'), hasLength(1));
+  });
+
+  testWidgets('adds a transaction once, also when the answer got lost', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await tester.tap(find.byTooltip('Add'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Save');
+    expect(server.log.where((line) => line.startsWith('POST /api/transactions')), isEmpty);
+    await tester.enterText(find.byKey(const Key('amount')), '1250.5');
+    await tester.enterText(find.byKey(const Key('description')), 'Third Wave Coffee');
+    await tester.pumpAndSettle();
+    expect(find.text('1,250.5'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceTile, 'Category'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Groceries'));
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'add');
+    server.isOff = true;
+    await _tap(tester, 'Save');
+    final lost = server.lastBody;
+    server.isOff = false;
+    await _tap(tester, 'Save');
+    final sent = server.requests.lastWhere((request) => request.method == 'POST');
+    expect(sent.body, contains('"id":"${lost['id']}"'));
+    expect(lost, containsPair('amount', 125050));
+    expect(lost['date'], matches(RegExp(r'^\d{4}-\d\d-\d\d$')));
+    expect(find.text('Third Wave Coffee'), findsOneWidget);
+    expect(server.rows.where((row) => row['description'] == 'Third Wave Coffee'), hasLength(1));
+  });
+
+  testWidgets('never changes an amount while it is typed', (tester) async {
+    await _home(tester, FakeServer());
+    await tester.tap(find.byTooltip('Add'));
+    await tester.pumpAndSettle();
+    final field = find.descendant(of: find.byKey(const Key('amount')), matching: find.byType(EditableText));
+    String shown() => tester.widget<EditableText>(field).controller.text;
+    tester.testTextInput.log.clear();
+    for (final text in ['1', '12', '125', '1250', '12500', '125000', '125000,', '125000,5']) {
+      tester.testTextInput.enterText(text);
+      await tester.pump();
+      expect(shown(), text);
+    }
+    // Sending text back to the keyboard is what makes it lose a key that comes at the same moment.
+    expect(tester.testTextInput.log.where((call) => call.method == 'TextInput.setEditingState'), isEmpty);
+    await tester.tap(find.byKey(const Key('description')));
+    await tester.pumpAndSettle();
+    expect(shown(), '1,25,000.5');
+    await tester.tap(find.byKey(const Key('amount')));
+    await tester.pumpAndSettle();
+    expect(shown(), '125000.5');
+  });
+
+  testWidgets('changes a transaction, and says why the server refuses', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _tap(tester, 'Transactions');
+    await tester.tap(find.text('Blinkit').hitTestable());
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'details');
+    await _tap(tester, 'Edit');
+    await _shoot(tester, 'edit');
+    await tester.enterText(find.byKey(const Key('description')), 'Locked');
+    await _tap(tester, 'Save changes');
+    expect(find.text('This day was checked against the bank.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('description')), 'Zepto');
+    await _tap(tester, 'Save changes');
+    expect(server.requests.lastWhere((request) => request.method == 'PUT').body, isNot(contains('tags')));
+    expect(find.text('Zepto').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('deletes only after asking', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _tap(tester, 'Transactions');
+    await tester.tap(find.text('Blinkit').hitTestable());
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Delete');
+    await _shoot(tester, 'delete');
+    await _tap(tester, 'Cancel');
+    expect(server.log, isNot(contains('DELETE /api/transactions/t1')));
+    await _tap(tester, 'Delete');
+    await _tap(tester, 'Delete');
+    expect(server.log, contains('DELETE /api/transactions/t1'));
+    expect(find.text('Blinkit'), findsNothing);
+  });
+
+  testWidgets('goes back to the login when the session is over, and signs out', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    server.isSessionOver = true;
+    await _tap(tester, 'Transactions');
+    await tester.fling(find.byType(CustomScrollView).hitTestable(), const Offset(0, 400), 2000);
+    await tester.pumpAndSettle();
+    expect(find.byType(HomePage), findsNothing);
+    server.isSessionOver = false;
+    await _signIn(tester);
+    await tester.tap(find.byType(OwnAvatar));
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'menu');
+    await _tap(tester, 'Log out');
+    expect(find.byType(HomePage), findsNothing);
+    expect(await const FlutterSecureStorage().read(key: 'server'), isNot(contains('ft.session')));
+  });
+
+  testWidgets('searches and filters, with both always in sight', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _tap(tester, 'Transactions');
+    final field = find.byType(TextField).hitTestable();
+    final list = find.byType(CustomScrollView).hitTestable();
+    await tester.fling(list, const Offset(0, -900), 3000);
+    await tester.pumpAndSettle();
+    expect(field, findsOneWidget);
+    expect(find.text('This month').hitTestable(), findsOneWidget);
+    final place = tester.getTopLeft(field);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 672);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(field), place, reason: 'nothing jumps when the keyboard opens');
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'transactions-scrolled');
+
+    final before = server.requests.length;
+    for (final text in ['b', 'bl', 'bli']) {
+      await tester.enterText(field, text);
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(server.requests, hasLength(before + 1), reason: 'one request, not one for each letter');
+    expect(server.requests.last.url.queryParameters, containsPair('search', 'bli'));
+    expect(server.requests.last.url.queryParameters, containsPair('page', '1'));
+    expect(find.text('Blinkit').hitTestable(), findsOneWidget);
+    expect(find.text('Salary'), findsNothing);
+
+    await tester.enterText(field, 'nothing like it');
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    await _shoot(tester, 'transactions-none');
+    await _tap(tester, 'Clear search and filter');
+    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+    expect(find.text('Blinkit').hitTestable(), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Filters'));
+    await tester.pumpAndSettle();
+    expect(find.text('Show 60 transactions'), findsOneWidget);
+    await _shoot(tester, 'filters');
+    await tester.tap(find.widgetWithText(FilterPill, 'Spent'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilterPill, '₹500 to ₹2,000'));
+    await tester.pumpAndSettle();
+    expect(find.text('Show 0 transactions'), findsOneWidget);
+    // With the keyboard open, the sheet has little room.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+    await tester.showKeyboard(find.byType(MoneyInput).at(0));
+    await tester.enterText(find.byType(MoneyInput).at(0), '500');
+    await tester.enterText(find.byType(MoneyInput).at(1), '30.05');
+    await tester.pumpAndSettle(const Duration(milliseconds: 600));
+    expect(find.text('Enter two amounts, the lower one first.'), findsNothing, reason: 'still typing');
+    await tester.tap(find.textContaining('Show ').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Enter two amounts, the lower one first.').hitTestable(), findsOneWidget);
+    await tester.enterText(find.byType(MoneyInput).at(0), '30');
+    // Counts without leaving the field first.
+    await tester.tap(find.textContaining('Show ').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    final asked = server.requests.last.url.queryParameters;
+    expect([asked['type'], asked['min'], asked['max']], ['expense', '3000', '3005']);
+    await tester.tap(find.byTooltip('Filters'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(MoneyInput, '30.05'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.widgetWithText(FilterPill, 'Travel'),
+      200,
+      scrollable: find.descendant(of: find.byType(BottomSheet), matching: find.byType(Scrollable)).first,
+    );
+    await tester.tap(find.widgetWithText(FilterPill, 'Travel'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Show 2 transactions');
+    expect(find.text('Namma Metro 4').hitTestable(), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isFalse, reason: 'the keyboard stays away');
+    await _shoot(tester, 'transactions-filtered');
+
+    // A cross takes one away, and the last button all of them.
+    await tester.tap(find.widgetWithText(FilterPill, 'Spent').hitTestable());
+    await tester.pumpAndSettle();
+    expect(server.requests.last.url.queryParameters, isNot(contains('type')));
+    expect(server.requests.last.url.queryParametersAll, containsPair('category', ['Travel']));
+    server.isOff = true;
+    await tester.tap(find.widgetWithText(FilterPill, 'Travel').hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text('Namma Metro 4'), findsNothing, reason: 'rows of another search would be wrong');
+    server.isOff = false;
+    await _tap(tester, 'Try again');
+    expect(find.text('Namma Metro 4').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('finds a category by its translated name', (tester) async {
+    tester.platformDispatcher.localesTestValue = [const Locale('de')];
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    final server = FakeServer();
+    await _home(tester, server);
+    await _tap(tester, 'Buchungen');
+    await tester.enterText(find.byType(TextField).hitTestable(), 'gehalt');
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(server.requests.last.url.queryParameters, containsPair('searchCategories', 'Salary'));
+    expect(find.text('Salary').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('keeps room for the list on a phone held sideways with its keyboard open', (tester) async {
+    await _home(tester, FakeServer(), size: const Size(844, 390));
+    await _tap(tester, 'Transactions');
+    await _shoot(tester, 'transactions-sideways');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 420);
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField).hitTestable(), findsOneWidget);
+    expect(find.text('Blinkit').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('has a bar from edge to edge behind Save, also beside a camera', (tester) async {
+    await _home(tester, FakeServer(), size: const Size(844, 390));
+    tester.view.padding = const FakeViewPadding(left: 118, right: 118);
+    await tester.tap(find.byTooltip('Add'));
+    await tester.pumpAndSettle();
+    final button = find.widgetWithText(FilledButton, 'Save');
+    final bar = find.ancestor(
+      of: button,
+      matching: find.byWidgetPredicate((widget) => widget is SafeArea && !widget.top && widget.bottom),
+    );
+    expect(tester.getSize(bar.first).width, 844);
+    expect(tester.getTopLeft(button).dx, greaterThanOrEqualTo(59));
+    await _shoot(tester, 'add-sideways');
+  });
+
+  testWidgets('shows the picture of the person in the bar', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    expect(find.text('AR'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    server.picture = File('assets/icon.png').readAsBytesSync();
+    await _home(tester, server);
+    expect(find.text('AR'), findsNothing);
+    expect(find.descendant(of: find.byType(OwnAvatar), matching: find.byType(Image)), findsOneWidget);
+  });
+
+  testWidgets('says so when asking again does not work, and keeps the old amounts', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    for (final (tab, kept) in [('Home', '₹84,619.50'), ('Accounts', '−₹8,450'), ('Transactions', 'Blinkit')]) {
+      await _tap(tester, tab);
+      final list = find.byType(RefreshIndicator).hitTestable();
+      server.isOff = true;
+      await tester.fling(list, const Offset(0, 400), 1500);
+      await tester.pumpAndSettle();
+      expect(find.byIcon(LucideIcons.cloudOff).hitTestable(), findsOneWidget, reason: tab);
+      expect(find.text(kept).hitTestable(), findsWidgets, reason: tab);
+      await _shoot(tester, 'outdated-$tab');
+      server.isOff = false;
+      await tester.fling(list, const Offset(0, 400), 1500);
+      await tester.pumpAndSettle();
+      expect(find.byIcon(LucideIcons.cloudOff).hitTestable(), findsNothing, reason: tab);
+    }
+  });
+
+  testWidgets('writes dates in the calendar with the day first', (tester) async {
+    await _home(tester, FakeServer());
+    await tester.tap(find.byIcon(LucideIcons.plus));
+    await tester.pumpAndSettle();
+    final page = tester.element(find.byType(MoneyInput).first);
+    expect(MaterialLocalizations.of(page).formatMediumDate(DateTime(2026, 12, 27)), 'Sun, 27 Dec');
+    expect(MaterialLocalizations.of(page).licensesPageTitle, 'Licences');
+  });
+
+  testWidgets('fits a tablet', (tester) async {
+    await _home(tester, FakeServer(), size: const Size(1180, 820));
+    await _shoot(tester, 'tablet');
+    await tester.tap(find.byIcon(LucideIcons.plus));
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'tablet-add');
+  });
+
+  testWidgets('hides every amount when asked to', (tester) async {
+    await _home(tester, FakeServer());
+    await tester.tap(find.byTooltip('Hide amounts'));
+    await tester.pumpAndSettle();
+    for (final tab in ['Home', 'Transactions', 'Accounts']) {
+      await _tap(tester, tab);
+      // The steps of a filter are nobody's money.
+      final amounts = find.textContaining(RegExp(r'[₹$]\d')).evaluate();
+      expect(amounts.where((text) => text.findAncestorWidgetOfExactType<FilterPill>() == null), isEmpty, reason: tab);
+    }
+  });
+
+  for (final language in ['hi', 'de', 'es', 'fr']) {
+    testWidgets('fits a small phone with large text in $language', (tester) async {
+      tester.platformDispatcher.localesTestValue = [Locale(language)];
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await _home(tester, FakeServer(), size: const Size(320, 568));
+      await _shoot(tester, 'today-$language');
+      await tester.tap(find.byIcon(LucideIcons.plus));
+      await tester.pumpAndSettle();
+      await _shoot(tester, 'add-$language');
+    });
+  }
+
+  for (final language in ['en', 'hi', 'de']) {
+    testWidgets('fits the largest text of an iPhone in $language', (tester) async {
+      tester.platformDispatcher.localesTestValue = [Locale(language)];
+      tester.platformDispatcher.textScaleFactorTestValue = 3.1;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await _home(tester, FakeServer());
+      await _shoot(tester, 'largest-today-$language');
+      await tester.tap(find.byIcon(LucideIcons.arrowLeftRight).last);
+      await tester.pumpAndSettle();
+      await _shoot(tester, 'largest-list-$language');
+      await tester.tap(find.byIcon(LucideIcons.landmark).last);
+      await tester.pumpAndSettle();
+      await _shoot(tester, 'largest-accounts-$language');
+      await tester.tap(find.byIcon(LucideIcons.plus));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(MoneyInput).first, '1234567.89');
+      await tester.pumpAndSettle();
+      final amount = tester.state<EditableTextState>(
+        find.descendant(of: find.byType(MoneyInput).first, matching: find.byType(EditableText)),
+      );
+      expect(amount.renderEditable.maxScrollExtent, 0, reason: 'every digit is in sight');
+      await _shoot(tester, 'largest-add-$language');
+    });
+  }
+}
+
+Future<void> _open(WidgetTester tester, FakeServer server, {Size size = const Size(390, 844)}) async {
+  tester.view
+    ..physicalSize = size * 2
+    ..devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+  final look = Look(theme: Platform.environment['THEME'] == 'dark' ? ThemeMode.dark : ThemeMode.light);
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: _picture,
+      child: richeButler(look: look, overrides: [httpProvider.overrideWithValue(server.client)]),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tap(WidgetTester tester, String text) async {
+  await tester.tap(find.text(text).hitTestable().last);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _connect(WidgetTester tester, FakeServer server) async {
+  await _open(tester, server);
+  await tester.enterText(find.byType(TextField), server.origin);
+  await _tap(tester, 'Continue');
+}
+
+Future<void> _signIn(WidgetTester tester, {String password = 'right-password'}) async {
+  await tester.enterText(find.byType(TextField).first, 'asha@example.test');
+  await tester.enterText(find.byType(TextField).last, password);
+  await tester.testTextInput.receiveAction(TextInputAction.go);
+  await tester.pumpAndSettle();
+}
+
+/// Opens the app as someone who is signed in already.
+Future<void> _home(WidgetTester tester, FakeServer server, {Size size = const Size(390, 844)}) {
+  FlutterSecureStorage.setMockInitialValues({
+    'server': '{"address":"${server.origin}","cookies":{"ft.session":"whole%3D"}}',
+  });
+  return _open(tester, server, size: size);
+}
+
+Future<void> _shoot(WidgetTester tester, String name) async {
+  if (_pictures == null) return;
+  await tester.runAsync(() async {
+    final boundary = _picture.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final image = await boundary.toImage(pixelRatio: 1);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('$_pictures/$name.png')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(data!.buffer.asUint8List());
+  });
+}

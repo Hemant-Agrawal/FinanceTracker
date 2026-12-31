@@ -102,9 +102,10 @@ interface JobParts {
   sendEmail: SendEmail | null;
   sendPush: SendPush;
   appUrl: string;
+  readGmail: () => Promise<void>;
 }
 
-export function createJobs(db: Database, { checkBackups, sendEmail, sendPush, appUrl }: JobParts): Jobs {
+export function createJobs(db: Database, { checkBackups, sendEmail, sendPush, appUrl, readGmail }: JobParts): Jobs {
   const emailReady = sendEmail !== null;
   return new Jobs(db, [
     {
@@ -134,6 +135,13 @@ export function createJobs(db: Database, { checkBackups, sendEmail, sendPush, ap
       every: 'every minute',
       intervalMs: MINUTE,
       run: () => sendPushes(db, sendPush),
+    },
+    {
+      name: 'gmail',
+      label: 'Bank mail from Gmail',
+      every: 'every 15 minutes, for people who connected it',
+      intervalMs: 15 * MINUTE,
+      run: readGmail,
     },
     {
       name: 'backups',

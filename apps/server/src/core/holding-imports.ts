@@ -6,8 +6,9 @@ import { requireFeature } from '@/core/features';
 import { writableAccount } from '@/core/ledger';
 import { canEdit, listSpaces, requireRole } from '@/core/spaces';
 import { replay } from '@/core/stocks';
+import { releaseFile } from '@/core/statement-files';
 import type { Database, Transaction } from '@/db/client';
-import { asset, holding, holdingEntry, holdingImport, ledgerAccount } from '@/db/schema';
+import { asset, holding, holdingEntry, holdingImport, ledgerAccount, statementFile } from '@/db/schema';
 
 /** Checks that someone may change this account, and holds back other changes to it until this one is done. */
 export async function lockAccount(tx: Transaction, actor: Actor, accountId: string, kind: HoldingKind) {
@@ -94,6 +95,7 @@ export async function undoHoldingImport(db: Database, actor: Actor, id: string):
       if (state.removedOpening) await tx.insert(holdingEntry).values(state.removedOpening);
     }
     await tx.delete(holdingImport).where(eq(holdingImport.id, id));
+    await releaseFile(tx, actor, latest);
     await audit(tx, actor, { action: 'holdings.undo', spaceId: latest.spaceId, subjectId: id });
   });
 }
@@ -104,18 +106,22 @@ export async function listHoldingImports(db: Database, actor: Actor, kind: Holdi
     .select({
       item: holdingImport,
       account: ledgerAccount.name,
+      fileId: statementFile.id,
       latest: sql<boolean>`${holdingImport.createdAt} = max(${holdingImport.createdAt}) over (partition by ${holdingImport.accountId})`,
     })
     .from(holdingImport)
     .innerJoin(ledgerAccount, eq(ledgerAccount.id, holdingImport.accountId))
+    // Only whoever sent the file is told that it is here.
+    .leftJoin(statementFile, and(eq(statementFile.id, holdingImport.fileId), eq(statementFile.ownerId, actor.userId)))
     .where(and(inArray(holdingImport.spaceId, [...spaces.keys()]), eq(holdingImport.kind, kind)))
     .orderBy(desc(holdingImport.createdAt))
     .limit(10);
-  return rows.map(({ item, account, latest }) => ({
+  return rows.map(({ item, account, latest, fileId }) => ({
     id: item.id,
     account,
     to: item.periodTo,
     createdAt: item.createdAt.toISOString(),
+    fileId,
     canUndo: latest && canEdit(spaces.get(item.spaceId)!),
   }));
 }

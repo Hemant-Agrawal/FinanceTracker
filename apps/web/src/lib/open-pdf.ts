@@ -7,7 +7,7 @@ import { linesOf, textOf, type PdfLine } from '@/lib/pdf-rows';
 export class PasswordNeeded extends Error {}
 
 /**
- * Opens a PDF inside the browser, so neither the file nor its password is ever sent anywhere. The PDF library is large
+ * Opens a PDF inside the browser, so nothing is sent before the person has seen what is in it. The PDF library is large
  * and only loaded when it is needed.
  */
 export const readPdfLines = (file: Blob, password: string): Promise<PdfLine[]> => withPdf(file, password, linesOf);
