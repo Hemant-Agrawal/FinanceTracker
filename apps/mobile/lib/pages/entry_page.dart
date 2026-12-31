@@ -258,12 +258,13 @@ class _EntryPageState extends ConsumerState<EntryPage> {
   /// The kind, the big number and what it was for, in the colour the transaction gets in the list.
   Widget _money(Texts texts, EntryAccounts accounts, {required bool isFixed}) {
     final colors = context.colors;
-    final color = switch (_draft.type) {
-      EntryType.income => colors.gain,
-      EntryType.transfer => colors.accent,
-      _ => colors.loss,
+    final (color, tone) = switch (_draft.type) {
+      EntryType.income => (colors.gain, colors.tones.gain),
+      EntryType.transfer => (colors.accent, colors.tones.moved),
+      _ => (colors.loss, colors.tones.loss),
     };
     return Panel(
+      color: tone,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

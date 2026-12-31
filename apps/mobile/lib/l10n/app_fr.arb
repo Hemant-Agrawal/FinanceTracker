@@ -25,7 +25,7 @@
   "showPassword": "Afficher le mot de passe",
   "hidePassword": "Masquer le mot de passe",
   "forgotPassword": "Mot de passe oublié ?",
-  "forgotText": "Demandez un lien de réinitialisation à la personne qui gère ce serveur. Il vous permet de choisir un nouveau mot de passe.",
+  "forgotText": "Ouvrez {address} dans un navigateur et touchez-y « Mot de passe oublié ? ». Vous pouvez aussi demander un lien de réinitialisation à la personne qui gère ce serveur.",
   "signIn": "Se connecter",
   "sessionEnded": "Votre session est terminée. Connectez-vous à nouveau.",
   "wrongLogin": "L’e-mail ou le mot de passe est incorrect. Vérifiez les deux et réessayez.",

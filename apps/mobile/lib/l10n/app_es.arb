@@ -25,7 +25,7 @@
   "showPassword": "Mostrar contraseña",
   "hidePassword": "Ocultar contraseña",
   "forgotPassword": "¿Olvidaste la contraseña?",
-  "forgotText": "Pide un enlace de restablecimiento a quien administra este servidor. Con él puedes elegir una contraseña nueva.",
+  "forgotText": "Abre {address} en un navegador y toca allí «¿Olvidaste la contraseña?». También puedes pedir un enlace de restablecimiento a quien administra este servidor.",
   "signIn": "Iniciar sesión",
   "sessionEnded": "Tu sesión terminó. Inicia sesión de nuevo.",
   "wrongLogin": "El correo o la contraseña no son correctos. Revisa ambos e inténtalo de nuevo.",

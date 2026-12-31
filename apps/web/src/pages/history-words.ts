@@ -125,6 +125,7 @@ const ACTIONS: Record<string, string> = {
   'user.block': t('Blocked a login'),
   'user.unblock': t('Unblocked a login'),
   'reset.create': t('Created a reset link'),
+  'reset.ask': t('Asked for a reset link by email'),
   'reset.cancel': t('Cancelled a reset link'),
   'two_factor.on': t('Turned on two-factor codes'),
   'two_factor.off': t('Turned off two-factor codes'),

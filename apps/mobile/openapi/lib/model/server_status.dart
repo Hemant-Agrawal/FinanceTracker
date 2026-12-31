@@ -14,25 +14,32 @@ class ServerStatus {
   /// Returns a new [ServerStatus] instance.
   ServerStatus({
     required this.needsSetup,
+    required this.emailReady,
   });
 
   /// Nobody has a login yet. The first one is created in the browser.
   bool needsSetup;
 
+  /// The server can send email, such as a link for someone who forgot their password.
+  bool emailReady;
+
   @override
-  bool operator ==(Object other) => identical(this, other) || other is ServerStatus && other.needsSetup == needsSetup;
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ServerStatus && other.needsSetup == needsSetup && other.emailReady == emailReady;
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
-      (needsSetup.hashCode);
+      (needsSetup.hashCode) + (emailReady.hashCode);
 
   @override
-  String toString() => 'ServerStatus[needsSetup=$needsSetup]';
+  String toString() => 'ServerStatus[needsSetup=$needsSetup, emailReady=$emailReady]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
     json[r'needsSetup'] = this.needsSetup;
+    json[r'emailReady'] = this.emailReady;
     return json;
   }
 
@@ -49,11 +56,14 @@ class ServerStatus {
       assert(() {
         assert(json.containsKey(r'needsSetup'), 'Required key "ServerStatus[needsSetup]" is missing from JSON.');
         assert(json[r'needsSetup'] != null, 'Required key "ServerStatus[needsSetup]" has a null value in JSON.');
+        assert(json.containsKey(r'emailReady'), 'Required key "ServerStatus[emailReady]" is missing from JSON.');
+        assert(json[r'emailReady'] != null, 'Required key "ServerStatus[emailReady]" has a null value in JSON.');
         return true;
       }());
 
       return ServerStatus(
         needsSetup: mapValueOfType<bool>(json, r'needsSetup')!,
+        emailReady: mapValueOfType<bool>(json, r'emailReady')!,
       );
     }
     return null;
@@ -111,5 +121,6 @@ class ServerStatus {
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
     'needsSetup',
+    'emailReady',
   };
 }

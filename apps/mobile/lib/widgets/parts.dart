@@ -6,14 +6,17 @@ import 'package:richebutler/theme/theme.dart';
 
 /// An area on the page: a surface with a thin line around it.
 class Panel extends StatelessWidget {
-  const Panel({required this.child, this.padding = const EdgeInsets.all(Sizes.side), super.key});
+  const Panel({required this.child, this.padding = const EdgeInsets.all(Sizes.side), this.color, super.key});
 
   final Widget child;
+
+  /// Empty for the usual surface.
+  final Color? color;
   final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) => Material(
-    color: context.colors.surface,
+    color: color ?? context.colors.surface,
     clipBehavior: Clip.antiAlias,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(Sizes.card),

@@ -136,7 +136,10 @@ class _SignInPageState extends ConsumerState<SignInPage> {
         if (_showsHelp)
           Padding(
             padding: const EdgeInsets.only(bottom: 16),
-            child: Text(texts.forgotText, style: darkTheme.textTheme.bodyMedium!.copyWith(color: colors.muted)),
+            child: Text(
+              texts.forgotText(address.origin),
+              style: darkTheme.textTheme.bodyMedium!.copyWith(color: colors.muted),
+            ),
           ),
         const SizedBox(height: 4),
         NightButton(label: texts.signIn, icon: LucideIcons.logIn, isBusy: _isBusy, onPressed: _signIn),

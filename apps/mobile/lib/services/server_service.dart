@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 import 'package:richebutler/api/api.dart';
 import 'package:richebutler/api/request_failure.dart';
@@ -41,8 +43,8 @@ class ServerService {
   Future<ServerAddress> _check(ServerAddress address, {bool mayMove = true}) async {
     final api = Api(address: address, http: _newClient());
     try {
-      final status = await api.read(api.server.getServerStatus);
-      if (status.needsSetup) throw NeedsSetup(address);
+      final answer = await api.call(api.server.getServerStatusWithHttpInfo);
+      if (_needsSetup(answer)) throw NeedsSetup(address);
       return address;
     } on RequestFailure catch (failure) {
       // Many servers answer http only to say that they moved to https. Followed once, and never to plain http.
@@ -52,5 +54,17 @@ class ServerService {
     } finally {
       api.close();
     }
+  }
+
+  /// Only looks at the one thing it needs. The generated client refuses an older server that leaves out a newer field.
+  static bool _needsSetup(http.Response answer) {
+    try {
+      if (jsonDecode(answer.body) case {'needsSetup': final bool needsSetup} when answer.statusCode == 200) {
+        return needsSetup;
+      }
+    } on FormatException {
+      // Said below.
+    }
+    throw const RequestFailure(FailureKind.notUnderstood);
   }
 }

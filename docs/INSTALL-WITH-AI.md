@@ -47,7 +47,7 @@ Otherwise ask these together, and offer the defaults:
 | Who opens it: your home network, only this computer, or HTTPS? | Your home network                    | the port in `docker-compose.yml`, `APP_URL` |
 | Which port?                                                    | `7227`                               | the port in `docker-compose.yml`            |
 | A folder for backups, best on another disk?                    | A Docker volume on the same computer | `BACKUP_FOLDER`                             |
-| Reminders by email, through your own mail server?              | No, only in the app                  | `SMTP_URL`, `SMTP_FROM`                     |
+| Reminders, invites and resets by email, with your mail server? | No, only in the app                  | `SMTP_URL`, `SMTP_FROM`                     |
 
 Do not ask about features, storage or the database. Every feature is on, all data stays on this computer, and Postgres comes with it. Text recognition for scans needs about 1 GB of memory: if the computer has less than 2 GB, suggest deleting the part `richebutler-machine-learning` from `docker-compose.yml`. Change more only when the user brings it up. All settings are at <https://hemant-agrawal.github.io/RicheButler/docs/server/settings/>.
 

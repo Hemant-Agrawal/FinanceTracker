@@ -125,6 +125,7 @@ class FakeServer {
   http.Response _answer(http.Request request) {
     final path = request.url.path;
     if (request.url.origin != origin) return refuse(404, 'Not here');
+    // As version 0.3.8 answers, which does not know every field of today.
     if (path == '/api/status') return json({'needsSetup': needsSetup});
     if (request.method != 'GET' && request.headers['origin'] != origin) return refuse(403, 'Wrong origin');
     final cookies = (request.headers['cookie'] ?? '').split('; ');

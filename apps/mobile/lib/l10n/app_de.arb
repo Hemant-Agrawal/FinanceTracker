@@ -25,7 +25,7 @@
   "showPassword": "Passwort anzeigen",
   "hidePassword": "Passwort verbergen",
   "forgotPassword": "Passwort vergessen?",
-  "forgotText": "Bitte die Person, die diesen Server betreibt, um einen Link zum Zurücksetzen. Damit kannst du ein neues Passwort wählen.",
+  "forgotText": "Öffne {address} im Browser und tippe dort auf „Passwort vergessen?“. Du kannst auch die Person, die diesen Server betreibt, um einen Link zum Zurücksetzen bitten.",
   "signIn": "Anmelden",
   "sessionEnded": "Deine Sitzung ist abgelaufen. Melde dich neu an.",
   "wrongLogin": "E-Mail oder Passwort stimmt nicht. Prüfe beides und versuche es noch einmal.",

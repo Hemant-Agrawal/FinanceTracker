@@ -39,7 +39,14 @@
   "showPassword": "Show password",
   "hidePassword": "Hide password",
   "forgotPassword": "Forgot password?",
-  "forgotText": "Ask the person who runs this server for a reset link. It lets you choose a new password.",
+  "forgotText": "Open {address} in a browser and tap “Forgot password?” there. You can also ask the person who runs this server for a reset link.",
+  "@forgotText": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
   "signIn": "Sign in",
   "sessionEnded": "Your session ended. Sign in again.",
   "wrongLogin": "Email or password is not right. Check both and try again.",

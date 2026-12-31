@@ -1417,9 +1417,13 @@
           "needsSetup": {
             "type": "boolean",
             "description": "Nobody has a login yet. The first one is created in the browser."
+          },
+          "emailReady": {
+            "type": "boolean",
+            "description": "The server can send email, such as a link for someone who forgot their password."
           }
         },
-        "required": ["needsSetup"]
+        "required": ["needsSetup", "emailReady"]
       },
       "SignIn": {
         "type": "object",

@@ -66,7 +66,10 @@ export const apiError = named<ApiError>()(
 
 export const serverStatus = named<ServerStatus>()(
   'ServerStatus',
-  z.object({ needsSetup: flag.describe('Nobody has a login yet. The first one is created in the browser.') })
+  z.object({
+    needsSetup: flag.describe('Nobody has a login yet. The first one is created in the browser.'),
+    emailReady: flag.describe('The server can send email, such as a link for someone who forgot their password.'),
+  })
 );
 
 /** The login library also sends the person and a token. The app needs neither: the cookie is the login. */
