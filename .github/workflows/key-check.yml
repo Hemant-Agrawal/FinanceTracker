@@ -1,0 +1,43 @@
+# Only for this branch, and removed again before it is merged. Builds and signs the app, and publishes nothing.
+name: Key check
+on:
+  push:
+    branches: [feat/mobile-app-download]
+    paths: [.github/workflows/key-check.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "ANDROID_KEY_FILE=$RUNNER_TEMP/richebutler.p12" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: The key must open with its password
+        env:
+          ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
+        run: |
+          test -n "$ANDROID_KEY" || { echo "ANDROID_KEY is missing"; exit 1; }
+          test -n "$ANDROID_KEY_PASSWORD" || { echo "ANDROID_KEY_PASSWORD is missing"; exit 1; }
+          echo "$ANDROID_KEY" | base64 --decode > "$ANDROID_KEY_FILE"
+          keytool -list -keystore "$ANDROID_KEY_FILE" -storepass:env ANDROID_KEY_PASSWORD
+      - name: Build and sign
+        run: |
+          trap 'rm -f "$ANDROID_KEY_FILE"' EXIT
+          git clone --depth 1 --branch 3.50.4 https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          flutter pub get --enforce-lockfile
+          tool/build-apk.sh "$RUNNER_TEMP/one.apk"
+          ls -l "$RUNNER_TEMP/one.apk"
+          tool/check-update.sh "$RUNNER_TEMP/one.apk" "$RUNNER_TEMP/one.apk" || echo "Refused as it should: the same version twice."
