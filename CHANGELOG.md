@@ -4,14 +4,19 @@ What people notice in each version. The release takes its notes from here, and t
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.3.10
+
 ### New
 
 - **Bank mail:** connect your Gmail, and payments are read from the emails of your bank. One that also came as a text message counts once. Mail with an unconfirmed sender, second mails and unusually large payments wait for your approval.
 - **CAS from your mail:** statements of CAMS, KFintech, NSDL and CDSL are found in Gmail. With the password remembered, they are read by themselves, and wait for you when something does not fit.
-- **Statements are kept:** the original of every file you import, from bank and card statements to CAS, EPF and trade files, is kept encrypted on your server. Open it again under **Statements**, next to the import, or from a transaction. Only you see your files.
+- **Statements are kept:** the original of every file you import, from bank and card statements to CAS, EPF and trade files, is kept encrypted on your server. Until now, files stayed in your browser and were not kept. Open it again under **Statements**, next to the import, or from a transaction. Only you see your files.
 - **Passwords of files:** let the app remember a password, or write down a hint. Saved passwords are tried by themselves on the next protected file.
 - **The app finds out what a file is:** choose any statement under **Import**. The bank, the account and the kind of statement are recognised, and the app asks when it is not sure.
 - **App for Android and iOS:** a first version with login, Today, accounts, and transactions with search and filters. It is not in the app stores yet. To build it yourself, see `apps/mobile`.
+- **Protection against floods and guessing:** the server refuses a visitor who asks more than 1,200 times a minute, and takes in large files only from people who are logged in. After 50 wrong passwords in an hour for one login, from anywhere, new devices have to wait, and its owner is told. The guide says how to [protect a server on the internet](https://hemant-agrawal.github.io/RicheButler/docs/server/attacks/).
 
 ### Changed
 
@@ -29,7 +34,6 @@ What people notice in each version. The release takes its notes from here, and t
 
 ### New
 
-- **Protection against floods and guessing:** the server refuses a visitor who asks more than 1,200 times a minute, and takes in large files only from people who are logged in. After 50 wrong passwords in an hour for one login, from anywhere, new devices have to wait, and its owner is told. The guide says how to [protect a server on the internet](https://hemant-agrawal.github.io/RicheButler/docs/server/attacks/).
 - **Forgot password?** sends a link by email, when email is set up on the server.
 - **Invites and reset links** can be sent by email from **User management**. Without email, you copy the link as before.
 
