@@ -85,11 +85,93 @@ describe('reading the mail of a bank', () => {
     expect(read({ text })).toMatchObject({ amount: 5000_00, ending: '1234', payee: 'Asha' });
   });
 
+  // The wording and the order of real mails, with everything in them made up.
+  it.each<[string, string, ReturnType<typeof readMail>]>([
+    [
+      'HDFC, UPI from an account',
+      `<td>Dear Customer,<br><br>Greetings from HDFC Bank!<br><br>Rs.45.00 is debited from your account ending 1234 towards VPA
+       ******0001@upi (Mr T. Person) on 21-12-26.<br><br>UPI transaction reference no.: 100000000001.</td>`,
+      { amount: -45_00, payee: 'Mr T Person', ending: '1234', date: '2026-12-21' },
+    ],
+    [
+      'HDFC, UPI from a RuPay card',
+      `<td>We're sharing this alert to help you quickly check a recent <b>UPI transaction</b> made using your <b>RuPay Credit Card.</b>
+       <br><br><b>Transaction Details:<br>Rs.45.00</b> has been <b>debited</b> from your <b>RuPay Credit Card (ending 5678)</b><br>
+       Paid to <b>************0002@upi</b><br>Date: <b>14-12-26<br>UPI Transaction Reference Number: 100000000002</b><br>
+       If <b>you made this transaction,</b> no action is needed.</td>`,
+      { amount: -45_00, payee: 'Payment', ending: '5678', date: '2026-12-14' },
+    ],
+    [
+      'HDFC, card',
+      `<td>We would like to inform you that <b>Rs. 1250.00</b> has been debited from your HDFC Bank Credit Card ending <b>5678</b>
+       towards <b>BURGER PLACE</b> on <b>07 Dec, 2026 at 11:12:13</b>. <br>To check your available balance, you may use:</td>`,
+      { amount: -1250_00, payee: 'Burger Place', ending: '5678', date: '2026-12-07' },
+    ],
+    [
+      'HDFC, money in',
+      `<td>We're writing to inform you that Rs.2500.00 has been successfully credited to your HDFC Bank account ending in 1234.<br><br>
+       Transaction Details: <br>a. Date: 13-12-26 <br>b. Sender: TEST SENDER (VPA: ******0003@upi) <br>c. UPI Reference No.: 100000000003</td>`,
+      { amount: 2500_00, payee: 'Test Sender', ending: '1234', date: '2026-12-13' },
+    ],
+    [
+      'HDFC, a standing order',
+      `<p>Dear Customer, <br/><br/>Rs.8000.00  has been debited from HDFC Bank Account Number XXXXXXXXXX1234 towards EXAMPLE CLEARING
+       CORP LTD/00AAA0  with UMRN HDFC7000000000000500  on 11-Dec-2026.</p>`,
+      { amount: -8000_00, payee: 'Example Clearing Corp Ltd', ending: '1234', date: '2026-12-11' },
+    ],
+    [
+      'ICICI, card',
+      `<font>Your ICICI Bank Credit Card XX9876 has been used for a transaction of INR 299.00 on Dec 20, 2026 at 10:10:10. Info: EXAMPLE TV.
+       <br /><br />The Available Credit Limit on your card is INR 3,00,000.00 and Total Credit Limit is INR 4,00,000.00.</font>`,
+      { amount: -299_00, payee: 'Example Tv', ending: '9876', date: '2026-12-20' },
+    ],
+    [
+      'ICICI, a card that was paid off',
+      `<td>Dear Customer,</td><td>Nov 30,2026</td><td>Greetings from ICICI Bank!</td><td>We have received payment of INR 2000.50 on your ICICI
+       Bank Credit Card account 4000 XXXX XXXX 9876 on 30-Nov-2026.</td><td>Looking forward to more opportunities to be of service.</td>`,
+      { amount: 2000_50, payee: 'Money received', ending: '9876', date: '2026-11-30' },
+    ],
+    [
+      'Scapia Federal, card',
+      `<title>Desktop (Light)</title><td>Your transaction was successful!</td><td>&#8202;</td><td>Your payment on 08-12-2026 at 09:10 AM
+       using your Scapia Federal RuPay Credit Card ending in 4321 has been successfully processed.</td><tr><td>Amount</td><td>&#8202;</td>
+       <td>₹75.00</td></tr><tr><td>Merchant</td><td>&#8202;</td><td>Corner Shop</td></tr><td>Not you? Head to Support or call 18001234.</td>`,
+      { amount: -75_00, payee: 'Corner Shop', ending: '4321', date: '2026-12-08' },
+    ],
+    [
+      'Scapia Federal, card with rewards',
+      `<td>You’ve earned 12 rewards for your transaction on 06-12-2026 at 05:10 PM using your Scapia Federal RuPay Credit Card ending in
+       4321.</td><tr><td>Amount</td><td>₹1,500.00</td></tr><tr><td>Merchant</td><td>Example Mart</td></tr>`,
+      { amount: -1500_00, payee: 'Example Mart', ending: '4321', date: '2026-12-06' },
+    ],
+    [
+      'HDFC, a mandate that was only set up',
+      `<td>Your payment for Example is registered for E-mandate (Auto payment) using your HDFC Bank Credit Card ending 5678.<br>
+       Current transaction amount: INR 999.00<br>Start date: 22/12/2026</td>`,
+      null,
+    ],
+    // The card alert for the same payment comes seconds apart, so reading this one too would count it twice.
+    [
+      'ICICI, a second mail for a standing instruction',
+      `<font>We have successfully processed your payment of INR 299.00 towards EXAMPLE TV, with Standing Instruction YCX000, on 20/12/2026,
+       through your ICICI Bank Credit Card 9876.</font>`,
+      null,
+    ],
+    [
+      'ICICI, a payment to come',
+      `<font>Your payment of INR 299.00 towards EXAMPLE TV through Standing Instruction YCX is due on 20/12/2026 and will be debited from
+       your ICICI Bank Credit Card 9876.</font>`,
+      null,
+    ],
+  ])('reads %s', (_, html, expected) => {
+    expect(read({ html })).toEqual(expected);
+  });
+
   it.each([
     ['OTP for your transaction', 'Use 123456 for Rs 500.00 at AMAZON on card XX5678'],
     ['Your statement is here', 'Rs 500.00 was debited from A/c XX1234'],
     ['Transaction declined', 'Rs 500.00 spent on card XX5678'],
-    ['Alert', 'Rs 999.00 will be debited from A/c XX1234 on 01-01-27 for NETFLIX'],
+    ['Alert', 'Rs 999.00 will be debited from A/c XX1234 on 01-01-27 for EXAMPLE TV'],
     ['Alert', 'You are eligible for a loan of Rs 5,00,000. Apply now!'],
     ['Welcome', 'Thank you for choosing us.'],
   ])('says nothing for: %s, %s', (subject, text) => {
@@ -116,6 +198,15 @@ describe('who sent a mail', () => {
     expect(sender('alerts@hdfcbank.net.evil.com')).toBeNull();
     expect(sender('"alerts@hdfcbank.net" <x@evil.com>')).toBeNull();
     expect(sender('a@evil.com, alerts@hdfcbank.net')).toBeNull();
+  });
+
+  it('reads the result as Google writes it', () => {
+    const result = (dmarc: string) => `
+       dkim=pass header.i=@hdfcbank.bank.in header.s=hb1 header.b=AbC1dEf2;
+       spf=pass (google.com: domain of alerts@hdfcbank.bank.in designates 192.0.2.1 as permitted sender) smtp.mailfrom=alerts@hdfcbank.bank.in;
+       dmarc=${dmarc} (p=REJECT sp=REJECT dis=NONE) header.from=hdfcbank.bank.in`;
+    expect(sender('alerts <alerts@hdfcbank.bank.in>', result('pass'))).toMatchObject({ isGenuine: true });
+    expect(sender('alerts <alerts@icici.bank.in>', result('pass'))).toMatchObject({ isGenuine: false });
   });
 
   it('believes only what Google checked', () => {
