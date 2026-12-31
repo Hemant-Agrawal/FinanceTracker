@@ -79,6 +79,7 @@ const GROUPS: NavGroup[] = [
     pages: [
       { to: '/transactions', label: t('Transactions'), within: ['/review', '/import'] },
       { to: '/accounts', label: t('Accounts'), within: ['/cards'] },
+      { to: '/statements', label: t('Statements') },
       { to: '/splitting', label: t('Splitting'), feature: 'splitting' },
     ],
   },

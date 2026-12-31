@@ -514,15 +514,19 @@ describe('a connected mailbox', () => {
         ...{ spaceId, name: 'Funds', kind: 'investment', holder: null, openingBalance: 0, date: '2026-04-01' },
       } as const);
       const first = FUNDS([APR], '299.985');
-      expect(await next(first)).toEqual({ status: 'held', doubts: ['account'] });
+      expect(await next(first)).toMatchObject({ status: 'held', doubts: ['account'] });
       await importCas(db, actor, SECRET, { accountId, rows: first, indexes: [0] });
-      expect(await next(FUNDS([APR, MAY], '591.233'))).toEqual({ status: 'imported', doubts: [] });
+      expect(await next(FUNDS([APR, MAY], '591.233'))).toMatchObject({
+        status: 'imported',
+        doubts: [],
+        imports: [expect.any(String)],
+      });
       expect(await holdings(actor)).toMatchObject([{ units: 5_912_330 }]);
       // A line is missing, so the units do not add up.
-      expect(await next(FUNDS([APR, MAY], '700.000'))).toEqual({ status: 'held', doubts: ['differs'] });
+      expect(await next(FUNDS([APR, MAY], '700.000'))).toMatchObject({ status: 'held', doubts: ['differs'] });
       const other = FUNDS([APR], '299.985').map(row => row.replace('INF000X01AA1', 'INF000X01AB9'));
-      expect(await next(other)).toEqual({ status: 'held', doubts: ['new'] });
-      expect(await next(first, { checked: null })).toEqual({ status: 'held', doubts: ['sender'] });
+      expect(await next(other)).toMatchObject({ status: 'held', doubts: ['new'] });
+      expect(await next(first, { checked: null })).toMatchObject({ status: 'held', doubts: ['sender'] });
       expect(await holdings(actor)).toMatchObject([{ units: 5_912_330 }]);
     });
 
@@ -540,11 +544,18 @@ describe('a connected mailbox', () => {
         return result;
       };
       const october = DEMAT('31-Oct-2026', '50', '5,000.00');
-      expect(await next(october)).toEqual({ status: 'held', doubts: ['account'] });
+      expect(await next(october)).toMatchObject({ status: 'held', doubts: ['account'] });
       await importDemat(db, actor, { accountId, rows: october, ending: '5678' });
-      expect(await next(DEMAT('30-Nov-2026', '60', '6,000.00'))).toEqual({ status: 'imported', doubts: [] });
+      expect(await next(DEMAT('30-Nov-2026', '60', '6,000.00'))).toMatchObject({
+        status: 'imported',
+        doubts: [],
+        imports: [expect.any(String)],
+      });
       const more = ['INE000X01AC7 TRIAL TECHNOLOGIES 10.00 3 1,000.00 3,000.00', 'TRIALTECH.NSE LIMITED'];
-      expect(await next(DEMAT('15-Dec-2026', '60', '6,000.00', more))).toEqual({ status: 'held', doubts: ['new'] });
+      expect(await next(DEMAT('15-Dec-2026', '60', '6,000.00', more))).toMatchObject({
+        status: 'held',
+        doubts: ['new'],
+      });
       expect(await next(DEMAT('15-Dec-2026', '60', '6,000.00', more).toSpliced(2, 2))).toMatchObject({
         status: 'held',
         doubts: ['new', 'gone'],

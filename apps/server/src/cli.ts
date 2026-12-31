@@ -92,7 +92,7 @@ async function restore(config: Config, path: string): Promise<void> {
 }
 
 const entries = (count: number) =>
-  `${count} saved ${count === 1 ? 'detail' : 'details'} (cards, bank details and handover notes)`;
+  `${count} saved ${count === 1 ? 'detail' : 'details'} (cards, bank details, handover notes, statements and their passwords)`;
 const logins = (count: number) => `two-factor codes of ${count} ${count === 1 ? 'person' : 'people'}`;
 
 async function moveSecret(db: Database, config: Config): Promise<void> {

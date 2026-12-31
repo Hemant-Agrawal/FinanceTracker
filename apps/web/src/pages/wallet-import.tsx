@@ -48,7 +48,7 @@ interface AccountDraft {
 }
 
 interface OpenFile {
-  name: string;
+  source: File;
   text: string;
   spaceId: string;
   data: WalletFile;
@@ -59,7 +59,7 @@ export function WalletImportPage() {
   const editable = spaces.filter(item => item.role !== 'viewer');
   const [spaceId, setSpaceId] = useState(editable[0]?.id ?? '');
   const [file, setFile] = useState<OpenFile>();
-  const [result, setResult] = useState<ImportResult>();
+  const [result, setResult] = useState<{ done: ImportResult; file: File }>();
   const [problem, setProblem] = useState<string>();
   const [opening, setOpening] = useState(false);
   const read = useReadWallet();
@@ -70,7 +70,7 @@ export function WalletImportPage() {
     setOpening(true);
     try {
       const { text } = await openTable(picked);
-      setFile({ name: picked.name, text, spaceId, data: await read.mutateAsync({ spaceId, text }) });
+      setFile({ source: picked, text, spaceId, data: await read.mutateAsync({ spaceId, text }) });
     } catch (error) {
       setProblem((error as Error).message);
     } finally {
@@ -92,7 +92,7 @@ export function WalletImportPage() {
           )}
         </p>
       </div>
-      {result && <Result result={result} onUndone={() => setResult(undefined)} />}
+      {result && <Result result={result.done} file={result.file} onUndone={() => setResult(undefined)} />}
       {!file && (
         <Section title={t('Choose the file')}>
           <div className="flex flex-col items-start gap-4 px-4 py-4">
@@ -127,7 +127,7 @@ export function WalletImportPage() {
           file={file}
           onCancel={() => setFile(undefined)}
           onDone={done => {
-            setResult(done);
+            setResult({ done, file: file.source });
             setFile(undefined);
           }}
         />
@@ -159,7 +159,7 @@ interface ChoicesProps {
   onDone: (result: ImportResult) => void;
 }
 
-function Choices({ file: { name, text, spaceId, data }, onCancel, onDone }: ChoicesProps) {
+function Choices({ file: { source, text, spaceId, data }, onCancel, onDone }: ChoicesProps) {
   const check = useCheckWallet();
   const run = useImportWallet();
   const [accounts, setAccounts] = useState(
@@ -229,7 +229,7 @@ function Choices({ file: { name, text, spaceId, data }, onCancel, onDone }: Choi
       <div className="flex flex-wrap items-center gap-3">
         <p className="min-w-0">
           {rich('{strong}, {rowsText} from {from} to {to}', {
-            strong: <strong>{name}</strong>,
+            strong: <strong>{source.name}</strong>,
             rowsText: rowsText(data.rows),
             from: formatFullDay(data.from),
             to: formatFullDay(data.to),
@@ -284,7 +284,7 @@ function Choices({ file: { name, text, spaceId, data }, onCancel, onDone }: Choi
             disabled={run.isPending || total === 0}
             onClick={() =>
               withChoices(choices =>
-                run.mutate({ ...choices, fileName: name, addAnyway: anyway }, { onSuccess: onDone })
+                run.mutate({ ...choices, fileName: source.name, addAnyway: anyway }, { onSuccess: onDone })
               )
             }
           >

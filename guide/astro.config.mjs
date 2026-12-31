@@ -26,6 +26,7 @@ export default defineConfig({
           'accounts',
           'transactions',
           'import-statements',
+          'kept-statements',
           'import-wallet',
           'read-scans',
           'read-with-ai',

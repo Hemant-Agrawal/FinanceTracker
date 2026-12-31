@@ -12,10 +12,11 @@ import type {
 } from '@richebutler/contract';
 import { ChevronRight, CircleCheck, FileUp, ReceiptText, Sparkles, TriangleAlert } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import {
   useAccounts,
   useCategories,
+  useCurrentUser,
   useFileReader,
   useImports,
   usePreviewImport,
@@ -24,8 +25,13 @@ import {
   scanPicture,
   type StatementFile,
 } from '@/data/api';
+import { useRememberPassword } from '@/data/statements';
+import { withPassword } from '@/lib/with-password';
 import { formatFullDay, formatTime, today } from '@/lib/date';
-import { openStatement, PasswordNeeded, STATEMENT_FILES } from '@/lib/open-table';
+import { readPdf } from '@/lib/open-pdf';
+import { bytesOf, isPdf, openStatement, openTable, PasswordNeeded, STATEMENT_FILES } from '@/lib/open-table';
+import { readPassbook, type PassbookKind } from '@/lib/passbook';
+import { passFile } from '@/lib/passed-file';
 import { openForAi } from '@/lib/open-for-ai';
 import { isPicture } from '@/lib/picture';
 import { NoTransactions } from '@/lib/pdf-statement';
@@ -34,8 +40,12 @@ import { bareData } from '@/lib/open-receipt';
 import { IsReceipt, readScan } from '@/lib/read-scan';
 import type { Receipt } from '@/lib/receipt';
 import { toCsv } from '@/lib/spreadsheet';
+import { accountFor, passwordLabel, recognise, type Recognised, type StatementKind } from '@/lib/statement-kind';
 import { AiReading } from '@/pages/ai-reading';
 import { PasswordForm, PickFile } from '@/pages/file-parts';
+import { KeepFile, OriginalButton } from '@/pages/kept-files';
+import { PassbookDialog } from '@/pages/passbook-dialog';
+import type { GivenPassbook } from '@/pages/passbook-fill';
 import { Amount } from '@/ui/amount';
 import { Button } from '@/ui/button';
 import { Problem, SelectField } from '@/ui/field';
@@ -66,12 +76,38 @@ interface OpenFile extends StatementFile {
 interface Picked {
   file: File;
   password: string;
+  accountId: string;
 }
 
+/** Waits for the person to say which account it is for. */
+interface Asking {
+  file: File;
+  password: string;
+  /** Not set when they want another account than the one that was found. */
+  found?: Recognised;
+}
+
+/** Files that look like statements and that nothing here can read. */
+const NOT_READ: Partial<Record<StatementKind, string>> = {
+  upstoxFunds: t(
+    'This looks like the weekly statement of funds from Upstox, which cannot be read yet. For your shares, import the trades file from Upstox under Investments.'
+  ),
+  upstoxDemat: t(
+    'This looks like the monthly demat statement from Upstox, which cannot be read yet. Import the statement of NSDL or CDSL instead, which has the same shares.'
+  ),
+};
+
 export function ImportPage() {
+  const { features } = useCurrentUser();
+  const navigate = useNavigate();
+  const rememberPassword = useRememberPassword();
   const accounts = useAccounts('all');
   const preview = usePreviewImport();
+  /** Empty to find it from the file. */
   const [accountId, setAccountId] = useState('');
+  const [asking, setAsking] = useState<Asking>();
+  const [passbook, setPassbook] = useState<GivenPassbook & { kind: PassbookKind }>();
+  const [isPassbookSaved, setPassbookSaved] = useState(false);
   const [file, setFile] = useState<OpenFile>();
   /** Stays on screen while changed columns are being read. */
   const [seen, setSeen] = useState<{ id: string; data: ImportPreview }>();
@@ -79,7 +115,7 @@ export function ImportPage() {
   /** A PDF that waits for its password. */
   const [locked, setLocked] = useState<File>();
   const [reading, setReading] = useState(false);
-  const [result, setResult] = useState<ImportResult>();
+  const [result, setResult] = useState<{ done: ImportResult; file: File }>();
   const { reader = null, canScan = false } = useFileReader().data ?? {};
   /** How many pages of a scan were read. */
   const add = useAdd();
@@ -91,7 +127,8 @@ export function ImportPage() {
   const [forAi, setForAi] = useState<Picked>();
 
   const editable = accounts.data?.filter(item => item.canEdit) ?? [];
-  const account = editable.find(item => item.id === accountId) ?? editable[0];
+  const chosen = editable.length === 1 ? editable[0] : editable.find(item => item.id === accountId);
+  const aiAccount = editable.find(item => item.id === forAi?.accountId);
 
   const look = (next: OpenFile) => {
     setFile(next);
@@ -131,30 +168,74 @@ export function ImportPage() {
     const { table, doubts } = readScan(pages, isCard, today());
     return { text: toCsv(table), doubts, scanned: { hasBalance: table[0]!.includes(t('Balance')) } };
   };
-  const openFile = async (picked: File, password = '') => {
-    if (!account || reading) return;
+  /** Opens a file far enough to see what it is, with a saved password if it needs one. */
+  const inspect = async (picked: File, typed: string, remember: boolean) => {
+    if (!isPdf(await bytesOf(picked))) {
+      const { text } = await openTable(picked);
+      return { rows: text.split('\n'), password: '' };
+    }
+    const { content: rows, password } = await withPassword(one => readPdf(picked, one), typed);
+    if (remember)
+      rememberPassword.mutate({ label: passwordLabel(recognise(rows, picked.name), picked.name), password });
+    return { rows, password };
+  };
+  /** Takes a file that is not from a bank or card to where it belongs. */
+  const passOn = (kind: StatementKind, picked: File, password: string, rows: string[]): boolean => {
+    if (kind === 'money') return false;
+    if (NOT_READ[kind]) throw new Error(NOT_READ[kind]);
+    if (!features.investments) {
+      throw new Error(t('This is a statement of investments, and that part of the app is turned off on this server.'));
+    }
+    if (kind === 'epf' || kind === 'nps') setPassbook({ kind, file: picked, value: readPassbook(rows, kind) });
+    else {
+      const page = kind === 'cas' ? '/investments/statement' : '/investments/demat';
+      void navigate(page, { state: passFile(picked, password) });
+    }
+    return true;
+  };
+  const openFile = async (picked: File, typed = '', remember = false, into: Account | undefined = chosen) => {
+    if (reading) return;
     setResult(undefined);
     setProblem(undefined);
     setFailed(undefined);
     setReceipt(undefined);
-    if (isPicture(picked) && !canScan) {
-      if (reader) return setForAi({ file: picked, password: '' });
-      return setProblem(t('This server cannot read pictures. An admin can add text recognition or AI for that.'));
+    setPassbookSaved(false);
+    if (isPicture(picked)) {
+      if (!canScan && !reader) {
+        return setProblem(t('This server cannot read pictures. An admin can add text recognition or AI for that.'));
+      }
+      if (!into) return setAsking({ file: picked, password: '' });
+      if (!canScan) return setForAi({ file: picked, password: '', accountId: into.id });
     }
     setReading(true);
+    let [password, account] = [typed, into];
     try {
-      const opened = await open(picked, password, account.kind === 'card');
-      setLocked(undefined);
-      look({ accountId: account.id, name: picked.name, source: { file: picked, password }, ...opened });
+      if (!isPicture(picked)) {
+        // Upstox names its files, so nobody has to find the password of one that cannot be read anyway.
+        const byName = NOT_READ[recognise([], picked.name).kind];
+        if (byName) throw new Error(byName);
+        const seen = await inspect(picked, typed, remember);
+        password = seen.password;
+        setLocked(undefined);
+        const found = recognise(seen.rows, picked.name);
+        if (passOn(found.kind, picked, password, seen.rows)) return;
+        account ??= accountFor(found, editable) ?? undefined;
+        if (!account) return setAsking({ file: picked, password, found });
+      }
+      const opened = await open(picked, password, account!.kind === 'card');
+      const source = { file: picked, password, accountId: account!.id };
+      look({ accountId: account!.id, name: picked.name, source, ...opened });
     } catch (error) {
       if (error instanceof PasswordNeeded) {
         setLocked(picked);
         // Asking for it the first time is no mistake.
-        if (!password) return;
+        if (!typed) return;
       } else {
         setLocked(undefined);
         if (error instanceof IsReceipt) setReceipt(error.receipt);
-        else if (isPicture(picked) || /\.pdf$/i.test(picked.name)) setFailed({ file: picked, password });
+        else if (account && (isPicture(picked) || /\.pdf$/i.test(picked.name))) {
+          setFailed({ file: picked, password, accountId: account.id });
+        }
       }
       setProblem((error as Error).message);
     } finally {
@@ -170,12 +251,31 @@ export function ImportPage() {
           {t(
             'Download the statement from your bank or card as CSV, Excel or PDF, and check it here before anything is saved.'
           )}
-          {!forAi && ` ${t('The file is opened on this device, and only its rows are sent to the server.')}`}
-          {!forAi && canScan && ` ${t('Of a scan or photo, your server gets the picture, and does not keep it.')}`}
+          {!forAi && ` ${t('After the import, the original file is kept on your server, encrypted and only for you.')}`}
+          {!forAi && canScan && ` ${t('A scan or photo is read by your server.')}`}
         </p>
       </div>
-      {result && <Result result={result} onUndone={() => setResult(undefined)} />}
-      {accounts.data && !account && (
+      {result && <Result result={result.done} file={result.file} onUndone={() => setResult(undefined)} />}
+      {isPassbookSaved && (
+        <p role="status" className="rounded-card border border-line bg-surface px-4 py-3">
+          {t('Saved, with the original file.')}{' '}
+          <Link to="/investments" className={LINK}>
+            {t('See investments')}
+          </Link>
+        </p>
+      )}
+      {passbook && (
+        <PassbookDialog
+          kind={passbook.kind}
+          given={passbook}
+          onSaved={() => {
+            setPassbook(undefined);
+            setPassbookSaved(true);
+          }}
+          onCancel={() => setPassbook(undefined)}
+        />
+      )}
+      {accounts.data && editable.length === 0 && (
         <div className="rounded-card border border-line bg-surface">
           <Message
             icon={FileUp}
@@ -190,24 +290,40 @@ export function ImportPage() {
           </Message>
         </div>
       )}
-      {account && forAi && reader && (
+      {aiAccount && forAi && reader && (
         <AiReading
           {...forAi}
           reader={reader}
-          account={account}
+          account={aiAccount}
           onCancel={() => setForAi(undefined)}
           onRead={read => {
             setForAi(undefined);
             setSeen(undefined);
-            look({ accountId: account.id, name: forAi.file.name, source: forAi, ...read });
+            look({ accountId: aiAccount.id, name: forAi.file.name, source: forAi, ...read });
           }}
         />
       )}
-      {account && !file && !forAi && (
-        <Section title={t('Choose the account and file')}>
+      {asking && !forAi && (
+        <AskAccount
+          asking={asking}
+          accounts={editable}
+          onChoose={account => {
+            setAsking(undefined);
+            void openFile(asking.file, asking.password, false, account);
+          }}
+          onCancel={() => setAsking(undefined)}
+        />
+      )}
+      {editable.length > 0 && !file && !forAi && !asking && (
+        <Section title={t('Choose the file')}>
           <div className="flex flex-col items-start gap-4 px-4 py-4">
             <div className="w-full max-w-96">
-              <SelectField label={t('Account')} value={account.id} onChange={event => setAccountId(event.target.value)}>
+              <SelectField
+                label={t('Account')}
+                value={chosen?.id ?? ''}
+                onChange={event => setAccountId(event.target.value)}
+              >
+                {editable.length > 1 && <option value="">{t('Find it from the file')}</option>}
                 {editable.map(item => (
                   <option key={item.id} value={item.id}>
                     {item.name} ({spaceTitle(item.spaceName)})
@@ -220,7 +336,7 @@ export function ImportPage() {
                 name={locked.name}
                 busy={reading}
                 error={problem}
-                onOpen={password => void openFile(locked, password)}
+                onOpen={(password, remember) => void openFile(locked, password, remember)}
                 onCancel={() => {
                   setLocked(undefined);
                   setProblem(undefined);
@@ -234,6 +350,13 @@ export function ImportPage() {
                   busy={reading}
                   onPick={picked => void openFile(picked)}
                 />
+                {features.investments && (
+                  <p className="text-small text-muted">
+                    {t(
+                      'Statements of mutual funds (CAS), demat accounts, EPF and NPS can be chosen here too. They open on their own page.'
+                    )}
+                  </p>
+                )}
                 <p className="text-small text-muted">
                   {t(
                     'If your bank offers several kinds, take CSV or Excel. A PDF is made for reading, so check its rows with more care.'
@@ -250,7 +373,7 @@ export function ImportPage() {
                         })}
                   </p>
                 )}
-                <Problem error={problem} />
+                <Problem error={problem ?? rememberPassword.error} />
                 {receipt && (
                   <Button onClick={() => add({ type: 'expense', receipt })}>
                     <ReceiptText size={16} aria-hidden="true" />
@@ -268,7 +391,7 @@ export function ImportPage() {
           </div>
         </Section>
       )}
-      {account && file && !forAi && (
+      {file && !forAi && (
         <>
           <div className="flex flex-wrap items-center gap-3">
             <p className="min-w-0 truncate">
@@ -277,6 +400,16 @@ export function ImportPage() {
                 strong2: <strong>{editable.find(item => item.id === file.accountId)?.name}</strong>,
               })}
             </p>
+            {editable.length > 1 && (
+              <Button
+                onClick={() => {
+                  setAsking({ file: file.source.file, password: file.source.password });
+                  close();
+                }}
+              >
+                {t('Another account')}
+              </Button>
+            )}
             <Button onClick={close}>{t('Choose another file')}</Button>
           </div>
           {file.byAi ? (
@@ -345,7 +478,7 @@ export function ImportPage() {
                 accounts={editable}
                 preview={seen.data}
                 onDone={done => {
-                  setResult(done);
+                  setResult({ done, file: file.source.file });
                   close();
                 }}
               />
@@ -353,7 +486,7 @@ export function ImportPage() {
           )}
         </>
       )}
-      {accounts.data && !file && !locked && !forAi && (
+      {accounts.data && !file && !locked && !forAi && !asking && (
         <Section title={t('Coming from another app?')}>
           <Link to="/import/wallet" className="flex items-center gap-3 px-4 py-3 hover:bg-hover">
             <span className="min-w-0 flex-1">
@@ -368,6 +501,59 @@ export function ImportPage() {
       )}
       {!file && !forAi && <PastImports />}
     </div>
+  );
+}
+
+interface AskAccountProps {
+  asking: Asking;
+  accounts: Account[];
+  onChoose: (account: Account) => void;
+  onCancel: () => void;
+}
+
+function AskAccount({ asking: { file, found }, accounts, onChoose, onCancel }: AskAccountProps) {
+  const [id, setId] = useState('');
+  const what = found?.bank && [found.bank, ...found.endings.slice(0, 1)].join(' ');
+  return (
+    <Section title={t('Which account is it for?')}>
+      <form
+        className="flex flex-col items-start gap-4 px-4 py-4"
+        onSubmit={event => {
+          event.preventDefault();
+          const account = accounts.find(item => item.id === id);
+          if (account) onChoose(account);
+        }}
+      >
+        <p className="max-w-prose wrap-anywhere">
+          <strong>{file.name}</strong>
+          {what && `: ${found.isCard ? t('looks like a card, {what}.', { what }) : t('looks like {what}.', { what })}`}
+        </p>
+        <div className="w-full max-w-96">
+          <SelectField label={t('Account')} value={id} required onChange={event => setId(event.target.value)}>
+            <option value="">{t('Choose an account')}</option>
+            {accounts.map(item => (
+              <option key={item.id} value={item.id}>
+                {item.name} ({spaceTitle(item.spaceName)})
+              </option>
+            ))}
+          </SelectField>
+        </div>
+        <p className="text-small text-muted">
+          {t(
+            'To have it found next time, put the name of the bank into the name of the account, or add its last digits on the page of the account.'
+          )}{' '}
+          <Link to="/accounts" className={LINK}>
+            {t('Go to Accounts')}
+          </Link>
+        </p>
+        <div className="flex gap-2">
+          <Button look="main" type="submit">
+            {t('Continue')}
+          </Button>
+          <Button onClick={onCancel}>{t('Cancel')}</Button>
+        </div>
+      </form>
+    </Section>
   );
 }
 
@@ -389,7 +575,13 @@ function describeDays(days: string[]): string {
     : shown;
 }
 
-export function Result({ result, onUndone }: { result: ImportResult; onUndone: () => void }) {
+interface ResultProps {
+  result: ImportResult;
+  file: File;
+  onUndone: () => void;
+}
+
+export function Result({ result, file, onUndone }: ResultProps) {
   const undo = useUndoImport();
   return (
     <div role="status" className="rounded-card border border-line bg-surface">
@@ -417,6 +609,9 @@ export function Result({ result, onUndone }: { result: ImportResult; onUndone: (
             })
           : t('You can undo the whole import at any time below.')}
       </Message>
+      <div className="px-4 pb-4">
+        <KeepFile file={file} link={{ import: result.batchId }} />
+      </div>
       {undo.error && (
         <div className="px-4 pb-4">
           <Problem error={undo.error} />
@@ -450,6 +645,7 @@ function PastImports() {
               })}
             </p>
           </div>
+          <OriginalButton id={item.fileId} name={item.fileName} />
           {item.canUndo && (
             <Button
               small
@@ -614,6 +810,7 @@ function Review({ file, busy, account, accounts, preview, onDone }: ReviewProps)
   const categories = useCategories(account.spaceId);
   const [tab, setTab] = useState<'open' | 'imported'>('open');
   const [shown, setShown] = useState(SHOWN);
+  const [isKeeping, setKeeping] = useState(false);
   const [keepBalance, setKeepBalance] = useState(true);
   const [choices, setChoices] = useState(
     () =>
@@ -734,9 +931,17 @@ function Review({ file, busy, account, accounts, preview, onDone }: ReviewProps)
         )}
       </div>
       {open.length === 0 && (
-        <p role="status" className="font-semibold">
-          {t('You already have everything in this file.')}
-        </p>
+        <div className="flex flex-col items-start gap-3">
+          <p role="status" className="font-semibold">
+            {t('You already have everything in this file.')}
+          </p>
+          {/* Such as one from the time when originals were not kept. */}
+          {isKeeping ? (
+            <KeepFile file={file.source.file} link={{ account: file.accountId }} />
+          ) : (
+            <Button onClick={() => setKeeping(true)}>{t('Keep the original file')}</Button>
+          )}
+        </div>
       )}
       {imported > 0 && open.length > 0 && (
         <PillTabs

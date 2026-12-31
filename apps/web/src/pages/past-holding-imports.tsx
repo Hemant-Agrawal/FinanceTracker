@@ -1,6 +1,7 @@
 import type { PastHoldingImport } from '@richebutler/contract';
 import { useUndoHoldings } from '@/data/api';
 import { formatFullDay, formatTime } from '@/lib/date';
+import { OriginalButton } from '@/pages/kept-files';
 import { Button } from '@/ui/button';
 import { Problem } from '@/ui/field';
 import { Section } from '@/ui/section';
@@ -25,6 +26,7 @@ export function PastHoldingImports({ title, items }: { title: string; items: Pas
               {rich('Into {account}, {createdAt}', { account: item.account, createdAt: formatTime(item.createdAt) })}
             </p>
           </div>
+          <OriginalButton id={item.fileId} name={formatFullDay(item.to)} />
           {item.canUndo && (
             <Button
               small

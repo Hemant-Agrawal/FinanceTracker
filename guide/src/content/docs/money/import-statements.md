@@ -11,12 +11,14 @@ If your bank offers several kinds, take CSV or Excel. A PDF is made for reading,
 
 ## Step by step
 
-1. **Choose the account** the statement belongs to.
-2. **Choose the file.** If a PDF has a password, the app asks for it.
+1. **Choose the file.** If a PDF has a password, the app tries the ones you saved, and asks if none fits.
+2. **Check the account.** With several accounts, the app finds the right one from the bank and the last digits in the file. When it is not sure, it asks you. You can also choose the account yourself first.
 3. **Check the rows.** The app shows what is new, what you already had, and what it is not sure about.
 4. **Import.** Afterwards you can still undo the whole file under **Past imports**.
 
-The file is opened in your browser. The file and its password are not sent to the server, only its rows. Coming from another app? See [Move from Wallet by BudgetBakers](../import-wallet/).
+A CAS, a demat statement, an EPF passbook or an NPS statement can be chosen here too. The app recognises it and opens the right page.
+
+The file is opened in your browser. After the import, the original is [kept on your server](../kept-statements/). Coming from another app? See [Move from Wallet by BudgetBakers](../import-wallet/).
 
 ## What the app checks
 
