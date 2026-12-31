@@ -302,6 +302,8 @@ function TemplateForm({ template }: { template: EmailTemplate }) {
   const [subject, setSubject] = useState(template.subject);
   const [text, setText] = useState(template.text);
   const busy = save.isPending || reset.isPending;
+  // As the server does it. A place that does not exist stays as it is, so a typing mistake is seen.
+  const fill = (words: string) => words.replace(/\{(\w+)\}/g, (whole, name: string) => template.samples[name] ?? whole);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     save.mutate({ key: template.key, subject, text });
@@ -322,10 +324,20 @@ function TemplateForm({ template }: { template: EmailTemplate }) {
         required
         maxLength={5000}
         hint={t('Filled in when it is sent: {places}', {
-          places: template.places.map(place => `{${place}}`).join(', '),
+          places: Object.keys(template.samples)
+            .map(place => `{${place}}`)
+            .join(', '),
         })}
         onChange={event => setText(event.target.value)}
       />
+      <figure aria-live="off">
+        <figcaption className="mb-1 font-semibold">{t('Preview')}</figcaption>
+        <div className="rounded-control border border-line bg-page px-3 py-3">
+          <p className="border-b border-line pb-2 font-semibold wrap-anywhere">{fill(subject)}</p>
+          <p className="pt-2 wrap-anywhere whitespace-pre-wrap">{fill(text).trim()}</p>
+        </div>
+        <p className="mt-1 text-small text-muted">{t('With made-up names and links.')}</p>
+      </figure>
       <Problem error={save.error ?? reset.error} />
       <div className="flex flex-wrap gap-2">
         <Button type="submit" look="main" disabled={busy}>

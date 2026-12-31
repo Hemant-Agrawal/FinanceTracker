@@ -3910,4 +3910,6 @@ export default {
   'Changed how this server sends email': 'Geändert, wie dieser Server E-Mails sendet',
   'Forgot the mail server that was set up in the app': 'Den in der App eingerichteten Mailserver entfernt',
   'Changed the words of an email': 'Den Text einer E-Mail geändert',
+  Preview: 'Vorschau',
+  'With made-up names and links.': 'Mit erfundenen Namen und Links.',
 } satisfies Texts;

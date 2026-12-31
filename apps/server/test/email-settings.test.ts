@@ -216,6 +216,13 @@ describe('own words for emails', () => {
     expect(await writeEmail(db, 'invite', values)).toEqual(first);
   });
 
+  it('has a made-up value for every place, so the preview is complete', async () => {
+    for (const { subject, text, samples } of await listTemplates(db, admin)) {
+      const used = [...`${subject}\n${text}`.matchAll(/\{(\w+)\}/g)].map(match => match[1]!);
+      expect(Object.keys(samples).sort()).toEqual([...new Set(used)].sort());
+    }
+  });
+
   it('refuses a text without its link, or with a place that does not exist', async () => {
     const save = (subject: string, text: string) => setTemplate(db, admin, 'reset', { subject, text });
     await expect(save('Password {link}', 'Hello')).rejects.toThrow('needs the place link');

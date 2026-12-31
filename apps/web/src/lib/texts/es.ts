@@ -3880,4 +3880,6 @@ export default {
   'Changed how this server sends email': 'Cambió cómo envía correo este servidor',
   'Forgot the mail server that was set up in the app': 'Quitó el servidor de correo configurado en la app',
   'Changed the words of an email': 'Cambió el texto de un correo',
+  Preview: 'Vista previa',
+  'With made-up names and links.': 'Con nombres y enlaces inventados.',
 } satisfies Texts;

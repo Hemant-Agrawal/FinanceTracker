@@ -134,8 +134,8 @@ export interface EmailTemplate {
   key: EmailTemplateKey;
   subject: string;
   text: string;
-  /** What can stand in both as {name}. */
-  places: string[];
+  /** What can stand in both as {name}, each with a made-up value for the preview. */
+  samples: Record<string, string>;
   isChanged: boolean;
 }
 

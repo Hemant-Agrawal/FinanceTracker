@@ -130,7 +130,7 @@ Set it up in the app, under **Settings**, **Email and status**:
 
 It counts at once, without a restart. The password is stored encrypted, and is never shown again. Outside your own network, the connection has to be encrypted.
 
-Under **Email templates**, write your own words for invites, new passwords and payment reminders. **Reset to default** brings the first ones back.
+Under **Email templates**, an admin can write own words for invites, new passwords and payment reminders. The **Preview** below shows the email with made-up names while you type. **Reset to default** brings the first ones back.
 
 ### In files instead
 

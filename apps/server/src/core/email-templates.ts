@@ -1,5 +1,6 @@
 import type { EmailTemplate, EmailTemplateKey } from '@richebutler/contract';
 import { eq } from 'drizzle-orm';
+import { INVITE_DAYS, RESET_HOURS } from '@/core/access';
 import { audit, type Actor } from '@/core/actor';
 import { requireAdmin } from '@/core/admin';
 import { CoreError } from '@/core/errors';
@@ -14,27 +15,41 @@ interface Words {
   text: string;
 }
 interface Default extends Words {
-  /** What can stand in the text as {name}. */
-  places: string[];
+  /** What can stand in the text as {name}, with a made-up value for the preview. */
+  samples: Record<string, string>;
   /** Without these, the email would be useless. */
   needs: string[];
 }
 
 const DEFAULTS: Record<EmailTemplateKey, Default> = {
   invite: {
-    places: ['name', 'place', 'link', 'days'],
+    samples: {
+      name: 'Asha',
+      place: 'Home in RicheButler',
+      link: 'https://money.example.com/join#example',
+      days: String(INVITE_DAYS),
+    },
     needs: ['link'],
     subject: '{name} invited you to {place}',
     text: '{name} invited you to {place}, a money manager on their own server.\n\nJoin here:\n{link}\n\nThe link works once, for {days} days. If you do not know who this is from, ignore this email.\n',
   },
   reset: {
-    places: ['reason', 'link', 'hours'],
+    samples: {
+      reason: 'Someone asked for a new password for your RicheButler login.',
+      link: 'https://money.example.com/reset#example',
+      hours: String(RESET_HOURS),
+    },
     needs: ['link'],
     subject: 'Choose a new RicheButler password',
     text: '{reason}\n\nChoose a new password here:\n{link}\n\nThe link works once, for {hours} hours. If you did not expect this, ignore this email. Your password stays the same.\n',
   },
   reminder: {
-    places: ['title', 'list', 'link', 'settings'],
+    samples: {
+      title: '2 payments need you',
+      list: '- Rent is due tomorrow, ₹25,000\n- Electricity is due in 3 days, ₹1,840',
+      link: 'https://money.example.com/bills',
+      settings: 'https://money.example.com/settings',
+    },
     needs: ['list'],
     subject: '{title}',
     text: '{list}\n\nMark them as paid: {link}\nChange or stop these emails: {settings}\n',
@@ -68,8 +83,8 @@ export async function listTemplates(db: Queryable, actor: Actor): Promise<EmailT
   await requireAdmin(db, actor);
   const own = await stored(db);
   return KEYS.map(key => {
-    const { places, subject, text } = DEFAULTS[key];
-    return { key, places, isChanged: key in own, ...(own[key] ?? { subject, text }) };
+    const { samples, subject, text } = DEFAULTS[key];
+    return { key, samples, isChanged: key in own, ...(own[key] ?? { subject, text }) };
   });
 }
 
@@ -81,10 +96,10 @@ export async function setTemplate(
   words: Words | null
 ): Promise<void> {
   await requireAdmin(db, actor);
-  const { places, needs, ...first } = DEFAULTS[key];
+  const { samples, needs, ...first } = DEFAULTS[key];
   if (words) {
     const used = [...`${words.subject}\n${words.text}`.matchAll(PLACE)].map(match => match[1]!);
-    const unknown = used.find(name => !places.includes(name));
+    const unknown = used.find(name => !Object.hasOwn(samples, name));
     if (unknown)
       throw new CoreError('invalid', `There is no place named ${unknown} in this email. Check how it is written.`);
     // In the text itself, because many programs do not make a link in a subject work.

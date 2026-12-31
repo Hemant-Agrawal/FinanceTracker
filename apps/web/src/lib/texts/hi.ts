@@ -3761,4 +3761,6 @@ export default {
   'Changed how this server sends email': 'बदला कि यह सर्वर ईमेल कैसे भेजता है',
   'Forgot the mail server that was set up in the app': 'ऐप में सेट किया गया मेल सर्वर हटाया',
   'Changed the words of an email': 'एक ईमेल के शब्द बदले',
+  Preview: 'पूर्वावलोकन',
+  'With made-up names and links.': 'बनाए हुए नामों और लिंक के साथ।',
 } satisfies Texts;
