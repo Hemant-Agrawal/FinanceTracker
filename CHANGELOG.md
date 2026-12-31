@@ -6,11 +6,16 @@ What people notice in each version. The release takes its notes from here, and t
 
 Nothing yet.
 
-## 0.3.9
+## 0.3.10
 
 ### New
 
 - **Protection against floods and guessing:** the server refuses a visitor who asks more than 1,200 times a minute, and takes in large files only from people who are logged in. After 50 wrong passwords in an hour for one login, from anywhere, new devices have to wait, and its owner is told. The guide says how to [protect a server on the internet](https://hemant-agrawal.github.io/RicheButler/docs/server/attacks/).
+
+## 0.3.9
+
+### New
+
 - **Forgot password?** sends a link by email, when email is set up on the server.
 - **Invites and reset links** can be sent by email from **User management**. Without email, you copy the link as before.
 
