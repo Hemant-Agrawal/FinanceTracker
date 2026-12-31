@@ -3,7 +3,7 @@ CREATE TABLE "file_password" (
 	"owner_id" text NOT NULL,
 	"label" text NOT NULL,
 	"data" text NOT NULL,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+	"saved_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "statement_file" (

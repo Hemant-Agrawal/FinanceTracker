@@ -136,8 +136,8 @@ export async function fillSpace(server: Server, person: Person, spaceId: string,
   const imports = await add('/api/imports', undefined, 'GET');
   const batch = imports.find((item: { fileName: string }) => item.fileName === `${word}.csv`).id as string;
 
-  const original = (await call('POST', `/api/statements?name=${word}.csv&import=${batch}`, text(`${word} imported`))).body
-    .id as string;
+  const original = (await call('POST', `/api/statements?name=${word}.csv&import=${batch}`, text(`${word} imported`)))
+    .body.id as string;
 
   const ids: Record<string, string> = {
     spaceId,
@@ -375,7 +375,11 @@ export async function fillSpace(server: Server, person: Person, spaceId: string,
     fields: { accountNumber: '99887766', note: `${word} secret` },
   };
   const item = await idOf('/api/vault', vault);
-  const filePassword = await idOf('/api/file-passwords', { label: `${word} bank`, password: word, hint: `${word} hint` });
+  const filePassword = await idOf('/api/file-passwords', {
+    label: `${word} bank`,
+    password: word,
+    hint: `${word} hint`,
+  });
   await add('/api/handover/plan', { letter: `${word} letter`, showAmounts: true }, 'PUT');
   const note = { id: null, accountId: null, title: `${word} Locker`, fields: { papers: word } };
   await add('/api/handover/notes', note, 'PUT');

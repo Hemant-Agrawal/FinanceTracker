@@ -251,12 +251,12 @@ async function secretsOf(db: Queryable, cipher: FieldCipher, actor: Actor) {
   refuseAi(actor);
   const rows = await db.select().from(filePassword).where(eq(filePassword.ownerId, actor.userId));
   return rows
-    .map(({ id, label, data }) => {
+    .map(({ id, label, data, savedAt }) => {
       try {
-        return { id, label, ...(JSON.parse(cipher.decrypt(data, passwordPlace(id))) as Secret) };
+        return { id, label, savedAt, ...(JSON.parse(cipher.decrypt(data, passwordPlace(id))) as Secret) };
       } catch {
         // One unreadable entry must not hide all the others.
-        return { id, label, password: null, hint: null };
+        return { id, label, savedAt, password: null, hint: null };
       }
     })
     .sort((a, b) => a.label.localeCompare(b.label));
@@ -264,11 +264,12 @@ async function secretsOf(db: Queryable, cipher: FieldCipher, actor: Actor) {
 
 /** Without the passwords themselves. */
 export async function listPasswords(db: Queryable, cipher: FieldCipher, actor: Actor): Promise<FilePassword[]> {
-  return (await secretsOf(db, cipher, actor)).map(({ id, label, hint, password }) => ({
+  return (await secretsOf(db, cipher, actor)).map(({ id, label, hint, password, savedAt }) => ({
     id,
     label,
     hint,
     hasPassword: password !== null,
+    savedAt: savedAt.toISOString(),
   }));
 }
 
@@ -310,7 +311,7 @@ export async function savePassword(
     await tx
       .insert(filePassword)
       .values({ id, ownerId: actor.userId, label, data })
-      .onConflictDoUpdate({ target: filePassword.id, set: { label, data } });
+      .onConflictDoUpdate({ target: filePassword.id, set: { label, data, savedAt: new Date() } });
     await audit(tx, actor, { action: 'file_password.save', subjectId: id });
     return { id };
   });

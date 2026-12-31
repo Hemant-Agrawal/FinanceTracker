@@ -295,6 +295,7 @@ export interface FilePassword {
   label: string;
   hint: string | null;
   hasPassword: boolean;
+  savedAt: string;
 }
 
 export interface FilePasswordInput {

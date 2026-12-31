@@ -187,11 +187,14 @@ export async function createApp({
   }
   // Statements and files are larger than anything else that is sent. The server only takes them in for someone who is
   // logged in, or strangers could fill its memory. The real check of who may do what comes later, as everywhere.
-  app.use([...STATEMENTS, FILES, PICTURE, ORIGINALS], async (request: Request, response: Response, next: NextFunction) => {
-    const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
-    if (session) next();
-    else response.status(401).json({ message: 'Log in first.' });
-  });
+  app.use(
+    [...STATEMENTS, FILES, PICTURE, ORIGINALS],
+    async (request: Request, response: Response, next: NextFunction) => {
+      const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
+      if (session) next();
+      else response.status(401).json({ message: 'Log in first.' });
+    }
+  );
   app.use(STATEMENTS, express.json({ limit: '8mb' }));
   app.use(FILES, express.raw({ type: () => true, limit: MOST_BYTES }));
   app.use(ORIGINALS, express.raw({ type: () => true, limit: MOST_STATEMENT_BYTES }));

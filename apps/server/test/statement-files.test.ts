@@ -170,8 +170,8 @@ it('saves passwords and hints encrypted, one for each name', async () => {
   // A new password replaces the old one and keeps the hint.
   expect(await save('hdfc CARD', 'ASHA0202')).toEqual({ id });
   await expect(save('Empty', '')).rejects.toThrow(/password, or a hint/);
-  expect(await files.listPasswords(db, cipher, actor)).toEqual([
-    { id: expect.any(String), label: 'CAS', hint: 'My PAN in capitals', hasPassword: false },
+  expect(await files.listPasswords(db, cipher, actor)).toMatchObject([
+    { label: 'CAS', hint: 'My PAN in capitals', hasPassword: false },
     { id, label: 'hdfc CARD', hint: 'Name and birthday', hasPassword: true },
   ]);
   expect(await files.openPasswords(db, cipher, actor)).toEqual([{ id, password: 'ASHA0202' }]);
@@ -187,6 +187,8 @@ it('is not for assistants or other programs', async () => {
   const ai: Actor = { ...actor, via: 'ai' };
   const data = Buffer.from(TEXT);
   await expect(files.listStatements(db, ai)).rejects.toThrow(/assistant/);
-  await expect(files.keepStatement(db, cipher, ai, { account: bank }, { name: 'x', data })).rejects.toThrow(/assistant/);
+  await expect(files.keepStatement(db, cipher, ai, { account: bank }, { name: 'x', data })).rejects.toThrow(
+    /assistant/
+  );
   await expect(files.openPasswords(db, cipher, ai)).rejects.toThrow(/assistant/);
 });

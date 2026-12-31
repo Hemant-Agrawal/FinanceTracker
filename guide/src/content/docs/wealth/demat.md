@@ -25,4 +25,4 @@ With [your Gmail connected](../../money/bank-mail/#investment-statements), the a
 
 Where your trades say something else, nothing is changed, and you see the difference. Then a trade or split is usually missing.
 
-Your browser opens the PDF. Your PAN, address and full account numbers are not sent to the server.
+Your browser opens the PDF. After the import, it is [kept on your server](../../money/kept-statements/), encrypted and only for you.

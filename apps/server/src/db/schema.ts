@@ -581,7 +581,7 @@ export const filePassword = pgTable(
       .references(() => authUser.id, { onDelete: 'cascade' }),
     label: text('label').notNull(),
     data: text('data').notNull(),
-    createdAt: createdAt(),
+    savedAt: timestamp('saved_at', { withTimezone: true }).notNull().defaultNow(),
   },
   table => [index().on(table.ownerId)]
 );
