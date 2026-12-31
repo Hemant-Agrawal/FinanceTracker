@@ -1,0 +1,260 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:richebutler/l10n/generated/texts.dart';
+import 'package:richebutler/theme/colors.dart';
+import 'package:richebutler/theme/theme.dart';
+import 'package:richebutler/utils/failure_text.dart';
+
+/// An area on the page: a surface with a thin line around it.
+class Panel extends StatelessWidget {
+  const Panel({required this.child, this.padding = const EdgeInsets.all(Sizes.side), this.color, super.key});
+
+  final Widget child;
+
+  /// Empty for the usual surface.
+  final Color? color;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: color ?? context.colors.surface,
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(Sizes.card),
+      side: BorderSide(color: context.colors.line),
+    ),
+    child: Padding(padding: padding, child: child),
+  );
+}
+
+/// Whether someone chose text so large that two things no longer fit side by side.
+extension LargeText on BuildContext {
+  bool get hasLargeText => MediaQuery.textScalerOf(this).scale(10) > 15;
+}
+
+/// A heading. It grows less than other text, or its words would break in the middle.
+class Heading extends StatelessWidget {
+  const Heading(this.text, {this.style, super.key});
+
+  final String text;
+
+  /// Empty for the title of a page.
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1.6,
+    child: Semantics(header: true, child: Text(text, style: style ?? context.styles.titleLarge)),
+  );
+}
+
+/// The words of one choice in a row of choices. Smaller rather than cut off or broken in the middle.
+class ShrinkingText extends StatelessWidget {
+  const ShrinkingText(this.text, {this.style, super.key});
+
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(text, maxLines: 1, style: style),
+  );
+}
+
+/// What something is, and its amount at the end. With very large text, the amount goes below.
+class WithEnd extends StatelessWidget {
+  const WithEnd({required this.end, required this.child, super.key});
+
+  final Widget end;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => context.hasLargeText
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            child,
+            FittedBox(fit: BoxFit.scaleDown, child: end),
+          ],
+        )
+      : Row(
+          children: [
+            Expanded(child: child),
+            const SizedBox(width: 12),
+            end,
+          ],
+        );
+}
+
+/// Said above what was loaded before, when asking again did not work.
+class Outdated extends StatelessWidget {
+  const Outdated(this.error, {super.key});
+
+  final Object error;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          Icon(LucideIcons.cloudOff, size: 18, color: context.colors.due),
+          Expanded(
+            child: Text(
+              failureText(Texts.of(context), error),
+              style: context.styles.bodyMedium!.copyWith(color: context.colors.due),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// A panel with a title and rows below it.
+class Section extends StatelessWidget {
+  const Section({required this.title, required this.children, this.action, super.key});
+
+  final String title;
+  final Widget? action;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Panel(
+    padding: EdgeInsets.zero,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.only(left: Sizes.side, right: 8),
+            child: Row(
+              children: [
+                Expanded(child: Heading(title, style: context.styles.titleMedium)),
+                ?action,
+              ],
+            ),
+          ),
+        ),
+        for (final child in children) ...[const Divider(), child],
+      ],
+    ),
+  );
+}
+
+/// A picture in one of the six soft tints. The name always stands next to it.
+class IconTile extends StatelessWidget {
+  const IconTile({required this.icon, required this.tint, super.key});
+
+  final IconData icon;
+  final int tint;
+
+  @override
+  Widget build(BuildContext context) {
+    final (background, foreground) = context.colors.tints[tint % 6];
+    return ExcludeSemantics(
+      child: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(Sizes.control)),
+        child: Icon(icon, size: 18, color: foreground),
+      ),
+    );
+  }
+}
+
+/// Nothing here yet, or something went wrong, and what to do next.
+class Message extends StatelessWidget {
+  const Message({required this.icon, required this.text, this.title, this.action, super.key});
+
+  final IconData icon;
+  final String? title;
+  final String text;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: Sizes.side, vertical: 24),
+    child: Column(
+      children: [
+        Icon(icon, size: 24, color: context.colors.muted),
+        const SizedBox(height: 8),
+        if (title != null) ...[
+          Text(title!, textAlign: TextAlign.center, style: context.styles.titleSmall),
+          const SizedBox(height: 4),
+        ],
+        Text(
+          text,
+          textAlign: TextAlign.center,
+          style: context.styles.bodyMedium!.copyWith(color: context.colors.muted),
+        ),
+        if (action != null) ...[const SizedBox(height: 8), action!],
+      ],
+    ),
+  );
+}
+
+/// Something could not be loaded. Says why, and tries again with one tap.
+class Problem extends StatelessWidget {
+  const Problem({required this.text, required this.onRetry, super.key});
+
+  final String text;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    return Semantics(
+      liveRegion: true,
+      child: Message(
+        icon: LucideIcons.circleAlert,
+        text: text,
+        action: OutlinedButton(onPressed: onRetry, child: Text(texts.tryAgain)),
+      ),
+    );
+  }
+}
+
+/// A grey place for something that is loading, as large as what will stand there.
+class Skeleton extends StatelessWidget {
+  const Skeleton({required this.height, super.key});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: Texts.of(context).loading,
+    child: Container(
+      height: height,
+      decoration: BoxDecoration(color: context.colors.hover, borderRadius: BorderRadius.circular(Sizes.card)),
+    ),
+  );
+}
+
+/// One or two words about what is special, such as that something waits to be checked.
+class Tagged extends StatelessWidget {
+  const Tagged({required this.icon, required this.label, this.color, super.key});
+
+  final IconData icon;
+  final String label;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(color: context.colors.hover, borderRadius: BorderRadius.circular(Sizes.control)),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: color ?? context.colors.muted),
+        const SizedBox(width: 5),
+        Flexible(child: Text(label, style: context.styles.labelMedium)),
+      ],
+    ),
+  );
+}

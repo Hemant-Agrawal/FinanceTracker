@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#131A2A</color>
+    <!-- The page of the dark look, so nothing flashes while the app starts. -->
+    <color name="launch_background">#05070D</color>
+</resources>

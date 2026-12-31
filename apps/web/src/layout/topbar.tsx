@@ -65,7 +65,8 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
       <ThemeMenu className={ICON_LINK} />
       <LanguageMenu className={ICON_LINK} />
       <NotificationBell className={ICON_LINK} />
-      <ProfileMenu />
+      {/* On phones the picture stands in the bottom bar, and opens the menu. */}
+      {!isPhone && <ProfileMenu />}
     </header>
   );
 }

@@ -1,0 +1,8 @@
+# Generated from packages/contract/openapi.json by apps/mobile/tool/generate-client.sh
+/apps/mobile/openapi
+
+# Written by Flutter and Xcode
+/apps/mobile/.dart_tool
+/apps/mobile/build
+/apps/mobile/android
+/apps/mobile/ios

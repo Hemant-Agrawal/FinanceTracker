@@ -1,0 +1,472 @@
+{
+  "@@locale": "en",
+  "connectTitle": "Connect to your server",
+  "connectText": "Type the address with which you open RicheButler in a browser.",
+  "serverAddress": "Server address",
+  "serverHint": "Such as https://money.example.com or 192.168.1.20:7227.",
+  "continueAction": "Continue",
+  "serverInvalid": "Enter an address, such as https://money.example.com.",
+  "serverSilent": "No server answers at this address. Check it, and that this device is in the same network.",
+  "serverOther": "Something answers at this address, but it is not RicheButler. Check it and try again.",
+  "serverCertificate": "This device does not trust the certificate of the server. It needs one from a known issuer, such as Let’s Encrypt.",
+  "serverNew": "This server is new. Open {address} in a browser first, and create the admin login there.",
+  "@serverNew": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "unreachable": "The server cannot be reached. Check your connection and try again.",
+  "notResponding": "The server is not responding properly. Try again in a minute.",
+  "signInTitle": "Sign in to {app}",
+  "@signInTitle": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "signInText": "Use the email and password you joined with.",
+  "codeText": "One more step, because you turned on two-factor codes.",
+  "notEncrypted": "This address is not encrypted. Others in the same network could read your password and your money data. Only go on in a network you trust.",
+  "changeServer": "Use another server",
+  "email": "Email",
+  "password": "Password",
+  "emailMissing": "Enter your email.",
+  "emailInvalid": "Enter a full email, such as name@example.com.",
+  "passwordMissing": "Enter your password.",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "forgotPassword": "Forgot password?",
+  "forgotText": "Open {address} in a browser and tap “Forgot password?” there. You can also ask the person who runs this server for a reset link.",
+  "@forgotText": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "signIn": "Sign in",
+  "sessionEnded": "Your session ended. Sign in again.",
+  "wrongLogin": "Email or password is not right. Check both and try again.",
+  "tooManyTries": "Too many tries. Wait a minute, then try again.",
+  "passwordLocked": "Too many wrong passwords for this email. Wait an hour, or sign in with a passkey in a browser.",
+  "code": "Code",
+  "backupCode": "Backup code",
+  "codeHint": "The 6 digits your authenticator app shows for RicheButler.",
+  "backupHint": "Each one works once.",
+  "codeInvalid": "Enter the 6 digits from your authenticator app.",
+  "backupMissing": "Enter one of your backup codes.",
+  "trustDevice": "Do not ask on this device for 30 days",
+  "back": "Back",
+  "useApp": "Use my authenticator app",
+  "useBackup": "Use a backup code",
+  "codeTooLate": "That took too long or too many tries. Go back and sign in again.",
+  "codeLocked": "Too many wrong codes. Wait 15 minutes, then try again.",
+  "codeTooMany": "Too many tries. Wait 10 seconds, then try again.",
+  "codeWrong": "That code is not right. Check that it is the newest one.",
+  "ownPasswordTitle": "Choose your own password first",
+  "ownPasswordText": "You still have the password an admin gave you. Open {address} in a browser and choose your own there. Then sign in here with it.",
+  "@ownPasswordText": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "noConnection": "No connection",
+  "tryAgain": "Try again",
+  "logOut": "Log out",
+  "home": "Home",
+  "transactions": "Transactions",
+  "add": "Add",
+  "accounts": "Accounts",
+  "goodMorning": "Good morning",
+  "goodAfternoon": "Good afternoon",
+  "goodEvening": "Good evening",
+  "greeting": "{greeting}, {name}",
+  "@greeting": {
+    "placeholders": {
+      "greeting": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "iSpent": "I spent",
+  "iReceived": "I received",
+  "thisMonth": "This month",
+  "shortThisMonth": "Short this month",
+  "leftUntil": "Left to spend until {day}",
+  "@leftUntil": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "netWorth": "Net worth",
+  "cameIn": "Came in",
+  "spent": "Spent",
+  "savedMoney": "Saved",
+  "stillDue": "Still due",
+  "leftMoney": "Left",
+  "dueSoon": "Due in the next 7 days",
+  "nothingDue": "Nothing due this week",
+  "nothingDueText": "Late payments and those of the next 7 days show up here.",
+  "dayLate": "1 day late",
+  "daysLate": "{days} days late",
+  "@daysLate": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "dueToday": "Due today",
+  "dueTomorrow": "Due tomorrow",
+  "dueInDays": "Due in {days} days",
+  "@dueInDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "dueFrom": "{due}, from {account}",
+  "@dueFrom": {
+    "placeholders": {
+      "due": {
+        "type": "String"
+      },
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "shortBy": "Account will be short by {amount}",
+  "@shortBy": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "latest": "Latest transactions",
+  "seeAll": "See all",
+  "noTransactions": "No transactions yet",
+  "noTransactionsText": "What you spend, receive and move appears here.",
+  "startWithAccount": "Start with an account",
+  "addAccountText": "Open {address} in a browser to add a bank account, card or cash.",
+  "@addAccountText": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "kindBank": "Bank account",
+  "kindCash": "Cash",
+  "kindCard": "Credit card",
+  "kindInvestment": "Investment",
+  "kindOther": "Other",
+  "kindLoan": "Loan",
+  "kindFunds": "Mutual funds",
+  "kindStocks": "Stocks and ETFs",
+  "cardsAndLoans": "Credit cards and loans",
+  "otherSpaces": "Other spaces",
+  "date": "Date",
+  "account": "Account",
+  "from": "From",
+  "to": "To",
+  "into": "Into",
+  "category": "Category",
+  "space": "Space",
+  "people": "People",
+  "bankWrote": "Bank wrote",
+  "addedBy": "Added by",
+  "worthThen": "Worth {amount} on that day",
+  "@worthThen": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "arrived": "{amount} arrived",
+  "@arrived": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "edit": "Edit",
+  "delete": "Delete",
+  "cancel": "Cancel",
+  "close": "Close",
+  "paidBy": "Paid by {name}",
+  "@paidBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "yourShare": "Your share",
+  "refundIn": "Refund, {category}",
+  "@refundIn": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryAndMore": "{category} and {count} more",
+  "@categoryAndMore": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "paidFor": "Paid for {family}",
+  "@paidFor": {
+    "placeholders": {
+      "family": {
+        "type": "String"
+      }
+    }
+  },
+  "paidThenSplit": "Paid, then split",
+  "openingBalance": "Opening balance",
+  "anotherSpace": "Another space",
+  "private": "Private",
+  "toCheck": "To check",
+  "splitIn": "Split in {name}",
+  "@splitIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "forFamily": "For {family}",
+  "@forFamily": {
+    "placeholders": {
+      "family": {
+        "type": "String"
+      }
+    }
+  },
+  "betweenSpaces": "Between spaces",
+  "moneyCameBack": "Money came back",
+  "splitNote": "This is split in {name}. Change or delete it there, in a browser.",
+  "@splitNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "acrossNote": "Money moved between spaces. Deleting it removes both sides. To change it, delete it and add it again.",
+  "deleteTitle": "Delete {description}?",
+  "@deleteTitle": {
+    "placeholders": {
+      "description": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteText": "It leaves your lists, and your balances change with it.",
+  "deleted": "Deleted {description}.",
+  "@deleted": {
+    "placeholders": {
+      "description": {
+        "type": "String"
+      }
+    }
+  },
+  "changeEntry": "Change {description}",
+  "@changeEntry": {
+    "placeholders": {
+      "description": {
+        "type": "String"
+      }
+    }
+  },
+  "type": "Type",
+  "typeSpent": "Spent",
+  "typeReceived": "Received",
+  "typeMoved": "Moved",
+  "whatFor": "What was it for?",
+  "whereFrom": "Where did it come from?",
+  "whatIsItFor": "What is it for?",
+  "amount": "Amount",
+  "today": "Today",
+  "chooseCategory": "Choose a category.",
+  "categoryQuestion": "Choose a category",
+  "amountInvalid": "Enter an amount above zero, such as 450 or 1,250.50.",
+  "descriptionMissing": "Enter a description.",
+  "needSecondAccount": "You need a second account to move money to.",
+  "needSecondInSpace": "You need a second account in this space.",
+  "goesToSpace": "This goes to {space}. People there see the amount and description, but not the account it came from.",
+  "@goesToSpace": {
+    "placeholders": {
+      "space": {
+        "type": "String"
+      }
+    }
+  },
+  "arrivedIn": "Arrived in {name}, in {currency}",
+  "@arrivedIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "arrivedMissing": "Enter how much arrived in {name}.",
+  "@arrivedMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worthLabel": "Worth in rupees, if you know it",
+  "worthHint": "Left empty, it is worked out from the rate of the account.",
+  "worthInvalid": "Enter what it was worth in rupees, or leave that empty.",
+  "fromBankNote": "The date, amount and account came from your bank, so they stay as they are. To change them, delete this one.",
+  "dividedNote": "This is divided over several categories. The amount and the division can be changed in a browser.",
+  "withGroupNote": "This was moved to or from a splitting group by hand. To change it, delete it and add it again.",
+  "save": "Save",
+  "saveChanges": "Save changes",
+  "saving": "Saving…",
+  "theme": "Theme",
+  "light": "Light",
+  "dark": "Dark",
+  "followDevice": "Same as device",
+  "hideAmounts": "Hide amounts",
+  "showAmounts": "Show amounts",
+  "amountHidden": "Amount hidden",
+  "loading": "Loading",
+  "licences": "Licences",
+  "catBills": "Bills",
+  "catEatingOut": "Eating out",
+  "catFuel": "Fuel",
+  "catFun": "Fun",
+  "catGroceries": "Groceries",
+  "catHealth": "Health",
+  "catHome": "Home",
+  "catOtherSpending": "Other spending",
+  "catShopping": "Shopping",
+  "catTravel": "Travel",
+  "catInterest": "Interest",
+  "catOtherIncome": "Other income",
+  "catSalary": "Salary",
+  "filters": "Filters",
+  "showCount": "Show {total} transactions",
+  "@showCount": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "showOne": "Show 1 transaction",
+  "clearAll": "Clear all",
+  "allMoney": "All money",
+  "anyTime": "Any time",
+  "anyAmount": "Any amount",
+  "lastMonth": "Last month",
+  "lastMonths": "Last 3 months",
+  "financialYear": "This financial year",
+  "onlyWith": "Only with",
+  "tags": "Tags",
+  "lowest": "Lowest",
+  "highest": "Highest",
+  "refunds": "Refunds",
+  "withFiles": "With files",
+  "paidForFamily": "Paid for family",
+  "split": "Split",
+  "upTo": "Up to {amount}",
+  "@upTo": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "fromTo": "{from} to {to}",
+  "@fromTo": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "orMore": "{amount} or more",
+  "@orMore": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "searchHint": "Search transactions",
+  "noMatches": "No matching transactions",
+  "clearSearch": "Clear search and filter",
+  "noMatchesText": "Try a shorter word, or fewer filters.",
+  "twoAmounts": "Enter two amounts, the lower one first.",
+  "all": "All",
+  "fromDay": "From {from}",
+  "@fromDay": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "untilDay": "Until {to}",
+  "@untilDay": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "showAll": "Show all {count}",
+  "@showAll": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "showLess": "Show less",
+  "quickFilters": "Quick filters",
+  "menuOf": "Menu, {name}",
+  "@menuOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fromTitle": "From",
+  "toTitle": "To",
+  "clearSearchText": "Clear the search"
+}
