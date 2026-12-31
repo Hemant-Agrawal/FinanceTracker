@@ -1,0 +1,8 @@
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: texts.dart
+output-class: Texts
+output-dir: lib/l10n/generated
+nullable-getter: false
+# A place such as {name} must be told apart from an apostrophe in a normal sentence.
+use-escaping: false

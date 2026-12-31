@@ -1,0 +1,47 @@
+name: richebutler
+description: RicheButler for Android and iOS
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  flutter_secure_storage: ^11.2.0
+  http: ^1.7.0
+  intl: ^0.20.3
+  lucide_icons_flutter: ^4.0.5
+  material_ui: ^1.1.0
+  richebutler_api:
+    path: openapi
+  shared_preferences: ^2.5.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  crypto: ^3.0.8
+  integration_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  generate: true
+  assets:
+    - assets/icon.png
+    - assets/fonts/OFL.txt
+  fonts:
+    - family: Anek Latin
+      fonts:
+        - asset: assets/fonts/AnekLatin.ttf
+    - family: Anek Latin Ext
+      fonts:
+        - asset: assets/fonts/AnekLatinExt.ttf
+    - family: Anek Devanagari
+      fonts:
+        - asset: assets/fonts/AnekDevanagari.ttf
