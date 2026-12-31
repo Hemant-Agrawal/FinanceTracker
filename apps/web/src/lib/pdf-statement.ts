@@ -140,7 +140,7 @@ function readStart(words: Word[], below: Word[]): Start | null {
       more = false;
       const text = words[start.next]?.text ?? '';
       const second = dayAt(words, start.next);
-      if (TIME.test(text) || text === '|') start.next++;
+      if (TIME.test(text) || /^[|·•]$/.test(text)) start.next++;
       else if (second) start.next += second.used;
       else if (start.years && isShortDay(words, start.next) && /^\d{4}$/.test(below[start.years]?.text ?? '')) {
         start.next += 2;

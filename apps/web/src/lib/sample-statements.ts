@@ -292,6 +292,22 @@ export const OVERDRAWN: Line[] = [
   [[100, '05/04/2026 Ref 0003']],
 ];
 
+/** A card with a dot between day and time, and the points after the amount. */
+export const CARD_POINTS: Line[] = [
+  [
+    [30, '03-04-2026 · 12:33'],
+    [150, 'CORNER SHOP'],
+    [450, 'Rs.1,200.00'],
+    [530, '60'],
+  ],
+  [
+    [30, '04-04-2026 · 09:10'],
+    [150, 'Bill payment'],
+    [300, 'Payment'],
+    [450, '+Rs.80.00'],
+  ],
+];
+
 /** A card with a panel on the left, whose text can share a line with a transaction. */
 export const CARD_PANEL: Line[] = [
   [
