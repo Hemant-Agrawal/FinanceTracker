@@ -19,10 +19,10 @@ import { authUser } from '@/db/schema';
 import type { SendEmail } from '@/email';
 import { CurrentActor, CurrentSession } from '@/http/guards';
 import * as input from '@/http/input';
-import { ASK_MODEL, CONFIG, DATABASE, JOBS, MAILER } from '@/http/tokens';
+import { ASK_MODEL, CONFIG, DATABASE, JOBS, LOAD_RELEASES, MAILER } from '@/http/tokens';
 import type { Jobs } from '@/jobs';
 import { pushKeys } from '@/push';
-import { updateInfo } from '@/updates';
+import { checkNow, updateInfo, type LoadReleases } from '@/updates';
 import { version } from '../../package.json';
 
 const UserId = () => Param('userId', new input.Check(input.userId));
@@ -108,12 +108,20 @@ export class AdminController {
     @Inject(JOBS) private readonly jobs: Jobs,
     @Inject(MAILER) private readonly sendEmail: SendEmail | null,
     @Inject(CONFIG) private readonly config: Config,
-    @Inject(ASK_MODEL) private readonly askModel: reader.AskModel
+    @Inject(ASK_MODEL) private readonly askModel: reader.AskModel,
+    @Inject(LOAD_RELEASES) private readonly loadReleases: LoadReleases
   ) {}
 
   @Get('updates')
   updates(@CurrentActor() actor: Actor): Promise<UpdateInfo> {
     return updateInfo(this.db, actor);
+  }
+
+  /** Asks now, instead of waiting for the daily look. */
+  @Post('updates/check')
+  @HttpCode(200)
+  checkUpdates(@CurrentActor() actor: Actor): Promise<UpdateInfo> {
+    return checkNow(this.db, actor, this.loadReleases);
   }
 
   @Get('reader')

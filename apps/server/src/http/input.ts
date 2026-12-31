@@ -42,8 +42,10 @@ export const joinInput = z.object({ token, ...newUser });
 export const resetInput = z.object({ token, password });
 export const inviteInput = z.object({
   target: z.object({ spaceId: z.uuid(), role: spaceRole, personId: z.uuid().optional() }).optional(),
+  /** Where to send it. Without one, the link is only shown. */
+  email: z.email('Enter a valid email.').max(200).optional(),
 });
-export const resetLinkInput = z.object({ email: z.email('Enter a valid email.') });
+export const resetLinkInput = z.object({ email: z.email('Enter a valid email.').max(200) });
 
 export const recipientInput = z.object({ recipient: z.string().max(200) });
 
@@ -59,7 +61,7 @@ export const notificationQuery = z.object({
 });
 export const readInput = z.object({ read: z.boolean() });
 export const mutedInput = z.object({
-  muted: z.array(z.enum(['security', 'people', 'backup', 'bills', 'approvals'])).max(5),
+  muted: z.array(z.enum(['security', 'people', 'backup', 'bills', 'approvals', 'updates'])).max(6),
 });
 
 const base64Url = (length: number) => z.string().regex(new RegExp(`^[\\w-]{${length}}={0,2}$`), 'Not a valid key.');

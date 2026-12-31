@@ -44,7 +44,7 @@ export interface Feature {
   isFixed: boolean;
 }
 
-export type NotificationCategory = 'security' | 'people' | 'backup' | 'bills' | 'approvals';
+export type NotificationCategory = 'security' | 'people' | 'backup' | 'bills' | 'approvals' | 'updates';
 
 export interface Notification {
   id: string;
@@ -104,6 +104,8 @@ export interface ServerInfo {
 
 export interface ServerStatus {
   needsSetup: boolean;
+  /** Whether the server can send email, such as a reset link from the sign-in page. */
+  emailReady: boolean;
 }
 
 export interface Space {
@@ -160,6 +162,8 @@ export interface LinkInfo {
 export interface CreatedLink {
   url: string;
   expiresAt: string;
+  /** Whether it was sent by email. Missing when that was not tried. */
+  emailed?: boolean;
 }
 
 export type AccountKind = 'bank' | 'cash' | 'card' | 'investment' | 'loan' | 'other';
@@ -1535,6 +1539,8 @@ export interface Release {
 
 export interface UpdateInfo {
   current: string;
+  /** When GitHub was asked last. Empty before the first time. */
+  checkedAt: string | null;
   /** Everything newer than the version that runs, the newest first. */
   newer: Release[];
 }

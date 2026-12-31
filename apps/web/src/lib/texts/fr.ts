@@ -57,6 +57,8 @@ export default {
   '6M': '6M',
   'A group with several people is settled with as few payments as possible, so what is open can differ from the sum of these lines.':
     'Un groupe de plusieurs personnes est réglé avec le moins de paiements possible, donc ce qui reste ouvert peut différer de la somme de ces lignes.',
+  'A newer version of this app is out. Only admins get this.':
+    'Une version plus récente de cette application est sortie. Seuls les admins reçoivent cela.',
   'A payment of {amount} gives {back} back.': 'Un paiement de {amount} rend {back}.',
   'A payment of {amount} gives {points} points.': 'Un paiement de {amount} donne {points} points.',
   'A year': 'Par an',
@@ -82,6 +84,7 @@ export default {
     'Une estimation selon les règles indiennes pour 2026-27, avec cess et sans surcharge. Les parts les plus anciennes sont vendues d’abord. Celles d’avant février 2018 peuvent coûter moins. Demandez à un conseiller fiscal avant de décider.',
   'Any amount': 'Tout montant',
   'Any time': 'Toutes les dates',
+  'Asked for a reset link by email': 'A demandé un lien de réinitialisation par e-mail',
   'Asks github.com once a day which versions of this app came out, and tells admins when there is a newer one. Nothing about this server or its people is sent.':
     'Demande une fois par jour à github.com quelles versions de cette application sont sorties et prévient les admins s’il y en a une plus récente. Rien n’est envoyé sur ce serveur ni sur ses utilisateurs.',
   'Audit log': 'Journal d’audit',
@@ -119,6 +122,8 @@ export default {
   'Change picture': 'Changer la photo',
   'Changed the bill, fee or goals of a card': 'A modifié la facture, la cotisation ou les objectifs d’une carte',
   'Changed the profile': 'Profil modifié',
+  'Check for updates': 'Rechercher des mises à jour',
+  'Checking…': 'Recherche…',
   'Children|icon': 'Enfants',
   'Choose a currency from the list.': 'Choisissez une devise dans la liste.',
   'Choose a group or friends': 'Choisir un groupe ou des amis',
@@ -153,7 +158,10 @@ export default {
   'Earned in this statement': 'Gagné sur ce relevé',
   'Edit in {name}': 'Modifier dans {name}',
   'Electricity|icon': 'Électricité',
+  'Email a password reset link to {name}': 'Envoyer par e-mail à {name} un lien de réinitialisation du mot de passe',
+  'Email an invite': 'Envoyer une invitation par e-mail',
   'Email and status': 'E-mail et état',
+  'Email reset link': 'Envoyer le lien par e-mail',
   'EMI of {name}': 'Mensualité de {name}',
   'EMIs a month': 'Mensualités par mois',
   'EMIs recorded, {count}': 'Mensualités notées, {count}',
@@ -194,6 +202,7 @@ export default {
   'Gas|icon': 'Gaz',
   'Gets back': 'Récupère',
   'Gifts|icon': 'Cadeaux',
+  'GitHub could not be reached. Try again later.': 'GitHub est injoignable. Réessayez plus tard.',
   Go: 'OK',
   'Goal reached: {name}': 'Objectif atteint : {name}',
   'Goals you reached': 'Objectifs atteints',
@@ -216,6 +225,8 @@ export default {
   'How much did you pay extra?': 'Combien avez-vous payé en plus ?',
   'How to update': 'Comment mettre à jour',
   Icon: 'Icône',
+  'If this email has a login here, a link is on its way. It works for 2 hours. Look in your spam folder too, or ask the person who runs this server.':
+    'Si cet e-mail a un compte ici, un lien est en route. Il fonctionne pendant 2 heures. Regardez aussi dans les indésirables, ou demandez à la personne qui gère ce serveur.',
   'In a month': 'En un mois',
   'In a quarter': 'En un trimestre',
   'In a year of the card': 'En une année de la carte',
@@ -240,6 +251,7 @@ export default {
   'It paid a loan': 'C’était pour un prêt',
   'Last 3 months': '3 derniers mois',
   'Last bill, {on}': 'Dernière facture, {on}',
+  'Last checked {time}': 'Dernière recherche : {time}',
   'Last day of the month': 'Dernier jour du mois',
   'Leave out payments that earn nothing': 'Ignorer les paiements qui ne rapportent rien',
   'less than a month': 'moins d’un mois',
@@ -270,6 +282,7 @@ export default {
   'Net worth passed {amount}': 'Patrimoine au-delà de {amount}',
   'New home: {name}': 'Nouveau logement : {name}',
   'New vehicle: {name}': 'Nouveau véhicule : {name}',
+  'New versions': 'Nouvelles versions',
   Next: 'Suivant',
   'Next 12 months: {interest} interest, {principal} of the loan':
     '12 prochains mois : {interest} d’intérêts, {principal} du prêt',
@@ -303,6 +316,8 @@ export default {
     'Seules les espèces peuvent être comptées. Les autres soldes viennent de votre banque.',
   'Only people who share a space or a group with you see it. It is made small before it is sent.':
     'Seules les personnes qui partagent un espace ou un groupe avec vous la voient. Elle est réduite avant l’envoi.',
+  'Only server admins can send invites by email.':
+    'Seuls les admins du serveur peuvent envoyer des invitations par e-mail.',
   'Only with': 'Seulement avec',
   'Only you': 'Vous seul',
   'Open in a new tab': 'Ouvrir dans un nouvel onglet',
@@ -355,6 +370,7 @@ export default {
   'Report a problem': 'Signaler un problème',
   Reward: 'Récompense',
   Rewards: 'Récompenses',
+  'RicheButler {version} is out': 'RicheButler {version} est sorti',
   'Salon|icon': 'Coiffeur',
   'Save a card': 'Enregistrer une carte',
   'Saved cards': 'Cartes enregistrées',
@@ -371,9 +387,12 @@ export default {
   'Search name or category': 'Rechercher un nom ou une catégorie',
   'Search or add a category': 'Chercher ou ajouter une catégorie',
   'Search what changed, a name or a person': 'Rechercher un changement, un nom ou une personne',
+  'See what is new, and how to update.': 'Découvrez les nouveautés et comment mettre à jour.',
   'See what you earn': 'Voyez ce que vous gagnez',
   'See why': 'Voir pourquoi',
   'Sell for, in ₹': 'Vendre pour, en ₹',
+  'Send reset link': 'Envoyer le lien de réinitialisation',
+  'Sent by email. The same link is here too.': 'Envoyé par e-mail. Le même lien est aussi ici.',
   'Set due date': 'Définir l’échéance',
   'Set the due date of {name}': 'Définir l’échéance de {name}',
   'Sets the balance. It counts as neither income nor spending.':
@@ -411,6 +430,8 @@ export default {
     'Le montant et les personnes viennent d’une transaction déjà présente. Pour les modifier, supprimez ceci et ajoutez-le de nouveau.',
   'The card costs more than it gives': 'La carte coûte plus qu’elle ne rapporte',
   'The card pays for itself': 'La carte est rentable',
+  'The email could not be sent. Copy the link and send it yourself.':
+    'L’e-mail n’a pas pu être envoyé. Copiez le lien et envoyez-le vous-même.',
   'The percentages come to {total}%, not 100%.': 'Les pourcentages font {total} %, pas 100 %.',
   'The same as on {label}': 'Comme le {label}',
   'The whole history of this one is needed to work out the tax.': 'Il faut tout l’historique pour calculer l’impôt.',
@@ -428,6 +449,7 @@ export default {
   'Tickets|icon': 'Billets',
   'Train|icon': 'Train',
   'Try a shorter word, or fewer filters.': 'Essayez un mot plus court ou moins de filtres.',
+  'Turn on the update notice under Features first.': 'Activez d’abord l’avis de mise à jour dans Fonctions.',
   'Turned off under Notifications.': 'Désactivé sous Notifications.',
   'TV|icon': 'Télé',
   'Units from {bought} turn long term on {date}. Waiting for that saves about {saves}.':
@@ -491,6 +513,8 @@ export default {
   'Yearly fee waived': 'Cotisation annuelle offerte',
   'Yearly fee, in ₹': 'Cotisation annuelle, en ₹',
   'Yearly fee, waived': 'Cotisation annuelle, offerte',
+  'You get a link by email that lets you choose a new one.':
+    'Vous recevez par e-mail un lien pour en choisir un nouveau.',
   'You paid for {name}': 'Vous avez payé pour {name}',
   'You sign in with it.': 'Vous vous connectez avec.',
   'Your family and friends see it.': 'Votre famille et vos amis le voient.',
@@ -2521,6 +2545,11 @@ export default {
   'That took too long or too many tries. Go back and sign in again.':
     'C’était trop long, ou il y a eu trop d’essais. Revenez en arrière et reconnectez-vous.',
   'That transaction already paid another bill.': 'Cette opération a déjà payé une autre facture.',
+  'Too many wrong passwords for this email. Wait an hour, or use a passkey.':
+    'Trop de mots de passe erronés pour cette adresse e-mail. Attendez une heure, ou utilisez une clé d’accès.',
+  'Someone is guessing your password': 'Quelqu’un essaie de deviner votre mot de passe',
+  'Logging in with it is paused for up to an hour on new devices. A passkey still works. Turn on two-factor codes if they are off.':
+    'La connexion par mot de passe est suspendue pendant une heure au plus sur les nouveaux appareils. Une clé d’accès fonctionne toujours. Activez les codes à deux facteurs s’ils sont désactivés.',
   'That was a lot at once. Wait a minute.': 'Cela fait beaucoup à la fois. Attendez une minute.',
   'The 6 digits your authenticator app shows for RicheButler.':
     'Les 6 chiffres que votre application d’authentification affiche pour RicheButler.',

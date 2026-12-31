@@ -29,7 +29,7 @@ docker compose logs richebutler-server --tail 50
 
 **It works on the server, but not on other devices.** The port in `docker-compose.yml` starts with `127.0.0.1:`, `.env` has `BIND_ADDRESS=127.0.0.1` from an older version, or a firewall blocks the port.
 
-**Someone forgot their password.** An admin creates a reset link under **Settings**, **User management**. If you are the only admin, run:
+**Someone forgot their password.** With email set up, **Forgot password?** on the sign-in page sends them a link. Otherwise an admin creates a reset link under **Settings**, **User management**. If you are the only admin, run:
 
 ```bash
 docker compose exec richebutler-server node apps/server/dist/cli.js reset-password you@example.com

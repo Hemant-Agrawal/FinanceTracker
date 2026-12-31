@@ -21,7 +21,7 @@ import type { Database } from '@/db/client';
 import { CurrentActor } from '@/http/guards';
 import * as input from '@/http/input';
 import { ASK_MODEL, CONFIG, DATABASE, SCANNER } from '@/http/tokens';
-import { Limiter } from '@/mcp/http';
+import { Limiter } from '@/http/limits';
 import type { Scanner } from '@/scanner';
 
 /** Bank statements. The file is read in memory and never stored. */

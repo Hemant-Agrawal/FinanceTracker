@@ -3,9 +3,9 @@ title: 'Update'
 description: 'Get the newest version, stay on one, or go back.'
 ---
 
-Admins see **Update available** in the menu when a newer version is out. It opens what changed since yours. For that, the server asks github.com once a day, and sends nothing about itself. **Update notice** under **Settings**, **Features** turns it off.
+Admins see **Update available** in the menu when a newer version is out. It opens what changed since yours. They also get one notification for each new version, under the bell and on [phones that show them](../../phone/install-on-phone/#notifications). For that, the server asks github.com once a day, and sends nothing about itself. **Update notice** under **Settings**, **Features** turns it off.
 
-Which version runs is under **Settings**, **About**, for everyone who can sign in. The menu behind your picture shows it too.
+Which version runs is under **Settings**, **About**, for everyone who can sign in. The menu behind your picture shows it too. Admins can choose **Check for updates** there, instead of waiting for the daily look.
 
 1. [Make a backup](../../server/backups/), and look at what changed in the [releases](https://github.com/Hemant-Agrawal/RicheButler/releases).
 2. Then run this in the folder with `docker-compose.yml`:
@@ -23,7 +23,7 @@ Do this at least once a month, also when there is no new version of the app. It 
 Set it in `.env`:
 
 ```ini
-APP_VERSION=0.3.7
+APP_VERSION=0.3.9
 ```
 
 ## Go back

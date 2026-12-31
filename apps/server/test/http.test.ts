@@ -85,7 +85,7 @@ describe('over HTTP', () => {
   let cookie: string;
 
   it('sets up, logs in and reads back who you are', async () => {
-    expect((await call('/api/status')).body).toEqual({ needsSetup: true });
+    expect((await call('/api/status')).body).toEqual({ needsSetup: true, emailReady: true });
     // Another website cannot use the browser of someone who just installed it.
     const elsewhere = await call('/api/setup', { body: admin, origin: 'https://evil.test' });
     expect(elsewhere.status).toBe(403);

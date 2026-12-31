@@ -289,6 +289,7 @@ export async function logOut(): Promise<void> {
 export const setUp = (body: { name: string; email: string; password: string }) => request('POST', '/setup', body);
 export const join = (body: { token: string; name: string; email: string; password: string }) =>
   request('POST', '/join', body);
+export const askForReset = (email: string) => request('POST', '/forgot', { email });
 export const resetPassword = (body: { token: string; password: string }) => request('POST', '/reset', body);
 
 // Reading
@@ -517,6 +518,9 @@ export const useTransaction = (link: string | undefined) =>
   });
 
 /** Versions that came out since. Only admins are asked, and nobody else is told. */
+/** Asks GitHub now. A new version then also shows in the menu and under the bell. */
+export const useCheckUpdates = () => useChange(() => request<UpdateInfo>('POST', '/admin/updates/check'));
+
 export function useUpdates() {
   const { role, features } = useCurrentUser();
   return useQuery({
@@ -853,8 +857,8 @@ export const useChangeMember = (spaceId: string) =>
 export const useInvite = () =>
   useMutation({
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['links'] }),
-    mutationFn: (target?: { spaceId: string; role: SpaceRole; personId?: string }) =>
-      request<CreatedLink>('POST', '/invites', { target }),
+    mutationFn: ({ email, ...target }: { spaceId?: string; role?: SpaceRole; personId?: string; email?: string }) =>
+      request<CreatedLink>('POST', '/invites', { target: target.spaceId ? target : undefined, email }),
   });
 
 export const useResetLink = () =>
