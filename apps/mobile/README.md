@@ -53,10 +53,10 @@ flutter analyze
 flutter test
 ```
 
-This one goes through the app with the real server from above. It adds, changes and deletes a transaction there.
+This one goes through the app with the real server from above. It adds, changes and deletes transactions there, and turns two-factor codes of one login on and off. GitHub runs it on an Android emulator for each pull request that changes the app.
 
 ```bash
-flutter test integration_test
+flutter test integration_test/real_server_test.dart
 ```
 
 To get pictures of the screens, set `PICTURES` to a folder. With `THEME=dark` they are dark.
