@@ -11,6 +11,7 @@ import {
   Post,
   Put,
   Query,
+  Req,
   Res,
 } from '@nestjs/common';
 import type {
@@ -35,17 +36,20 @@ import type {
   Transaction,
 } from '@richebutler/contract';
 import { eq } from 'drizzle-orm';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { hashPassword } from 'better-auth/crypto';
 import type { z } from 'zod';
 import type { BackupService } from '@/backup/service';
+import type { Config } from '@/config';
 import * as access from '@/core/access';
+import { requestReset, sendInvite, sendResetLink } from '@/core/access-emails';
 import * as categories from '@/core/categories';
 import * as connections from '@/core/connections';
 import * as currency from '@/core/currency';
 import type { Actor } from '@/core/actor';
 import { updateEntry } from '@/core/edit';
 import { exportEverything, exportTransactions } from '@/core/export';
+import { CoreError } from '@/core/errors';
 import { readFeatures } from '@/core/features';
 import * as invitations from '@/core/invitations';
 import { addForFamily, addTransaction, shareWithFamily, takeBackFromFamily } from '@/core/moves';
@@ -57,11 +61,14 @@ import * as spaces from '@/core/spaces';
 import { getToday } from '@/core/today';
 import type { Database } from '@/db/client';
 import { authUser } from '@/db/schema';
+import type { SendEmail } from '@/email';
+import { fixedAddress } from '@/http/address';
 import { BeforeOwnPassword, CurrentActor, OpenedAt, Public } from '@/http/guards';
 import * as input from '@/http/input';
+import { Limiter, visitorOf } from '@/http/limits';
 import { sendFile } from '@/http/tags-controller';
 import { setReminderSettings } from '@/reminders';
-import { BACKUPS, DATABASE } from '@/http/tokens';
+import { BACKUPS, CONFIG, DATABASE, MAILER } from '@/http/tokens';
 import { version } from '../../package.json';
 
 const Id = (name: string) => Param(name, new input.Check(input.uuid));
@@ -69,12 +76,19 @@ const Id = (name: string) => Param(name, new input.Check(input.uuid));
 /** Getting in: first setup, invites and password resets. Logging in itself is under /api/auth. */
 @Controller('api')
 export class AccessController {
-  constructor(@Inject(DATABASE) private readonly db: Database) {}
+  /** Counted for each address people come from, never for each email, which would tell who has a login. */
+  private readonly forgotLimiter = new Limiter(5);
+
+  constructor(
+    @Inject(DATABASE) private readonly db: Database,
+    @Inject(CONFIG) private readonly config: Config,
+    @Inject(MAILER) private readonly sendEmail: SendEmail | null
+  ) {}
 
   @Public()
   @Get('status')
   async status(): Promise<ServerStatus> {
-    return { needsSetup: await access.needsSetup(this.db) };
+    return { needsSetup: await access.needsSetup(this.db), emailReady: this.sendEmail !== null };
   }
 
   @Public()
@@ -108,6 +122,25 @@ export class AccessController {
     await access.resetPassword(this.db, body.token, body.password, hashPassword);
   }
 
+  /** Answers the same for every email, and before anything is looked up, so nobody can find out who has a login. */
+  @Public()
+  @Post('forgot')
+  @HttpCode(204)
+  forgot(
+    @Req() request: Request,
+    @Body(new input.Check(input.resetLinkInput)) body: z.infer<typeof input.resetLinkInput>
+  ): void {
+    if (!this.sendEmail) {
+      throw new CoreError('invalid', 'Email is not set up. Add SMTP_URL and SMTP_FROM on the server.');
+    }
+    if (!this.forgotLimiter.allows(visitorOf(request.ip))) {
+      throw new CoreError('conflict', 'That was a lot at once. Wait a minute.');
+    }
+    requestReset(this.db, fixedAddress(this.config), this.sendEmail, body.email).catch((error: unknown) =>
+      console.error('A reset link could not be made:', (error as { code?: string }).code ?? 'unknown reason')
+    );
+  }
+
   @Post('links/accept')
   @HttpCode(204)
   async accept(
@@ -123,7 +156,7 @@ export class AccessController {
     @OpenedAt() address: string,
     @Body(new input.Check(input.inviteInput)) body: z.infer<typeof input.inviteInput>
   ): Promise<CreatedLink> {
-    return access.createInvite(this.db, actor, address, body.target);
+    return sendInvite(this.db, actor, address, this.sendEmail, body);
   }
 
   @Get('contacts')
@@ -162,7 +195,7 @@ export class AccessController {
     @OpenedAt() address: string,
     @Body(new input.Check(input.resetLinkInput)) body: z.infer<typeof input.resetLinkInput>
   ): Promise<CreatedLink> {
-    return access.createResetLink(this.db, actor, address, body.email);
+    return sendResetLink(this.db, actor, address, this.sendEmail, body.email);
   }
 
   @BeforeOwnPassword()

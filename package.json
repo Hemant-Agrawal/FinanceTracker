@@ -14,6 +14,7 @@
     "dev:server": "npm run dev -w @richebutler/server",
     "dev:web": "npm run dev -w @richebutler/web",
     "dev:seed": "npm run dev:seed -w @richebutler/server",
+    "api:spec": "npm run api:spec -w @richebutler/server",
     "build": "npm run build -w @richebutler/web && npm run build -w @richebutler/server && node notices.mjs",
     "lint": "npm run lint --workspaces --if-present",
     "format": "prettier --write .",

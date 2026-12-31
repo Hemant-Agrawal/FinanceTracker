@@ -284,7 +284,14 @@ describe('a key for programs, or an assistant', () => {
 });
 
 it('opens nothing without a login', async () => {
-  const PUBLIC = ['GET /api/status', 'POST /api/setup', 'POST /api/links/check', 'POST /api/join', 'POST /api/reset'];
+  const PUBLIC = [
+    'GET /api/status',
+    'POST /api/setup',
+    'POST /api/links/check',
+    'POST /api/join',
+    'POST /api/reset',
+    'POST /api/forgot',
+  ];
   for (const { name, method, path } of routesOf(server.app)) {
     const answer = await server.visitor(
       method,

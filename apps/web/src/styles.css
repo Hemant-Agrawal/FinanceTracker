@@ -6,34 +6,35 @@
 @custom-variant tall (@media (min-height: 560px));
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
+/* Light is the same city by day: a soft blue-grey mist instead of white, so it does not glare. */
 :root {
   color-scheme: light;
-  --page: #f6f7f9;
-  --surface: #ffffff;
-  --line: #e3e6eb;
-  --field-line: #8790a1;
-  --scroll-thumb: #b4bbc8;
-  --ink: #1b2130;
-  --muted: #5d667a;
-  --accent: #2b46b8;
+  --page: #e1e6ed;
+  --surface: #eff2f6;
+  --line: #d0d7e1;
+  --field-line: #7a8496;
+  --scroll-thumb: #a5aebd;
+  --ink: #1f2636;
+  --muted: #515b6f;
+  --accent: #2f49ad;
   --on-accent: #ffffff;
-  --accent-soft: #e9edfb;
-  --hover: #eef0f4;
-  --gain: #1b7a4b;
-  --loss: #b8322a;
-  --due: #8a5a00;
+  --accent-soft: #dbe2f5;
+  --hover: #d8dfe9;
+  --gain: #17663f;
+  --loss: #a32d27;
+  --due: #754c00;
   --due-mark: #d9a441;
   --float-shadow: 0 8px 24px rgb(27 33 48 / 0.14);
 
   /* Parts of a chart, in this order. Checked for colour blindness, so no swapping. */
   --series-1: #257de0;
-  --series-2: #f47230;
-  --series-3: #00b894;
-  --series-4: #f2a600;
-  --series-5: #ee7fac;
-  --series-6: #008a17;
+  --series-2: #e86420;
+  --series-3: #00a585;
+  --series-4: #d98f00;
+  --series-5: #e4699a;
+  --series-6: #00801a;
   --series-7: #6a4ce2;
-  --series-8: #ec4647;
+  --series-8: #dc3c3f;
 
   --row-h: 36px;
   --control-h: 36px;
@@ -360,45 +361,42 @@
 
 /* Soft colours that tell people and categories apart. They never carry a meaning, so a name or icon is always there. */
 .tint-0 {
-  background: light-dark(#e6ebfb, #26304f);
+  background: light-dark(#d9e0f5, #26304f);
   color: light-dark(#2b46b8, #a9b8ff);
 }
 .tint-1 {
-  background: light-dark(#dff1ea, #1d3a31);
+  background: light-dark(#d0e7de, #1d3a31);
   color: light-dark(#17654a, #7ed3b0);
 }
 .tint-2 {
-  background: light-dark(#f8e8dc, #44301f);
+  background: light-dark(#efdccd, #44301f);
   color: light-dark(#8a4513, #f0b288);
 }
 .tint-3 {
-  background: light-dark(#f1e5f6, #3b2a46);
+  background: light-dark(#e6d8ed, #3b2a46);
   color: light-dark(#74368f, #dcaef0);
 }
 .tint-4 {
-  background: light-dark(#fae5ea, #46272f);
+  background: light-dark(#f0d7dd, #46272f);
   color: light-dark(#9c2f4b, #f3a7b9);
 }
 .tint-5 {
-  background: light-dark(#e0eff5, #1c3743);
+  background: light-dark(#d0e4ec, #1c3743);
   color: light-dark(#1b5f7a, #8bcbe4);
 }
 
-/* Rows of money that came, went or only moved. The sign of the amount says the same without colour. */
-.row-in {
-  --row: var(--gain);
+/*
+ * The panel at the top of the sheet for adding: money that came, went or only moved. A word says the same.
+ * Light has colours of its own, because green and red mixed into its blue-grey turn muddy.
+ */
+.tone-in {
+  background: light-dark(#dbebe2, color-mix(in srgb, var(--gain) 13%, transparent));
 }
-.row-out {
-  --row: var(--loss);
+.tone-out {
+  background: light-dark(#f3e3df, color-mix(in srgb, var(--loss) 13%, transparent));
 }
-.row-moved {
-  --row: var(--accent);
-}
-:is(.row-in, .row-out, .row-moved) {
-  background: color-mix(in srgb, var(--row) 13%, transparent);
-}
-:is(tr, li):is(.row-in, .row-out, .row-moved):hover {
-  background: color-mix(in srgb, var(--row) 21%, transparent);
+.tone-moved {
+  background: light-dark(#dfe6f6, color-mix(in srgb, var(--accent) 13%, transparent));
 }
 
 /* A saved card. Dark in both themes, like the sign-in scene, so white text is always readable on it. */

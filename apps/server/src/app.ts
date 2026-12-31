@@ -165,6 +165,8 @@ export async function createApp({
     if (!OPEN_PATHS.has(request.path)) return void response.status(404).json({ message: 'There is no such address.' });
     const problem = wrongOrigin(config, request);
     if (problem) return void response.status(403).json({ message: problem });
+    // An empty text would count as content of an unknown type. Logging out sends none.
+    if (request.body === '') request.body = undefined;
     answerLogin(request, response);
   });
   // Open to strangers, and nobody needs them often.

@@ -1,7 +1,7 @@
 import { Column, Columns } from '@/ui/page';
 import type { Invitation, Space, SpaceRole } from '@richebutler/contract';
 import { ChevronDown, HousePlus, Link2, UserPlus, Users } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
   useAddSpace,
@@ -19,6 +19,7 @@ import {
   useInvite,
   useInviteContact,
   useMembers,
+  useServerStatus,
   useTakeBackRequest,
 } from '@/data/api';
 import { SharedLink } from '@/pages/shared-link';
@@ -398,6 +399,15 @@ function InviteForm({ spaceId, joined }: { spaceId: string; joined: string[] }) 
   const invite = useInvite();
   const [role, setRole] = useState<SpaceRole>('viewer');
   const [asked, setAsked] = useState<string[]>([]);
+  const { data: status } = useServerStatus();
+  // The server only writes to strangers for an admin.
+  const canEmail = me.role === 'admin' && status?.emailReady;
+  const form = useRef<HTMLFormElement>(null);
+  const sendByEmail = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const email = String(new FormData(event.currentTarget).get('email')).trim();
+    invite.mutate({ spaceId, role, email }, { onSuccess: () => form.current?.reset() });
+  };
   const free = contacts.data?.filter(item => !joined.includes(item.id)) ?? [];
   return (
     <div className="flex flex-col gap-5">
@@ -431,6 +441,16 @@ function InviteForm({ spaceId, joined }: { spaceId: string; joined: string[] }) 
           {t('Send them a link, for example on WhatsApp.')}
           {me.role !== 'admin' && t(' It works for people who already have a login here. New people need an admin.')}
         </p>
+        {canEmail && (
+          <form ref={form} onSubmit={sendByEmail} className="flex w-full flex-wrap items-end gap-2">
+            <div className="min-w-44 flex-1">
+              <Field label={t('Email')} name="email" type="email" required maxLength={200} autoComplete="off" />
+            </div>
+            <Button type="submit" disabled={invite.isPending}>
+              {t('Email an invite')}
+            </Button>
+          </form>
+        )}
         <Button disabled={invite.isPending} onClick={() => invite.mutate({ spaceId, role })}>
           <Link2 size={16} />
           {t('Make a link')}

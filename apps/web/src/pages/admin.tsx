@@ -1,6 +1,6 @@
 import { Columns, Split } from '@/ui/page';
 import type { OpenLink, Person, ServerRole } from '@richebutler/contract';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
 import {
   useCancelLink,
@@ -12,6 +12,7 @@ import {
   usePeople,
   useResetLink,
   useServerInfo,
+  useServerStatus,
   useSetBlocked,
   useSetFeature,
   useSetServerRole,
@@ -126,7 +127,14 @@ function ErrorRow({ error }: { error: Error | null }) {
 function InviteSection() {
   const create = useCreateLogin();
   const invite = useInvite();
+  const { data: status } = useServerStatus();
+  const form = useRef<HTMLFormElement>(null);
   const [made, setMade] = useState<{ name: string; email: string }>();
+  /** Needs only the email. The person types their own name when they join. */
+  const sendByEmail = () => {
+    const input = form.current!.querySelector<HTMLInputElement>('[name="email"]')!;
+    if (input.reportValidity()) invite.mutate({ email: input.value.trim() });
+  };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -141,7 +149,7 @@ function InviteSection() {
   };
   return (
     <Section title={t('Add someone')}>
-      <form onSubmit={submit} className="flex flex-col gap-3 px-4 py-4">
+      <form ref={form} onSubmit={submit} className="flex flex-col gap-3 px-4 py-4">
         <p className="text-muted">
           {t('They get their own login and a private space that you cannot open. Nobody can sign up on their own.')}
         </p>
@@ -154,7 +162,12 @@ function InviteSection() {
           <Button type="submit" look="main" disabled={create.isPending}>
             {t('Create login')}
           </Button>
-          <Button disabled={invite.isPending} onClick={() => invite.mutate(undefined)}>
+          {status?.emailReady && (
+            <Button disabled={invite.isPending} onClick={sendByEmail}>
+              {t('Email an invite')}
+            </Button>
+          )}
+          <Button disabled={invite.isPending} onClick={() => invite.mutate({})}>
             {t('Send a link instead')}
           </Button>
         </div>
@@ -191,6 +204,8 @@ function PersonRow({ person }: { person: Person }) {
   const setRole = useSetServerRole();
   const setBlocked = useSetBlocked();
   const reset = useResetLink();
+  const { data: status } = useServerStatus();
+  const byEmail = status?.emailReady && !person.blocked;
   const isMe = person.id === me.id;
   const busy = setRole.isPending || setBlocked.isPending || reset.isPending;
 
@@ -239,9 +254,13 @@ function PersonRow({ person }: { person: Person }) {
             <Button
               disabled={busy}
               onClick={() => reset.mutate(person.email)}
-              aria-label={t('Create password reset link for {name}', { name: person.name })}
+              aria-label={
+                byEmail
+                  ? t('Email a password reset link to {name}', { name: person.name })
+                  : t('Create password reset link for {name}', { name: person.name })
+              }
             >
-              {t('Reset link')}
+              {byEmail ? t('Email reset link') : t('Reset link')}
             </Button>
             <Button
               disabled={busy}
