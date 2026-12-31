@@ -13,7 +13,8 @@ mkdir -p "$folder"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-openssl rand -hex 32 > "$folder/password.txt"
+# Without a line break, which would become part of the password when it is pasted.
+openssl rand -hex 32 | tr -d '\n' > "$folder/password.txt"
 openssl req -x509 -newkey rsa:4096 -sha256 -nodes -days 18250 -subj "/CN=RicheButler" \
   -keyout "$work/key.pem" -out "$work/certificate.pem" 2> /dev/null
 openssl pkcs12 -export -name richebutler -inkey "$work/key.pem" -in "$work/certificate.pem" \
