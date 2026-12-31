@@ -6,7 +6,7 @@ on:
     paths: [.github/workflows/key-check.yml]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   sign:
@@ -39,37 +39,10 @@ jobs:
           export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
           flutter pub get --enforce-lockfile
           tool/build-apk.sh "$RUNNER_TEMP/one.apk"
-          # Files of a run can be seen by everyone, so only the person who asked can open this one.
-          cat > "$RUNNER_TEMP/for.pem" <<'CERT'
-          -----BEGIN CERTIFICATE-----
-          MIID/TCCAmWgAwIBAgIUUqbBf3o4uw9aOTE7pPrx9sihoO8wDQYJKoZIhvcNAQEL
-          BQAwDjEMMAoGA1UEAwwDdHJ5MB4XDTI2MTIzMTEyMjcwMloXDTI3MDEwMjEyMjcw
-          MlowDjEMMAoGA1UEAwwDdHJ5MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKC
-          AYEAg6sBKwx/MrVYGcF17FAhWQeTPrVqHkPrPDb2eUuoAUwcu8wBoDpCaEQjf5fL
-          +vytWL8XAg05RPzjxyLgB2wYaz5GgOZsxWv8+x7gLlq9D48UcQ/1cIeSohGgbMJX
-          6pjgLJcxgw13Uf1SravzXdXGwXrMEC9Qx23vkkNA6K/YtubO+FIe70WyNw8nJVje
-          XfmzjDE6rZeEwrewUZHRmcI8/cLdmpMU8S9NU9QgpG3ZAfRPkT2sb8yT3pqwQP18
-          wsrpwoF8Fk1VPCf7a4ajmBYcfDcU37tO4Kh/XLRHq9osLUBv5Z3Uvgo2AEbcy/vX
-          GIzEfca0tcnkfwn5bA24udLxeIOD8zhT2EnJxUUtNDLoKUTepHYqvzFprOVmieA+
-          hcc2ER6m7xGWxxfMU+s7zRTwCC1PJfi2VLV6hwrHW8SCEnBSriDCo99NFwRdHXPU
-          nE1F83x8rUwSsi3n0q9SBqCIPWWh6mIpmKiywGWucE3qKoEoAOMuvXL33vyHLITQ
-          4JZrAgMBAAGjUzBRMB0GA1UdDgQWBBQeb1yX0s4Q9fnK0UMq3DjFEquVfzAfBgNV
-          HSMEGDAWgBQeb1yX0s4Q9fnK0UMq3DjFEquVfzAPBgNVHRMBAf8EBTADAQH/MA0G
-          CSqGSIb3DQEBCwUAA4IBgQAXuYC1gibpuDbvSHE+Iqr0F5vo9hP1Mk62dM0hpN9A
-          hO4YUlCs4hPNZsjGsXDe2cmgjMUdVo04no/qluk+zrtZAdFdZWEo3WP9UGQdQ+ah
-          j8btB3lc6GoeT/iXVkVtQK4xpKELrIAlJ4AeP4aNfjfHOeRUrQO1zbDM4THhNXI9
-          MLbkX9P9XPBr8szCPResd1or0HO0dGZH2p4i+vCLahMwSurdD60Z2AmjRHGqy/iv
-          bTQ98oKRl/2b/9WjSLKR4jMi1Zor9JBmgQqRvibHy+W8CjcM30hghg6hBXDDr3mw
-          O5YfEfs2WvezItXns229UAGsyUz6W9BEuoIdD1fRv3DY0/SdQRNEC/SgYAoCbWlE
-          kkgXf0yXts7yAIWSKrUz2lvrPBXqrx9fAZ1OLlgWSdWHhQF/vuGKHbRR+iKVe1uL
-          t0V8mbf3qN5L7ktjKAjlbbrzOUhrX6JE8oie4UNdwXprHyZdCE3mwGHgl/00QywO
-          x8pyWZ92GwQQV2YOUMqDRbE=
-          -----END CERTIFICATE-----
-          CERT
-          openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -in "$RUNNER_TEMP/one.apk" -out "$RUNNER_TEMP/try.bin" "$RUNNER_TEMP/for.pem"
           sha256sum "$RUNNER_TEMP/one.apk"
-      - uses: actions/upload-artifact@v6
-        with:
-          name: try
-          path: ${{ runner.temp }}/try.bin
-          retention-days: 1
+          # A draft is only shown to people who can change the repository. It makes no tag, and is deleted after the try.
+          mv "$RUNNER_TEMP/one.apk" "$RUNNER_TEMP/richebutler-try.apk"
+          gh release create try-android --draft --latest=false --target "$GITHUB_SHA" \
+            --title "Android app to try, not published" --notes "Only for trying it." "$RUNNER_TEMP/richebutler-try.apk"
+        env:
+          GH_TOKEN: ${{ github.token }}
