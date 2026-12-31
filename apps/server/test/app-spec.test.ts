@@ -100,6 +100,9 @@ describe('the app routes', () => {
     const parts = names.expense.slice(0, 2).map((category, index) => ({ category, amount: index ? 2_550 : 10_000 }));
     const add = async (body: Json) =>
       check<{ id: string }>('addTransaction', await call('POST', '/api/transactions', body)).id;
+    const picture = Buffer.from('iVBORw0KGgoAAAANSUhEUg==', 'base64');
+    expect((await call('PUT', '/api/me/picture', picture)).status).toBe(204);
+    check('getPicture', await call('GET', `/api/pictures/${admin.id}`));
     const lunch = await add({ ...expense, category: names.expense[0] });
     await add({ ...expense, parts, tags: ['Trip'] });
     await add({ ...expense, accountId: dollars, category: names.expense[0] });
@@ -120,6 +123,8 @@ describe('the app routes', () => {
       'listTransactions',
       await call('GET', `/api/transactions?type=all&account=${bank}&account=${dollars}&review=false&pageSize=50`)
     );
+    const tags = check<Json[]>('listTags', await call('GET', '/api/tags?space=all'));
+    expect(tags).toMatchObject([{ name: 'Trip', count: 1 }]);
     for (const key of ['foreign', 'received', 'parts', 'refundOf']) {
       expect(
         list.rows.some(row => row[key]),

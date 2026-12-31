@@ -5,6 +5,8 @@ import { moveReaderKey } from '@/core/file-reader';
 import { notify } from '@/core/notifications';
 import { FieldCipher } from '@/core/secrets';
 import { notePlace, planPlace } from '@/core/handover';
+import { gmailPlace } from '@/core/gmail';
+import { passwordPlace, statementPlace } from '@/core/statement-files';
 import { vaultPlace } from '@/core/vault';
 import type { Database, Queryable, Transaction } from '@/db/client';
 import {
@@ -12,9 +14,12 @@ import {
   authTwoFactor,
   authUser,
   authVerification,
+  filePassword,
+  gmailConnection,
   handoverNote,
   handoverPlan,
   serverSetting,
+  statementFile,
   vaultItem,
 } from '@/db/schema';
 
@@ -66,7 +71,7 @@ export async function requireSameSecret(db: Database, secret: string): Promise<v
   );
 }
 
-/** Everything the app encrypts by itself: cards, bank details, and what people wrote down for their family. */
+/** Everything the app encrypts by itself: cards, bank details, notes for the family, access to Gmail, and passwords of files. */
 async function encrypted(db: Queryable) {
   const items = (await db.select().from(vaultItem)).map(({ id, data }) => ({
     data,
@@ -83,16 +88,35 @@ async function encrypted(db: Queryable) {
     place: notePlace(id),
     save: (again: string) => db.update(handoverNote).set({ data: again }).where(eq(handoverNote.id, id)),
   }));
-  return [...items, ...plans, ...notes];
+  const mailboxes = (await db.select().from(gmailConnection)).map(({ id, data }) => ({
+    data,
+    place: gmailPlace(id),
+    save: (again: string) => db.update(gmailConnection).set({ data: again }).where(eq(gmailConnection.id, id)),
+  }));
+  const passwords = (await db.select().from(filePassword)).map(({ id, data }) => ({
+    data,
+    place: passwordPlace(id),
+    save: (again: string) => db.update(filePassword).set({ data: again }).where(eq(filePassword.id, id)),
+  }));
+  return [...items, ...plans, ...notes, ...mailboxes, ...passwords];
 }
 
 export interface SecretChange {
-  /** Cards, bank details and handover notes. */
+  /** Cards, bank details, handover notes, access to Gmail, statements and their passwords. */
   vaultItems: number;
   twoFactor: number;
   /** Could not be read with either secret, so they were left as they are. */
   unreadable: number;
 }
+
+const canOpen = (cipher: FieldCipher, data: Buffer, place: string): boolean => {
+  try {
+    cipher.decryptBytes(data, place);
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 const readCode = async (codes: CodeCipher, secret: string, stored: string): Promise<string | null> => {
   try {
@@ -133,7 +157,7 @@ export async function changeSecret(
   return db.transaction(async tx => {
     // Nobody may add a card or turn on two-factor codes with the old secret meanwhile.
     await tx.execute(
-      sql`LOCK TABLE ${vaultItem}, ${handoverPlan}, ${handoverNote}, ${authTwoFactor} IN ACCESS EXCLUSIVE MODE`
+      sql`LOCK TABLE ${vaultItem}, ${handoverPlan}, ${handoverNote}, ${gmailConnection}, ${filePassword}, ${statementFile}, ${authTwoFactor} IN ACCESS EXCLUSIVE MODE`
     );
     const name = await knownName(tx);
     if (name && name !== from.keyName && name !== to.keyName) {
@@ -151,6 +175,22 @@ export async function changeSecret(
       const again = to.encrypt(text, place);
       if (to.decrypt(again, place) !== text) throw new Error('A saved detail could not be verified');
       await save(again);
+      result.vaultItems++;
+    }
+
+    // One at a time, because together they could fill the memory.
+    for (const { id } of await tx.select({ id: statementFile.id }).from(statementFile)) {
+      const [file] = await tx.select({ data: statementFile.data }).from(statementFile).where(eq(statementFile.id, id));
+      const place = statementPlace(id);
+      if (canOpen(to, file!.data, place)) continue;
+      if (!canOpen(from, file!.data, place)) {
+        result.unreadable++;
+        continue;
+      }
+      const plain = from.decryptBytes(file!.data, place);
+      const again = to.encryptBytes(plain, place);
+      if (!to.decryptBytes(again, place).equals(plain)) throw new Error('A saved file could not be verified');
+      await tx.update(statementFile).set({ data: again }).where(eq(statementFile.id, id));
       result.vaultItems++;
     }
 
@@ -195,11 +235,16 @@ export async function changeSecret(
 export async function countLost(db: Queryable, codes: CodeCipher, newSecret: string) {
   const cipher = new FieldCipher(newSecret);
   const items = await encrypted(db);
+  // The name of the key stands before each file, so they need not be read for this.
+  const files = await db.$count(
+    statementFile,
+    sql`substring(${statementFile.data} from 1 for ${cipher.keyName.length}) <> ${Buffer.from(cipher.keyName)}`
+  );
   let twoFactor = 0;
   for (const row of await db.select().from(authTwoFactor)) {
     if ((await readCode(codes, newSecret, row.secret)) === null) twoFactor++;
   }
-  return { vaultItems: items.filter(item => !cipher.canRead(item.data, item.place)).length, twoFactor };
+  return { vaultItems: items.filter(item => !cipher.canRead(item.data, item.place)).length + files, twoFactor };
 }
 
 /**
@@ -210,7 +255,7 @@ export async function acceptLostSecret(db: Database, codes: CodeCipher, newSecre
   const cipher = new FieldCipher(newSecret);
   await db.transaction(async tx => {
     await tx.execute(
-      sql`LOCK TABLE ${vaultItem}, ${handoverPlan}, ${handoverNote}, ${authTwoFactor} IN ACCESS EXCLUSIVE MODE`
+      sql`LOCK TABLE ${vaultItem}, ${handoverPlan}, ${handoverNote}, ${gmailConnection}, ${filePassword}, ${statementFile}, ${authTwoFactor} IN ACCESS EXCLUSIVE MODE`
     );
     if ((await knownName(tx)) === cipher.keyName) {
       throw new CoreError('conflict', 'APP_SECRET fits this data. Nothing is lost, and nothing was changed.');
@@ -231,7 +276,7 @@ export async function acceptLostSecret(db: Database, codes: CodeCipher, newSecre
     await record(
       tx,
       'The server started over with a new secret key',
-      'Cards and bank details saved before cannot be read. Their owners have to enter them again.'
+      'Cards, bank details and statements saved before cannot be read. Their owners have to enter or import them again.'
     );
   });
 }

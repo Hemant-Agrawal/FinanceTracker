@@ -26,6 +26,15 @@ updates:
       small-updates:
         update-types: [minor, patch]
 
+  - package-ecosystem: pub
+    directory: /apps/mobile
+    target-branch: develop
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 }
+    groups:
+      small-updates:
+        update-types: [minor, patch]
+
   - package-ecosystem: github-actions
     directory: /
     target-branch: develop

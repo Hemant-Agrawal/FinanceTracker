@@ -4,6 +4,7 @@ import { CoreError } from '@/core/errors';
 const VERSION = 'v1';
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
+const HEAD_BYTES = IV_BYTES + TAG_BYTES;
 
 /**
  * Encrypts single values before they reach the database, with AES-256-GCM. The key comes from APP_SECRET, which is only
@@ -55,6 +56,28 @@ export class FieldCipher {
       return Buffer.concat([body, decipher.final()]).toString('utf8');
     } catch {
       throw new CoreError('conflict', 'These details were changed outside the app and cannot be trusted.');
+    }
+  }
+
+  /** The same for a whole file, without the third that text would add to its size. The key's name comes first. */
+  encryptBytes(data: Buffer, place: string): Buffer {
+    const iv = randomBytes(IV_BYTES);
+    const cipher = createCipheriv('aes-256-gcm', this.key, iv).setAAD(Buffer.from(place));
+    const body = [cipher.update(data), cipher.final()];
+    return Buffer.concat([Buffer.from(this.keyName), iv, cipher.getAuthTag(), ...body]);
+  }
+
+  decryptBytes(stored: Buffer, place: string): Buffer {
+    const start = this.keyName.length;
+    if (stored.subarray(0, start).toString() !== this.keyName) {
+      throw new CoreError('conflict', 'This file was saved with another APP_SECRET. Put the old one back to open it.');
+    }
+    const [iv, tag] = [stored.subarray(start, start + IV_BYTES), stored.subarray(start + IV_BYTES, start + HEAD_BYTES)];
+    try {
+      const decipher = createDecipheriv('aes-256-gcm', this.key, iv).setAAD(Buffer.from(place)).setAuthTag(tag);
+      return Buffer.concat([decipher.update(stored.subarray(start + HEAD_BYTES)), decipher.final()]);
+    } catch {
+      throw new CoreError('conflict', 'This file was changed outside the app and cannot be trusted.');
     }
   }
 }

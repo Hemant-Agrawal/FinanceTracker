@@ -9,6 +9,7 @@ import { Sidebar } from '@/layout/sidebar';
 import { Topbar } from '@/layout/topbar';
 import { WaitingBar } from '@/layout/waiting-bar';
 import { PHONE, useMedia } from '@/lib/media';
+import { useMailedStatementReader } from '@/data/mailed-statements';
 import { onPushOpened, refreshPush, showUnread } from '@/lib/push';
 import { PersonPictures } from '@/ui/person-pictures';
 import { CategoryPictures } from '@/ui/category-icons';
@@ -23,6 +24,7 @@ export function Shell() {
     if (!isInSettings(pathname)) rememberPage(pathname + search);
   }, [pathname, search]);
   usePhoneNotifications();
+  useMailedStatementReader();
   const { country } = useCurrentUser();
   useEffect(() => rememberCountry(country ?? ''), [country]);
   return (

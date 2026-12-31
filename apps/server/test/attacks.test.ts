@@ -34,6 +34,7 @@ beforeAll(async () => {
     sendEmail: null,
     sendPush: async () => 'sent',
     appUrl: APP_URL,
+    readGmail: async () => {},
   });
   app = await createApp({ config, db, backups: new BackupService(config, db, null), jobs, sendEmail: null });
   await app.listen(0, '127.0.0.1');
@@ -106,7 +107,12 @@ describe('large and slow requests', () => {
   it('takes large files only from someone who is logged in', async () => {
     const large = { text: 'x'.repeat(1_000_000) };
     const cookie = (await login('203.0.113.5', user.password)).headers.getSetCookie()[0]!.split(';')[0];
-    for (const path of ['/api/imports/preview', '/api/investments/statements', '/api/transactions/x/files']) {
+    for (const path of [
+      '/api/imports/preview',
+      '/api/investments/statements',
+      '/api/gmail/statements/x',
+      '/api/transactions/x/files',
+    ]) {
       expect((await call('203.0.113.5', path, large)).status, path).toBe(401);
       expect((await call('203.0.113.5', path, large, cookie)).status, path).not.toBe(401);
     }

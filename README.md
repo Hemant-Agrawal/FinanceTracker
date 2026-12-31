@@ -10,7 +10,7 @@ A self-hosted money manager for India. Keep spending, savings and investments in
 
 ## What it does
 
-- **Everyday money:** [statements](https://hemant-agrawal.github.io/RicheButler/docs/money/import-statements/) from CSV, Excel, PDF and [scans](https://hemant-agrawal.github.io/RicheButler/docs/money/read-scans/), receipts, [bank messages](https://hemant-agrawal.github.io/RicheButler/docs/money/bank-messages/), [Wallet by BudgetBakers](https://hemant-agrawal.github.io/RicheButler/docs/money/import-wallet/), rules, refunds and [reports](https://hemant-agrawal.github.io/RicheButler/docs/money/reports/)
+- **Everyday money:** [statements](https://hemant-agrawal.github.io/RicheButler/docs/money/import-statements/) from CSV, Excel, PDF and [scans](https://hemant-agrawal.github.io/RicheButler/docs/money/read-scans/), receipts, [bank messages](https://hemant-agrawal.github.io/RicheButler/docs/money/bank-messages/), [bank mail from Gmail](https://hemant-agrawal.github.io/RicheButler/docs/money/bank-mail/), [Wallet by BudgetBakers](https://hemant-agrawal.github.io/RicheButler/docs/money/import-wallet/), rules, refunds and [reports](https://hemant-agrawal.github.io/RicheButler/docs/money/reports/)
 - **Planning:** [bills and SIPs](https://hemant-agrawal.github.io/RicheButler/docs/plan/bills-and-sips/), [budgets](https://hemant-agrawal.github.io/RicheButler/docs/plan/budgets/), [goals](https://hemant-agrawal.github.io/RicheButler/docs/plan/goals/), and a [calendar](https://hemant-agrawal.github.io/RicheButler/docs/plan/calendar/) that shows whether there will be enough, also for a purchase you think about
 - **Everything you own:** [mutual funds](https://hemant-agrawal.github.io/RicheButler/docs/wealth/mutual-funds/), [stocks](https://hemant-agrawal.github.io/RicheButler/docs/wealth/stocks/), [demat](https://hemant-agrawal.github.io/RicheButler/docs/wealth/demat/), FD, PPF, EPF, NPS, gold, property and loans as one [net worth](https://hemant-agrawal.github.io/RicheButler/docs/wealth/net-worth/), and what [paying a loan early](https://hemant-agrawal.github.io/RicheButler/docs/wealth/loans/) saves
 - **Bank check:** [finds](https://hemant-agrawal.github.io/RicheButler/docs/money/bank-check/) bank fees, double payments, dearer subscriptions and missing interest
@@ -104,7 +104,8 @@ The release also copies the images to Docker Hub. For that, this repository has 
 | ------------------- | ----------------------------------------------- |
 | `apps/web`          | React app                                       |
 | `apps/server`       | NestJS server. Business rules are in `src/core` |
-| `packages/contract` | Types shared by both                            |
+| `apps/mobile`       | App for Android and iOS, in Flutter             |
+| `packages/contract` | Types shared by server and web                  |
 | `machine-learning`  | Text recognition for scans, in Python           |
 | `site`              | Landing page. Plain HTML and CSS                |
 | `guide`             | Documentation. Markdown, built with Starlight   |

@@ -1,4 +1,11 @@
-import type { Change, AiChange, DashboardCard, DashboardInput, StatementMapping } from '@richebutler/contract';
+import type {
+  Change,
+  AiChange,
+  DashboardCard,
+  DashboardInput,
+  StatementDoubt,
+  StatementMapping,
+} from '@richebutler/contract';
 import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
@@ -469,10 +476,114 @@ export const bankMessage = pgTable(
     ending: text('ending'),
     /** waiting: the account is not known yet. */
     status: text('status', { enum: ['waiting', 'added', 'ignored'] }).notNull(),
+    /** Banks announce one payment in both ways. */
+    source: text('source', { enum: ['phone', 'gmail'] })
+      .notNull()
+      .default('phone'),
+    /** Fingerprint of the bank's own number for the payment, when it was written. */
+    reference: text('reference'),
+    /** Why it waits for a yes, although the account may be known. */
+    doubt: text('doubt', { enum: ['sender', 'repeat', 'large'] }),
     transactionId: uuid('transaction_id').references(() => ledgerTransaction.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },
   table => [unique().on(table.userId, table.fingerprint), index().on(table.transactionId)]
+);
+
+/** Read-only access to someone's Gmail, with a Google client of their own. */
+export const gmailConnection = pgTable('gmail_connection', {
+  id: id(),
+  userId: text('user_id')
+    .notNull()
+    .unique()
+    .references(() => authUser.id, { onDelete: 'cascade' }),
+  clientId: text('client_id').notNull(),
+  /** Encrypted: the client secret and, once Google agreed, the token. */
+  data: text('data').notNull(),
+  /** Empty until Google agreed. */
+  email: text('email'),
+  /** Older payments are part of the balances already, so they are never read. */
+  startedAt: timestamp('started_at', { withTimezone: true }),
+  /** Mail that arrived before was looked at. */
+  checkedUntil: timestamp('checked_until', { withTimezone: true }),
+  lastSyncAt: timestamp('last_sync_at', { withTimezone: true }),
+  /** ended: Google wants a new yes. unreachable: tried again by itself. */
+  problem: text('problem', { enum: ['ended', 'unreachable'] }),
+  /** Set while one server reads this mailbox, so no other does. */
+  busyUntil: timestamp('busy_until', { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
+/** An investment statement that was found in Gmail. The file stays there, and is only fetched to be opened. */
+export const gmailStatement = pgTable(
+  'gmail_statement',
+  {
+    id: id(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    mailId: text('mail_id').notNull(),
+    sender: text('sender').notNull(),
+    receivedAt: timestamp('received_at', { withTimezone: true }).notNull(),
+    /** found: not opened yet. held: opened, and waits for a yes. */
+    status: text('status', { enum: ['found', 'held', 'done', 'ignored'] }).notNull(),
+    doubts: jsonb('doubts').$type<StatementDoubt[]>().notNull().default([]),
+    createdAt: createdAt(),
+  },
+  table => [unique().on(table.userId, table.mailId)]
+);
+
+/**
+ * The original file of a statement, exactly as it was chosen. It says far more than what is imported from it, so it is
+ * encrypted, and only whoever sent it can open it, also when the account is shared.
+ */
+export const statementFile = pgTable(
+  'statement_file',
+  {
+    id: id(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    type: text('type').notNull(),
+    size: integer('size').notNull(),
+    /** Needs the password of the bank to be opened. */
+    isLocked: boolean('is_locked').notNull(),
+    /** Recognises the same file when it is sent again. */
+    fingerprint: text('fingerprint').notNull(),
+    data: bytes('data').notNull(),
+    createdAt: createdAt(),
+  },
+  table => [index().on(table.ownerId, table.fingerprint)]
+);
+
+/** One file can be for several accounts, such as a CAS. */
+export const statementFileAccount = pgTable(
+  'statement_file_account',
+  {
+    fileId: uuid('file_id')
+      .notNull()
+      .references(() => statementFile.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => ledgerAccount.id, { onDelete: 'cascade' }),
+  },
+  table => [primaryKey({ columns: [table.fileId, table.accountId] }), index().on(table.accountId)]
+);
+
+/** Passwords of statements, or what helps to remember them. Encrypted, and only for whoever wrote them down. */
+export const filePassword = pgTable(
+  'file_password',
+  {
+    id: id(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    label: text('label').notNull(),
+    data: text('data').notNull(),
+    savedAt: timestamp('saved_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  table => [index().on(table.ownerId)]
 );
 
 export const importBatch = pgTable(
@@ -492,6 +603,8 @@ export const importBatch = pgTable(
     createdBy: text('created_by')
       .notNull()
       .references(() => authUser.id),
+    /** Empty for older imports, and when the file was deleted. */
+    fileId: uuid('file_id').references(() => statementFile.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },
   table => [
@@ -500,6 +613,7 @@ export const importBatch = pgTable(
       columns: [table.spaceId, table.accountId],
       foreignColumns: [ledgerAccount.spaceId, ledgerAccount.id],
     }).onDelete('cascade'),
+    index().on(table.fileId),
   ]
 );
 
@@ -673,6 +787,8 @@ export const holdingImport = pgTable(
     createdBy: text('created_by')
       .notNull()
       .references(() => authUser.id),
+    /** Empty for older imports, and when the file was deleted. */
+    fileId: uuid('file_id').references(() => statementFile.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },
   table => [
@@ -681,6 +797,7 @@ export const holdingImport = pgTable(
       columns: [table.spaceId, table.accountId],
       foreignColumns: [ledgerAccount.spaceId, ledgerAccount.id],
     }).onDelete('cascade'),
+    index().on(table.fileId),
   ]
 );
 

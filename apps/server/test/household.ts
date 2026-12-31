@@ -136,6 +136,9 @@ export async function fillSpace(server: Server, person: Person, spaceId: string,
   const imports = await add('/api/imports', undefined, 'GET');
   const batch = imports.find((item: { fileName: string }) => item.fileName === `${word}.csv`).id as string;
 
+  const original = (await call('POST', `/api/statements?name=${word}.csv&import=${batch}`, text(`${word} imported`)))
+    .body.id as string;
+
   const ids: Record<string, string> = {
     spaceId,
     bank,
@@ -162,6 +165,7 @@ export async function fillSpace(server: Server, person: Person, spaceId: string,
     holdingEntry,
     rewardEntry,
     batch,
+    original,
   };
   const query = { space: spaceId, today: TODAY };
   const today = { today: TODAY };
@@ -205,6 +209,9 @@ export async function fillSpace(server: Server, person: Person, spaceId: string,
     { route: 'GET /api/transactions/:id', params: [spent] },
     { route: 'GET /api/transactions/:id/files', params: [spent] },
     { route: 'GET /api/files/:id', params: [file] },
+    { route: 'GET /api/statements', query: { account: second } },
+    { route: 'GET /api/statements/:id', params: [original] },
+    { route: 'GET /api/transactions/:id/statement', params: [spent] },
 
     {
       route: 'POST /api/accounts',
@@ -342,6 +349,8 @@ export async function fillSpace(server: Server, person: Person, spaceId: string,
       },
     },
 
+    { route: 'POST /api/statements', query: { name: `${word}.csv`, account: second }, body: `${word} again` },
+    { route: 'DELETE /api/statements/:id', params: [original] },
     { route: 'DELETE /api/files/:id', params: [file] },
     { route: 'DELETE /api/tags/:id', params: [tag] },
     { route: 'DELETE /api/transactions/:id', params: [refund] },
@@ -366,6 +375,11 @@ export async function fillSpace(server: Server, person: Person, spaceId: string,
     fields: { accountNumber: '99887766', note: `${word} secret` },
   };
   const item = await idOf('/api/vault', vault);
+  const filePassword = await idOf('/api/file-passwords', {
+    label: `${word} bank`,
+    password: word,
+    hint: `${word} hint`,
+  });
   await add('/api/handover/plan', { letter: `${word} letter`, showAmounts: true }, 'PUT');
   const note = { id: null, accountId: null, title: `${word} Locker`, fields: { papers: word } };
   await add('/api/handover/notes', note, 'PUT');
@@ -407,6 +421,7 @@ export async function fillSpace(server: Server, person: Person, spaceId: string,
     userId: person.id,
     item,
     noteId,
+    filePassword,
     dashboard,
     assistant: assistant.id,
     apiKey: apiKey.id,
@@ -474,7 +489,14 @@ export async function fillSpace(server: Server, person: Person, spaceId: string,
     { route: 'POST /api/assistants', body: { name: word, access: 'read', spaceIds: [spaceId] } },
     { route: 'POST /api/assistants/requests/:id/decide', params: [ids.request!], body: { approve: true } },
     { route: 'POST /api/assistants/requests/:id/undo', params: [ids.request!] },
+    {
+      route: 'POST /api/gmail',
+      body: { clientId: '123-abc.apps.googleusercontent.com', clientSecret: `${word}-client-secret` },
+    },
     { route: 'DELETE /api/dashboards/:id', params: [dashboard] },
+    { route: 'POST /api/file-passwords', body: { label: `${word} card`, password: word, hint: null } },
+    { route: 'POST /api/file-passwords/open' },
+    { route: 'DELETE /api/file-passwords/:id', params: [filePassword] },
     { route: 'DELETE /api/vault/:id', params: [item] },
     { route: 'DELETE /api/handover/notes/:id', params: [noteId] },
     { route: 'DELETE /api/assistants/:id', params: [assistant.id] },

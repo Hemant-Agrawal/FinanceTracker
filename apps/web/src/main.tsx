@@ -11,6 +11,7 @@ import { ApiKeysPage } from '@/pages/api-keys';
 import { AssistantsPage } from '@/pages/assistants';
 import { BillsPage } from '@/pages/bills';
 import { ImportPage } from '@/pages/import';
+import { StatementsPage } from '@/pages/statements';
 import { SplitFriendPage } from '@/pages/split-friend';
 import { SplitGroupPage } from '@/pages/split-group';
 import { SplittingPage } from '@/pages/splitting';
@@ -36,6 +37,7 @@ import { NotificationsPage } from '@/pages/notifications';
 import { ReportsPage } from '@/pages/reports';
 import { ReviewPage } from '@/pages/review';
 import { RulesPage } from '@/pages/rules';
+import { GmailPage } from '@/pages/gmail';
 import { MessagesPage } from '@/pages/messages';
 import { DeviceSettingsPage, NotificationSettingsPage, SettingsPage } from '@/pages/settings';
 import { TodayPage } from '@/pages/today';
@@ -79,6 +81,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="transactions" element={<TransactionsPage />} />
               <Route path="accounts" element={<AccountsPage />} />
               <Route path="import" element={<ImportPage />} />
+              <Route path="statements" element={<StatementsPage />} />
               <Route path="import/wallet" element={<WalletImportPage />} />
               <Route path="assistants" element={<AssistantsPage />} />
               <Route path="bills" element={<BillsPage />} />
@@ -125,6 +128,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="checks" element={<BankCheckPage />} />
               <Route path="keys" element={<ApiKeysPage />} />
               <Route path="messages" element={<MessagesPage />} />
+              <Route path="gmail" element={<GmailPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>

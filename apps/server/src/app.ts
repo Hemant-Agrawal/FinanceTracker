@@ -11,12 +11,15 @@ import helmet from 'helmet';
 import { CLIENT_IP_HEADER, createAuth, OPEN_PATHS } from '@/auth';
 import { Scanner } from '@/scanner';
 import { askModel as askAiModel } from '@/ai-model';
+import { gmailApi } from '@/gmail-api';
+import type { Gmail } from '@/core/gmail';
 import type { AskModel } from '@/core/file-reader';
 import type { BackupService } from '@/backup/service';
 import type { Config } from '@/config';
 import { fixFeatures } from '@/core/features';
 import { MOST_BYTES } from '@/core/attachments';
 import { MOST_PICTURE_BYTES } from '@/core/profile';
+import { MOST_STATEMENT_BYTES } from '@/core/statement-files';
 import type { Database } from '@/db/client';
 import type { SendEmail } from '@/email';
 import { AdminController, NotificationsController } from '@/http/admin-controllers';
@@ -35,10 +38,12 @@ import { ImportsController } from '@/http/imports-controller';
 import { ApiKeysController } from '@/http/api-keys-controller';
 import { createMessageHandler } from '@/http/bank-messages';
 import { createApiHandler } from '@/api/handler';
+import { GmailController } from '@/http/gmail-controller';
 import { EverydayController } from '@/http/everyday-controller';
 import { createMcpHandler } from '@/mcp/http';
 import { AccessController, BackupsController, LedgerController, SpacesController } from '@/http/controllers';
 import { ErrorFilter } from '@/http/errors';
+import { StatementsController } from '@/http/statements-controller';
 import { TagsController } from '@/http/tags-controller';
 import { HistoryController } from '@/http/history-controller';
 import { addressOf, wrongOrigin } from '@/http/address';
@@ -46,7 +51,7 @@ import { limitVisitors } from '@/http/limits';
 import { SameOriginGuard, SessionGuard } from '@/http/guards';
 import type { Jobs } from '@/jobs';
 import { loadFromGitHub, type LoadReleases } from '@/updates';
-import { ASK_MODEL, AUTH, BACKUPS, CONFIG, DATABASE, JOBS, LOAD_RELEASES, MAILER, SCANNER } from '@/http/tokens';
+import { ASK_MODEL, AUTH, BACKUPS, CONFIG, DATABASE, GMAIL, JOBS, LOAD_RELEASES, MAILER, SCANNER } from '@/http/tokens';
 
 @Module({
   controllers: [
@@ -69,8 +74,10 @@ import { ASK_MODEL, AUTH, BACKUPS, CONFIG, DATABASE, JOBS, LOAD_RELEASES, MAILER
     HandoverController,
     AssistantsController,
     EverydayController,
+    GmailController,
     ApiKeysController,
     TagsController,
+    StatementsController,
     HistoryController,
   ],
 })
@@ -85,6 +92,8 @@ interface AppParts {
   sendEmail: SendEmail | null;
   /** Replaced in tests, so they never ask a real AI model. */
   askModel?: AskModel;
+  /** Replaced in tests, so they never ask Google. */
+  gmail?: Gmail;
   /** Replaced in tests, so they never ask GitHub. */
   loadReleases?: LoadReleases;
   /** Holds the built web app. Left out in development. */
@@ -94,9 +103,10 @@ interface AppParts {
 /** Tries to get in with a link, from one visitor. */
 const ENTRIES_PER_MINUTE = 20;
 /** Where statements are sent, up to 8 MB. */
-const STATEMENTS = ['/api/imports', '/api/investments/statements', '/api/investments/trades'];
+const STATEMENTS = ['/api/imports', '/api/investments/statements', '/api/investments/trades', '/api/gmail/statements'];
 const FILES = '/api/transactions/:id/files';
 const PICTURE = '/api/me/picture';
+const ORIGINALS = '/api/statements';
 
 export async function createApp({
   config,
@@ -106,6 +116,7 @@ export async function createApp({
   sendEmail,
   webFolder,
   askModel = askAiModel,
+  gmail = gmailApi,
   loadReleases = loadFromGitHub,
 }: AppParts) {
   fixFeatures(config.features);
@@ -122,6 +133,7 @@ export async function createApp({
         { provide: MAILER, useValue: sendEmail },
         { provide: SCANNER, useValue: new Scanner(config.ML_URL) },
         { provide: ASK_MODEL, useValue: askModel },
+        { provide: GMAIL, useValue: gmail },
         { provide: LOAD_RELEASES, useValue: loadReleases },
         SameOriginGuard,
         SessionGuard,
@@ -175,13 +187,17 @@ export async function createApp({
   }
   // Statements and files are larger than anything else that is sent. The server only takes them in for someone who is
   // logged in, or strangers could fill its memory. The real check of who may do what comes later, as everywhere.
-  app.use([...STATEMENTS, FILES, PICTURE], async (request: Request, response: Response, next: NextFunction) => {
-    const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
-    if (session) next();
-    else response.status(401).json({ message: 'Log in first.' });
-  });
+  app.use(
+    [...STATEMENTS, FILES, PICTURE, ORIGINALS],
+    async (request: Request, response: Response, next: NextFunction) => {
+      const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
+      if (session) next();
+      else response.status(401).json({ message: 'Log in first.' });
+    }
+  );
   app.use(STATEMENTS, express.json({ limit: '8mb' }));
   app.use(FILES, express.raw({ type: () => true, limit: MOST_BYTES }));
+  app.use(ORIGINALS, express.raw({ type: () => true, limit: MOST_STATEMENT_BYTES }));
   app.use(PICTURE, express.raw({ type: () => true, limit: MOST_PICTURE_BYTES }));
   app.use(express.json({ limit: '100kb' }));
 

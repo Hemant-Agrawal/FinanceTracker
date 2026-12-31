@@ -12,7 +12,7 @@ export const STATEMENT_FILES = `${TABLE_FILES},.pdf,application/pdf`;
 const MAX_BYTES = 15_000_000;
 
 export interface OpenedTable {
-  /** As CSV, which is all the server ever sees. */
+  /** As CSV, which is what the server reads. */
   text: string;
   /** Days on which the balance printed in a PDF does not fit. */
   doubts: string[];

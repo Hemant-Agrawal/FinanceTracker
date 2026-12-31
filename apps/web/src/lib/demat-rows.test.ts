@@ -21,3 +21,15 @@ it('keeps only the day, account endings and lines about securities', async () =>
   expect(kept).toContain('DEMAT ACCOUNT 4321');
   expect(kept.join('\n')).not.toMatch(/AAAPA0000A|PERSON|NOMINEE|STREET|1000567|12000000/);
 });
+
+it('never lends the shares of one account to another, however the account is written', () => {
+  const kept = dematRows([
+    'Statement for the period from 01-11-2026 to 30-11-2026',
+    'DP Name : EXAMPLE BROKER BO ID : 1200000000004321',
+    'DP Name : SAMPLE BROKER BO ID : BO ID: BO ஐடி : 1200000000008765',
+    'DP Name : OTHER BROKER BO ID : IN30000010005678',
+    'DP Name : LAST BROKER DPID : IN30000010001111',
+    'DP ID: IN300000 Client ID: 10002222',
+  ]);
+  expect(kept.slice(1)).toEqual(['4321', '8765', '5678', '1111', '2222'].map(end => `DEMAT ACCOUNT ${end}`));
+});

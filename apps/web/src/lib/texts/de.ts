@@ -691,7 +691,6 @@ export default {
   '{word} into {category}': '{word} in {category}',
   '{word} Nothing is added before you have checked the rows.':
     '{word} Es wird nichts hinzugefügt, bevor du die Zeilen geprüft hast.',
-  '{word} The file stays on this device.': '{word} Die Datei bleibt auf diesem Gerät.',
   '{word} then, in {currencyName}': '{word} an diesem Tag, in {currencyName}',
   '{word} today, in {currencyName}': '{word} heute, in {currencyName}',
   '{years} years': '{years} Jahre',
@@ -1276,8 +1275,6 @@ export default {
   'Download {label}': '{label} herunterladen',
   'Download the statement from your bank or card as CSV, Excel or PDF, and check it here before anything is saved.':
     'Lade den Kontoauszug deiner Bank oder Karte als CSV, Excel oder PDF herunter und prüfe ihn hier, bevor etwas gespeichert wird.',
-  'Download your equity tradebook or order history from your broker as CSV or Excel, from your first trade until today. The file itself is not kept.':
-    'Lade bei deinem Broker dein Tradebook für Aktien oder deinen Orderverlauf als CSV oder Excel herunter, vom ersten Trade bis heute. Die Datei selbst wird nicht behalten.',
   'Downloads the public price list from amfiindia.com once a day and keeps only the prices of funds people here hold. AMFI allows its site for personal, non-commercial use, so check that this fits you. When off, prices come from your statements.':
     'Lädt einmal am Tag die öffentliche Kursliste von amfiindia.com und behält nur die Kurse der Fonds, die hier jemand hat. AMFI erlaubt die Nutzung der Website nur privat und nicht gewerblich. Prüfe also, ob das für dich passt. Wenn das aus ist, kommen die Kurse aus deinen Auszügen.',
   'Downloads the public reference rates of the European Central Bank once a day, for accounts in other currencies. Nothing about people here is sent. When off, or for currencies it does not list such as the dirham, people type the rate themselves.':
@@ -1991,8 +1988,6 @@ export default {
   'of {title}': 'von {title}',
   'Of a program that answers like OpenAI, such as Ollama or LM Studio. It usually ends in /v1. From inside Docker, localhost is not your computer: use its address in your network.':
     'Von einem Programm, das wie OpenAI antwortet, etwa Ollama oder LM Studio. Sie endet meist auf /v1. Innerhalb von Docker ist localhost nicht dein Computer: Nimm seine Adresse in deinem Netzwerk.',
-  'Of a scan or photo, your server gets the picture, and does not keep it.':
-    'Bei einem Scan oder Foto bekommt dein Server das Bild und behält es nicht.',
   Off: 'Ausgeschaltet',
   'Off keeps them out of inboxes and lock screens.':
     'Ausgeschaltet bleiben sie aus Postfächern und Sperrbildschirmen heraus.',
@@ -2586,17 +2581,9 @@ export default {
   'The day of this statement could not be read.': 'Der Tag dieses Auszugs konnte nicht gelesen werden.',
   'The email could not be sent. Check SMTP_URL, and that the server can reach it.':
     'Die E-Mail konnte nicht gesendet werden. Prüfe SMTP_URL, und ob der Server die Adresse erreicht.',
-  'The email with the file usually says what it is. The file is opened on this device. The file and its password are not sent to the server.':
-    'Meist steht es in der E-Mail, mit der die Datei kam. Die Datei wird auf diesem Gerät geöffnet. Datei und Passwort werden nicht an den Server gesendet.',
   'The end date is before the next payment.': 'Das Enddatum liegt vor der nächsten Zahlung.',
   'The file has no text.': 'Die Datei hat keinen Text.',
   'The file is empty.': 'Die Datei ist leer.',
-  'The file is opened on this device, and only its rows are sent to the server.':
-    'Die Datei wird auf diesem Gerät geöffnet, und nur ihre Zeilen werden an den Server gesendet.',
-  'The file is opened on this device. The file, its password and your PAN are not sent to the server.':
-    'Die Datei wird auf diesem Gerät geöffnet. Die Datei, ihr Passwort und deine PAN werden nicht an den Server gesendet.',
-  'The file is opened on this device. The PDF, its password, your PAN, address and full account numbers are not sent to the server.':
-    'Die Datei wird auf diesem Gerät geöffnet. Das PDF, sein Passwort, deine PAN, Adresse und volle Kontonummern werden nicht an den Server gesendet.',
   'The file is too large.': 'Die Datei ist zu groß.',
   'The first day the share traded at its new price.': 'Der erste Tag, an dem die Aktie zum neuen Kurs gehandelt wurde.',
   'The fund has no ISIN in this statement, so it cannot be recognised.':
@@ -3684,4 +3671,173 @@ export default {
     'Das legen die Einstellungen dieses Servers fest. Ändere es dort.',
   'Decided by {name} in the settings of this server.': 'Festgelegt durch {name} in den Einstellungen dieses Servers.',
   '₹1,25,000 a year is free, over everything you sell.': '₹1,25,000 im Jahr sind frei, über alles, was du verkaufst.',
+  'Bank mail': 'Bankmails',
+  'Set up bank mail': 'Bankmails einrichten',
+  'Your bank sends an email for each payment. This server looks for them in your Gmail every 15 minutes and writes the payments down. It may only read, asks for nothing but mail of banks and investment statements, and keeps the payment but not the mail.':
+    'Deine Bank schickt zu jeder Zahlung eine E-Mail. Dieser Server sucht sie alle 15 Minuten in deinem Gmail und trägt die Zahlungen ein. Er darf nur lesen, fragt nur nach Mails von Banken und Depotauszügen und behält die Zahlung, aber nicht die Mail.',
+  'A payment that also came as a text message, or that you typed yourself, is added only once. Mail with an unconfirmed sender, a second mail that looks the same, and unusually large payments wait for your approval.':
+    'Eine Zahlung, die auch als SMS kam oder die du selbst eingetragen hast, wird nur einmal hinzugefügt. Mails mit unbestätigtem Absender, eine zweite gleich aussehende Mail und ungewöhnlich große Zahlungen warten auf deine Zustimmung.',
+  'What waits for you is under {link}': 'Was auf dich wartet, steht unter {link}',
+  'Disconnect Gmail? Payments that were read stay.': 'Gmail trennen? Bereits gelesene Zahlungen bleiben.',
+  'Last looked {time}': 'Zuletzt nachgesehen {time}',
+  'New mail is read from now on.': 'Neue Mails werden ab jetzt gelesen.',
+  'Gmail did not answer the last time. It is tried again by itself.':
+    'Gmail hat zuletzt nicht geantwortet. Es wird von selbst erneut versucht.',
+  'Looking…': 'Sehe nach…',
+  'Look now': 'Jetzt nachsehen',
+  'Google ended the access, so no new payments are read. Connect again below.':
+    'Google hat den Zugriff beendet, deshalb werden keine neuen Zahlungen gelesen. Verbinde dich unten erneut.',
+  'Connect Gmail': 'Gmail verbinden',
+  'Google asks you to make a client of your own first. It is free and takes about ten minutes. {link}':
+    'Google verlangt, dass du zuerst einen eigenen Client anlegst. Das ist kostenlos und dauert etwa zehn Minuten. {link}',
+  'Show me each step': 'Zeig mir jeden Schritt',
+  'Client ID': 'Client-ID',
+  'Client secret': 'Clientschlüssel',
+  'Kept encrypted on this server.': 'Wird verschlüsselt auf diesem Server aufbewahrt.',
+  'Agree at Google': 'Bei Google zustimmen',
+  'Open Google, choose your account and allow reading your mail.':
+    'Öffne Google, wähle dein Konto und erlaube das Lesen deiner Mails.',
+  'Your browser then says that a page cannot be reached. That is expected.':
+    'Dein Browser meldet dann, dass eine Seite nicht erreichbar ist. Das ist so gewollt.',
+  'Copy the whole address of that page, and paste it here.':
+    'Kopiere die ganze Adresse dieser Seite und füge sie hier ein.',
+  'Open Google': 'Google öffnen',
+  'Address of that page': 'Adresse dieser Seite',
+  'The file is from your mail.': 'Die Datei stammt aus deinen Mails.',
+  'Investment statements from your mail': 'Depotauszüge aus deinen Mails',
+  'Should these be added?': 'Sollen diese hinzugefügt werden?',
+  'It could not be confirmed who sent it. Compare the address with an earlier one first.':
+    'Der Absender konnte nicht bestätigt werden. Vergleiche die Adresse zuerst mit einer früheren.',
+  'Choose once which account it goes into. The next one goes there by itself.':
+    'Wähle einmal, in welches Konto er gehört. Der nächste kommt von selbst dorthin.',
+  'It has something that was not here before.': 'Er enthält etwas, das vorher nicht hier war.',
+  'Something that is here is missing in it.': 'Etwas, das hier steht, fehlt darin.',
+  'Its numbers do not fit what is here.': 'Seine Zahlen passen nicht zu dem, was hier steht.',
+  'A part of it could not be read.': 'Ein Teil davon konnte nicht gelesen werden.',
+  'CAS from {sender}': 'CAS von {sender}',
+  'It has not been opened yet.': 'Er wurde noch nicht geöffnet.',
+  'Open it': 'Öffnen',
+  'It could not be confirmed that this mail is from your bank. Look in the app of your bank first.':
+    'Es konnte nicht bestätigt werden, dass diese Mail von deiner Bank ist. Sieh zuerst in der App deiner Bank nach.',
+  'Another mail named the same amount on this day. It may be the same payment.':
+    'Eine andere Mail nannte an diesem Tag denselben Betrag. Es kann dieselbe Zahlung sein.',
+  'This is far more than you usually pay from this account.':
+    'Das ist viel mehr, als du sonst von diesem Konto zahlst.',
+  'Add it': 'Hinzufügen',
+  'Connected Gmail': 'Gmail verbunden',
+  'Disconnected Gmail': 'Gmail getrennt',
+  'Gmail is not connected.': 'Gmail ist nicht verbunden.',
+  'Gmail is connected already. Disconnect it first.': 'Gmail ist schon verbunden. Trenne es zuerst.',
+  'Start again with the first step.': 'Beginne noch einmal mit dem ersten Schritt.',
+  'Copy the whole address, from http up to its end.': 'Kopiere die ganze Adresse, von http bis zum Ende.',
+  'Google was not allowed to connect. Try again and agree.':
+    'Google durfte nicht verbinden. Versuche es noch einmal und stimme zu.',
+  'This address belongs to an earlier try. Start again with the first step.':
+    'Diese Adresse gehört zu einem früheren Versuch. Beginne noch einmal mit dem ersten Schritt.',
+  'Your mail is being read right now. Wait a minute.': 'Deine Mails werden gerade gelesen. Warte eine Minute.',
+  'Google ended the access. Connect Gmail again.': 'Google hat den Zugriff beendet. Verbinde Gmail erneut.',
+  'Gmail cannot be reached right now. Try again later.':
+    'Gmail ist gerade nicht erreichbar. Versuche es später noch einmal.',
+  'This statement is no longer waiting.': 'Dieser Auszug wartet nicht mehr.',
+  'The mail has no statement any more.': 'Die Mail enthält keinen Auszug mehr.',
+  'Google does not know this client. Check the client ID and its secret.':
+    'Google kennt diesen Client nicht. Prüfe die Client-ID und ihren Schlüssel.',
+  'This address was used before or is too old. Start again with the first step.':
+    'Diese Adresse wurde schon benutzt oder ist zu alt. Beginne noch einmal mit dem ersten Schritt.',
+  'Google cannot be reached right now. Try again later.':
+    'Google ist gerade nicht erreichbar. Versuche es später noch einmal.',
+  'Google gave no permission to read mail. Start again, and tick the box for it.':
+    'Google hat das Lesen der Mails nicht erlaubt. Beginne noch einmal und setze den Haken dafür.',
+  'Gmail did not answer. Turn on the Gmail API for your Google project first.':
+    'Gmail hat nicht geantwortet. Schalte zuerst die Gmail API für dein Google-Projekt ein.',
+  'The client ID ends with .apps.googleusercontent.com.': 'Die Client-ID endet auf .apps.googleusercontent.com.',
+  'Enter the client secret.': 'Gib den Clientschlüssel ein.',
+  Statements: 'Auszüge',
+  'The file is opened on this device. After the import, the PDF is kept on your server as it came, encrypted and only for you.':
+    'Die Datei wird auf diesem Gerät geöffnet. Nach dem Import wird die PDF unverändert auf deinem Server aufbewahrt, verschlüsselt und nur für dich.',
+  'Remember the password, and read new statements from my mail by itself':
+    'Das Passwort merken und neue Auszüge aus meinen Mails von selbst lesen',
+  'Remember the password for the next file. It is saved encrypted on your server.':
+    'Das Passwort für die nächste Datei merken. Es wird verschlüsselt auf deinem Server gespeichert.',
+  'Your hints': 'Deine Hinweise',
+  'The email with the file usually says what it is. The file is opened on this device.':
+    'Meist steht es in der E-Mail, mit der die Datei kam. Die Datei wird auf diesem Gerät geöffnet.',
+  'Kept the original of a statement': 'Original eines Auszugs aufbewahrt',
+  'Deleted the original of a statement': 'Original eines Auszugs gelöscht',
+  'Saved the password or hint of a file': 'Passwort oder Hinweis einer Datei gespeichert',
+  'Deleted the password or hint of a file': 'Passwort oder Hinweis einer Datei gelöscht',
+  'This looks like the weekly statement of funds from Upstox, which cannot be read yet. For your shares, import the trades file from Upstox under Investments.':
+    'Das sieht nach dem wöchentlichen Kontoauszug von Upstox aus, der noch nicht gelesen werden kann. Importiere für deine Aktien die Datei mit den Käufen und Verkäufen von Upstox unter Anlagen.',
+  'This looks like the monthly demat statement from Upstox, which cannot be read yet. Import the statement of NSDL or CDSL instead, which has the same shares.':
+    'Das sieht nach dem monatlichen Demat-Auszug von Upstox aus, der noch nicht gelesen werden kann. Importiere stattdessen den Auszug von NSDL oder CDSL, in dem dieselben Aktien stehen.',
+  'This is a statement of investments, and that part of the app is turned off on this server.':
+    'Das ist ein Auszug über Anlagen, und dieser Teil der App ist auf diesem Server ausgeschaltet.',
+  'After the import, the original file is kept on your server, encrypted and only for you.':
+    'Nach dem Import wird die Originaldatei auf deinem Server aufbewahrt, verschlüsselt und nur für dich.',
+  'A scan or photo is read by your server.': 'Einen Scan oder ein Foto liest dein Server.',
+  'Saved, with the original file.': 'Gespeichert, mit der Originaldatei.',
+  'Find it from the file': 'Aus der Datei erkennen',
+  'Statements of mutual funds (CAS), demat accounts, EPF and NPS can be chosen here too. They open on their own page.':
+    'Auszüge von Fonds (CAS), Demat-Konten, EPF und NPS kannst du auch hier wählen. Sie öffnen sich auf ihrer eigenen Seite.',
+  'Another account': 'Anderes Konto',
+  'Which account is it for?': 'Für welches Konto ist er?',
+  'looks like a card, {what}.': 'sieht nach einer Karte aus, {what}.',
+  'looks like {what}.': 'sieht nach {what} aus.',
+  'Choose an account': 'Konto wählen',
+  'To have it found next time, put the name of the bank into the name of the account, or add its last digits on the page of the account.':
+    'Damit es beim nächsten Mal gefunden wird, nimm den Namen der Bank in den Namen des Kontos auf oder füge auf der Seite des Kontos die letzten Ziffern hinzu.',
+  'Leave it empty to try the passwords you saved.': 'Lass es leer, um deine gespeicherten Passwörter zu probieren.',
+  'The rows were imported, but the original file could not be kept.':
+    'Die Zeilen wurden importiert, aber die Originaldatei konnte nicht aufbewahrt werden.',
+  'The original file is kept for you.': 'Die Originaldatei ist für dich aufbewahrt.',
+  'See statements': 'Auszüge ansehen',
+  'Keeping the original file…': 'Originaldatei wird aufbewahrt…',
+  'Open the original file of {name}': 'Originaldatei von {name} öffnen',
+  'Original file': 'Originaldatei',
+  'From this statement': 'Aus diesem Auszug',
+  'EPF passbook': 'EPF-Passbook',
+  'NPS statement': 'NPS-Auszug',
+  'Which one is it for?': 'Wofür ist er?',
+  'A new one': 'Neu anlegen',
+  '{word} The original file is kept for you when you save.':
+    '{word} Beim Speichern wird die Originaldatei für dich aufbewahrt.',
+  'The original files you imported, exactly as they came. They are encrypted on your server, and only you see them, also when an account is shared.':
+    'Die Originaldateien, die du importiert hast, genau wie sie kamen. Sie liegen verschlüsselt auf deinem Server, und nur du siehst sie, auch wenn ein Konto geteilt ist.',
+  'No statements yet': 'Noch keine Auszüge',
+  'From now on, each file you import is kept here. Older imports only kept their rows.':
+    'Ab jetzt wird jede importierte Datei hier aufbewahrt. Von älteren Importen gibt es nur die Zeilen.',
+  'All accounts': 'Alle Konten',
+  'Kept {createdAt}': 'Aufbewahrt {createdAt}',
+  'Opens with its password.': 'Öffnet sich mit ihrem Passwort.',
+  'Delete the file {name}? The transactions that came from it stay.':
+    'Datei {name} löschen? Die Buchungen daraus bleiben.',
+  'Passwords of files': 'Passwörter von Dateien',
+  'Saved passwords are tried by themselves when you choose a protected file. If you would rather not save one, write down a hint. Both are encrypted, and only you see them.':
+    'Gespeicherte Passwörter werden von selbst probiert, wenn du eine geschützte Datei wählst. Möchtest du eines lieber nicht speichern, schreibe einen Hinweis auf. Beides ist verschlüsselt, und nur du siehst es.',
+  'Password of a file': 'Passwort einer Datei',
+  'This cannot be read any more. Enter it again.': 'Das kann nicht mehr gelesen werden. Gib es erneut ein.',
+  'Hide the password of {name}': 'Passwort von {name} verbergen',
+  'Show the password of {name}': 'Passwort von {name} zeigen',
+  'HDFC card': 'HDFC-Karte',
+  'With a name that is already there, the new password takes the place of the old one.':
+    'Bei einem Namen, den es schon gibt, ersetzt das neue Passwort das alte.',
+  'Leave it empty to save only a hint.': 'Lass es leer, um nur einen Hinweis zu speichern.',
+  Hint: 'Hinweis',
+  'First four letters of my name, then day and month of birth':
+    'Die ersten vier Buchstaben meines Namens, dann Tag und Monat der Geburt',
+  'Download your equity tradebook or order history from your broker as CSV or Excel, from your first trade until today. The original file is kept for you after the import.':
+    'Lade dein Equity Tradebook oder deine Orderhistorie beim Broker als CSV oder Excel herunter, vom ersten Kauf bis heute. Nach dem Import wird die Originaldatei für dich aufbewahrt.',
+  'This file was saved with another APP_SECRET. Put the old one back to open it.':
+    'Diese Datei wurde mit einem anderen APP_SECRET gespeichert. Setze das alte wieder ein, um sie zu öffnen.',
+  'This file was changed outside the app and cannot be trusted.':
+    'Diese Datei wurde außerhalb der App geändert und ist nicht vertrauenswürdig.',
+  'Choose a CSV, Excel or PDF file, or a picture.': 'Wähle eine CSV-, Excel- oder PDF-Datei oder ein Bild.',
+  'There is no room for more statements. Delete some you no longer need.':
+    'Für weitere Auszüge ist kein Platz. Lösche einige, die du nicht mehr brauchst.',
+  'Enter the password, or a hint for it.': 'Gib das Passwort oder einen Hinweis darauf ein.',
+  'You can save up to {v1} passwords. Delete some you no longer need.':
+    'Du kannst bis zu {v1} Passwörter speichern. Lösche einige, die du nicht mehr brauchst.',
+  'Password not found.': 'Passwort nicht gefunden.',
+  'Keep the original file': 'Originaldatei aufbewahren',
+  'until {to}': 'bis {to}',
 } satisfies Texts;

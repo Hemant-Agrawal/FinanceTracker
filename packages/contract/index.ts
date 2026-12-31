@@ -27,6 +27,7 @@ export type FeatureKey =
   | 'exchange_rates'
   | 'update_check'
   | 'messages'
+  | 'gmail'
   | 'reports'
   | 'rewards'
   | 'handover'
@@ -273,6 +274,36 @@ export interface Attachment {
   createdAt: string;
 }
 
+/** The original file of a statement. Only whoever sent it sees it. */
+export interface StatementFile {
+  id: string;
+  name: string;
+  type: string;
+  size: number;
+  /** Needs the password of the bank to be opened. */
+  isLocked: boolean;
+  createdAt: string;
+  accounts: { id: string; name: string }[];
+  /** First and last day of what was imported from it. A CAS only has the last. */
+  from: Day | null;
+  to: Day | null;
+}
+
+/** The password of a kind of statement, or what helps to remember it. */
+export interface FilePassword {
+  id: string;
+  label: string;
+  hint: string | null;
+  hasPassword: boolean;
+  savedAt: string;
+}
+
+export interface FilePasswordInput {
+  label: string;
+  password: string | null;
+  hint: string | null;
+}
+
 export interface Tag {
   id: string;
   spaceId: string;
@@ -505,6 +536,8 @@ export interface ImportBatch {
   by: string;
   added: number;
   canUndo: boolean;
+  /** The original, for whoever sent it. */
+  fileId: string | null;
 }
 
 /** income: money that is expected, such as a salary. */
@@ -1280,6 +1313,8 @@ export interface PastHoldingImport {
   to: Day;
   createdAt: string;
   canUndo: boolean;
+  /** The original, for whoever sent it. */
+  fileId: string | null;
 }
 
 /** Which column of a broker's file holds what. Numbers count from 0. */
@@ -1577,6 +1612,35 @@ export interface WaitingMessage {
   amount: Paise;
   payee: string;
   ending: string | null;
+  /** sender: nobody can say that it is from the bank. repeat: looks like one that is there. large: unusually much. */
+  doubt: 'sender' | 'repeat' | 'large' | null;
+  /** The account its last digits belong to, when that is known. */
+  accountId: string | null;
+}
+
+/** Someone's own Gmail, from which bank mail is read. */
+export interface GmailConnection {
+  /** Empty until Google agreed. */
+  email: string | null;
+  lastSyncAt: string | null;
+  /** ended: Google wants a new yes. unreachable: tried again by itself. */
+  problem: 'ended' | 'unreachable' | null;
+}
+
+/**
+ * Why a statement from Gmail is not imported by itself. account: nobody said yet where it goes. new: something that was
+ * not there before. gone: something that is missing now. differs: does not fit what is here. unread: could not be read.
+ * sender: nobody can say that it is from the registrar.
+ */
+export type StatementDoubt = 'account' | 'new' | 'gone' | 'differs' | 'unread' | 'sender';
+
+export interface MailedStatement {
+  id: string;
+  sender: string;
+  receivedAt: string;
+  /** found: not opened yet. held: opened, and waits for a yes. */
+  status: 'found' | 'held';
+  doubts: StatementDoubt[];
 }
 
 /** fy: April to March. */
