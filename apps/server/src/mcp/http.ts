@@ -3,26 +3,8 @@ import type { Request, Response } from 'express';
 import { openConnection } from '@/core/ai';
 import { cleaned } from '@/core/clean-text';
 import type { Database } from '@/db/client';
+import { Limiter } from '@/http/limits';
 import { createMcpServer } from '@/mcp/server';
-
-/** Counts requests per connection. Enough for any conversation, and a stop for one that runs in circles. */
-export class Limiter {
-  constructor(private readonly perMinute: number) {}
-
-  private counts = new Map<string, number>();
-  private minute = 0;
-
-  allows(id: string): boolean {
-    const minute = Math.floor(Date.now() / 60_000);
-    if (minute !== this.minute) {
-      this.minute = minute;
-      this.counts.clear();
-    }
-    const count = (this.counts.get(id) ?? 0) + 1;
-    this.counts.set(id, count);
-    return count <= this.perMinute;
-  }
-}
 
 /** The address AI assistants connect to. Each request stands alone, so there are no sessions to keep or to steal. */
 export function createMcpHandler(db: Database) {
