@@ -25,6 +25,8 @@ const schema = z
     PORT: z.coerce.number().int().min(0).max(65535).default(3000),
     /** How many reverse proxies sit in front. Wrong values let visitors fake their address and dodge login limits. */
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+    /** From one visitor, over all addresses of the app. 0 when a proxy in front already sees to it. */
+    REQUESTS_PER_MINUTE: z.coerce.number().int().min(0).default(1200),
 
     /** The first admin, for a server that is installed by a script. Only read while nobody has a login. */
     ADMIN_NAME: z.string().optional(),

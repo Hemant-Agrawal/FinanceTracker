@@ -8,6 +8,7 @@ description: 'How your data is protected, and what you have to take care of your
 - **Nobody can sign up alone.** The first person to open a new server becomes its admin, everyone else needs an invite. So create your login right after the first start: everyone on your network can open the page.
 - **Passwords** are stored only as hashes. Two-factor codes are optional and recommended. Passkeys work instead of both.
 - **Sign-in is limited** to 5 tries a minute. Ten wrong two-factor codes lock the login for 15 minutes.
+- **Floods and guessing are slowed down,** and large files are only taken from people who are logged in. See [Attacks](../../server/attacks/).
 - **Cards, bank details and the [family handover](../../together/handover/)** are encrypted one by one, with a key made from your `APP_SECRET`.
 - **Backups** are encrypted before they touch the disk.
 - **Every change is logged,** in a log the database refuses to change. It holds no amounts. Old and new values are kept next to it, and go when their space is deleted. See [History](../../together/history/).
@@ -27,7 +28,7 @@ description: 'How your data is protected, and what you have to take care of your
 
 ## Lock it down further
 
-Optional. This takes away every right the containers do not need, limits the memory of text recognition, and cuts it off from the internet. Save it as `docker-compose.override.yml` next to `docker-compose.yml`, and run `docker compose up -d`:
+Optional. This takes away every right the containers do not need, limits the memory of the app and of text recognition, and cuts it off from the internet. Save it as `docker-compose.override.yml` next to `docker-compose.yml`, and run `docker compose up -d`:
 
 ```yaml
 services:
@@ -37,6 +38,9 @@ services:
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
     networks: [default, ml]
+    # A flood of requests then ends the app, which starts again, and not the whole computer.
+    mem_limit: 1g
+    pids_limit: 200
 
   richebutler-machine-learning:
     read_only: true

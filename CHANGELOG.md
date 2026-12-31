@@ -9,6 +9,19 @@ What people notice in each version. The release takes its notes from here, and t
 - **Bank mail:** connect your Gmail, and payments are read from the emails of your bank. One that also came as a text message counts once. Mail with an unconfirmed sender, second mails and unusually large payments wait for your approval.
 - **CAS from your mail:** statements of CAMS, KFintech, NSDL and CDSL are found in Gmail. With the password remembered on your device, they are read by themselves, and wait for you when something does not fit.
 - **Balance from bank messages:** when a text message of your bank names what is left in the account, the app compares it and says so when a payment may be missing.
+
+### Fixed
+
+- **Bank messages:** more payments are found, such as UPI from SBI and Union Bank and cards of IDFC FIRST. Card payments of HDFC get their right day, and those of Axis and ICICI the right name.
+- **CAS from CDSL:** several demat accounts in one statement are kept apart, funds show their units and cost, and less than one unit is read too.
+- **CAS from CAMS and KFintech:** funds are read when their price stands on a line of its own, or when their ISIN is broken in two.
+- **EPF passbook:** money moved from an earlier employer is counted, instead of stopping the import.
+
+## 0.3.9
+
+### New
+
+- **Protection against floods and guessing:** the server refuses a visitor who asks more than 1,200 times a minute, and takes in large files only from people who are logged in. After 50 wrong passwords in an hour for one login, from anywhere, new devices have to wait, and its owner is told. The guide says how to [protect a server on the internet](https://hemant-agrawal.github.io/RicheButler/docs/server/attacks/).
 - **Forgot password?** sends a link by email, when email is set up on the server.
 - **Invites and reset links** can be sent by email from **User management**. Without email, you copy the link as before.
 
@@ -17,13 +30,6 @@ What people notice in each version. The release takes its notes from here, and t
 - **Light mode is softer:** a calm blue-grey instead of bright white, on every page.
 - **Transactions:** only the amount is coloured, not the whole row.
 - Setting a new password with a reset link ends all other reset links for that login.
-
-### Fixed
-
-- **Bank messages:** more payments are found, such as UPI from SBI and Union Bank and cards of IDFC FIRST. Card payments of HDFC get their right day, and those of Axis and ICICI the right name.
-- **CAS from CDSL:** several demat accounts in one statement are kept apart, funds show their units and cost, and less than one unit is read too.
-- **CAS from CAMS and KFintech:** funds are read when their price stands on a line of its own, or when their ISIN is broken in two.
-- **EPF passbook:** money moved from an earlier employer is counted, instead of stopping the import.
 
 ## 0.3.8
 
