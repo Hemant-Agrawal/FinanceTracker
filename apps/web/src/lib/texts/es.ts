@@ -84,6 +84,7 @@ export default {
     'Una estimación según las reglas de India para 2026-27, con cess y sin surcharge. Primero se venden las unidades más antiguas. Las de antes de febrero de 2018 pueden costar menos. Consulta a un asesor fiscal antes de decidir.',
   'Any amount': 'Cualquier importe',
   'Any time': 'Cualquier fecha',
+  'Asked for a reset link by email': 'Pidió por correo un enlace de restablecimiento',
   'Asks github.com once a day which versions of this app came out, and tells admins when there is a newer one. Nothing about this server or its people is sent.':
     'Pregunta una vez al día a github.com qué versiones de esta app han salido y avisa a los administradores si hay una más nueva. No se envía nada sobre este servidor ni sus personas.',
   'Audit log': 'Registro de auditoría',
@@ -157,7 +158,10 @@ export default {
   'Earned in this statement': 'Ganado en este extracto',
   'Edit in {name}': 'Editar en {name}',
   'Electricity|icon': 'Electricidad',
+  'Email a password reset link to {name}': 'Enviar por correo a {name} un enlace para restablecer la contraseña',
+  'Email an invite': 'Enviar invitación por correo',
   'Email and status': 'Correo y estado',
+  'Email reset link': 'Enviar enlace por correo',
   'EMI of {name}': 'Cuota de {name}',
   'EMIs a month': 'Cuotas al mes',
   'EMIs recorded, {count}': 'Cuotas registradas, {count}',
@@ -220,6 +224,8 @@ export default {
   'How much did you pay extra?': '¿Cuánto pagaste de más?',
   'How to update': 'Cómo actualizar',
   Icon: 'Icono',
+  'If this email has a login here, a link is on its way. It works for 2 hours. Look in your spam folder too, or ask the person who runs this server.':
+    'Si este correo tiene un acceso aquí, el enlace está en camino. Funciona durante 2 horas. Mira también en el correo no deseado o pregunta a quien administra este servidor.',
   'In a month': 'En un mes',
   'In a quarter': 'En un trimestre',
   'In a year of the card': 'En un año de la tarjeta',
@@ -310,6 +316,8 @@ export default {
     'Solo se puede contar el efectivo. Los demás saldos vienen de tu banco.',
   'Only people who share a space or a group with you see it. It is made small before it is sent.':
     'Solo la ven quienes comparten un espacio o un grupo contigo. Se reduce antes de enviarla.',
+  'Only server admins can send invites by email.':
+    'Solo los admins del servidor pueden enviar invitaciones por correo.',
   'Only with': 'Solo con',
   'Only you': 'Solo tú',
   'Open in a new tab': 'Abrir en una pestaña nueva',
@@ -383,6 +391,8 @@ export default {
   'See what you earn': 'Mira lo que ganas',
   'See why': 'Ver por qué',
   'Sell for, in ₹': 'Vender por, en ₹',
+  'Send reset link': 'Enviar enlace de restablecimiento',
+  'Sent by email. The same link is here too.': 'Enviado por correo. El mismo enlace también está aquí.',
   'Set due date': 'Poner fecha de pago',
   'Set the due date of {name}': 'Poner la fecha de pago de {name}',
   'Sets the balance. It counts as neither income nor spending.': 'Fija el saldo. No cuenta como ingreso ni como gasto.',
@@ -419,6 +429,8 @@ export default {
     'El importe y las personas vienen de una transacción que ya estaba. Para cambiarlos, borra esto y añádelo de nuevo.',
   'The card costs more than it gives': 'La tarjeta cuesta más de lo que da',
   'The card pays for itself': 'La tarjeta compensa',
+  'The email could not be sent. Copy the link and send it yourself.':
+    'No se pudo enviar el correo. Copia el enlace y envíalo tú.',
   'The percentages come to {total}%, not 100%.': 'Los porcentajes suman {total} %, no 100 %.',
   'The same as on {label}': 'Igual que el {label}',
   'The whole history of this one is needed to work out the tax.':
@@ -501,6 +513,7 @@ export default {
   'Yearly fee waived': 'Cuota anual gratis',
   'Yearly fee, in ₹': 'Cuota anual, en ₹',
   'Yearly fee, waived': 'Cuota anual, gratis',
+  'You get a link by email that lets you choose a new one.': 'Recibirás por correo un enlace para elegir una nueva.',
   'You paid for {name}': 'Pagaste por {name}',
   'You sign in with it.': 'Con él inicias sesión.',
   'Your family and friends see it.': 'Tu familia y amigos lo ven.',
@@ -2509,6 +2522,11 @@ export default {
   'That took too long or too many tries. Go back and sign in again.':
     'Pasó demasiado tiempo o hubo demasiados intentos. Vuelve atrás e inicia sesión de nuevo.',
   'That transaction already paid another bill.': 'Ese movimiento ya pagó otra factura.',
+  'Too many wrong passwords for this email. Wait an hour, or use a passkey.':
+    'Demasiadas contraseñas incorrectas para este correo. Espera una hora o usa una llave de acceso.',
+  'Someone is guessing your password': 'Alguien intenta adivinar tu contraseña',
+  'Logging in with it is paused for up to an hour on new devices. A passkey still works. Turn on two-factor codes if they are off.':
+    'Entrar con ella queda en pausa hasta una hora en dispositivos nuevos. Una llave de acceso sigue funcionando. Activa los códigos de dos factores si no lo están.',
   'That was a lot at once. Wait a minute.': 'Fue demasiado de una vez. Espera un minuto.',
   'The 6 digits your authenticator app shows for RicheButler.':
     'Los 6 dígitos que tu app de autenticación muestra para RicheButler.',

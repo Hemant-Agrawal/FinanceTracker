@@ -2,7 +2,7 @@
 
 Self-hosted money manager for India: spending, investments, SIPs and bills in one place, run through your own AI assistant. Built for the owner, their friends and family first.
 
-Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, reminders and CSV statement import. Transactions can be edited, and AI assistants connect over MCP. That completes the planned parts of Release 1. Release 2 (investments), Release 3 (goals, moving money between spaces) and Release 4 (splitting) are built, but not yet tried with real files and people. Budgets, net worth with loans, encrypted cards and bank details, own categories, spending reports, data export and other currencies came after them. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files, encrypted backups with alerts and restore, admin panel, feature flags, notifications tab. Two-factor codes came after that. Not yet: invite and reset emails, single sign-on. The old Next.js and MongoDB prototype has been removed. It stays in the Git history.
+Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, reminders and CSV statement import. Transactions can be edited, and AI assistants connect over MCP. That completes the planned parts of Release 1. Release 2 (investments), Release 3 (goals, moving money between spaces) and Release 4 (splitting) are built, but not yet tried with real files and people. Budgets, net worth with loans, encrypted cards and bank details, own categories, spending reports, data export and other currencies came after them. Done: app layout, Postgres with startup migrations, login, invites, spaces, roles, ledger, audit log, Docker files, encrypted backups with alerts and restore, admin panel, feature flags, notifications tab. Two-factor codes came after that. Not yet: single sign-on. The old Next.js and MongoDB prototype has been removed. It stays in the Git history.
 
 ## Spaces and sharing
 
@@ -81,6 +81,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - `/api/v1` is for people's own scripts and tools, with a key of its own, not a login. A key reads, or also changes transactions, in the chosen spaces. It never reaches cards, people, logins or settings.
 - Its changes happen at once, unlike those of AI assistants, and are marked in the log.
 - `/api/v1/openapi.json` describes it. That is made from the same checks that every request goes through, so the two always agree.
+- The routes of the app itself are for its own apps, which log in like a person does. `packages/contract/openapi.json` describes those a mobile app needs, in OpenAPI 3.0, so a client can be generated from it. It is made from the checks of the server and the types in `packages/contract`. A test fails when it is out of date.
 
 ## Languages
 
@@ -137,9 +138,12 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - A device can be trusted for 30 days. A password reset ends that. Someone who lost everything is let back in by a server command only, never by an admin in the app.
 - Passkeys are optional. The device asks for a finger, face or PIN each time, so a passkey counts as both steps and needs no code. Adding or removing one takes the password. A password reset removes all of them, because one could have been added by whoever is being locked out. They need https and a name, so they do not work at a bare IP address, and stop working when the address of the server changes.
 - The first person who opens a new server creates its admin login, as in Immich and n8n. There was a one-time code from the server log before. It was removed to make installing simpler. Compose opens the app to the home network, also as in Immich, and the guides say to create the login right away and to set up HTTPS before real use. `ADMIN_EMAIL` and `ADMIN_PASSWORD` create it before the server listens at all. They are only looked at while nobody has a login.
-- Nobody can sign up alone. An admin makes the login and hands over a first password, or sends an invite link. Without SMTP, the admin copies the invite or reset link.
+- Nobody can sign up alone. An admin makes the login and hands over a first password, or sends an invite link. With SMTP, the server also sends the invite or reset link by email. The admin always sees the link too, in case the email does not arrive.
+- With SMTP, anyone can ask for a reset link on the sign-in page. The answer is the same for every email and comes before anything is looked up. Each login gets at most 3 an hour, and blocked ones none. Using one ends all others. Two-factor codes are still asked for.
+- Emails with such a link are sent at once and never wait in the database, where only the hash of a link is kept. Only admins can send invites by email, so nobody else can make the server write to strangers.
 - A login made by an admin can do nothing before its person chooses their own password. The first one then stops working, on every device.
 - A server command recovers a locked-out admin.
+- One visitor may ask 1,200 times a minute. After 50 wrong passwords in an hour for one email, only networks where that person is logged in may try, so a stranger can neither guess on nor lock them out. Large attacks are for a service in front, which the guide explains.
 - Login is rate limited, and people can see and end their active sessions.
 
 ## AI access through MCP

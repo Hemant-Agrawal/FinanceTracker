@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { toNodeHandler } from 'better-auth/node';
+import { fromNodeHeaders, toNodeHandler } from 'better-auth/node';
 import compression from 'compression';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
@@ -45,6 +45,7 @@ import { ErrorFilter } from '@/http/errors';
 import { TagsController } from '@/http/tags-controller';
 import { HistoryController } from '@/http/history-controller';
 import { addressOf, wrongOrigin } from '@/http/address';
+import { limitVisitors } from '@/http/limits';
 import { SameOriginGuard, SessionGuard } from '@/http/guards';
 import type { Jobs } from '@/jobs';
 import { loadFromGitHub, type LoadReleases } from '@/updates';
@@ -107,6 +108,13 @@ interface AppParts {
   webFolder?: string;
 }
 
+/** Tries to get in with a link, from one visitor. */
+const ENTRIES_PER_MINUTE = 20;
+/** Where statements are sent, up to 8 MB. */
+const STATEMENTS = ['/api/imports', '/api/brokers', '/api/investments/statements', '/api/investments/trades'];
+const FILES = '/api/transactions/:id/files';
+const PICTURE = '/api/me/picture';
+
 export async function createApp({
   config,
   db,
@@ -165,25 +173,35 @@ export async function createApp({
     request.headers[CLIENT_IP_HEADER] = request.ip ?? 'unknown';
     next();
   });
+  app.use(limitVisitors(config.REQUESTS_PER_MINUTE));
   app.use('/api', (_: Request, response: Response, next: NextFunction) => {
     response.setHeader('Cache-Control', 'no-store');
     next();
   });
-  // The login library reads the raw body, so it goes before the JSON parser.
+  // The login library reads the text itself, so it goes before the JSON parser. It has no limit of its own.
   const answerLogin = toNodeHandler(auth);
-  app.use('/api/auth', (request: Request, response: Response) => {
+  app.use('/api/auth', express.text({ type: () => true, limit: '100kb' }), (request: Request, response: Response) => {
     if (!OPEN_PATHS.has(request.path)) return void response.status(404).json({ message: 'There is no such address.' });
     const problem = wrongOrigin(config, request);
     if (problem) return void response.status(403).json({ message: problem });
+    // An empty text would count as content of an unknown type. Logging out sends none.
+    if (request.body === '') request.body = undefined;
     answerLogin(request, response);
   });
-  // Statements are larger than anything else that is sent.
-  app.use(
-    ['/api/imports', '/api/brokers', '/api/investments/statements', '/api/investments/trades'],
-    express.json({ limit: '8mb' })
-  );
-  app.use('/api/transactions/:id/files', express.raw({ type: () => true, limit: MOST_BYTES }));
-  app.use('/api/me/picture', express.raw({ type: () => true, limit: MOST_PICTURE_BYTES }));
+  // Open to strangers, and nobody needs them often.
+  if (config.REQUESTS_PER_MINUTE > 0) {
+    app.use(['/api/setup', '/api/join', '/api/reset', '/api/links/check'], limitVisitors(ENTRIES_PER_MINUTE));
+  }
+  // Statements and files are larger than anything else that is sent. The server only takes them in for someone who is
+  // logged in, or strangers could fill its memory. The real check of who may do what comes later, as everywhere.
+  app.use([...STATEMENTS, FILES, PICTURE], async (request: Request, response: Response, next: NextFunction) => {
+    const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
+    if (session) next();
+    else response.status(401).json({ message: 'Log in first.' });
+  });
+  app.use(STATEMENTS, express.json({ limit: '8mb' }));
+  app.use(FILES, express.raw({ type: () => true, limit: MOST_BYTES }));
+  app.use(PICTURE, express.raw({ type: () => true, limit: MOST_PICTURE_BYTES }));
   app.use(express.json({ limit: '100kb' }));
 
   // AI assistants bring their own token instead of a login, so this stays outside the session checks below.
@@ -213,5 +231,9 @@ export async function createApp({
   app.useGlobalGuards(app.get(SameOriginGuard), app.get(SessionGuard));
   app.useGlobalFilters(new ErrorFilter());
   app.enableShutdownHooks();
+  // Someone who sends very slowly on purpose would otherwise keep connections busy for minutes. Answers may take longer.
+  const server = app.getHttpServer();
+  server.headersTimeout = 15_000;
+  server.requestTimeout = 120_000;
   return app;
 }

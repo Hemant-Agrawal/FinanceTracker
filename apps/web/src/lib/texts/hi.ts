@@ -81,6 +81,7 @@ export default {
     '2026-27 के भारतीय नियमों के हिसाब से अनुमान, सेस सहित और सरचार्ज के बिना। सबसे पुरानी यूनिट पहले बिकती हैं। फ़रवरी 2018 से पहले की यूनिट पर कम टैक्स लग सकता है। फ़ैसले से पहले टैक्स सलाहकार से पूछें।',
   'Any amount': 'कोई भी रकम',
   'Any time': 'कभी भी',
+  'Asked for a reset link by email': 'ईमेल पर रीसेट लिंक माँगा',
   'Asks github.com once a day which versions of this app came out, and tells admins when there is a newer one. Nothing about this server or its people is sent.':
     'दिन में एक बार github.com से पूछता है कि इस ऐप के कौन-से वर्शन आए हैं, और नया वर्शन होने पर ऐडमिन को बताता है। इस सर्वर या इसके लोगों के बारे में कुछ नहीं भेजा जाता।',
   'Audit log': 'ऑडिट लॉग',
@@ -154,7 +155,10 @@ export default {
   'Earned in this statement': 'इस स्टेटमेंट में कमाया',
   'Edit in {name}': '{name} में बदलें',
   'Electricity|icon': 'बिजली',
+  'Email a password reset link to {name}': '{name} को पासवर्ड रीसेट लिंक ईमेल करें',
+  'Email an invite': 'ईमेल से न्योता भेजें',
   'Email and status': 'ईमेल और स्थिति',
+  'Email reset link': 'रीसेट लिंक ईमेल करें',
   'EMI of {name}': '{name} की EMI',
   'EMIs a month': 'हर महीने की EMI',
   'EMIs recorded, {count}': 'दर्ज EMI, {count}',
@@ -217,6 +221,8 @@ export default {
   'How much did you pay extra?': 'आपने कितना अतिरिक्त चुकाया?',
   'How to update': 'अपडेट कैसे करें',
   Icon: 'आइकन',
+  'If this email has a login here, a link is on its way. It works for 2 hours. Look in your spam folder too, or ask the person who runs this server.':
+    'अगर इस ईमेल का यहाँ लॉगिन है, तो लिंक भेजा जा रहा है। यह 2 घंटे चलता है। स्पैम फ़ोल्डर भी देखें, या इस सर्वर को चलाने वाले व्यक्ति से पूछें।',
   'In a month': 'एक महीने में',
   'In a quarter': 'एक तिमाही में',
   'In a year of the card': 'कार्ड के एक साल में',
@@ -302,6 +308,7 @@ export default {
   'Only cash can be counted. Other balances come from your bank.': 'सिर्फ़ नकदी गिनी जा सकती है। बाकी बैलेंस आपके बैंक से आते हैं।',
   'Only people who share a space or a group with you see it. It is made small before it is sent.':
     'इसे सिर्फ़ वे लोग देखते हैं जो आपके साथ कोई स्पेस या ग्रुप शेयर करते हैं। भेजने से पहले इसे छोटा किया जाता है।',
+  'Only server admins can send invites by email.': 'केवल सर्वर एडमिन ईमेल से न्योते भेज सकते हैं।',
   'Only with': 'सिर्फ़ इनके साथ',
   'Only you': 'सिर्फ़ आप',
   'Open in a new tab': 'नए टैब में खोलें',
@@ -375,6 +382,8 @@ export default {
   'See what you earn': 'देखें कि कितना कमाया',
   'See why': 'कारण देखें',
   'Sell for, in ₹': 'कितने का बेचें, ₹ में',
+  'Send reset link': 'रीसेट लिंक भेजें',
+  'Sent by email. The same link is here too.': 'ईमेल से भेज दिया गया। वही लिंक यहाँ भी है।',
   'Set due date': 'देय तारीख़ तय करें',
   'Set the due date of {name}': '{name} की देय तारीख़ तय करें',
   'Sets the balance. It counts as neither income nor spending.': 'बैलेंस तय करता है। यह न आमदनी गिना जाता है, न खर्च।',
@@ -411,6 +420,7 @@ export default {
     'रकम और लोग पहले से मौजूद लेन-देन से आते हैं। बदलने के लिए इसे हटाकर फिर से जोड़ें।',
   'The card costs more than it gives': 'कार्ड जितना देता है, उससे ज़्यादा लेता है',
   'The card pays for itself': 'कार्ड अपना ख़र्च निकाल लेता है',
+  'The email could not be sent. Copy the link and send it yourself.': 'ईमेल नहीं भेजा जा सका। लिंक कॉपी करके खुद भेजें।',
   'The percentages come to {total}%, not 100%.': 'प्रतिशत का जोड़ {total}% है, 100% नहीं।',
   'The same as on {label}': '{label} जितना ही',
   'The whole history of this one is needed to work out the tax.': 'टैक्स निकालने के लिए इसका पूरा इतिहास चाहिए।',
@@ -490,6 +500,7 @@ export default {
   'Yearly fee waived': 'सालाना फ़ीस माफ़',
   'Yearly fee, in ₹': 'सालाना फ़ीस, ₹ में',
   'Yearly fee, waived': 'सालाना फ़ीस, माफ़',
+  'You get a link by email that lets you choose a new one.': 'आपको ईमेल पर एक लिंक मिलेगा, जिससे आप नया पासवर्ड चुन सकते हैं।',
   'You paid for {name}': 'आपने {name} के लिए चुकाया',
   'You sign in with it.': 'इससे आप लॉग इन करते हैं।',
   'Your family and friends see it.': 'आपका परिवार और दोस्त इसे देखते हैं।',
@@ -2437,6 +2448,11 @@ export default {
   'That took too long or too many tries. Go back and sign in again.':
     'इसमें बहुत समय लगा या बहुत बार कोशिश हुई। वापस जाएँ और फिर से साइन इन करें।',
   'That transaction already paid another bill.': 'उस लेन-देन से पहले ही एक और बिल चुकाया जा चुका है।',
+  'Too many wrong passwords for this email. Wait an hour, or use a passkey.':
+    'इस ईमेल के लिए बहुत बार गलत पासवर्ड डाला गया। एक घंटा रुकें, या पासकी इस्तेमाल करें।',
+  'Someone is guessing your password': 'कोई आपका पासवर्ड पता करने की कोशिश कर रहा है',
+  'Logging in with it is paused for up to an hour on new devices. A passkey still works. Turn on two-factor codes if they are off.':
+    'नए डिवाइस पर पासवर्ड से लॉगिन एक घंटे तक रुका रह सकता है। पासकी अब भी काम करती है। दो-चरणीय कोड बंद हों तो चालू करें।',
   'That was a lot at once. Wait a minute.': 'एक साथ बहुत ज़्यादा हो गया। एक मिनट रुकें।',
   'The 6 digits your authenticator app shows for RicheButler.': 'आपके ऑथेंटिकेटर ऐप में RicheButler के लिए दिखने वाले 6 अंक।',
   'The AI model cannot be reached right now. Try again later.':

@@ -52,14 +52,12 @@ import { Problem } from '@/ui/field';
 import { Hint } from '@/ui/hint';
 import { Message } from '@/ui/message';
 import { TagMark } from '@/ui/tag-input';
-import { directionOf, TransactionAmount } from '@/ui/transaction-amount';
+import { TransactionAmount } from '@/ui/transaction-amount';
 import { rich, t } from '@/lib/i18n';
 import { ToCheck } from '@/ui/to-check';
 
 /** Enough to open one. */
 type Linked = Pick<Transaction, 'id' | 'description' | 'date'>;
-
-const ROWS = { in: 'row-in', out: 'row-out', moved: 'row-moved' };
 
 /** What is special about a transaction, such as that it is split. Most have none. */
 function Badges({ row, ...look }: { row: Transaction; small?: boolean; tight?: boolean }) {
@@ -334,10 +332,6 @@ export function TransactionsPage() {
       <DataTable
         label={t('Transactions')}
         columns={columns(open, row => add({ repeat: row }), hasRewards)}
-        rowClass={row => {
-          const look = directionOf(row);
-          return look ? ROWS[look] : 'hover:bg-hover';
-        }}
         onRow={row => open(row)}
         data={data}
         updating={isPlaceholderData}

@@ -21,7 +21,7 @@ export type Call = (method: string, path: string, body?: unknown) => Promise<Ans
 /** The real server on a free port, with a first admin who is logged in. */
 export async function startServer(sendEmail: SendEmail | null = null) {
   const { url, db } = await createDatabase();
-  const config = readConfig({ DATABASE_URL: url, APP_SECRET: 'x'.repeat(32), APP_URL });
+  const config = readConfig({ DATABASE_URL: url, APP_SECRET: 'x'.repeat(32), APP_URL, REQUESTS_PER_MINUTE: '0' });
   const backups = new BackupService(config, db, null);
   const jobs = createJobs(db, {
     checkBackups: async () => {},
