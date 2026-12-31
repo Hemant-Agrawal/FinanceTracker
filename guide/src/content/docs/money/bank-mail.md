@@ -59,5 +59,5 @@ Tick **Remember the password on this device**, and the next ones are read by the
 - **"Google ended the access"** can come after you changed your Google password. Connect again.
 
 :::caution
-This was tested with made-up mails only, not yet with a real mailbox. If a real mail is not recognised, [open an issue](https://github.com/Hemant-Agrawal/RicheButler/issues) with everything personal replaced.
+The wording of HDFC, ICICI and Scapia Federal was checked against real mails. Other banks were tested with made-up ones only, and connecting was not yet tried with a real mailbox. If a mail is not recognised, [open an issue](https://github.com/Hemant-Agrawal/RicheButler/issues) with everything personal replaced.
 :::

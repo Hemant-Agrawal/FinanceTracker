@@ -110,10 +110,13 @@ const NEW_LINE = /^\/?(?:p|div|tr|td|th|table|li|ul|ol|h\d|br)$/;
 export function plainOf(html: string): string {
   const small = html.toLowerCase();
   const kept: string[] = [];
+  // The line ends of the source mean nothing, except in a mail that is plain text and only calls itself HTML.
+  const hasLayout = /<(?:p|div|td|br|li)\b/.test(small);
+  const wordsOf = (text: string) => (hasLayout ? text.replace(/[\r\n]+/g, ' ') : text);
   let at = 0;
   while (at < html.length) {
     const open = html.indexOf('<', at);
-    kept.push(html.slice(at, open === -1 ? undefined : open));
+    kept.push(wordsOf(html.slice(at, open === -1 ? undefined : open)));
     if (open === -1) break;
     const isComment = html.startsWith('<!--', open);
     const end = isComment ? html.indexOf('-->', open) : html.indexOf('>', open);
@@ -165,8 +168,21 @@ const LONGEST_LINE = 1000;
 /** Says it as a text message would. */
 const asMessage = (text: string) =>
   text
+    // An address followed by the name: the name says more, and most of the address is hidden.
+    .replace(/\bvpa:? [*\w.-]{1,80}@[\w.-]{1,40} ?\(([^()]{2,80})\)/gi, (_, name: string) =>
+      name.replace(/\./g, ' ').slice(0, 60)
+    )
+    // A whole card number with the middle hidden: only the last digits say which card it is.
+    .replace(/\b\d{4} ?(?:[x*]{4} ?){1,3}(\d{4})\b/gi, 'XX$1')
+    .replace(/\((ending[^()]{1,30})\)/gi, '$1')
+    .replace(/(?:\/\w{0,30})? with umrn \w+/gi, '')
+    .replace(/ at \d{1,2}:\d{2}(?::\d{2})?(?: ?[ap]m\b)?/gi, '')
+    .replace(/\byour (?:transaction|payment)(?= on \d)/gi, 'spent')
+    .replace(/\bsender(?: name)? ?: ?/gi, 'from ')
     .replace(/\bused for (?:a |making a )?(?:transaction|payment|purchase) (?:of|for)\b/gi, 'spent')
     .replace(/\b(?:transaction info(?:rmation)?|merchant(?: name)?) ?[:-]/gi, 'Info:')
+    // Not the start of "info", behind which the name of a shop stands.
+    .replace(/\binform\w*/gi, 'tell')
     .replace(/\b(account|card) (?:number|no\.?) ?[:-]? /gi, '$1 ')
     .replace(new RegExp(String.raw`\b${MONTH}\.? (\d{1,2}),? (\d{4})\b`, 'gi'), '$2-$1-$3')
     .replace(new RegExp(String.raw`\b(\d{1,2}) ${MONTH},? (\d{4})\b`, 'gi'), '$1-$2-$3');
@@ -188,10 +204,26 @@ function linesOf(text: string): string[] {
       label = line;
       continue;
     }
-    lines.push(asMessage(label ? `${label} ${line}` : line));
+    const named = /^merchant[\w ]*$/i.test(label) ? `${label}:` : label;
+    lines.push(asMessage(label ? `${named} ${line}` : line));
     label = '';
   }
   return lines.filter(line => !(ADVICE.test(line) && !MONEY.test(line)));
+}
+
+/** Lines below the payment that name one thing each, such as "b. Sender: ...". Other sentences there are only talk. */
+const DETAIL = /^(?:[a-z ]{1,40}: )?(?:[a-z\d][.)] )?(?:(?:transaction )?date\b|info:|from |paid to )/i;
+const DAY = /\b\d{1,2}[-/. ](?:\d{1,2}|[a-z]{3})[-/. ]\d{2,4}\b/i;
+const UNNAMED = ['Payment', 'Money received'];
+
+/** Adds the day and the name when the sentence with the payment does not have them. */
+function completed(found: BankMessage, line: string, below: string[], received: Day): BankMessage {
+  const needsDay = !DAY.test(line);
+  const needsName = UNNAMED.includes(found.payee);
+  if (!needsDay && !needsName) return found;
+  const more = readMessage([line, ...below.filter(item => DETAIL.test(item))].join(' ; '), received);
+  if (more?.amount !== found.amount) return found;
+  return { ...found, date: needsDay ? more.date : found.date, payee: needsName ? more.payee : found.payee };
 }
 
 export function readMail(mail: Mail, received: Day): BankMessage | null {
@@ -201,9 +233,11 @@ export function readMail(mail: Mail, received: Day): BankMessage | null {
     for (const [at, line] of lines.entries()) {
       if (!MONEY.test(line)) continue;
       const alone = readMessage(line, received);
-      if (alone?.ending) return alone;
-      // Tables have the amount, the account and the shop in lines of their own.
-      const around = lines.slice(Math.max(0, at - MOST_AROUND), at + MOST_AROUND + 1).join(' ; ');
+      const below = lines.slice(at + 1, at + MOST_AROUND + 1);
+      if (alone?.ending) return completed(alone, line, below, received);
+      // Tables have the amount, the account and the shop in lines of their own. What stands below says more
+      // than the greetings above, so it goes first.
+      const around = [line, ...below, ...lines.slice(Math.max(0, at - MOST_AROUND), at)].join(' ; ');
       const whole = readMessage(around.slice(0, LONGEST_LINE), received);
       if (whole?.ending) return whole;
       if (alone) return alone;

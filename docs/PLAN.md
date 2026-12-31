@@ -258,6 +258,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 ## Bank mail from Gmail
 
 - Read through the Gmail API with the permission to read only. Each person makes a Google client of their own, so there is no company in between, and no client of ours that Google would have to audit. An app password would be quicker to set up, but could also send and delete mail.
+- ICICI sends two mails for a standing instruction. Only the usual card alert is read, so that it counts once.
 - Google sends people back to an address on their own computer, where nothing answers. They paste it into the app. So it works without HTTPS and at any address of the server.
 - Every 15 minutes, the server asks for mail of known banks and registrars, never for all mail. A mail is read by the same reader as text messages (`core/bank-mail.ts` puts it into their words) and forgotten. Only the payment and a fingerprint stay.
 - Anyone can write a mail that looks like one of a bank. So Google's own check of the sender has to fit the address of the bank. Only banks can have an address in `bank.in`.
@@ -481,7 +482,7 @@ Native mobile app, envelope budgeting, plugins, built-in chat, broker connection
 - CAS import is tested with made-up PDFs in the CAMS and KFintech layout. It still has to be tried with real statements.
 - Usage terms for exchange price files need checking.
 - Statements in PDF, the CAS of NSDL and CDSL, the EPF passbook and the NPS statement are tested only with made-up files in the usual layouts. Real ones, with the details removed, still have to be tried.
-- Bank mail from Gmail was only tried with made-up mails, and never with a real mailbox at Google.
+- Bank mail was compared with real mails of HDFC, ICICI and Scapia Federal in December 2026, and the tests copy their wording. Other banks are tested only with made-up mails. Connecting to a real Google account and opening a real CAS from mail still have to be tried.
 - Excel files with a password cannot be opened.
 - Bank messages are read by the usual shapes, tested only with made-up ones. Real messages of each bank, with the details removed, still have to be tried.
 - The Hindi, German, Spanish and French texts were written by an AI and have not been read by native speakers yet.
