@@ -43,6 +43,9 @@ jobs:
       - name: Start an emulator
         run: |
           sudo chmod 666 /dev/kvm
+          # The two tools look in different places otherwise.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir "$ANDROID_AVD_HOME"
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           yes | "$tools/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null || true
           echo no | "$tools/avdmanager" create avd --name phone --package "$IMAGE" --device pixel_7
