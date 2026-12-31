@@ -4,7 +4,10 @@ What people notice in each version. The release takes its notes from here, and t
 
 ## Unreleased
 
-Nothing yet.
+### Changed
+
+- **Light mode is softer:** a calm blue-grey instead of bright white, on every page.
+- **Transactions:** only the amount is coloured, not the whole row.
 
 ## 0.3.8
 
