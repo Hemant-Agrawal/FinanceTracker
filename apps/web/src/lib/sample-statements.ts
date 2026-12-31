@@ -271,6 +271,27 @@ export const CARD_PLUS: Line[] = [
   ],
 ];
 
+/**
+ * A savings account whose heading has the opening balance next to another amount. It is overdrawn for a moment, and long
+ * descriptions put the value date at the start of a line.
+ */
+export const OVERDRAWN: Line[] = [
+  [
+    [30, 'Opening Balance'],
+    [120, ': 1,000.00'],
+    [220, 'Limit'],
+    [260, ': 0.00'],
+  ],
+  [[30, 'Txn Date'], [100, 'Narration'], r(400, 'Withdrawals'), r(470, 'Deposits'), r(560, 'Closing Balance')],
+  [[30, '02/04/2026'], [100, 'ACH D- EXAMPLE CLEARING'], r(400, '5,000.00'), r(470, '0.00'), r(560, '-4,000.00')],
+  [[100, 'CORP-0001 Value Dt 02/04/2026']],
+  [[30, '02/04/2026'], [100, 'ACH D- EXAMPLE CLEARING'], r(400, '0.00'), r(470, '5,000.00'), r(560, '1,000.00')],
+  [[100, 'CORP-0001 Value Dt']],
+  [[100, '02/04/2026 Ref 0002']],
+  [[30, '05/04/2026'], [100, 'NEFT CR-EXAMPLE LTD Value Dt'], r(400, '0.00'), r(470, '250.00'), r(560, '1,250.00')],
+  [[100, '05/04/2026 Ref 0003']],
+];
+
 /** A card with a panel on the left, whose text can share a line with a transaction. */
 export const CARD_PANEL: Line[] = [
   [

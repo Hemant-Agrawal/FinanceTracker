@@ -271,7 +271,10 @@ function findRows(lines: PdfLine[]): Found {
     const all = words[index]!;
     if (all.length === 0) return;
     const isBelow = lines[index + 1]?.page === line.page && line.y - lines[index + 1]!.y <= LINE_HEIGHT;
-    const start = readStart(all, isBelow ? words[index + 1]! : []);
+    // A long description can put a date at the start of its next line, but further right than the dates of the rows.
+    const isInText =
+      row !== null && line.page === row.page && row.y - line.y <= LINE_HEIGHT && all[0]!.x >= row.from - 8;
+    const start = isInText ? null : readStart(all, isBelow ? words[index + 1]! : []);
     const whole = all.map(word => word.text).join(' ');
     if (!start) {
       const names = readColumns(all, rows.length === 0);
@@ -280,7 +283,9 @@ function findRows(lines: PdfLine[]): Found {
     const isSum = /opening balance|brought forward|\bb\/f\b/i.test(whole);
     if (isSum || /closing balance|carried forward|\bc\/f\b/i.test(whole)) {
       const { money } = readMoney(all, start?.next ?? 0);
-      if (isSum && rows.length === 0 && money.length === 1) opening = signed(money[0]!);
+      // Next to a limit, nothing says which of the amounts is the balance.
+      const isAlone = all.filter(word => AMOUNT.test(word.text)).length === 1;
+      if (isSum && rows.length === 0 && money.length === 1 && isAlone) opening = signed(money[0]!);
       row = null;
       return;
     }

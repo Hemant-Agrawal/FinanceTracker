@@ -29,6 +29,16 @@ describe('statements in a PDF', () => {
     expect(doubts).toEqual([]);
   });
 
+  it('follows a balance below zero, and keeps a value date in the description', async () => {
+    const { rows, doubts } = await read(sample.OVERDRAWN);
+    expect(rows).toEqual([
+      ['2026-04-02', 'ACH D- EXAMPLE CLEARING CORP-0001 Value Dt 02/04/2026', '5000.00', '', '-4000.00'],
+      ['2026-04-02', 'ACH D- EXAMPLE CLEARING CORP-0001 Value Dt 02/04/2026 Ref 0002', '', '5000.00', '1000.00'],
+      ['2026-04-05', 'NEFT CR-EXAMPLE LTD Value Dt 05/04/2026 Ref 0003', '', '250.00', '1250.00'],
+    ]);
+    expect(doubts).toEqual([]);
+  });
+
   it('reads a transaction that shares its line with a panel beside the list', async () => {
     const { rows } = await read(sample.CARD_PANEL, true);
     expect(rows.map(([date, , out, back]) => [date, out, back])).toEqual([
