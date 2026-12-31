@@ -4,10 +4,16 @@ What people notice in each version. The release takes its notes from here, and t
 
 ## Unreleased
 
+### New
+
+- **Forgot password?** sends a link by email, when email is set up on the server.
+- **Invites and reset links** can be sent by email from **User management**. Without email, you copy the link as before.
+
 ### Changed
 
 - **Light mode is softer:** a calm blue-grey instead of bright white, on every page.
 - **Transactions:** only the amount is coloured, not the whole row.
+- Setting a new password with a reset link ends all other reset links for that login.
 
 ## 0.3.8
 

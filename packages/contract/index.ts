@@ -104,6 +104,8 @@ export interface ServerInfo {
 
 export interface ServerStatus {
   needsSetup: boolean;
+  /** Whether the server can send email, such as a reset link from the sign-in page. */
+  emailReady: boolean;
 }
 
 export interface Space {
@@ -160,6 +162,8 @@ export interface LinkInfo {
 export interface CreatedLink {
   url: string;
   expiresAt: string;
+  /** Whether it was sent by email. Missing when that was not tried. */
+  emailed?: boolean;
 }
 
 export type AccountKind = 'bank' | 'cash' | 'card' | 'investment' | 'loan' | 'other';

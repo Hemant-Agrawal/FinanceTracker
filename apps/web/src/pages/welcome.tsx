@@ -16,11 +16,13 @@ import {
   useAcceptInvite,
   useLink,
   useMe,
+  useServerStatus,
 } from '@/data/api';
 import type { RequestError } from '@/lib/http';
 import { canUsePasskeys } from '@/lib/passkey';
 import { NightScene } from '@/signin/night-scene';
 import { CodeForm } from '@/signin/code-form';
+import { ForgotForm } from '@/signin/forgot-form';
 import { ActionButton, FormMessage, Heading, MAIN_BUTTON, TEXT_LINK } from '@/signin/parts';
 import { SignInForm } from '@/signin/sign-in-form';
 import { rich, t, translated } from '@/lib/i18n';
@@ -36,13 +38,19 @@ function wrongPassword(error: RequestError) {
   return error.status === 401 ? ('password' as const) : undefined;
 }
 
-/** Logins are reset by the server's owner, so this says who to ask instead of sending an email. */
-function ForgotPassword() {
+/** Leads to a form that sends an email. Without email on the server, it says who to ask. */
+function ForgotPassword({ onAsk }: { onAsk: () => void }) {
+  const { data: status } = useServerStatus();
   const [open, setOpen] = useState(false);
   return (
     <div className="mt-2 text-[14px] leading-5">
       <p className="text-right">
-        <button type="button" aria-expanded={open} className={TEXT_LINK} onClick={() => setOpen(!open)}>
+        <button
+          type="button"
+          aria-expanded={status?.emailReady ? undefined : open}
+          className={TEXT_LINK}
+          onClick={() => (status?.emailReady ? onAsk() : setOpen(!open))}
+        >
           {t('Forgot password?')}
         </button>
       </p>
@@ -55,14 +63,17 @@ function ForgotPassword() {
   );
 }
 
-function ExistingLoginForm({ onStep }: { onStep?: (needsCode: boolean) => void }) {
+type Step = 'password' | 'code' | 'forgot';
+
+function ExistingLoginForm({ onStep }: { onStep?: (step: Step) => void }) {
   const [message] = useState(() => (didSessionEnd() ? t('Your session ended. Sign in again.') : undefined));
-  const [needsCode, setNeedsCode] = useState(false);
-  const show = (next: boolean) => {
-    setNeedsCode(next);
+  const [step, setStep] = useState<Step>('password');
+  const show = (next: Step) => {
+    setStep(next);
     onStep?.(next);
   };
-  if (needsCode) return <CodeForm onBack={() => show(false)} />;
+  if (step === 'code') return <CodeForm onBack={() => show('password')} />;
+  if (step === 'forgot') return <ForgotForm onBack={() => show('password')} />;
   return (
     <>
       <SignInForm
@@ -70,9 +81,9 @@ function ExistingLoginForm({ onStep }: { onStep?: (needsCode: boolean) => void }
         icon={LogIn}
         fields={['email']}
         message={message}
-        belowPassword={<ForgotPassword />}
+        belowPassword={<ForgotPassword onAsk={() => show('forgot')} />}
         fieldFor={wrongPassword}
-        onSubmit={async ({ email, password }) => show((await logIn(email, password)).needsCode)}
+        onSubmit={async ({ email, password }) => show((await logIn(email, password)).needsCode ? 'code' : 'password')}
       />
       {canUsePasskeys && <PasskeyButton />}
     </>
@@ -92,15 +103,18 @@ function PasskeyButton() {
 }
 
 export function LoginPage() {
-  const [needsCode, setNeedsCode] = useState(false);
+  const [step, setStep] = useState<Step>('password');
+  const about = {
+    password: t('Use the email and password you joined with.'),
+    code: t('One more step, because you turned on two-factor codes.'),
+    forgot: t('You get a link by email that lets you choose a new one.'),
+  };
   return (
     <NightScene>
-      <Heading title={t('Sign in to {APP_NAME}', { APP_NAME })}>
-        {needsCode
-          ? t('One more step, because you turned on two-factor codes.')
-          : t('Use the email and password you joined with.')}
+      <Heading title={step === 'forgot' ? t('Forgot password?') : t('Sign in to {APP_NAME}', { APP_NAME })}>
+        {about[step]}
       </Heading>
-      <ExistingLoginForm onStep={setNeedsCode} />
+      <ExistingLoginForm onStep={setStep} />
     </NightScene>
   );
 }
