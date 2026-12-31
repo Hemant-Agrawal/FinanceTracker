@@ -148,6 +148,8 @@ export interface Operation {
   status: 200 | 201 | 204;
   /** Left out when there is nothing in the answer the app should use. */
   answer?: z.ZodType;
+  /** The answer is a file of this type, such as a picture. */
+  file?: string;
   errors: number[];
 }
 
@@ -223,6 +225,17 @@ export const OPERATIONS: Operation[] = [
     errors: [401],
   },
   {
+    id: 'getPicture',
+    method: 'get',
+    path: '/api/pictures/{userId}',
+    tag: 'Login',
+    summary: 'The picture of a person, as JPG, PNG or WebP',
+    description: 'Of the person asking, or of someone they share a space or group with. Missing when there is none.',
+    status: 200,
+    file: 'image/*',
+    errors: [400, 401, 403, 404],
+  },
+  {
     id: 'listCategories',
     method: 'get',
     path: '/api/spaces/{id}/categories/all',
@@ -276,6 +289,17 @@ export const OPERATIONS: Operation[] = [
     errors: [400, 401, 403, 404],
   },
   {
+    id: 'listTags',
+    method: 'get',
+    path: '/api/tags',
+    tag: 'Transactions',
+    summary: 'Tags of one space or all of them',
+    query: input.spaceQuery,
+    status: 200,
+    answer: answer.tags,
+    errors: [400, 401, 403, 404],
+  },
+  {
     id: 'addTransaction',
     method: 'post',
     path: '/api/transactions',
@@ -318,7 +342,7 @@ const ERRORS: Record<number, [name: string, description: string]> = {
 };
 
 function describeOperation(operation: Operation, sent: Record<string, Schema>): Json {
-  const { id, tag, summary, description, isPublic, path, query, body, status, errors } = operation;
+  const { id, tag, summary, description, isPublic, path, query, body, status, file, errors } = operation;
   const fields = query && sent[nameOf(query)];
   return {
     operationId: id,
@@ -330,13 +354,21 @@ function describeOperation(operation: Operation, sent: Record<string, Schema>): 
       ...(path.includes('{id}')
         ? [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }]
         : []),
+      // The login library makes the ids of people, and they are no UUIDs.
+      ...(path.includes('{userId}')
+        ? [{ name: 'userId', in: 'path', required: true, schema: { type: 'string' } }]
+        : []),
       ...Object.entries(fields?.properties ?? {}).map(([name, schema]) =>
         parameterOf(name, query!.shape[name] as z.ZodType, schema, fields?.required?.includes(name) ?? false)
       ),
     ],
     ...(body && { requestBody: { required: true, content: contentOf(body) } }),
     responses: {
-      [status]: { description: 'Done.', ...(operation.answer && { content: contentOf(operation.answer) }) },
+      [status]: {
+        description: 'Done.',
+        ...(operation.answer && { content: contentOf(operation.answer) }),
+        ...(file && { content: { [file]: { schema: { type: 'string', format: 'binary' } } } }),
+      },
       ...Object.fromEntries(errors.map(code => [code, { $ref: `#/components/responses/${ERRORS[code]![0]}` }])),
     },
   };

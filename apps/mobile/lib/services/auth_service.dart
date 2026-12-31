@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:richebutler/api/api.dart';
 import 'package:richebutler/api/request_failure.dart';
 import 'package:richebutler_api/api.dart';
@@ -24,6 +26,13 @@ class AuthService {
   const AuthService(this._api);
 
   final Api _api;
+
+  /// The picture of someone. Empty for people without one, and then their letters are shown.
+  Future<Uint8List?> picture(String userId) => _api.call(() async {
+    // The generated method for files makes text of them, so this takes the answer as it came.
+    final answer = await _api.login.getPictureWithHttpInfo(userId);
+    return answer.statusCode == 200 ? answer.bodyBytes : null;
+  });
 
   Future<Me> me() => _api.read(_api.login.getMe);
 

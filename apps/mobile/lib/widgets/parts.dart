@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
+import 'package:richebutler/utils/failure_text.dart';
 
 /// An area on the page: a surface with a thin line around it.
 class Panel extends StatelessWidget {
@@ -26,6 +27,94 @@ class Panel extends StatelessWidget {
   );
 }
 
+/// Whether someone chose text so large that two things no longer fit side by side.
+extension LargeText on BuildContext {
+  bool get hasLargeText => MediaQuery.textScalerOf(this).scale(10) > 15;
+}
+
+/// A heading. It grows less than other text, or its words would break in the middle.
+class Heading extends StatelessWidget {
+  const Heading(this.text, {this.style, super.key});
+
+  final String text;
+
+  /// Empty for the title of a page.
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1.6,
+    child: Semantics(header: true, child: Text(text, style: style ?? context.styles.titleLarge)),
+  );
+}
+
+/// The words of one choice in a row of choices. Smaller rather than cut off or broken in the middle.
+class ShrinkingText extends StatelessWidget {
+  const ShrinkingText(this.text, {this.style, super.key});
+
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(text, maxLines: 1, style: style),
+  );
+}
+
+/// What something is, and its amount at the end. With very large text, the amount goes below.
+class WithEnd extends StatelessWidget {
+  const WithEnd({required this.end, required this.child, super.key});
+
+  final Widget end;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => context.hasLargeText
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            child,
+            FittedBox(fit: BoxFit.scaleDown, child: end),
+          ],
+        )
+      : Row(
+          children: [
+            Expanded(child: child),
+            const SizedBox(width: 12),
+            end,
+          ],
+        );
+}
+
+/// Said above what was loaded before, when asking again did not work.
+class Outdated extends StatelessWidget {
+  const Outdated(this.error, {super.key});
+
+  final Object error;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          Icon(LucideIcons.cloudOff, size: 18, color: context.colors.due),
+          Expanded(
+            child: Text(
+              failureText(Texts.of(context), error),
+              style: context.styles.bodyMedium!.copyWith(color: context.colors.due),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 /// A panel with a title and rows below it.
 class Section extends StatelessWidget {
   const Section({required this.title, required this.children, this.action, super.key});
@@ -46,9 +135,7 @@ class Section extends StatelessWidget {
             padding: const EdgeInsets.only(left: Sizes.side, right: 8),
             child: Row(
               children: [
-                Expanded(
-                  child: Semantics(header: true, child: Text(title, style: context.styles.titleMedium)),
-                ),
+                Expanded(child: Heading(title, style: context.styles.titleMedium)),
                 ?action,
               ],
             ),

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/utils/money.dart';
@@ -66,18 +68,38 @@ class _MoneyInputState extends State<MoneyInput> {
     );
   }
 
+  /// The style, made smaller until the whole amount fits. A digit that is cut off reads as another amount.
+  TextStyle? _fitting(BuildContext context, double width) {
+    final style = widget.style ?? DefaultTextStyle.of(context).style;
+    final painter = TextPainter(
+      text: TextSpan(text: _controller.text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    // With room for the caret.
+    final free = max(width - 6, 1);
+    final needed = painter.width;
+    painter.dispose();
+    return needed <= free ? style : style.copyWith(fontSize: (style.fontSize ?? 16) * free / needed);
+  }
+
   @override
-  Widget build(BuildContext context) => TextField(
-    controller: _controller,
-    focusNode: _focus,
-    enabled: widget.isEnabled,
-    autofocus: widget.autofocus,
-    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-    textInputAction: TextInputAction.next,
-    // Nothing a number pad can type is refused. This is for what someone pastes.
-    inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[0-9.,]'))],
-    style: widget.style,
-    decoration: widget.decoration,
-    onChanged: (text) => widget.onChanged(_typed = text),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, size) => ListenableBuilder(
+      listenable: _controller,
+      builder: (context, _) => TextField(
+        controller: _controller,
+        focusNode: _focus,
+        enabled: widget.isEnabled,
+        autofocus: widget.autofocus,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        textInputAction: TextInputAction.next,
+        // Nothing a number pad can type is refused. This is for what someone pastes.
+        inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[0-9.,]'))],
+        style: _fitting(context, size.maxWidth - (widget.decoration.contentPadding == EdgeInsets.zero ? 0 : 48)),
+        decoration: widget.decoration,
+        onChanged: (text) => widget.onChanged(_typed = text),
+      ),
+    ),
   );
 }

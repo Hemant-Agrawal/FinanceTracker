@@ -10,6 +10,8 @@ import 'package:richebutler/pages/transactions_page.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
+import 'package:richebutler/widgets/avatar.dart';
+import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler_api/api.dart' show SpaceRole;
 
 enum HomeTab { today, transactions, accounts }
@@ -78,11 +80,18 @@ class _HomePageState extends ConsumerState<HomePage> {
                         ),
                       ),
                     tab(HomeTab.accounts, LucideIcons.landmark, texts.accounts),
-                    _BarButton(
-                      icon: LucideIcons.menu,
-                      label: texts.menu,
-                      isSelected: false,
-                      onTap: () => showMenuSheet(context),
+                    Expanded(
+                      child: Semantics(
+                        button: true,
+                        label: texts.menuOf(ref.watch(signedInProvider).me.name),
+                        child: InkWell(
+                          onTap: () => showMenuSheet(context),
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 12),
+                            child: Center(heightFactor: 1, child: OwnAvatar(size: 32)),
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -119,12 +128,7 @@ class _BarButton extends StatelessWidget {
               children: [
                 Icon(icon, size: 20, color: color),
                 const SizedBox(height: 2),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.styles.labelSmall!.copyWith(color: color, fontSize: 11),
-                ),
+                ShrinkingText(label, style: context.styles.labelSmall!.copyWith(color: color, fontSize: 11)),
               ],
             ),
           ),

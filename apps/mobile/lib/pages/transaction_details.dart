@@ -233,10 +233,12 @@ class _Detail extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Row(
+    child: Flex(
+      direction: context.hasLargeText ? Axis.vertical : Axis.horizontal,
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      spacing: 16,
+      mainAxisSize: context.hasLargeText ? MainAxisSize.min : MainAxisSize.max,
+      spacing: context.hasLargeText ? 0 : 16,
       children: [
         Flexible(
           child: Text(label, style: context.styles.bodyMedium!.copyWith(color: context.colors.muted)),

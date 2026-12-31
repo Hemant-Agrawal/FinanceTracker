@@ -14,6 +14,9 @@ class FakeServer {
   bool isOff = false;
   bool isSessionOver = false;
 
+  /// Of the person who is signed in.
+  List<int>? picture;
+
   /// Requests as "METHOD /path", with what was sent.
   final requests = <http.Request>[];
   List<String> get log => [for (final request in requests) '${request.method} ${request.url.path}'];
@@ -154,10 +157,14 @@ class FakeServer {
     if (isSessionOver || !cookies.contains('ft.session=whole%3D')) return refuse(401, 'Log in first.');
     if (path == '/api/me') return json(_me);
     if (mustChangePassword) return refuse(403, 'Choose your own password first.');
+    if (path == '/api/pictures/u1' && picture != null) return http.Response.bytes(picture!, 200);
     return switch ((request.method, path)) {
       ('GET', '/api/accounts') => json(accounts),
       ('GET', '/api/today') => json(_today),
-      ('GET', '/api/transactions') => _page(request.url.queryParameters),
+      ('GET', '/api/transactions') => _page(request.url),
+      ('GET', '/api/tags') => json([
+        {'id': 'g1', 'spaceId': space, 'name': 'Party', 'count': 1},
+      ]),
       ('POST', '/api/transactions') => _add(body!),
       ('PUT', _) => _update(path.split('/').last, body!),
       ('DELETE', _) => _delete(path.split('/').last),
@@ -165,15 +172,44 @@ class FakeServer {
         'expense': ['Groceries', 'Travel', 'Other spending'],
         'income': ['Salary'],
       }),
-      ('GET', '/api/spaces/$space/categories/all') => json(<Object>[]),
+      ('GET', '/api/spaces/$space/categories/all') => json([
+        for (final (name, kind) in [('Groceries', 'expense'), ('Travel', 'expense'), ('Salary', 'income')])
+          {
+            'id': name,
+            'kind': kind,
+            'name': name,
+            'hidden': false,
+            'icon': null,
+            'standardName': name,
+            'isFallback': false,
+          },
+      ]),
       _ => refuse(404, 'Not found'),
     };
   }
 
-  http.Response _page(Map<String, String> query) {
+  http.Response _page(Uri url) {
+    final query = url.queryParameters;
+    final all = url.queryParametersAll;
     final page = int.parse(query['page']!);
     final size = int.parse(query['pageSize']!);
-    final found = rows.where((row) => query['account'] == null || row['accountId'] == query['account']).toList();
+    bool fits(Map<String, Object?> row) {
+      final amount = (row['amount']! as int).abs();
+      final search = (query['search'] ?? '').toLowerCase();
+      return (all['account']?.contains(row['accountId']) ?? true) &&
+          (all['category']?.contains(row['category']) ?? true) &&
+          (all['tag']?.any((row['tags']! as List).contains) ?? true) &&
+          ('${row['description']}'.toLowerCase().contains(search) ||
+              (query['searchCategories'] ?? '').split(',').contains(row['category'])) &&
+          (query['type'] == null || query['type'] == row['type']) &&
+          amount >= int.parse(query['min'] ?? '0') &&
+          (query['max'] == null || amount <= int.parse(query['max']!)) &&
+          (query['from'] == null || '${row['date']}'.compareTo(query['from']!) >= 0) &&
+          (query['to'] == null || '${row['date']}'.compareTo(query['to']!) <= 0) &&
+          (all['only'] == null || (all['only']!.contains('review') && row['needsReview'] == true));
+    }
+
+    final found = rows.where(fits).toList();
     return json({
       'rows': found.skip((page - 1) * size).take(size).toList(),
       'total': found.length,

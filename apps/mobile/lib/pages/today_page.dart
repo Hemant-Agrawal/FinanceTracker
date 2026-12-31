@@ -33,6 +33,7 @@ class TodayPage extends ConsumerWidget {
     final greeting = hour < 12 ? texts.goodMorning : (hour < 17 ? texts.goodAfternoon : texts.goodEvening);
     return PageList(
       onRefresh: () => ref.refresh(todayProvider.future),
+      error: today.hasValue ? today.error : null,
       title: texts.greeting(greeting, session.me.name.split(' ').first),
       subtitle: Day.today().long(texts.localeName),
       children: [
@@ -49,7 +50,7 @@ class TodayPage extends ConsumerWidget {
                     style: OutlinedButton.styleFrom(backgroundColor: context.colors.surface),
                     onPressed: () => showAdd(context, type: type),
                     icon: Icon(icon, size: 18, color: context.colors.accent),
-                    label: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),
+                    label: ShrinkingText(label),
                   ),
                 ),
             ],
@@ -232,30 +233,25 @@ class _Due extends StatelessWidget {
     };
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Sizes.side, vertical: 8),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(item.name, style: context.styles.titleSmall),
-                Text(
-                  texts.dueFrom(due, item.account),
-                  style: context.styles.bodySmall!.copyWith(color: days < 0 ? colors.loss : null),
-                ),
-                if (item.shortBy > 0)
-                  Consumer(
-                    builder: (context, ref, _) => Text(
-                      texts.shortBy(ref.watch(lookProvider).hidesAmounts ? '₹••••' : Amount.textOf(item.shortBy)),
-                      style: context.styles.bodySmall!.copyWith(color: colors.due),
-                    ),
-                  ),
-              ],
+      child: WithEnd(
+        end: Amount(item.amount, style: context.styles.titleSmall),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(item.name, style: context.styles.titleSmall),
+            Text(
+              texts.dueFrom(due, item.account),
+              style: context.styles.bodySmall!.copyWith(color: days < 0 ? colors.loss : null),
             ),
-          ),
-          const SizedBox(width: 12),
-          Amount(item.amount, style: context.styles.titleSmall),
-        ],
+            if (item.shortBy > 0)
+              Consumer(
+                builder: (context, ref, _) => Text(
+                  texts.shortBy(ref.watch(lookProvider).hidesAmounts ? '₹••••' : Amount.textOf(item.shortBy)),
+                  style: context.styles.bodySmall!.copyWith(color: colors.due),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

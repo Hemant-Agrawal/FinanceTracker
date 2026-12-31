@@ -120,19 +120,14 @@ class _EntryPageState extends ConsumerState<EntryPage> {
       body: SafeArea(
         // The bar with the button goes down to the edge, and keeps clear of it by itself.
         bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: switch (accounts) {
-              AsyncValue(:final value?) => _form(texts, value),
-              AsyncError(:final error) => Problem(
-                text: failureText(texts, error),
-                onRetry: () => ref.invalidate(accountsProvider),
-              ),
-              _ => const Padding(padding: EdgeInsets.all(Sizes.side), child: Skeleton(height: 220)),
-            },
+        child: switch (accounts) {
+          AsyncValue(:final value?) => _form(texts, value),
+          AsyncError(:final error) => Problem(
+            text: failureText(texts, error),
+            onRetry: () => ref.invalidate(accountsProvider),
           ),
-        ),
+          _ => const Padding(padding: EdgeInsets.all(Sizes.side), child: Skeleton(height: 220)),
+        },
       ),
     );
   }
@@ -157,74 +152,77 @@ class _EntryPageState extends ConsumerState<EntryPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: ListView(
-            // The number pad of an iPhone has no key to close it.
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.all(Sizes.side),
-            children: [
-              _money(texts, accounts, isFixed: isFixed),
-              const SizedBox(height: Sizes.gap),
-              if (_draft.isFromBank) _Note(texts.fromBankNote),
-              if (_draft.isDivided) _Note(texts.dividedNote),
-              ChoiceTile(
-                icon: const IconTile(icon: LucideIcons.calendar, tint: 0),
-                label: texts.date,
-                value: _draft.day == Day.today()
-                    ? '${texts.today}, ${_draft.day.full(texts.localeName)}'
-                    : _draft.day.full(texts.localeName),
-                onTap: _draft.isFromBank ? null : _chooseDay,
-              ),
-              const SizedBox(height: Sizes.gap),
-              _AccountTile(
-                label: _draft.type == EntryType.income ? texts.into : texts.from,
-                account: main,
-                accounts: accounts.usable,
-                isFixed: accounts.isMainFixed,
-                onChosen: (id) =>
-                    _change(_draft.type == EntryType.income ? _draft.copyWith(toId: id) : _draft.copyWith(fromId: id)),
-              ),
-              if (_draft.isMove) ...[
+          child: _Narrow(
+            child: ListView(
+              // The number pad of an iPhone has no key to close it.
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.all(Sizes.side),
+              children: [
+                _money(texts, accounts, isFixed: isFixed),
                 const SizedBox(height: Sizes.gap),
-                if (accounts.receiver case final receiver?)
-                  _AccountTile(
-                    label: texts.to,
-                    account: receiver,
-                    accounts: accounts.receivers,
-                    isFixed: accounts.isReceiverFixed,
-                    onChosen: (id) => _change(_draft.copyWith(toId: id)),
-                  )
-                else
-                  _Note(row == null ? texts.needSecondAccount : texts.needSecondInSpace),
-                if (accounts.crossesSpaces) _Note(texts.goesToSpace(spaceTitle(texts, accounts.receiver!.spaceName))),
-              ] else if (!_draft.isDivided) ...[
+                if (_draft.isFromBank) _Note(texts.fromBankNote),
+                if (_draft.isDivided) _Note(texts.dividedNote),
+                ChoiceTile(
+                  icon: const IconTile(icon: LucideIcons.calendar, tint: 0),
+                  label: texts.date,
+                  value: _draft.day == Day.today()
+                      ? '${texts.today}, ${_draft.day.full(texts.localeName)}'
+                      : _draft.day.full(texts.localeName),
+                  onTap: _draft.isFromBank ? null : _chooseDay,
+                ),
                 const SizedBox(height: Sizes.gap),
-                _CategoryTile(
-                  spaceId: main.spaceId,
-                  type: _draft.type,
-                  chosen: _draft.category,
-                  onChosen: (name) => _change(_draft.copyWith(category: () => name)),
+                _AccountTile(
+                  label: _draft.type == EntryType.income ? texts.into : texts.from,
+                  account: main,
+                  accounts: accounts.usable,
+                  isFixed: accounts.isMainFixed,
+                  onChosen: (id) => _change(
+                    _draft.type == EntryType.income ? _draft.copyWith(toId: id) : _draft.copyWith(fromId: id),
+                  ),
                 ),
+                if (_draft.isMove) ...[
+                  const SizedBox(height: Sizes.gap),
+                  if (accounts.receiver case final receiver?)
+                    _AccountTile(
+                      label: texts.to,
+                      account: receiver,
+                      accounts: accounts.receivers,
+                      isFixed: accounts.isReceiverFixed,
+                      onChosen: (id) => _change(_draft.copyWith(toId: id)),
+                    )
+                  else
+                    _Note(row == null ? texts.needSecondAccount : texts.needSecondInSpace),
+                  if (accounts.crossesSpaces) _Note(texts.goesToSpace(spaceTitle(texts, accounts.receiver!.spaceName))),
+                ] else if (!_draft.isDivided) ...[
+                  const SizedBox(height: Sizes.gap),
+                  _CategoryTile(
+                    spaceId: main.spaceId,
+                    type: _draft.type,
+                    chosen: _draft.category,
+                    onChosen: (name) => _change(_draft.copyWith(category: () => name)),
+                  ),
+                ],
+                if (accounts.needsArrived) ...[
+                  const SizedBox(height: Sizes.side),
+                  _AmountField(
+                    label: texts.arrivedIn(accounts.receiver!.name, accounts.arrivedCurrency),
+                    text: _draft.arrived,
+                    currency: accounts.arrivedCurrency,
+                    decimals: accounts.arrivedDecimals,
+                    onChanged: (text) => _change(_draft.copyWith(arrived: text)),
+                  ),
+                ],
+                if (accounts.asksWorth) ...[
+                  const SizedBox(height: Sizes.side),
+                  _AmountField(
+                    label: texts.worthLabel,
+                    hint: texts.worthHint,
+                    text: _draft.worth,
+                    onChanged: (text) => _change(_draft.copyWith(worth: text)),
+                  ),
+                ],
               ],
-              if (accounts.needsArrived) ...[
-                const SizedBox(height: Sizes.side),
-                _AmountField(
-                  label: texts.arrivedIn(accounts.receiver!.name, accounts.arrivedCurrency),
-                  text: _draft.arrived,
-                  currency: accounts.arrivedCurrency,
-                  decimals: accounts.arrivedDecimals,
-                  onChanged: (text) => _change(_draft.copyWith(arrived: text)),
-                ),
-              ],
-              if (accounts.asksWorth) ...[
-                const SizedBox(height: Sizes.side),
-                _AmountField(
-                  label: texts.worthLabel,
-                  hint: texts.worthHint,
-                  text: _draft.worth,
-                  onChanged: (text) => _change(_draft.copyWith(worth: text)),
-                ),
-              ],
-            ],
+            ),
           ),
         ),
         Material(
@@ -232,22 +230,25 @@ class _EntryPageState extends ConsumerState<EntryPage> {
           child: SafeArea(
             top: false,
             minimum: const EdgeInsets.all(Sizes.gap),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (error != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Text(error, style: context.styles.bodyMedium!.copyWith(color: context.colors.loss)),
+            child: _Narrow(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(error, style: context.styles.bodyMedium!.copyWith(color: context.colors.loss)),
+                      ),
                     ),
+                  FilledButton(
+                    onPressed: _isBusy || (_draft.isMove && accounts.receiver == null) ? null : () => _save(all),
+                    child: Text(_isBusy ? texts.saving : (row == null ? texts.save : texts.saveChanges)),
                   ),
-                FilledButton(
-                  onPressed: _isBusy || (_draft.isMove && accounts.receiver == null) ? null : () => _save(all),
-                  child: Text(_isBusy ? texts.saving : (row == null ? texts.save : texts.saveChanges)),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -271,9 +272,9 @@ class _EntryPageState extends ConsumerState<EntryPage> {
           SegmentedButton<EntryType>(
             showSelectedIcon: false,
             segments: [
-              ButtonSegment(value: EntryType.expense, label: _segment(texts.typeSpent)),
-              ButtonSegment(value: EntryType.income, label: _segment(texts.typeReceived)),
-              ButtonSegment(value: EntryType.transfer, label: _segment(texts.typeMoved)),
+              ButtonSegment(value: EntryType.expense, label: ShrinkingText(texts.typeSpent)),
+              ButtonSegment(value: EntryType.income, label: ShrinkingText(texts.typeReceived)),
+              ButtonSegment(value: EntryType.transfer, label: ShrinkingText(texts.typeMoved)),
             ],
             selected: {_draft.type},
             // A divided payment keeps its kind, because its categories fit no other.
@@ -333,9 +334,6 @@ class _EntryPageState extends ConsumerState<EntryPage> {
     );
   }
 
-  /// Smaller rather than broken in the middle of a word.
-  Widget _segment(String text) => FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1));
-
   String? _errorText(Texts texts, EntryAccounts accounts) => switch ((_problem, _failure)) {
     (EntryProblem.amount, _) => texts.amountInvalid,
     (EntryProblem.description, _) => texts.descriptionMissing,
@@ -346,6 +344,19 @@ class _EntryPageState extends ConsumerState<EntryPage> {
     (null, final Object failure) => failureText(texts, failure),
     (null, null) => null,
   };
+}
+
+/// Fields as wide as the screen are hard to read on a tablet.
+class _Narrow extends StatelessWidget {
+  const _Narrow({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    heightFactor: 1,
+    child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: child),
+  );
 }
 
 class _Note extends StatelessWidget {

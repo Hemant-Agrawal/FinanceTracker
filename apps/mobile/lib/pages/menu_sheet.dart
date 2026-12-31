@@ -7,7 +7,9 @@ import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/failure_text.dart';
+import 'package:richebutler/widgets/avatar.dart';
 import 'package:richebutler/widgets/night.dart';
+import 'package:richebutler/widgets/parts.dart';
 
 Future<void> showMenuSheet(BuildContext context) => showModalBottomSheet<void>(
   context: context,
@@ -56,21 +58,31 @@ class _MenuSheetState extends ConsumerState<MenuSheet> {
         shrinkWrap: true,
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
         children: [
-          Text(session.me.name, style: context.styles.titleMedium),
-          Text(session.me.email, style: context.styles.bodySmall),
-          Text(session.address.origin, style: context.styles.bodySmall),
+          Row(
+            spacing: Sizes.gap,
+            children: [
+              const OwnAvatar(size: 56),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(session.me.name, style: context.styles.titleMedium),
+                    Text(session.me.email, style: context.styles.bodySmall),
+                    Text(session.address.origin, style: context.styles.bodySmall),
+                  ],
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 20),
           Text(texts.theme, style: context.styles.titleSmall),
           const SizedBox(height: 6),
           SegmentedButton(
             showSelectedIcon: false,
             segments: [
-              ButtonSegment(value: ThemeMode.light, label: Text(texts.light)),
-              ButtonSegment(value: ThemeMode.dark, label: Text(texts.dark)),
-              ButtonSegment(
-                value: ThemeMode.system,
-                label: Text(texts.followDevice, textAlign: TextAlign.center),
-              ),
+              ButtonSegment(value: ThemeMode.light, label: ShrinkingText(texts.light)),
+              ButtonSegment(value: ThemeMode.dark, label: ShrinkingText(texts.dark)),
+              ButtonSegment(value: ThemeMode.system, label: ShrinkingText(texts.followDevice)),
             ],
             selected: {look.theme},
             onSelectionChanged: (chosen) => change.setTheme(chosen.first),

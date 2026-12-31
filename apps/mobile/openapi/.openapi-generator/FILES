@@ -51,6 +51,7 @@ lib/model/sort_key.dart
 lib/model/space.dart
 lib/model/space_kind.dart
 lib/model/space_role.dart
+lib/model/tag.dart
 lib/model/today_summary.dart
 lib/model/transaction.dart
 lib/model/transaction_input.dart

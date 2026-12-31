@@ -258,6 +258,8 @@ class ApiClient {
           return SpaceKindTypeTransformer().decode(value);
         case 'SpaceRole':
           return SpaceRoleTypeTransformer().decode(value);
+        case 'Tag':
+          return Tag.fromJson(value);
         case 'TodaySummary':
           return TodaySummary.fromJson(value);
         case 'Transaction':

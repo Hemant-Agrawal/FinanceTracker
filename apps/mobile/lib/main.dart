@@ -11,7 +11,9 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(const ['Anek'], await rootBundle.loadString('assets/fonts/OFL.txt'));
   });
   final container = ProviderContainer();
-  final look = await LookNotifier.load(container.read(storageProvider));
+  final storage = container.read(storageProvider);
+  await storage.clearAfterInstall();
+  final look = await LookNotifier.load(storage);
   container.dispose();
   runApp(richeButler(look: look));
 }

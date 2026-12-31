@@ -6,7 +6,11 @@ What people notice in each version. The release takes its notes from here, and t
 
 ### New
 
-- **App for Android and iOS:** a first version with login, Today, accounts and transactions. It is not in the app stores yet. To build it yourself, see `apps/mobile`.
+- **App for Android and iOS:** a first version with login, Today, accounts, and transactions with search and filters. It is not in the app stores yet. To build it yourself, see `apps/mobile`.
+
+### Changed
+
+- **On phones,** your picture stands at the bottom right instead of **Menu**, and opens the same menu, now with your profile and **Log out** in it. The search and filters of a list stay at the top while you scroll.
 
 ## 0.3.9
 

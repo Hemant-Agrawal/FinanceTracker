@@ -1,4 +1,5 @@
 import 'package:richebutler/api/api.dart';
+import 'package:richebutler/services/transaction_filter.dart';
 import 'package:richebutler/utils/day.dart';
 import 'package:richebutler_api/api.dart';
 
@@ -19,10 +20,27 @@ class MoneyService {
 
   Future<List<Category>> categoryDetails(String spaceId) => _api.read(() => _api.spaces.listCategories(spaceId));
 
+  Future<List<Tag>> tags() => _api.read(_api.transactions.listTags);
+
   /// Newest first. Pages are counted from 1.
-  Future<TransactionPage> transactions({required int page, String? accountId, int pageSize = pageSize}) => _api.read(
+  Future<TransactionPage> transactions({
+    required int page,
+    TransactionFilter filter = const TransactionFilter(),
+    int pageSize = pageSize,
+  }) => _api.read(
     () => _api.transactions.listTransactions(
-      account: accountId == null ? null : [accountId],
+      space: filter.spaceId,
+      search: filter.search.isEmpty ? null : filter.search,
+      searchCategories: filter.searchCategories.isEmpty ? null : filter.searchCategories.join(','),
+      type: filter.type == EntryTypeFilter.all ? null : filter.type,
+      category: filter.categories.isEmpty ? null : filter.categories.toList(),
+      account: filter.accounts.isEmpty ? null : filter.accounts.toList(),
+      tag: filter.tags.isEmpty ? null : filter.tags.toList(),
+      only: filter.only.isEmpty ? null : filter.only.toList(),
+      from: filter.period.from,
+      to: filter.period.to,
+      min: filter.amount.min,
+      max: filter.amount.max,
       page: page,
       pageSize: pageSize,
     ),

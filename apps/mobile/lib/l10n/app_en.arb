@@ -82,7 +82,6 @@
   "transactions": "Transactions",
   "add": "Add",
   "accounts": "Accounts",
-  "menu": "Menu",
   "goodMorning": "Good morning",
   "goodAfternoon": "Good afternoon",
   "goodEvening": "Good evening",
@@ -374,5 +373,101 @@
   "catTravel": "Travel",
   "catInterest": "Interest",
   "catOtherIncome": "Other income",
-  "catSalary": "Salary"
+  "catSalary": "Salary",
+  "filters": "Filters",
+  "showCount": "Show {total} transactions",
+  "@showCount": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "showOne": "Show 1 transaction",
+  "clearAll": "Clear all",
+  "allMoney": "All money",
+  "anyTime": "Any time",
+  "anyAmount": "Any amount",
+  "lastMonth": "Last month",
+  "lastMonths": "Last 3 months",
+  "financialYear": "This financial year",
+  "onlyWith": "Only with",
+  "tags": "Tags",
+  "lowest": "Lowest",
+  "highest": "Highest",
+  "refunds": "Refunds",
+  "withFiles": "With files",
+  "paidForFamily": "Paid for family",
+  "split": "Split",
+  "upTo": "Up to {amount}",
+  "@upTo": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "fromTo": "{from} to {to}",
+  "@fromTo": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "orMore": "{amount} or more",
+  "@orMore": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "searchHint": "Search name, category or account",
+  "noMatches": "No matching transactions",
+  "clearSearch": "Clear search and filter",
+  "noMatchesText": "Try a shorter word, or fewer filters.",
+  "twoAmounts": "Enter two amounts, the lower one first.",
+  "all": "All",
+  "fromDay": "From {from}",
+  "@fromDay": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "untilDay": "Until {to}",
+  "@untilDay": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "showAll": "Show all {count}",
+  "@showAll": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "showLess": "Show less",
+  "quickFilters": "Quick filters",
+  "menuOf": "Menu, {name}",
+  "@menuOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fromTitle": "From",
+  "toTitle": "To",
+  "apply": "Go",
+  "clearSearchText": "Clear the search"
 }

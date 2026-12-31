@@ -3,35 +3,61 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/providers/money_provider.dart';
+import 'package:richebutler/services/transaction_filter.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/failure_text.dart';
 import 'package:richebutler/widgets/page_list.dart';
 import 'package:richebutler/widgets/parts.dart';
+import 'package:richebutler/widgets/transaction_filters.dart';
 import 'package:richebutler/widgets/transaction_row.dart';
 
 class TransactionsPage extends StatelessWidget {
   const TransactionsPage({super.key});
 
   @override
-  Widget build(BuildContext context) => TransactionList(
-    header: Semantics(header: true, child: Text(Texts.of(context).transactions, style: context.styles.titleLarge)),
+  Widget build(BuildContext context) => LayoutBuilder(
+    // A phone held sideways has little room, and even less with its keyboard open.
+    builder: (context, size) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (size.maxHeight > 480)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Sizes.side, Sizes.side, Sizes.side, Sizes.gap),
+            child: Heading(Texts.of(context).transactions),
+          )
+        else
+          const SizedBox(height: 8),
+        SearchBarAndFilters(hasPills: size.maxHeight > 260),
+        const Divider(),
+        const Expanded(child: TransactionList(hasFilters: true)),
+      ],
+    ),
   );
 }
 
 /// Every transaction, or those of one account, newest first. The next page comes by itself while someone scrolls.
 class TransactionList extends ConsumerWidget {
-  const TransactionList({this.accountId, this.header, super.key});
+  const TransactionList({this.accountId, this.header, this.hasFilters = false, super.key});
 
   final String? accountId;
+
+  /// Scrolls away with the list.
   final Widget? header;
+
+  /// Shows what the filters above it leave.
+  final bool hasFilters;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = Texts.of(context);
     final provider = transactionsProvider(accountId);
     final list = ref.watch(provider);
-    final loaded = list.value;
+    final filter = hasFilters ? ref.watch(filterProvider) : null;
+    final last = list.value;
+    // Rows of the last search stay, paler, until the new ones are there. When those do not come, they would be wrong.
+    final isOld = filter != null && last != null && !identical(last.filter, filter);
+    final loaded = isOld && list.hasError && !list.isLoading ? null : last;
     return RefreshIndicator(
       onRefresh: () => quietly(() => ref.refresh(provider.future)),
       // Both kinds: one while it scrolls, and one for a screen that is so high that nothing has to scroll yet.
@@ -48,6 +74,9 @@ class TransactionList extends ConsumerWidget {
           return false;
         },
         child: CustomScrollView(
+          // Another search starts at the top.
+          key: hasFilters ? ObjectKey(last?.filter) : null,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             if (header != null)
@@ -55,18 +84,28 @@ class TransactionList extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(Sizes.side, Sizes.side, Sizes.side, Sizes.gap),
                 sliver: SliverToBoxAdapter(child: header),
               ),
+            if (isOld && list.isLoading)
+              SliverToBoxAdapter(child: LinearProgressIndicator(minHeight: 2, semanticsLabel: texts.loading)),
+            if (loaded != null && list.hasError)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(Sizes.side, 0, Sizes.side, Sizes.gap),
+                sliver: SliverToBoxAdapter(child: Outdated(list.error!)),
+              ),
             if (loaded != null && loaded.rows.isNotEmpty) ...[
               DecoratedSliver(
                 decoration: BoxDecoration(
                   color: context.colors.surface,
                   border: Border.symmetric(horizontal: BorderSide(color: context.colors.line)),
                 ),
-                sliver: SliverList.separated(
-                  itemCount: loaded.rows.length,
-                  separatorBuilder: (_, _) => const Divider(),
-                  itemBuilder: (_, index) => Material(
-                    type: MaterialType.transparency,
-                    child: TransactionRow(loaded.rows[index], accountId: accountId),
+                sliver: SliverOpacity(
+                  opacity: isOld ? 0.5 : 1,
+                  sliver: SliverList.separated(
+                    itemCount: loaded.rows.length,
+                    separatorBuilder: (_, _) => const Divider(),
+                    itemBuilder: (_, index) => Material(
+                      type: MaterialType.transparency,
+                      child: TransactionRow(loaded.rows[index], accountId: accountId),
+                    ),
                   ),
                 ),
               ),
@@ -88,9 +127,21 @@ class TransactionList extends ConsumerWidget {
               ),
             ] else
               SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: Sizes.side),
+                padding: EdgeInsets.fromLTRB(Sizes.side, hasFilters ? Sizes.side : 0, Sizes.side, 0),
                 sliver: SliverToBoxAdapter(
-                  child: loaded != null
+                  child: loaded != null && !loaded.filter.isEmpty && hasFilters
+                      ? Panel(
+                          child: Message(
+                            icon: LucideIcons.searchX,
+                            title: texts.noMatches,
+                            text: texts.noMatchesText,
+                            action: OutlinedButton(
+                              onPressed: () => ref.read(filterProvider.notifier).set(const TransactionFilter()),
+                              child: Text(texts.clearSearch),
+                            ),
+                          ),
+                        )
+                      : loaded != null
                       ? Panel(
                           child: Message(
                             icon: LucideIcons.walletCards,

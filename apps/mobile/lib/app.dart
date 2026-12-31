@@ -45,6 +45,11 @@ class RicheButlerApp extends ConsumerWidget {
       themeMode: ref.watch(lookProvider.select((look) => look.theme)),
       localizationsDelegates: Texts.localizationsDelegates,
       supportedLocales: Texts.supportedLocales,
+      // Plain English is that of America, with the month before the day in the calendar.
+      localeListResolutionCallback: (wanted, supported) {
+        final locale = basicLocaleListResolution(wanted, supported);
+        return locale.languageCode == 'en' ? const Locale('en', 'IN') : locale;
+      },
       home: page,
     );
   }

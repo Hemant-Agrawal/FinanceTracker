@@ -67,6 +67,7 @@ part 'model/sort_key.dart';
 part 'model/space.dart';
 part 'model/space_kind.dart';
 part 'model/space_role.dart';
+part 'model/tag.dart';
 part 'model/today_summary.dart';
 part 'model/transaction.dart';
 part 'model/transaction_input.dart';

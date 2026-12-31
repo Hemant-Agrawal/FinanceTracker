@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:richebutler/api/server_address.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 typedef SavedServer = ({ServerAddress address, Map<String, String> cookies});
 
@@ -19,6 +20,17 @@ class StorageService {
 
   static const _server = 'server';
   static const _look = 'look';
+
+  static const _isInstalled = 'isInstalled';
+
+  /// The Keychain of iOS stays when someone deletes the app. Whoever installs it again would be signed in. The mark goes
+  /// away with the app, so without it, whatever is there belongs to an app that was deleted.
+  Future<void> clearAfterInstall() async {
+    final marks = await SharedPreferences.getInstance();
+    if (marks.getBool(_isInstalled) ?? false) return;
+    await _storage.deleteAll();
+    await marks.setBool(_isInstalled, true);
+  }
 
   Future<SavedServer?> readServer() async {
     final saved = await _read(_server);

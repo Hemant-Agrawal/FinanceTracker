@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/services/money_service.dart';
+import 'package:richebutler/services/transaction_filter.dart';
 import 'package:richebutler/utils/day.dart';
 import 'package:richebutler_api/api.dart';
 
@@ -18,18 +19,39 @@ final categoriesProvider = FutureProvider.autoDispose.family(
   (ref, String spaceId) => ref.watch(moneyServiceProvider).categories(spaceId),
 );
 
-/// The picture of each category that has one of its own, by space and name. A list also works without them.
-final categoryPicturesProvider = FutureProvider.autoDispose((ref) async {
+/// Every category of each space, also hidden ones.
+final allCategoriesProvider = FutureProvider.autoDispose((ref) async {
   final session = ref.watch(signedInProvider);
   final service = ref.watch(moneyServiceProvider);
   // Groups for splitting have no categories.
   final spaces = session.me.spaces.where((space) => space.kind != SpaceKind.group);
   final lists = await Future.wait([for (final space in spaces) service.categoryDetails(space.id)]);
-  return {
-    for (final (index, space) in spaces.indexed)
-      for (final category in lists[index]) (space.id, category.name): (category.icon, category.standardName),
-  };
+  return {for (final (index, space) in spaces.indexed) space.id: lists[index]};
 });
+
+/// The picture of each category that has one of its own, by space and name. A list also works without them.
+final categoryPicturesProvider = Provider.autoDispose(
+  (ref) => {
+    for (final MapEntry(key: spaceId, value: categories)
+        in (ref.watch(allCategoriesProvider).value ?? const <String, List<Category>>{}).entries)
+      for (final category in categories) (spaceId, category.name): (category.icon, category.standardName),
+  },
+);
+
+final tagsProvider = FutureProvider.autoDispose((ref) => ref.watch(moneyServiceProvider).tags());
+
+/// What the page of transactions is narrowed down to. Starts empty for everyone who signs in.
+class FilterNotifier extends Notifier<TransactionFilter> {
+  @override
+  TransactionFilter build() {
+    ref.watch(signedInProvider);
+    return const TransactionFilter();
+  }
+
+  void set(TransactionFilter filter) => state = filter;
+}
+
+final filterProvider = NotifierProvider.autoDispose(FilterNotifier.new);
 
 /// The part of the list that was loaded so far.
 @immutable
@@ -38,6 +60,8 @@ class LoadedTransactions {
     required this.rows,
     required this.page,
     required this.pageCount,
+    required this.total,
+    required this.filter,
     this.isLoadingMore = false,
     this.moreFailure,
   });
@@ -45,6 +69,12 @@ class LoadedTransactions {
   final List<Transaction> rows;
   final int page;
   final int pageCount;
+
+  /// How many there are on all pages.
+  final int total;
+
+  /// What was asked for. It can have changed since, while the new answer is on its way.
+  final TransactionFilter filter;
   final bool isLoadingMore;
 
   /// Why the next page did not come. The rows that are there stay.
@@ -62,16 +92,29 @@ class TransactionsNotifier extends AsyncNotifier<LoadedTransactions> {
   /// Asked for again at once after a change, so the list does not jump back to its start. The server answers up to
   /// 500 rows at a time.
   int _pages = 1;
+  TransactionFilter? _filter;
   static const _mostPages = 500 ~/ MoneyService.pageSize;
 
   @override
   Future<LoadedTransactions> build() async {
     const size = MoneyService.pageSize;
     final service = ref.watch(moneyServiceProvider);
-    final pages = min(_pages, _mostPages);
-    final first = await service.transactions(page: 1, accountId: accountId, pageSize: pages * size);
+    final filter = switch (accountId) {
+      final id? => _filter ?? TransactionFilter(accounts: {id}),
+      _ => ref.watch(filterProvider),
+    };
+    // Another search starts at its first page.
+    final pages = identical(filter, _filter) ? min(_pages, _mostPages) : 1;
+    _filter = filter;
     _pages = pages;
-    return LoadedTransactions(rows: first.rows, page: pages, pageCount: (first.total + size - 1) ~/ size);
+    final first = await service.transactions(page: 1, filter: filter, pageSize: pages * size);
+    return LoadedTransactions(
+      rows: first.rows,
+      page: pages,
+      pageCount: (first.total + size - 1) ~/ size,
+      total: first.total,
+      filter: filter,
+    );
   }
 
   Future<void> loadMore() async {
@@ -81,6 +124,8 @@ class TransactionsNotifier extends AsyncNotifier<LoadedTransactions> {
       rows: now.rows,
       page: now.page,
       pageCount: now.pageCount,
+      total: now.total,
+      filter: now.filter,
       isLoadingMore: isLoading,
       moreFailure: failure,
     );
@@ -89,7 +134,7 @@ class TransactionsNotifier extends AsyncNotifier<LoadedTransactions> {
     // The list can start again from the first page in the meantime. Then this answer belongs to the old one.
     bool isCurrent() => ref.mounted && identical(state.value, waiting) && !state.isLoading;
     try {
-      final next = await ref.read(moneyServiceProvider).transactions(page: now.page + 1, accountId: accountId);
+      final next = await ref.read(moneyServiceProvider).transactions(page: now.page + 1, filter: now.filter);
       if (!isCurrent()) return;
       _pages = next.page;
       // Something added elsewhere moves rows to the next page, so one can come twice.
@@ -99,6 +144,8 @@ class TransactionsNotifier extends AsyncNotifier<LoadedTransactions> {
           rows: [...now.rows, ...next.rows.where((row) => known.add(row.id))],
           page: next.page,
           pageCount: next.pageCount,
+          total: next.total,
+          filter: now.filter,
         ),
       );
     } on Exception catch (failure) {
@@ -127,7 +174,8 @@ class MoneyChanges {
     _ref
       ..invalidate(todayProvider)
       ..invalidate(accountsProvider)
-      ..invalidate(transactionsProvider);
+      ..invalidate(transactionsProvider)
+      ..invalidate(tagsProvider);
   }
 }
 

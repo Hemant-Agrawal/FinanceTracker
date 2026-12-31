@@ -24,6 +24,32 @@ String categoryTitle(Texts texts, String name) => switch (name) {
 const _place = 'Splitting: ';
 
 /// Names the server makes itself, because no one chose them.
+/// The ones whose title holds a text. The server only knows the English names, so a search tells it about these.
+List<String> categoriesWith(Texts texts, String search) {
+  final typed = search.trim().toLowerCase();
+  if (typed.isEmpty) return const [];
+  return [
+    for (final name in _translated)
+      if (categoryTitle(texts, name).toLowerCase().contains(typed)) name,
+  ];
+}
+
+const _translated = [
+  'Bills',
+  'Eating out',
+  'Fuel',
+  'Fun',
+  'Groceries',
+  'Health',
+  'Home',
+  'Other spending',
+  'Shopping',
+  'Travel',
+  'Interest',
+  'Other income',
+  'Salary',
+];
+
 String fixedName(Texts texts, String name) => switch (name) {
   'Opening balance' => texts.openingBalance,
   'Another space' => texts.anotherSpace,

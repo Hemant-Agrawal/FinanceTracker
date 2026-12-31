@@ -27,6 +27,7 @@ class AccountsPage extends ConsumerWidget {
     bool isOwed(Account account) => account.kind == AccountKind.card || account.kind == AccountKind.loan;
     return PageList(
       title: texts.accounts,
+      error: accounts.hasValue ? accounts.error : null,
       onRefresh: () => ref.refresh(accountsProvider.future),
       children: switch (accounts) {
         AsyncValue(value: []) => [
@@ -83,16 +84,21 @@ class _AccountRow extends StatelessWidget {
             IconTile(icon: look.icon, tint: look.tint),
             const SizedBox(width: 12),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(account.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.styles.titleSmall),
-                  Text(about.join(', '), style: context.styles.bodySmall),
-                ],
+              child: WithEnd(
+                end: Balance(
+                  account,
+                  style: context.styles.titleSmall!,
+                  alignment: context.hasLargeText ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(account.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.styles.titleSmall),
+                    Text(about.join(', '), style: context.styles.bodySmall),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(width: 12),
-            Balance(account, style: context.styles.titleSmall!),
           ],
         ),
       ),

@@ -22,6 +22,7 @@ import type {
   Space,
   SpaceKind,
   SpaceRole,
+  Tag,
   TodaySummary,
   Transaction,
   TransactionType,
@@ -220,6 +221,11 @@ const category = named<Category>()(
   })
 );
 export const categories = z.array(category);
+const tag = named<Tag>()(
+  'Tag',
+  z.object({ id: text, spaceId: text, name: text, count: count.describe('Transactions that have it.') })
+);
+export const tags = z.array(tag);
 export const categoryNames = named<Awaited<ReturnType<typeof listCategories>>>()(
   'CategoryNames',
   z.object({ expense: z.array(text), income: z.array(text) })

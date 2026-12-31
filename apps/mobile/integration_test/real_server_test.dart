@@ -9,7 +9,9 @@ import 'package:richebutler/api/server_address.dart';
 import 'package:richebutler/app.dart';
 import 'package:richebutler/pages/home_page.dart';
 import 'package:richebutler/services/storage_service.dart';
+import 'package:richebutler/widgets/avatar.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
+import 'package:richebutler/widgets/filter_pill.dart';
 import 'package:richebutler_api/api.dart' show EntryType;
 
 import 'dev_server.dart';
@@ -68,6 +70,21 @@ void main() {
     expect(find.text('Try again'), findsNothing);
 
     await _add(tester, name: name, amount: '450.50', category: 'Groceries');
+    // Searched for on the server, and narrowed down further.
+    await tester.enterText(find.byType(TextField).hitTestable(), name);
+    await _until(tester, find.byIcon(LucideIcons.x).hitTestable());
+    await _until(tester, find.text('−₹450.50').hitTestable());
+    await _tap(tester, find.widgetWithText(FilterPill, 'This month').hitTestable());
+    await _until(tester, find.text(name).hitTestable());
+    await _tap(tester, find.byTooltip('Filters'));
+    await _tap(tester, find.widgetWithText(FilterPill, 'Received'));
+    await _until(tester, find.text('Show 0 transactions'));
+    await _tap(tester, find.widgetWithText(FilterPill, 'Spent'));
+    await _until(tester, find.text('Show 1 transaction'));
+    await _tap(tester, find.text('Show 1 transaction'));
+    await _until(tester, find.text(name).hitTestable());
+    await _tap(tester, find.byTooltip('Clear the search'));
+    await _tap(tester, find.widgetWithText(FilterPill, 'Spent').hitTestable());
     await _tap(tester, find.text('Home'));
     // The latest are at the end of the page.
     await tester.fling(find.byType(ListView).hitTestable().first, const Offset(0, -2000), 6000);
@@ -84,7 +101,7 @@ void main() {
     await _until(tester, find.text('$name b').hitTestable());
     await _delete(tester, '$name b');
 
-    await _tap(tester, find.text('Menu'));
+    await _tap(tester, find.byType(OwnAvatar));
     await _tap(tester, find.text('Log out'));
     await _until(tester, find.text('Password'));
   });
@@ -162,7 +179,7 @@ void main() {
     final code = codeOf(secret);
     await send('${code.substring(0, 3)} ${code.substring(3)}', find.byType(HomePage));
 
-    await _tap(tester, find.text('Menu'));
+    await _tap(tester, find.byType(OwnAvatar));
     await _tap(tester, find.text('Log out'));
     await _until(tester, find.text('Password'));
     await _signIn(tester, _ravi, expected: find.text('Use a backup code'));

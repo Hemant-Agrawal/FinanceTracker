@@ -67,6 +67,73 @@ class LoginApi {
     return null;
   }
 
+  /// The picture of a person, as JPG, PNG or WebP
+  ///
+  /// Of the person asking, or of someone they share a space or group with. Missing when there is none.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] userId (required):
+  Future<Response> getPictureWithHttpInfo(
+    String userId, {
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/pictures/{userId}'.replaceAll('{userId}', userId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// The picture of a person, as JPG, PNG or WebP
+  ///
+  /// Of the person asking, or of someone they share a space or group with. Missing when there is none.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] userId (required):
+  Future<MultipartFile?> getPicture(
+    String userId, {
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await getPictureWithHttpInfo(
+      userId,
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'MultipartFile',
+      ) as MultipartFile;
+    }
+    return null;
+  }
+
   /// Sign in with email and password
   ///
   /// The cookie in the answer is the login, unless a code is needed too.

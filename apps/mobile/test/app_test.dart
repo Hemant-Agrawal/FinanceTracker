@@ -11,7 +11,12 @@ import 'package:richebutler/app.dart';
 import 'package:richebutler/pages/home_page.dart';
 import 'package:richebutler/providers/look_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
+import 'package:richebutler/services/storage_service.dart';
+import 'package:richebutler/widgets/avatar.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
+import 'package:richebutler/widgets/filter_pill.dart';
+import 'package:richebutler/widgets/money_input.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_server.dart';
 
@@ -64,6 +69,18 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await _open(tester, server);
     expect(find.byType(HomePage), findsOneWidget);
+  });
+
+  test('forgets a login that was left by an app someone deleted', () async {
+    const storage = FlutterSecureStorage();
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({'server': 'left over'});
+    await StorageService().clearAfterInstall();
+    expect(await storage.readAll(), isEmpty);
+    // From then on it stays.
+    await storage.write(key: 'server', value: 'mine');
+    await StorageService().clearAfterInstall();
+    expect(await storage.read(key: 'server'), 'mine');
   });
 
   testWidgets('does not warn about a server with encryption', (tester) async {
@@ -238,11 +255,155 @@ void main() {
     expect(find.byType(HomePage), findsNothing);
     server.isSessionOver = false;
     await _signIn(tester);
-    await _tap(tester, 'Menu');
+    await tester.tap(find.byType(OwnAvatar));
+    await tester.pumpAndSettle();
     await _shoot(tester, 'menu');
     await _tap(tester, 'Log out');
     expect(find.byType(HomePage), findsNothing);
     expect(await const FlutterSecureStorage().read(key: 'server'), isNot(contains('ft.session')));
+  });
+
+  testWidgets('searches and filters, with both always in sight', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _tap(tester, 'Transactions');
+    final field = find.byType(TextField).hitTestable();
+    final list = find.byType(CustomScrollView).hitTestable();
+    await tester.fling(list, const Offset(0, -900), 3000);
+    await tester.pumpAndSettle();
+    expect(field, findsOneWidget);
+    expect(find.text('This month').hitTestable(), findsOneWidget);
+    await _shoot(tester, 'transactions-scrolled');
+
+    final before = server.requests.length;
+    for (final text in ['b', 'bl', 'bli']) {
+      await tester.enterText(field, text);
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(server.requests, hasLength(before + 1), reason: 'one request, not one for each letter');
+    expect(server.requests.last.url.queryParameters, containsPair('search', 'bli'));
+    expect(server.requests.last.url.queryParameters, containsPair('page', '1'));
+    expect(find.text('Blinkit').hitTestable(), findsOneWidget);
+    expect(find.text('Salary'), findsNothing);
+
+    await tester.enterText(field, 'nothing like it');
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    await _shoot(tester, 'transactions-none');
+    await _tap(tester, 'Clear search and filter');
+    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+    expect(find.text('Blinkit').hitTestable(), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Filters'));
+    await tester.pumpAndSettle();
+    expect(find.text('Show 60 transactions'), findsOneWidget);
+    await _shoot(tester, 'filters');
+    await tester.tap(find.widgetWithText(FilterPill, 'Spent'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilterPill, '₹500 to ₹2,000'));
+    await tester.pumpAndSettle();
+    expect(find.text('Show 0 transactions'), findsOneWidget);
+    await tester.enterText(find.byType(MoneyInput).at(0), '500');
+    await tester.enterText(find.byType(MoneyInput).at(1), '30.05');
+    await _tap(tester, 'Go');
+    expect(find.text('Enter two amounts, the lower one first.'), findsOneWidget);
+    await tester.enterText(find.byType(MoneyInput).at(0), '30');
+    await _tap(tester, 'Go');
+    final asked = server.requests.last.url.queryParameters;
+    expect([asked['type'], asked['min'], asked['max']], ['expense', '3000', '3005']);
+    await tester.scrollUntilVisible(
+      find.widgetWithText(FilterPill, 'Travel'),
+      200,
+      scrollable: find.descendant(of: find.byType(BottomSheet), matching: find.byType(Scrollable)).first,
+    );
+    await tester.tap(find.widgetWithText(FilterPill, 'Travel'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Show 2 transactions');
+    expect(find.text('Namma Metro 4').hitTestable(), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isFalse, reason: 'the keyboard stays away');
+    await _shoot(tester, 'transactions-filtered');
+
+    // A cross takes one away, and the last button all of them.
+    await tester.tap(find.widgetWithText(FilterPill, 'Spent').hitTestable());
+    await tester.pumpAndSettle();
+    expect(server.requests.last.url.queryParameters, isNot(contains('type')));
+    expect(server.requests.last.url.queryParametersAll, containsPair('category', ['Travel']));
+    server.isOff = true;
+    await tester.tap(find.widgetWithText(FilterPill, 'Travel').hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text('Namma Metro 4'), findsNothing, reason: 'rows of another search would be wrong');
+    server.isOff = false;
+    await _tap(tester, 'Try again');
+    expect(find.text('Namma Metro 4').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('finds a category by its translated name', (tester) async {
+    tester.platformDispatcher.localesTestValue = [const Locale('de')];
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    final server = FakeServer();
+    await _home(tester, server);
+    await _tap(tester, 'Buchungen');
+    await tester.enterText(find.byType(TextField).hitTestable(), 'gehalt');
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(server.requests.last.url.queryParameters, containsPair('searchCategories', 'Salary'));
+    expect(find.text('Salary').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('keeps room for the list on a phone held sideways with its keyboard open', (tester) async {
+    await _home(tester, FakeServer(), size: const Size(844, 390));
+    await _tap(tester, 'Transactions');
+    await _shoot(tester, 'transactions-sideways');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 420);
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField).hitTestable(), findsOneWidget);
+    expect(find.text('Blinkit').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('shows the picture of the person in the bar', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    expect(find.text('AR'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    server.picture = File('assets/icon.png').readAsBytesSync();
+    await _home(tester, server);
+    expect(find.text('AR'), findsNothing);
+    expect(find.descendant(of: find.byType(OwnAvatar), matching: find.byType(Image)), findsOneWidget);
+  });
+
+  testWidgets('says so when asking again does not work, and keeps the old amounts', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    for (final (tab, kept) in [('Home', '₹84,619.50'), ('Accounts', '−₹8,450'), ('Transactions', 'Blinkit')]) {
+      await _tap(tester, tab);
+      final list = find.byType(RefreshIndicator).hitTestable();
+      server.isOff = true;
+      await tester.fling(list, const Offset(0, 400), 1500);
+      await tester.pumpAndSettle();
+      expect(find.byIcon(LucideIcons.cloudOff).hitTestable(), findsOneWidget, reason: tab);
+      expect(find.text(kept).hitTestable(), findsWidgets, reason: tab);
+      await _shoot(tester, 'outdated-$tab');
+      server.isOff = false;
+      await tester.fling(list, const Offset(0, 400), 1500);
+      await tester.pumpAndSettle();
+      expect(find.byIcon(LucideIcons.cloudOff).hitTestable(), findsNothing, reason: tab);
+    }
+  });
+
+  testWidgets('writes dates in the calendar with the day first', (tester) async {
+    await _home(tester, FakeServer());
+    await tester.tap(find.byIcon(LucideIcons.plus));
+    await tester.pumpAndSettle();
+    final page = tester.element(find.byType(MoneyInput).first);
+    expect(MaterialLocalizations.of(page).formatMediumDate(DateTime(2026, 12, 27)), 'Sun, 27 Dec');
+    expect(MaterialLocalizations.of(page).licensesPageTitle, 'Licences');
+  });
+
+  testWidgets('fits a tablet', (tester) async {
+    await _home(tester, FakeServer(), size: const Size(1180, 820));
+    await _shoot(tester, 'tablet');
+    await tester.tap(find.byIcon(LucideIcons.plus));
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'tablet-add');
   });
 
   testWidgets('hides every amount when asked to', (tester) async {
@@ -251,7 +412,9 @@ void main() {
     await tester.pumpAndSettle();
     for (final tab in ['Home', 'Transactions', 'Accounts']) {
       await _tap(tester, tab);
-      expect(find.textContaining(RegExp(r'[₹$]\d')), findsNothing, reason: tab);
+      // The steps of a filter are nobody's money.
+      final amounts = find.textContaining(RegExp(r'[₹$]\d')).evaluate();
+      expect(amounts.where((text) => text.findAncestorWidgetOfExactType<FilterPill>() == null), isEmpty, reason: tab);
     }
   });
 
@@ -265,6 +428,31 @@ void main() {
       await tester.tap(find.byIcon(LucideIcons.plus));
       await tester.pumpAndSettle();
       await _shoot(tester, 'add-$language');
+    });
+  }
+
+  for (final language in ['en', 'hi', 'de']) {
+    testWidgets('fits the largest text of an iPhone in $language', (tester) async {
+      tester.platformDispatcher.localesTestValue = [Locale(language)];
+      tester.platformDispatcher.textScaleFactorTestValue = 3.1;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await _home(tester, FakeServer());
+      await _shoot(tester, 'largest-today-$language');
+      await tester.tap(find.byIcon(LucideIcons.arrowLeftRight).last);
+      await tester.pumpAndSettle();
+      await _shoot(tester, 'largest-list-$language');
+      await tester.tap(find.byIcon(LucideIcons.landmark).last);
+      await tester.pumpAndSettle();
+      await _shoot(tester, 'largest-accounts-$language');
+      await tester.tap(find.byIcon(LucideIcons.plus));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(MoneyInput).first, '1234567.89');
+      await tester.pumpAndSettle();
+      final amount = tester.state<EditableTextState>(
+        find.descendant(of: find.byType(MoneyInput).first, matching: find.byType(EditableText)),
+      );
+      expect(amount.renderEditable.maxScrollExtent, 0, reason: 'every digit is in sight');
+      await _shoot(tester, 'largest-add-$language');
     });
   }
 }

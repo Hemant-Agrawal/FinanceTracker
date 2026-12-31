@@ -86,7 +86,7 @@ class CategoryIcon extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (own, standardName) = ref.watch(categoryPicturesProvider).value?[(spaceId, name)] ?? (null, null);
+    final (own, standardName) = ref.watch(categoryPicturesProvider)[(spaceId, name)] ?? (null, null);
     final standard = _standard[standardName ?? name];
     return IconTile(
       icon: _icons[own ?? standard?.$1] ?? LucideIcons.tag,

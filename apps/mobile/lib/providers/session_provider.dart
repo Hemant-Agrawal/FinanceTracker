@@ -143,3 +143,9 @@ class SignedInNotifier extends Notifier<SignedIn> {
 }
 
 final signedInProvider = NotifierProvider.autoDispose(SignedInNotifier.new);
+
+/// The picture of whoever is signed in.
+final ownPictureProvider = FutureProvider.autoDispose((ref) {
+  final session = ref.watch(signedInProvider);
+  return AuthService(session.api).picture(session.me.id);
+});
