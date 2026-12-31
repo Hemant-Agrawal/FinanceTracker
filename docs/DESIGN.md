@@ -128,7 +128,7 @@ Sign in, first setup, invites, password reset and "no connection" share one look
 - The calendar has a month and a week. Both start with the net result, and mark milestones on their day.
 - A loan, deposit or property has one page. Its address under accounts leads there too.
 - A payment for several categories shows up to three pictures on top of each other. The mouse shows the first three names, a click all of them.
-- Every field for an amount puts in commas while someone types (`MoneyInput`): 1,25,000 for rupees, 125,000 for other currencies.
+- Every field for an amount puts in commas while someone types (`MoneyInput`): 1,25,000 for rupees, 125,000 for other currencies. The mobile app puts them in when someone leaves the field, because changing the text under the keyboard of a phone can lose a digit.
 - A line of what something was worth has seven choices below it, from 1D to All. Lines about the future have none.
 - Investments and loans share one table (`wealth-table.tsx`) under an overview with the total, a ring and a line. Each one has a page of its own with what comes next and what can be worked out. Whose it is shows as faces, also in the filters.
 - An expense that is already there can be split or given to a family from its own details, and turned back.

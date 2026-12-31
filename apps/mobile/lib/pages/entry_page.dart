@@ -8,7 +8,6 @@ import 'package:richebutler/services/entry_draft.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/account_look.dart';
-import 'package:richebutler/utils/amount_formatter.dart';
 import 'package:richebutler/utils/day.dart';
 import 'package:richebutler/utils/failure_text.dart';
 import 'package:richebutler/utils/ids.dart';
@@ -17,6 +16,7 @@ import 'package:richebutler/utils/wording.dart';
 import 'package:richebutler/widgets/amount.dart';
 import 'package:richebutler/widgets/category_icon.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
+import 'package:richebutler/widgets/money_input.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler_api/api.dart' show Account, EntryType, Transaction;
 
@@ -41,10 +41,7 @@ class _EntryPageState extends ConsumerState<EntryPage> {
 
   /// Made once, so pressing Save again after a lost connection does not add it twice.
   final _id = newId();
-  late final _amount = TextEditingController(text: _draft.amount);
   late final _description = TextEditingController(text: _draft.description);
-  late final _arrived = TextEditingController(text: _draft.arrived);
-  final _worth = TextEditingController();
 
   bool _isBusy = false;
   EntryProblem? _problem;
@@ -52,9 +49,7 @@ class _EntryPageState extends ConsumerState<EntryPage> {
 
   @override
   void dispose() {
-    for (final controller in [_amount, _description, _arrived, _worth]) {
-      controller.dispose();
-    }
+    _description.dispose();
     super.dispose();
   }
 
@@ -123,6 +118,8 @@ class _EntryPageState extends ConsumerState<EntryPage> {
         title: Text(row == null ? texts.add : texts.changeEntry(fixedName(texts, row.description))),
       ),
       body: SafeArea(
+        // The bar with the button goes down to the edge, and keeps clear of it by itself.
+        bottom: false,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
@@ -161,6 +158,8 @@ class _EntryPageState extends ConsumerState<EntryPage> {
       children: [
         Expanded(
           child: ListView(
+            // The number pad of an iPhone has no key to close it.
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.all(Sizes.side),
             children: [
               _money(texts, accounts, isFixed: isFixed),
@@ -210,8 +209,9 @@ class _EntryPageState extends ConsumerState<EntryPage> {
                 const SizedBox(height: Sizes.side),
                 _AmountField(
                   label: texts.arrivedIn(accounts.receiver!.name, accounts.arrivedCurrency),
-                  controller: _arrived,
+                  text: _draft.arrived,
                   currency: accounts.arrivedCurrency,
+                  decimals: accounts.arrivedDecimals,
                   onChanged: (text) => _change(_draft.copyWith(arrived: text)),
                 ),
               ],
@@ -220,7 +220,7 @@ class _EntryPageState extends ConsumerState<EntryPage> {
                 _AmountField(
                   label: texts.worthLabel,
                   hint: texts.worthHint,
-                  controller: _worth,
+                  text: _draft.worth,
                   onChanged: (text) => _change(_draft.copyWith(worth: text)),
                 ),
               ],
@@ -229,8 +229,9 @@ class _EntryPageState extends ConsumerState<EntryPage> {
         ),
         Material(
           color: context.colors.surface,
-          child: Padding(
-            padding: const EdgeInsets.all(Sizes.gap),
+          child: SafeArea(
+            top: false,
+            minimum: const EdgeInsets.all(Sizes.gap),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -285,14 +286,13 @@ class _EntryPageState extends ConsumerState<EntryPage> {
               Expanded(
                 child: Semantics(
                   label: '${texts.amount}, ${accounts.currency}',
-                  child: TextField(
+                  child: MoneyInput(
                     key: const Key('amount'),
-                    controller: _amount,
-                    enabled: !isFixed,
+                    text: _draft.amount,
+                    currency: accounts.currency,
+                    decimals: accounts.decimals,
+                    isEnabled: !isFixed,
                     autofocus: widget.row == null,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    textInputAction: TextInputAction.next,
-                    inputFormatters: [AmountFormatter(currency: accounts.currency)],
                     style: context.styles.headlineLarge!.copyWith(color: color),
                     decoration: InputDecoration(
                       hintText: '0',
@@ -362,23 +362,25 @@ class _Note extends StatelessWidget {
 class _AmountField extends StatelessWidget {
   const _AmountField({
     required this.label,
-    required this.controller,
+    required this.text,
     required this.onChanged,
     this.hint,
     this.currency = rupee,
+    this.decimals = 2,
   });
 
   final String label;
   final String? hint;
-  final TextEditingController controller;
+  final String text;
   final String currency;
+  final int decimals;
   final ValueChanged<String> onChanged;
 
   @override
-  Widget build(BuildContext context) => TextField(
-    controller: controller,
-    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-    inputFormatters: [AmountFormatter(currency: currency)],
+  Widget build(BuildContext context) => MoneyInput(
+    text: text,
+    currency: currency,
+    decimals: decimals,
     style: context.styles.bodyLarge,
     decoration: InputDecoration(
       labelText: label,

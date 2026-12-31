@@ -1,6 +1,4 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:richebutler/utils/amount_formatter.dart';
 import 'package:richebutler/utils/money.dart';
 
 void main() {
@@ -42,33 +40,26 @@ void main() {
     for (final amount in [1, 50, 100, 45050, 12500000]) {
       expect(parseMoney(typedMoney(amount)), amount);
     }
-    expect(typedMoney(-1250500, currency: 'KWD', decimals: 3), '1,250.500');
+    expect(typedMoney(-1250500, currency: 'KWD', decimals: 3), '1250.500');
   });
 
-  group('while typing', () {
-    TextEditingValue at(String text, [int? caret]) => TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: caret ?? text.length),
-    );
-    TextEditingValue type(TextEditingValue old, TextEditingValue next) =>
-        const AmountFormatter().formatEditUpdate(old, next);
+  test('takes the comma of a German or French keyboard as the point', () {
+    expect(parseMoney('12,50'), 1250);
+    expect(parseMoney('12,5'), 1250);
+    expect(parseMoney('12,'), 1200);
+    expect(parseMoney('1,250', decimals: 3), 1250);
+    // Three digits after it are a group, because rupees have only two decimals.
+    expect(parseMoney('1,250'), 125000);
+    expect(parseMoney('1,250', decimals: 0), 1250);
+    for (final wrong in ['12,5000', '1.250,50', '12,50.5', '1,2,3', ',250']) {
+      expect(parseMoney(wrong), isNull, reason: wrong);
+    }
+  });
 
-    test('puts the commas in and keeps the caret behind the same digit', () {
-      expect(type(at('12,500'), at('12,5000')), at('1,25,000'));
-      expect(type(at('1,25,000', 4), at('1,295,000', 4)), at('12,95,000', 4));
-    });
-
-    test('takes the comma of a German or French keyboard as the point', () {
-      final typed = type(at('12'), at('12,'));
-      expect(typed.text, '12.');
-      expect(parseMoney(type(typed, at('12.5')).text), 1250);
-      // A second one changes nothing.
-      expect(type(at('12.5'), at('12.5,')).text, '12.5');
-    });
-
-    test('leaves out what is no amount', () {
-      expect(type(at('12'), at('12a')).text, '12');
-      expect(type(at(''), at('1,25,000')).text, '1,25,000');
-    });
+  test('puts the commas into what was typed', () {
+    expect(groupTyped('125000.5'), '1,25,000.5');
+    expect(groupTyped('125000', currency: 'USD'), '125,000');
+    expect(groupTyped('12,5'), '12.5');
+    expect(groupTyped('1.2.3'), '1.2.3');
   });
 }

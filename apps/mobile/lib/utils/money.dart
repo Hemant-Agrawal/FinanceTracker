@@ -39,23 +39,49 @@ String symbolOf(String currency) {
   return RegExp(r'[A-Za-z]$').hasMatch(symbol) ? '$currency\u00a0' : symbol;
 }
 
+/// Whole digits with commas between groups of two or three, and three at the end.
+final _groups = RegExp(r'^\d{1,3}(,\d{2,3})*,\d{3}$');
+
+/// A typed amount with only digits and a point, such as 125000.50. Null when it is no amount.
+/// Many keyboards only have a comma for decimals. So 12,50 is twelve and a half, and 1,250 is a thousand and more.
+String? plainTyped(String text, {int decimals = 2}) {
+  var plain = text.replaceAll(RegExp(r'[₹\s]'), '');
+  final comma = plain.indexOf(',');
+  if (comma >= 0) {
+    final point = plain.indexOf('.');
+    final isDecimal = point < 0 && comma == plain.lastIndexOf(',') && plain.length - comma - 1 <= decimals;
+    final whole = point < 0 ? plain : plain.substring(0, point);
+    if (isDecimal) {
+      plain = plain.replaceFirst(',', '.');
+    } else if (_groups.hasMatch(whole)) {
+      plain = whole.replaceAll(',', '') + (point < 0 ? '' : plain.substring(point));
+    }
+  }
+  return RegExp(r'^\d*(\.\d*)?$').hasMatch(plain) ? plain : null;
+}
+
 /// Reads a typed amount such as "1,25,000.50". Works on the text itself, so no rounding can creep in.
 /// Null when it is no amount, or has more decimals than the currency.
 Minor? parseMoney(String text, {int decimals = 2}) {
-  final match = RegExp(r'^(\d{1,10})?(?:\.(\d*))?$').firstMatch(text.replaceAll(RegExp(r'[₹,\s]'), ''));
+  final plain = plainTyped(text, decimals: decimals);
+  final match = plain == null ? null : RegExp(r'^(\d{1,10})?(?:\.(\d*))?$').firstMatch(plain);
   final whole = match?.group(1) ?? '';
   final fraction = match?.group(2) ?? '';
   if (match == null || whole.length + fraction.length == 0 || fraction.length > decimals) return null;
   return int.parse('${whole.isEmpty ? '0' : whole}${fraction.padRight(decimals, '0')}');
 }
 
-/// An amount as it is typed, for a field that already has one.
-String typedMoney(Minor amount, {String currency = rupee, int decimals = 2}) =>
-    formatMoney(amount, currency: currency, decimals: decimals).substring(symbolOf(currency).length);
+/// An amount as someone would type it, for a field that already has one.
+String typedMoney(Minor amount, {String currency = rupee, int decimals = 2}) => formatMoney(
+  amount,
+  currency: currency,
+  decimals: decimals,
+).substring(symbolOf(currency).length).replaceAll(',', '');
 
-/// Puts the commas in while someone types. A point or zero that was just typed stays.
-String groupTyped(String text, {String currency = rupee}) {
-  final match = RegExp(r'^(\d*)(\.\d*)?$').firstMatch(text.replaceAll(RegExp(r'[₹,\s]'), ''));
-  if (match == null) return text;
-  return '${groupDigits(match.group(1)!, currency: currency)}${match.group(2) ?? ''}';
+/// A typed amount with commas between its groups. What is no amount stays as it is.
+String groupTyped(String text, {String currency = rupee, int decimals = 2}) {
+  final plain = plainTyped(text, decimals: decimals);
+  if (plain == null) return text;
+  final [whole, ...fraction] = plain.split('.');
+  return [groupDigits(whole, currency: currency), ...fraction].join('.');
 }

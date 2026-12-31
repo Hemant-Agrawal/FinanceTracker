@@ -61,6 +61,7 @@ void main() {
     await _until(tester, find.byKey(const Key('amount')));
     await tester.enterText(find.byKey(const Key('amount')), '450.50');
     await tester.enterText(find.byKey(const Key('description')), name);
+    await _closeKeyboard(tester);
     // Waits for the categories, because the tile does nothing before they are there.
     await _until(tester, find.descendant(of: _category, matching: find.byIcon(LucideIcons.chevronDown)));
     await _tap(tester, _category);
@@ -107,7 +108,18 @@ Future<void> _until(WidgetTester tester, Finder finder, {bool isGone = false}) a
   fail('${isGone ? 'Still there' : 'Not found'} after 10 seconds: $finder');
 }
 
+/// It covers what is at the bottom of a real phone.
+Future<void> _closeKeyboard(WidgetTester tester) async {
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
+  for (var i = 0; i < 30 && tester.view.viewInsets.bottom > 0; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  await tester.pumpAndSettle();
+}
+
 Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await _closeKeyboard(tester);
   await _until(tester, finder.hitTestable());
   await tester.tap(finder.hitTestable().last);
   await tester.pumpAndSettle();

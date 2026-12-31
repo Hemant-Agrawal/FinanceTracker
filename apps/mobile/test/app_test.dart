@@ -151,6 +151,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('amount')), '1250.5');
     await tester.enterText(find.byKey(const Key('description')), 'Third Wave Coffee');
     await tester.pumpAndSettle();
+    expect(find.text('1,250.5'), findsOneWidget);
     await tester.tap(find.widgetWithText(ChoiceTile, 'Category'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ListTile, 'Groceries'));
@@ -167,6 +168,28 @@ void main() {
     expect(lost['date'], matches(RegExp(r'^\d{4}-\d\d-\d\d$')));
     expect(find.text('Third Wave Coffee'), findsOneWidget);
     expect(server.rows.where((row) => row['description'] == 'Third Wave Coffee'), hasLength(1));
+  });
+
+  testWidgets('never changes an amount while it is typed', (tester) async {
+    await _home(tester, FakeServer());
+    await tester.tap(find.byTooltip('Add'));
+    await tester.pumpAndSettle();
+    final field = find.descendant(of: find.byKey(const Key('amount')), matching: find.byType(EditableText));
+    String shown() => tester.widget<EditableText>(field).controller.text;
+    tester.testTextInput.log.clear();
+    for (final text in ['1', '12', '125', '1250', '12500', '125000', '125000,', '125000,5']) {
+      tester.testTextInput.enterText(text);
+      await tester.pump();
+      expect(shown(), text);
+    }
+    // Sending text back to the keyboard is what makes it lose a key that comes at the same moment.
+    expect(tester.testTextInput.log.where((call) => call.method == 'TextInput.setEditingState'), isEmpty);
+    await tester.tap(find.byKey(const Key('description')));
+    await tester.pumpAndSettle();
+    expect(shown(), '1,25,000.5');
+    await tester.tap(find.byKey(const Key('amount')));
+    await tester.pumpAndSettle();
+    expect(shown(), '125000.5');
   });
 
   testWidgets('changes a transaction, and says why the server refuses', (tester) async {
