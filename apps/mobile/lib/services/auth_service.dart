@@ -3,7 +3,16 @@ import 'package:richebutler/api/request_failure.dart';
 import 'package:richebutler_api/api.dart';
 
 /// Why someone did not get in. The messages of the login library are written for programmers, so the app has its own.
-enum SignInProblem { wrongLogin, invalidEmail, tooManyTries, codeWrong, codeTooLate, codeLocked, codeTooMany }
+enum SignInProblem {
+  wrongLogin,
+  invalidEmail,
+  tooManyTries,
+  passwordLocked,
+  codeWrong,
+  codeTooLate,
+  codeLocked,
+  codeTooMany,
+}
 
 class SignInRefused implements Exception {
   const SignInRefused(this.problem);
@@ -26,6 +35,10 @@ class AuthService {
     } on RequestFailure catch (failure) {
       throw switch (failure.status) {
         401 => const SignInRefused(SignInProblem.wrongLogin),
+        // Either too fast, or too many wrong passwords for this one email. The second takes an hour.
+        429 when failure.message?.contains('wrong passwords') ?? false => const SignInRefused(
+          SignInProblem.passwordLocked,
+        ),
         429 => const SignInRefused(SignInProblem.tooManyTries),
         // The server is stricter about what an email looks like than the form.
         400 => const SignInRefused(SignInProblem.invalidEmail),

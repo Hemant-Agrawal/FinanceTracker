@@ -14,6 +14,7 @@ String signInText(Texts texts, SignInProblem problem) => switch (problem) {
   SignInProblem.wrongLogin => texts.wrongLogin,
   SignInProblem.invalidEmail => texts.emailInvalid,
   SignInProblem.tooManyTries => texts.tooManyTries,
+  SignInProblem.passwordLocked => texts.passwordLocked,
   SignInProblem.codeWrong => texts.codeWrong,
   SignInProblem.codeTooLate => texts.codeTooLate,
   SignInProblem.codeLocked => texts.codeLocked,

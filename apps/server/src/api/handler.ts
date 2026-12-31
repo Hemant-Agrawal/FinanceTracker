@@ -8,7 +8,7 @@ import { localTime } from '@/core/schedule';
 import type { Database } from '@/db/client';
 import { STATUS } from '@/http/errors';
 import { sendFile } from '@/http/tags-controller';
-import { Limiter } from '@/mcp/http';
+import { Limiter } from '@/http/limits';
 import { cleaned } from '@/core/clean-text';
 import { explain, plainWords } from '@/http/plain-words';
 

@@ -30,6 +30,7 @@
   "sessionEnded": "Deine Sitzung ist abgelaufen. Melde dich neu an.",
   "wrongLogin": "E-Mail oder Passwort stimmt nicht. Prüfe beides und versuche es noch einmal.",
   "tooManyTries": "Zu viele Versuche. Warte eine Minute und versuche es dann noch einmal.",
+  "passwordLocked": "Zu viele falsche Passwörter für diese E-Mail. Warte eine Stunde oder melde dich im Browser mit einem Passkey an.",
   "code": "Code",
   "backupCode": "Backup-Code",
   "codeHint": "Die 6 Ziffern, die deine Authenticator-App für RicheButler anzeigt.",

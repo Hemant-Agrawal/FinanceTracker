@@ -134,7 +134,10 @@ class FakeServer {
 
     switch (path) {
       case '/api/auth/sign-in/email':
-        if (body!['password'] != 'right-password') return refuse(401, 'Invalid email or password');
+        if (body!['password'] == 'one-too-many') {
+          return refuse(429, 'Too many wrong passwords for this email. Wait an hour, or use a passkey.');
+        }
+        if (body['password'] != 'right-password') return refuse(401, 'Invalid email or password');
         if (needsCode) return json({'twoFactorRedirect': true}, 200, {'set-cookie': 'ft.two_factor=half; Path=/'});
         return json({'token': 'x'}, 200, {'set-cookie': 'ft.session=whole%3D; Max-Age=1209600; Path=/; HttpOnly'});
       case '/api/auth/two-factor/verify-totp' || '/api/auth/two-factor/verify-backup-code':

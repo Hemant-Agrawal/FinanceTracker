@@ -67,6 +67,10 @@ server {
 Then `127.0.0.1` means the proxy's own container, and it cannot reach the app that way. Put both in one Docker network, and use `richebutler_server:3000` as the address.
 :::
 
+## Open to the internet?
+
+Then strangers can try it too. [Attacks](../../server/attacks/) says what the app does about that, and what only a service in front of it can.
+
 ## Only for yourself
 
 You do not have to open your server to the internet. With a VPN such as WireGuard or Tailscale, your phone reaches it as if you were at home. [Bank messages](../../money/bank-messages/) work that way too. Claude on the web does not, because it comes from the internet.

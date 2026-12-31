@@ -30,6 +30,7 @@
   "sessionEnded": "Votre session est terminée. Connectez-vous à nouveau.",
   "wrongLogin": "L’e-mail ou le mot de passe est incorrect. Vérifiez les deux et réessayez.",
   "tooManyTries": "Trop d’essais. Attendez une minute, puis réessayez.",
+  "passwordLocked": "Trop de mots de passe erronés pour cet e-mail. Attendez une heure, ou connectez-vous avec une clé d’accès dans un navigateur.",
   "code": "Code",
   "backupCode": "Code de secours",
   "codeHint": "Les 6 chiffres que votre application d’authentification affiche pour RicheButler.",

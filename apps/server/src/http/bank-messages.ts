@@ -1,7 +1,7 @@
 import express, { type Request, type Response, type Router } from 'express';
 import { openMessageKey, receiveMessage } from '@/core/messages';
 import type { Database } from '@/db/client';
-import { Limiter } from '@/mcp/http';
+import { Limiter } from '@/http/limits';
 import { cleaned } from '@/core/clean-text';
 
 /**

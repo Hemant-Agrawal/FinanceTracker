@@ -51,6 +51,8 @@ void main() {
     await _shoot(tester, 'sign-in');
     await _signIn(tester, password: 'wrong');
     expect(find.byType(HomePage), findsNothing);
+    await _signIn(tester, password: 'one-too-many');
+    expect(find.textContaining('Wait an hour'), findsOneWidget);
     await _signIn(tester);
     expect(find.byType(HomePage), findsOneWidget);
 

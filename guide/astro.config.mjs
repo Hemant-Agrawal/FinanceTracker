@@ -58,6 +58,7 @@ export default defineConfig({
           'commands',
           'api',
           'security',
+          'attacks',
           'troubleshooting',
         ]),
         group('Help', 'help', ['faq', 'words', 'contribute']),

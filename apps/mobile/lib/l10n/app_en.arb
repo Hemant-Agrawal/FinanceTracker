@@ -51,6 +51,7 @@
   "sessionEnded": "Your session ended. Sign in again.",
   "wrongLogin": "Email or password is not right. Check both and try again.",
   "tooManyTries": "Too many tries. Wait a minute, then try again.",
+  "passwordLocked": "Too many wrong passwords for this email. Wait an hour, or sign in with a passkey in a browser.",
   "code": "Code",
   "backupCode": "Backup code",
   "codeHint": "The 6 digits your authenticator app shows for RicheButler.",
