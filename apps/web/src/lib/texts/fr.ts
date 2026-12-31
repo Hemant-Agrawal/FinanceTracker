@@ -691,7 +691,6 @@ export default {
   '{word} into {category}': '{word} dans {category}',
   '{word} Nothing is added before you have checked the rows.':
     '{word} Rien n’est ajouté avant que vous ayez vérifié les lignes.',
-  '{word} The file stays on this device.': '{word} Le fichier reste sur cet appareil.',
   '{word} then, in {currencyName}': '{word} ce jour-là ({currencyName})',
   '{word} today, in {currencyName}': '{word} aujourd’hui, en {currencyName}',
   '{years} years': '{years} ans',
@@ -1276,8 +1275,6 @@ export default {
   'Download {label}': 'Télécharger : {label}',
   'Download the statement from your bank or card as CSV, Excel or PDF, and check it here before anything is saved.':
     'Téléchargez le relevé de votre banque ou carte en CSV, Excel ou PDF, et vérifiez-le ici avant tout enregistrement.',
-  'Download your equity tradebook or order history from your broker as CSV or Excel, from your first trade until today. The file itself is not kept.':
-    'Téléchargez votre carnet d’ordres exécutés sur actions, ou leur historique, chez votre courtier en CSV ou Excel, du premier ordre à aujourd’hui. Le fichier lui-même n’est pas gardé.',
   'Downloads the public price list from amfiindia.com once a day and keeps only the prices of funds people here hold. AMFI allows its site for personal, non-commercial use, so check that this fits you. When off, prices come from your statements.':
     'Télécharge une fois par jour la liste publique des prix sur amfiindia.com et ne garde que les prix des fonds détenus ici. AMFI autorise son site pour un usage personnel et non commercial : vérifiez que cela vous convient. Sans cette option, les prix viennent de vos relevés.',
   'Downloads the public reference rates of the European Central Bank once a day, for accounts in other currencies. Nothing about people here is sent. When off, or for currencies it does not list such as the dirham, people type the rate themselves.':
@@ -2002,8 +1999,6 @@ export default {
   'of {title}': 'pour « {title} »',
   'Of a program that answers like OpenAI, such as Ollama or LM Studio. It usually ends in /v1. From inside Docker, localhost is not your computer: use its address in your network.':
     'Celle d’un programme qui répond comme OpenAI, tel qu’Ollama ou LM Studio. Elle finit en général par /v1. Depuis Docker, localhost n’est pas votre ordinateur : utilisez son adresse dans votre réseau.',
-  'Of a scan or photo, your server gets the picture, and does not keep it.':
-    'Pour un scan ou une photo, votre serveur reçoit l’image et ne la garde pas.',
   Off: 'Désactivé',
   'Off keeps them out of inboxes and lock screens.':
     'Désactivé, ils n’apparaissent ni dans les boîtes de réception ni sur les écrans verrouillés.',
@@ -2592,19 +2587,9 @@ export default {
   'The day of this statement could not be read.': 'La date de ce relevé n’a pas pu être lue.',
   'The email could not be sent. Check SMTP_URL, and that the server can reach it.':
     'L’e-mail n’a pas pu être envoyé. Vérifiez SMTP_URL, et que le serveur peut l’atteindre.',
-  'The email with the file usually says what it is. The file is opened on this device. The file and its password are not sent to the server.':
-    'L’e-mail reçu avec le fichier l’indique en général. Le fichier est ouvert sur cet appareil. Le fichier et son mot de passe ne sont pas envoyés au serveur.',
   'The end date is before the next payment.': 'La date de fin est avant le prochain paiement.',
   'The file has no text.': 'Le fichier ne contient pas de texte.',
   'The file is empty.': 'Le fichier est vide.',
-  'The file is opened on this device, and only its rows are sent to the server.':
-    'Le fichier est ouvert sur cet appareil, et seules ses lignes sont envoyées au serveur.',
-  'The file is opened on this device. Its password and your PAN are not sent to the server.':
-    'Le fichier est ouvert sur cet appareil. Son mot de passe et votre PAN ne sont pas envoyés au serveur.',
-  'The file is opened on this device. The file, its password and your PAN are not sent to the server.':
-    'Le fichier est ouvert sur cet appareil. Le fichier, son mot de passe et votre PAN ne sont pas envoyés au serveur.',
-  'The file is opened on this device. The PDF, its password, your PAN, address and full account numbers are not sent to the server.':
-    'Le fichier est ouvert sur cet appareil. Le PDF, son mot de passe, votre PAN, votre adresse et les numéros de compte complets ne sont pas envoyés au serveur.',
   'The file is too large.': 'Le fichier est trop volumineux.',
   'The first day the share traded at its new price.': 'Le premier jour où l’action s’est échangée à son nouveau prix.',
   'The fund has no ISIN in this statement, so it cannot be recognised.':
@@ -3721,8 +3706,6 @@ export default {
     'Copiez l’adresse complète de cette page et collez-la ici.',
   'Open Google': 'Ouvrir Google',
   'Address of that page': 'Adresse de cette page',
-  'Remember the password on this device, and read new statements from my mail by itself':
-    'Retenir le mot de passe sur cet appareil et lire tout seul les nouveaux relevés de mes e-mails',
   'The file is from your mail.': 'Le fichier vient de vos e-mails.',
   'Investment statements from your mail': 'Relevés de placements de vos e-mails',
   'Should these be added?': 'Faut-il les ajouter ?',
@@ -3797,4 +3780,92 @@ export default {
     'Contient tout, sur téléphone et ordinateur. S’ouvre depuis sa propre icône, sans les barres du navigateur.',
   'On Android, open the menu of Chrome and choose “Install app”.':
     'Sur Android, ouvrez le menu de Chrome et choisissez « Installer l’application ».',
+  Statements: 'Relevés',
+  'The file is opened on this device. After the import, the PDF is kept on your server as it came, encrypted and only for you.':
+    'Le fichier est ouvert sur cet appareil. Après l’import, le PDF est conservé tel quel sur votre serveur, chiffré et pour vous seul.',
+  'Remember the password, and read new statements from my mail by itself':
+    'Retenir le mot de passe et lire automatiquement les nouveaux relevés de mes e-mails',
+  'Remember the password for the next file. It is saved encrypted on your server.':
+    'Retenir le mot de passe pour le prochain fichier. Il est enregistré chiffré sur votre serveur.',
+  'Your hints': 'Vos indices',
+  'The email with the file usually says what it is. The file is opened on this device.':
+    'L’e-mail qui contient le fichier l’indique en général. Le fichier est ouvert sur cet appareil.',
+  'Kept the original of a statement': 'Original d’un relevé conservé',
+  'Deleted the original of a statement': 'Original d’un relevé supprimé',
+  'Saved the password or hint of a file': 'Mot de passe ou indice d’un fichier enregistré',
+  'Deleted the password or hint of a file': 'Mot de passe ou indice d’un fichier supprimé',
+  'This looks like the weekly statement of funds from Upstox, which cannot be read yet. For your shares, import the trades file from Upstox under Investments.':
+    'Cela ressemble au relevé hebdomadaire de fonds d’Upstox, qui ne peut pas encore être lu. Pour vos actions, importez le fichier des opérations d’Upstox dans Placements.',
+  'This looks like the monthly demat statement from Upstox, which cannot be read yet. Import the statement of NSDL or CDSL instead, which has the same shares.':
+    'Cela ressemble au relevé demat mensuel d’Upstox, qui ne peut pas encore être lu. Importez plutôt le relevé de NSDL ou CDSL, qui contient les mêmes actions.',
+  'This is a statement of investments, and that part of the app is turned off on this server.':
+    'C’est un relevé de placements, et cette partie de l’app est désactivée sur ce serveur.',
+  'After the import, the original file is kept on your server, encrypted and only for you.':
+    'Après l’import, le fichier d’origine est conservé sur votre serveur, chiffré et pour vous seul.',
+  'A scan or photo is read by your server.': 'Un scan ou une photo est lu par votre serveur.',
+  'Saved, with the original file.': 'Enregistré, avec le fichier d’origine.',
+  'Find it from the file': 'Le trouver d’après le fichier',
+  'Statements of mutual funds (CAS), demat accounts, EPF and NPS can be chosen here too. They open on their own page.':
+    'Vous pouvez aussi choisir ici les relevés de fonds (CAS), de comptes demat, d’EPF et de NPS. Ils s’ouvrent sur leur propre page.',
+  'Another account': 'Autre compte',
+  'Which account is it for?': 'Pour quel compte est-ce ?',
+  'looks like a card, {what}.': 'ressemble à une carte, {what}.',
+  'looks like {what}.': 'ressemble à {what}.',
+  'Choose an account': 'Choisissez un compte',
+  'To have it found next time, put the name of the bank into the name of the account, or add its last digits on the page of the account.':
+    'Pour qu’il soit trouvé la prochaine fois, mettez le nom de la banque dans le nom du compte, ou ajoutez ses derniers chiffres sur la page du compte.',
+  'Leave it empty to try the passwords you saved.': 'Laissez vide pour essayer les mots de passe enregistrés.',
+  'The rows were imported, but the original file could not be kept.':
+    'Les lignes ont été importées, mais le fichier d’origine n’a pas pu être conservé.',
+  'The original file is kept for you.': 'Le fichier d’origine est conservé pour vous.',
+  'See statements': 'Voir les relevés',
+  'Keeping the original file…': 'Conservation du fichier d’origine…',
+  'Open the original file of {name}': 'Ouvrir le fichier d’origine de {name}',
+  'Original file': 'Fichier d’origine',
+  'From this statement': 'De ce relevé',
+  'EPF passbook': 'Livret EPF',
+  'NPS statement': 'Relevé NPS',
+  'Which one is it for?': 'Pour lequel est-ce ?',
+  'A new one': 'Un nouveau',
+  '{word} The original file is kept for you when you save.':
+    '{word} À l’enregistrement, le fichier d’origine est conservé pour vous.',
+  'The original files you imported, exactly as they came. They are encrypted on your server, and only you see them, also when an account is shared.':
+    'Les fichiers d’origine que vous avez importés, tels quels. Ils sont chiffrés sur votre serveur et vous seul les voyez, même si un compte est partagé.',
+  'No statements yet': 'Pas encore de relevé',
+  'From now on, each file you import is kept here. Older imports only kept their rows.':
+    'Désormais, chaque fichier importé est conservé ici. Des imports plus anciens, il ne reste que les lignes.',
+  'All accounts': 'Tous les comptes',
+  'Kept {createdAt}': 'Conservé {createdAt}',
+  'Opens with its password.': 'S’ouvre avec son mot de passe.',
+  'Delete the file {name}? The transactions that came from it stay.':
+    'Supprimer le fichier {name} ? Les opérations qui en viennent restent.',
+  'Passwords of files': 'Mots de passe des fichiers',
+  'Saved passwords are tried by themselves when you choose a protected file. If you would rather not save one, write down a hint. Both are encrypted, and only you see them.':
+    'Les mots de passe enregistrés sont essayés automatiquement quand vous choisissez un fichier protégé. Si vous préférez ne pas en enregistrer un, notez un indice. Les deux sont chiffrés et vous seul les voyez.',
+  'Password of a file': 'Mot de passe d’un fichier',
+  'This cannot be read any more. Enter it again.': 'Cela ne peut plus être lu. Saisissez-le à nouveau.',
+  'Hide the password of {name}': 'Masquer le mot de passe de {name}',
+  'Show the password of {name}': 'Afficher le mot de passe de {name}',
+  'HDFC card': 'Carte HDFC',
+  'With a name that is already there, the new password takes the place of the old one.':
+    'Avec un nom qui existe déjà, le nouveau mot de passe remplace l’ancien.',
+  'Leave it empty to save only a hint.': 'Laissez vide pour n’enregistrer qu’un indice.',
+  Hint: 'Indice',
+  'First four letters of my name, then day and month of birth':
+    'Les quatre premières lettres de mon nom, puis jour et mois de naissance',
+  'Download your equity tradebook or order history from your broker as CSV or Excel, from your first trade until today. The original file is kept for you after the import.':
+    'Téléchargez chez votre courtier le tradebook d’actions ou l’historique des ordres en CSV ou Excel, de votre première opération à aujourd’hui. Après l’import, le fichier d’origine est conservé pour vous.',
+  'This file was saved with another APP_SECRET. Put the old one back to open it.':
+    'Ce fichier a été enregistré avec un autre APP_SECRET. Remettez l’ancien pour l’ouvrir.',
+  'This file was changed outside the app and cannot be trusted.':
+    'Ce fichier a été modifié en dehors de l’app et n’est pas fiable.',
+  'Choose a CSV, Excel or PDF file, or a picture.': 'Choisissez un fichier CSV, Excel ou PDF, ou une image.',
+  'There is no room for more statements. Delete some you no longer need.':
+    'Il n’y a plus de place pour d’autres relevés. Supprimez ceux dont vous n’avez plus besoin.',
+  'Enter the password, or a hint for it.': 'Saisissez le mot de passe ou un indice.',
+  'You can save up to {v1} passwords. Delete some you no longer need.':
+    'Vous pouvez enregistrer jusqu’à {v1} mots de passe. Supprimez ceux dont vous n’avez plus besoin.',
+  'Password not found.': 'Mot de passe introuvable.',
+  'Keep the original file': 'Conserver le fichier d’origine',
+  'until {to}': 'jusqu’au {to}',
 } satisfies Texts;

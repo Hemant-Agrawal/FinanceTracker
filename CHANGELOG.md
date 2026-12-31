@@ -7,7 +7,10 @@ What people notice in each version. The release takes its notes from here, and t
 ### New
 
 - **Bank mail:** connect your Gmail, and payments are read from the emails of your bank. One that also came as a text message counts once. Mail with an unconfirmed sender, second mails and unusually large payments wait for your approval.
-- **CAS from your mail:** statements of CAMS, KFintech, NSDL and CDSL are found in Gmail. With the password remembered on your device, they are read by themselves, and wait for you when something does not fit.
+- **CAS from your mail:** statements of CAMS, KFintech, NSDL and CDSL are found in Gmail. With the password remembered, they are read by themselves, and wait for you when something does not fit.
+- **Statements are kept:** the original of every file you import, from bank and card statements to CAS, EPF and trade files, is kept encrypted on your server. Open it again under **Statements**, next to the import, or from a transaction. Only you see your files.
+- **Passwords of files:** let the app remember a password, or write down a hint. Saved passwords are tried by themselves on the next protected file.
+- **The app finds out what a file is:** choose any statement under **Import**. The bank, the account and the kind of statement are recognised, and the app asks when it is not sure.
 - **App for Android and iOS:** a first version with login, Today, accounts, and transactions with search and filters. It is not in the app stores yet. To build it yourself, see `apps/mobile`.
 - **Get the app** under **Settings** downloads the app for Android, and shows how to add the website to the home screen of an iPhone. The app has its own version, apart from that of the server.
 

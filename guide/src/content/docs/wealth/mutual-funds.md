@@ -18,7 +18,7 @@ Summary statements and scans do not work.
 3. Choose the account and the file, and enter the password.
 4. Look through the funds, then import.
 
-Your browser opens the PDF. The file, its password and your PAN are never sent to the server.
+Your browser opens the PDF. After the import, it is [kept on your server](../../money/kept-statements/), encrypted and only for you. The password is saved only if you ask for it.
 
 Every line is checked against the unit balance printed in the file. A fund that does not add up is not imported, and you see why.
 

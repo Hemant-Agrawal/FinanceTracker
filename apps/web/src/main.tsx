@@ -11,6 +11,7 @@ import { ApiKeysPage } from '@/pages/api-keys';
 import { AssistantsPage } from '@/pages/assistants';
 import { BillsPage } from '@/pages/bills';
 import { ImportPage } from '@/pages/import';
+import { StatementsPage } from '@/pages/statements';
 import { SplitFriendPage } from '@/pages/split-friend';
 import { SplitGroupPage } from '@/pages/split-group';
 import { SplittingPage } from '@/pages/splitting';
@@ -81,6 +82,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="transactions" element={<TransactionsPage />} />
               <Route path="accounts" element={<AccountsPage />} />
               <Route path="import" element={<ImportPage />} />
+              <Route path="statements" element={<StatementsPage />} />
               <Route path="import/wallet" element={<WalletImportPage />} />
               <Route path="assistants" element={<AssistantsPage />} />
               <Route path="bills" element={<BillsPage />} />

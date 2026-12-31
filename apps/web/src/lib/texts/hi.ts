@@ -670,7 +670,6 @@ export default {
   '{word} Add one to the same space first. {link}': '{word} पहले इसी स्पेस में एक जोड़ें। {link}',
   '{word} into {category}': '{category} में {word}',
   '{word} Nothing is added before you have checked the rows.': '{word} जब तक आप एंट्री जाँच नहीं लेते, कुछ नहीं जोड़ा जाता।',
-  '{word} The file stays on this device.': '{word} फ़ाइल इसी डिवाइस पर रहती है।',
   '{word} then, in {currencyName}': 'उस दिन {word}, {currencyName} में',
   '{word} today, in {currencyName}': 'आज {word}, {currencyName} में',
   '{years} years': '{years} साल',
@@ -1233,8 +1232,6 @@ export default {
   'Download {label}': '{label} डाउनलोड करें',
   'Download the statement from your bank or card as CSV, Excel or PDF, and check it here before anything is saved.':
     'अपने बैंक या कार्ड का स्टेटमेंट CSV, Excel या PDF में डाउनलोड करें, और कुछ भी सेव होने से पहले उसे यहाँ जाँच लें।',
-  'Download your equity tradebook or order history from your broker as CSV or Excel, from your first trade until today. The file itself is not kept.':
-    'अपने ब्रोकर से इक्विटी ट्रेडबुक या ऑर्डर हिस्ट्री CSV या Excel में डाउनलोड करें, अपने पहले ट्रेड से आज तक की। फ़ाइल खुद यहाँ नहीं रखी जाती।',
   'Downloads the public price list from amfiindia.com once a day and keeps only the prices of funds people here hold. AMFI allows its site for personal, non-commercial use, so check that this fits you. When off, prices come from your statements.':
     'दिन में एक बार amfiindia.com से सार्वजनिक कीमत सूची डाउनलोड करता है और सिर्फ़ उन फ़ंड की कीमतें रखता है जो यहाँ लोगों के पास हैं। AMFI अपनी साइट के निजी, गैर-व्यावसायिक इस्तेमाल की ही अनुमति देता है, इसलिए देख लें कि यह आपके लिए ठीक है। बंद होने पर कीमतें आपके स्टेटमेंट से ली जाती हैं।',
   'Downloads the public reference rates of the European Central Bank once a day, for accounts in other currencies. Nothing about people here is sent. When off, or for currencies it does not list such as the dirham, people type the rate themselves.':
@@ -1922,8 +1919,6 @@ export default {
   'of {title}': '{title} के लिए',
   'Of a program that answers like OpenAI, such as Ollama or LM Studio. It usually ends in /v1. From inside Docker, localhost is not your computer: use its address in your network.':
     'ऐसे प्रोग्राम का पता जो OpenAI की तरह जवाब देता है, जैसे Ollama या LM Studio। यह आम तौर पर /v1 पर खत्म होता है। Docker के अंदर से localhost आपका कंप्यूटर नहीं होता: अपने नेटवर्क में उसका पता डालें।',
-  'Of a scan or photo, your server gets the picture, and does not keep it.':
-    'स्कैन या फ़ोटो हो तो तस्वीर आपके सर्वर को भेजी जाती है, पर वह उसे रखता नहीं है।',
   Off: 'बंद',
   'Off keeps them out of inboxes and lock screens.': 'बंद रखने पर रकम इनबॉक्स और लॉक स्क्रीन पर नहीं दिखती।',
   'Off-server storage could not be reached.': 'बाहरी स्टोरेज तक नहीं पहुँचा जा सका।',
@@ -2490,19 +2485,9 @@ export default {
   'The day of this statement could not be read.': 'इस स्टेटमेंट की तारीख पढ़ी नहीं जा सकी।',
   'The email could not be sent. Check SMTP_URL, and that the server can reach it.':
     'ईमेल नहीं भेजा जा सका। SMTP_URL जाँचें, और यह भी कि सर्वर उस तक पहुँच पा रहा है।',
-  'The email with the file usually says what it is. The file is opened on this device. The file and its password are not sent to the server.':
-    'पासवर्ड क्या है, यह आम तौर पर फ़ाइल वाले ईमेल में लिखा होता है। फ़ाइल इसी डिवाइस पर खुलती है। फ़ाइल और उसका पासवर्ड सर्वर को नहीं भेजे जाते।',
   'The end date is before the next payment.': 'आखिरी तारीख अगले पेमेंट से पहले की है।',
   'The file has no text.': 'फ़ाइल में कोई टेक्स्ट नहीं है।',
   'The file is empty.': 'फ़ाइल खाली है।',
-  'The file is opened on this device, and only its rows are sent to the server.':
-    'फ़ाइल इसी डिवाइस पर खुलती है, और सर्वर को सिर्फ़ उसकी लाइनें भेजी जाती हैं।',
-  'The file is opened on this device. Its password and your PAN are not sent to the server.':
-    'फ़ाइल इसी डिवाइस पर खुलती है। उसका पासवर्ड और आपका PAN सर्वर पर नहीं भेजे जाते।',
-  'The file is opened on this device. The file, its password and your PAN are not sent to the server.':
-    'फ़ाइल इसी डिवाइस पर खुलती है। फ़ाइल, उसका पासवर्ड और आपका PAN सर्वर पर नहीं भेजे जाते।',
-  'The file is opened on this device. The PDF, its password, your PAN, address and full account numbers are not sent to the server.':
-    'फ़ाइल इसी डिवाइस पर खुलती है। PDF, उसका पासवर्ड, आपका PAN, पता और पूरे खाता नंबर सर्वर को नहीं भेजे जाते।',
   'The file is too large.': 'फ़ाइल बहुत बड़ी है।',
   'The first day the share traded at its new price.': 'जिस दिन शेयर पहली बार नई कीमत पर ट्रेड हुआ।',
   'The fund has no ISIN in this statement, so it cannot be recognised.':
@@ -3577,8 +3562,6 @@ export default {
   'Copy the whole address of that page, and paste it here.': 'उस पेज का पूरा पता कॉपी करें और यहाँ पेस्ट करें।',
   'Open Google': 'Google खोलें',
   'Address of that page': 'उस पेज का पता',
-  'Remember the password on this device, and read new statements from my mail by itself':
-    'इस डिवाइस पर पासवर्ड याद रखें और मेरे ईमेल से नए स्टेटमेंट अपने आप पढ़ें',
   'The file is from your mail.': 'यह फ़ाइल आपके ईमेल से है।',
   'Investment statements from your mail': 'आपके ईमेल से निवेश स्टेटमेंट',
   'Should these be added?': 'क्या इन्हें जोड़ें?',
@@ -3649,4 +3632,88 @@ export default {
   'Has everything, on phones and computers. Opens from its own icon, without the bars of the browser.':
     'फ़ोन और कंप्यूटर पर सब कुछ मिलता है। अपने आइकन से खुलता है, ब्राउज़र की पट्टियों के बिना।',
   'On Android, open the menu of Chrome and choose “Install app”.': 'Android पर Chrome का मेन्यू खोलें और “ऐप इंस्टॉल करें” चुनें।',
+  Statements: 'स्टेटमेंट',
+  'The file is opened on this device. After the import, the PDF is kept on your server as it came, encrypted and only for you.':
+    'फ़ाइल इसी डिवाइस पर खुलती है। इंपोर्ट के बाद PDF जैसी आई वैसी ही आपके सर्वर पर रखी जाती है, एन्क्रिप्ट करके और सिर्फ़ आपके लिए।',
+  'Remember the password, and read new statements from my mail by itself':
+    'पासवर्ड याद रखें, और मेरे मेल से नए स्टेटमेंट अपने आप पढ़ें',
+  'Remember the password for the next file. It is saved encrypted on your server.':
+    'अगली फ़ाइल के लिए पासवर्ड याद रखें। यह आपके सर्वर पर एन्क्रिप्ट करके रखा जाता है।',
+  'Your hints': 'आपके संकेत',
+  'The email with the file usually says what it is. The file is opened on this device.':
+    'जिस ईमेल में फ़ाइल आई, उसमें आम तौर पर पासवर्ड बताया होता है। फ़ाइल इसी डिवाइस पर खुलती है।',
+  'Kept the original of a statement': 'स्टेटमेंट की मूल फ़ाइल रखी',
+  'Deleted the original of a statement': 'स्टेटमेंट की मूल फ़ाइल हटाई',
+  'Saved the password or hint of a file': 'फ़ाइल का पासवर्ड या संकेत सहेजा',
+  'Deleted the password or hint of a file': 'फ़ाइल का पासवर्ड या संकेत हटाया',
+  'This looks like the weekly statement of funds from Upstox, which cannot be read yet. For your shares, import the trades file from Upstox under Investments.':
+    'यह Upstox का साप्ताहिक फ़ंड स्टेटमेंट लगता है, जिसे अभी पढ़ा नहीं जा सकता। अपने शेयरों के लिए निवेश में Upstox की ट्रेड फ़ाइल इंपोर्ट करें।',
+  'This looks like the monthly demat statement from Upstox, which cannot be read yet. Import the statement of NSDL or CDSL instead, which has the same shares.':
+    'यह Upstox का मासिक demat स्टेटमेंट लगता है, जिसे अभी पढ़ा नहीं जा सकता। इसकी जगह NSDL या CDSL का स्टेटमेंट इंपोर्ट करें, जिसमें यही शेयर होते हैं।',
+  'This is a statement of investments, and that part of the app is turned off on this server.':
+    'यह निवेश का स्टेटमेंट है, और ऐप का वह हिस्सा इस सर्वर पर बंद है।',
+  'After the import, the original file is kept on your server, encrypted and only for you.':
+    'इंपोर्ट के बाद मूल फ़ाइल आपके सर्वर पर रखी जाती है, एन्क्रिप्ट करके और सिर्फ़ आपके लिए।',
+  'A scan or photo is read by your server.': 'स्कैन या फ़ोटो आपका सर्वर पढ़ता है।',
+  'Saved, with the original file.': 'मूल फ़ाइल के साथ सहेजा गया।',
+  'Find it from the file': 'फ़ाइल से पता करें',
+  'Statements of mutual funds (CAS), demat accounts, EPF and NPS can be chosen here too. They open on their own page.':
+    'म्यूचुअल फ़ंड (CAS), demat खाते, EPF और NPS के स्टेटमेंट भी यहाँ चुने जा सकते हैं। वे अपने पेज पर खुलते हैं।',
+  'Another account': 'दूसरा खाता',
+  'Which account is it for?': 'यह किस खाते के लिए है?',
+  'looks like a card, {what}.': 'कार्ड लगता है, {what}।',
+  'looks like {what}.': '{what} लगता है।',
+  'Choose an account': 'खाता चुनें',
+  'To have it found next time, put the name of the bank into the name of the account, or add its last digits on the page of the account.':
+    'अगली बार यह अपने आप मिल जाए, इसके लिए खाते के नाम में बैंक का नाम लिखें, या खाते के पेज पर उसके आखिरी अंक जोड़ें।',
+  'Leave it empty to try the passwords you saved.': 'सहेजे हुए पासवर्ड आज़माने के लिए इसे खाली छोड़ें।',
+  'The rows were imported, but the original file could not be kept.': 'पंक्तियाँ इंपोर्ट हो गईं, पर मूल फ़ाइल नहीं रखी जा सकी।',
+  'The original file is kept for you.': 'मूल फ़ाइल आपके लिए रख ली गई है।',
+  'See statements': 'स्टेटमेंट देखें',
+  'Keeping the original file…': 'मूल फ़ाइल रखी जा रही है…',
+  'Open the original file of {name}': '{name} की मूल फ़ाइल खोलें',
+  'Original file': 'मूल फ़ाइल',
+  'From this statement': 'इस स्टेटमेंट से',
+  'EPF passbook': 'EPF पासबुक',
+  'NPS statement': 'NPS स्टेटमेंट',
+  'Which one is it for?': 'यह किसके लिए है?',
+  'A new one': 'नया',
+  '{word} The original file is kept for you when you save.': '{word} सहेजने पर मूल फ़ाइल आपके लिए रख ली जाती है।',
+  'The original files you imported, exactly as they came. They are encrypted on your server, and only you see them, also when an account is shared.':
+    'आपकी इंपोर्ट की हुई मूल फ़ाइलें, जैसी आई थीं वैसी ही। वे आपके सर्वर पर एन्क्रिप्ट हैं और सिर्फ़ आप उन्हें देखते हैं, चाहे खाता साझा हो।',
+  'No statements yet': 'अभी कोई स्टेटमेंट नहीं',
+  'From now on, each file you import is kept here. Older imports only kept their rows.':
+    'अब से आपकी इंपोर्ट की हुई हर फ़ाइल यहाँ रखी जाएगी। पुराने इंपोर्ट की सिर्फ़ पंक्तियाँ रखी गई थीं।',
+  'All accounts': 'सभी खाते',
+  'Kept {createdAt}': '{createdAt} को रखा गया',
+  'Opens with its password.': 'अपने पासवर्ड से खुलती है।',
+  'Delete the file {name}? The transactions that came from it stay.': 'फ़ाइल {name} हटाएँ? उससे आए लेनदेन बने रहेंगे।',
+  'Passwords of files': 'फ़ाइलों के पासवर्ड',
+  'Saved passwords are tried by themselves when you choose a protected file. If you would rather not save one, write down a hint. Both are encrypted, and only you see them.':
+    'पासवर्ड वाली फ़ाइल चुनने पर सहेजे हुए पासवर्ड अपने आप आज़माए जाते हैं। पासवर्ड नहीं सहेजना चाहते तो संकेत लिख लें। दोनों एन्क्रिप्ट रहते हैं और सिर्फ़ आप उन्हें देखते हैं।',
+  'Password of a file': 'फ़ाइल का पासवर्ड',
+  'This cannot be read any more. Enter it again.': 'इसे अब पढ़ा नहीं जा सकता। इसे फिर से डालें।',
+  'Hide the password of {name}': '{name} का पासवर्ड छिपाएँ',
+  'Show the password of {name}': '{name} का पासवर्ड दिखाएँ',
+  'HDFC card': 'HDFC कार्ड',
+  'With a name that is already there, the new password takes the place of the old one.':
+    'पहले से मौजूद नाम देने पर नया पासवर्ड पुराने की जगह ले लेता है।',
+  'Leave it empty to save only a hint.': 'सिर्फ़ संकेत सहेजने के लिए इसे खाली छोड़ें।',
+  Hint: 'संकेत',
+  'First four letters of my name, then day and month of birth': 'मेरे नाम के पहले चार अक्षर, फिर जन्म का दिन और महीना',
+  'Download your equity tradebook or order history from your broker as CSV or Excel, from your first trade until today. The original file is kept for you after the import.':
+    'अपने ब्रोकर से equity tradebook या ऑर्डर हिस्ट्री CSV या Excel में डाउनलोड करें, पहले ट्रेड से आज तक की। इंपोर्ट के बाद मूल फ़ाइल आपके लिए रख ली जाती है।',
+  'This file was saved with another APP_SECRET. Put the old one back to open it.':
+    'यह फ़ाइल किसी दूसरे APP_SECRET के साथ सहेजी गई थी। इसे खोलने के लिए पुराना वापस लगाएँ।',
+  'This file was changed outside the app and cannot be trusted.':
+    'यह फ़ाइल ऐप के बाहर बदली गई है और इस पर भरोसा नहीं किया जा सकता।',
+  'Choose a CSV, Excel or PDF file, or a picture.': 'CSV, Excel या PDF फ़ाइल चुनें, या कोई तस्वीर।',
+  'There is no room for more statements. Delete some you no longer need.':
+    'और स्टेटमेंट के लिए जगह नहीं है। जिनकी ज़रूरत नहीं, उन्हें हटाएँ।',
+  'Enter the password, or a hint for it.': 'पासवर्ड या उसका संकेत डालें।',
+  'You can save up to {v1} passwords. Delete some you no longer need.':
+    'आप ज़्यादा से ज़्यादा {v1} पासवर्ड सहेज सकते हैं। जिनकी ज़रूरत नहीं, उन्हें हटाएँ।',
+  'Password not found.': 'पासवर्ड नहीं मिला।',
+  'Keep the original file': 'मूल फ़ाइल रखें',
+  'until {to}': '{to} तक',
 } satisfies Texts;
