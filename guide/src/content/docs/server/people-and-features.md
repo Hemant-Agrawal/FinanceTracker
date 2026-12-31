@@ -11,7 +11,8 @@ Nobody can sign up alone.
 
 - **Add someone** creates a login with a first password. Give it to them yourself. They must choose their own when they sign in.
 - **Send a link instead** makes an invite link. It works for 7 days.
-- **Create password reset link** helps someone who forgot theirs. It works for 2 hours.
+- **Reset link** helps someone who forgot their password. It works for 2 hours.
+- With [email set up](../../server/settings/), **Email an invite** and **Email reset link** send the link for you. It is shown too, in case the email does not arrive.
 - **Block** logs someone out and keeps them out. Their data stays.
 - **Server role** makes someone an admin. At least one working admin always remains.
 

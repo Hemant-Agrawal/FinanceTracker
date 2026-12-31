@@ -2,7 +2,7 @@ import type { Transaction } from '@richebutler/contract';
 import { Amount } from '@/ui/amount';
 
 /** Green for money that came, red for money that went, blue for money that only moved. */
-export function directionOf(row: Transaction): 'in' | 'out' | 'moved' | null {
+function directionOf(row: Transaction): 'in' | 'out' | 'moved' | null {
   if (row.type === 'opening' || row.amount === 0) return null;
   if (row.type === 'transfer') return 'moved';
   return row.amount > 0 ? 'in' : 'out';

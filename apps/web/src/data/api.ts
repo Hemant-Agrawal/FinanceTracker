@@ -294,6 +294,7 @@ export async function logOut(): Promise<void> {
 export const setUp = (body: { name: string; email: string; password: string }) => request('POST', '/setup', body);
 export const join = (body: { token: string; name: string; email: string; password: string }) =>
   request('POST', '/join', body);
+export const askForReset = (email: string) => request('POST', '/forgot', { email });
 export const resetPassword = (body: { token: string; password: string }) => request('POST', '/reset', body);
 
 // Reading
@@ -887,8 +888,8 @@ export const useChangeMember = (spaceId: string) =>
 export const useInvite = () =>
   useMutation({
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['links'] }),
-    mutationFn: (target?: { spaceId: string; role: SpaceRole; personId?: string }) =>
-      request<CreatedLink>('POST', '/invites', { target }),
+    mutationFn: ({ email, ...target }: { spaceId?: string; role?: SpaceRole; personId?: string; email?: string }) =>
+      request<CreatedLink>('POST', '/invites', { target: target.spaceId ? target : undefined, email }),
   });
 
 export const useResetLink = () =>

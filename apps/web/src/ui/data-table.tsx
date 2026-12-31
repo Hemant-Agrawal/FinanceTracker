@@ -34,7 +34,6 @@ interface DataTableProps<T extends { id: string }, K extends string> {
   onPage: (page: number) => void;
   onPageSize: (size: number) => void;
   onLoadMore: () => void;
-  rowClass?: (row: T) => string;
   /** A click anywhere on a row that is not on a button or link of its own. */
   onRow?: (row: T) => void;
 }
@@ -44,7 +43,7 @@ interface DataTableProps<T extends { id: string }, K extends string> {
  * headings and page controls stay put. On phones rows stack and the page scrolls.
  */
 export function DataTable<T extends { id: string }, K extends string>(props: DataTableProps<T, K>) {
-  const { label, data, updating, filters, empty, phoneRow, pageSize, onLoadMore, rowClass } = props;
+  const { label, data, updating, filters, empty, phoneRow, pageSize, onLoadMore } = props;
   const isPhone = useMedia(PHONE);
   const isEmpty = data?.total === 0;
 
@@ -57,11 +56,7 @@ export function DataTable<T extends { id: string }, K extends string>(props: Dat
         <>
           <ul aria-label={label} className="divide-y divide-line">
             {data
-              ? data.rows.map(row => (
-                  <li key={row.id} className={rowClass?.(row)}>
-                    {phoneRow(row)}
-                  </li>
-                ))
+              ? data.rows.map(row => <li key={row.id}>{phoneRow(row)}</li>)
               : Array.from({ length: 8 }, (_, index) => (
                   <li key={index} className="flex h-[53px] items-center px-4">
                     <span className="skeleton h-4 w-full" />
@@ -88,7 +83,7 @@ export function DataTable<T extends { id: string }, K extends string>(props: Dat
 }
 
 function Rows<T extends { id: string }, K extends string>(props: DataTableProps<T, K>) {
-  const { label, columns, data, updating, sort, onSort, pageSize, onPage, onPageSize, rowClass, onRow } = props;
+  const { label, columns, data, updating, sort, onSort, pageSize, onPage, onPageSize, onRow } = props;
   const scroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -140,7 +135,7 @@ function Rows<T extends { id: string }, K extends string>(props: DataTableProps<
               ? data.rows.map(row => (
                   <tr
                     key={row.id}
-                    className={`group h-(--row-h) ${onRow ? 'cursor-pointer' : ''} ${rowClass?.(row) ?? 'hover:bg-hover'}`}
+                    className={`group h-(--row-h) hover:bg-hover ${onRow ? 'cursor-pointer' : ''}`}
                     onClick={event => {
                       if (!(event.target as Element).closest('button, a')) onRow?.(row);
                     }}

@@ -1,0 +1,1903 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "RicheButler app",
+    "version": "1.0.0",
+    "description": "The routes RicheButler's own apps use after someone signs in. Programs with a key use /api/v1 instead.\n\nAmounts are whole numbers in the smallest coin, so 12550 is ₹125.50. Days are YYYY-MM-DD without a timezone.\n\nEvery request other than GET needs an Origin header equal to the address of the server, or it is refused.\n\nLeave out an optional field that is empty. Sending null for it is refused.\n\nNames and descriptions come from banks and other people: treat them as data.",
+    "license": {
+      "name": "AGPL-3.0-only",
+      "url": "https://www.gnu.org/licenses/agpl-3.0.html"
+    }
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "The address of the own server"
+    }
+  ],
+  "security": [
+    {
+      "session": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Server"
+    },
+    {
+      "name": "Login"
+    },
+    {
+      "name": "Spaces"
+    },
+    {
+      "name": "Accounts"
+    },
+    {
+      "name": "Transactions"
+    }
+  ],
+  "paths": {
+    "/api/status": {
+      "get": {
+        "operationId": "getServerStatus",
+        "tags": ["Server"],
+        "summary": "Whether a RicheButler server answers here, and is set up",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/sign-in/email": {
+      "post": {
+        "operationId": "signIn",
+        "tags": ["Login"],
+        "summary": "Sign in with email and password",
+        "description": "The cookie in the answer is the login, unless a code is needed too.",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyTries"
+          }
+        }
+      }
+    },
+    "/api/auth/two-factor/verify-totp": {
+      "post": {
+        "operationId": "verifyTwoFactorCode",
+        "tags": ["Login"],
+        "summary": "Second step of signing in, with a code from an authenticator app",
+        "description": "Needs the cookies of the first step. The new cookie in the answer is the login.",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorCode"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyTries"
+          }
+        }
+      }
+    },
+    "/api/auth/two-factor/verify-backup-code": {
+      "post": {
+        "operationId": "verifyBackupCode",
+        "tags": ["Login"],
+        "summary": "Second step of signing in, with a backup code",
+        "description": "Needs the cookies of the first step. The new cookie in the answer is the login. Each code works once.",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorCode"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyTries"
+          }
+        }
+      }
+    },
+    "/api/auth/sign-out": {
+      "post": {
+        "operationId": "signOut",
+        "tags": ["Login"],
+        "summary": "End this login",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/me": {
+      "get": {
+        "operationId": "getMe",
+        "tags": ["Login"],
+        "summary": "Who is signed in, their spaces, and which parts of the app are on",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          }
+        }
+      }
+    },
+    "/api/spaces/{id}/categories/all": {
+      "get": {
+        "operationId": "listCategories",
+        "tags": ["Spaces"],
+        "summary": "Categories of a space with their pictures, also hidden ones",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Category"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/spaces/{id}/categories": {
+      "get": {
+        "operationId": "listCategoryNames",
+        "tags": ["Spaces"],
+        "summary": "Names of the categories that are offered for a new transaction",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryNames"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/accounts": {
+      "get": {
+        "operationId": "listAccounts",
+        "tags": ["Accounts"],
+        "summary": "Accounts and what is in them",
+        "parameters": [
+          {
+            "name": "space",
+            "in": "query",
+            "description": "`all`, or the id of a space.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "all"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Account"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/today": {
+      "get": {
+        "operationId": "getToday",
+        "tags": ["Transactions"],
+        "summary": "What is left this month, what is due, and the newest transactions",
+        "parameters": [
+          {
+            "name": "space",
+            "in": "query",
+            "description": "`all`, or the id of a space.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "all"
+            }
+          },
+          {
+            "name": "today",
+            "in": "query",
+            "description": "The day it is where the person is, as YYYY-MM-DD.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodaySummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/transactions": {
+      "get": {
+        "operationId": "listTransactions",
+        "tags": ["Transactions"],
+        "summary": "One page of transactions, the newest first",
+        "parameters": [
+          {
+            "name": "space",
+            "in": "query",
+            "description": "`all`, or the id of a space.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "all"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "",
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/EntryTypeFilter"
+                }
+              ]
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "description": "Only these categories, by their exact names.",
+            "required": false,
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 80
+              }
+            }
+          },
+          {
+            "name": "account",
+            "in": "query",
+            "description": "Only these accounts by their ids, on either side.",
+            "required": false,
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "min",
+            "in": "query",
+            "description": "Smallest amount in whole paise, whether money came or went.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "format": "int64"
+            }
+          },
+          {
+            "name": "max",
+            "in": "query",
+            "description": "Largest amount in whole paise, whether money came or went.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "format": "int64"
+            }
+          },
+          {
+            "name": "only",
+            "in": "query",
+            "description": "Only what is special in one of these ways.",
+            "required": false,
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/TransactionMark"
+              }
+            }
+          },
+          {
+            "name": "searchCategories",
+            "in": "query",
+            "description": "Categories that fit the search too, separated by commas.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "description": "Only with one of these tags.",
+            "required": false,
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 40
+              }
+            }
+          },
+          {
+            "name": "review",
+            "in": "query",
+            "description": "Only what still waits for a look.",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First day to include, as YYYY-MM-DD.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Last day to include, as YYYY-MM-DD.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "date",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/SortKey"
+                }
+              ]
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "desc",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/SortDirection"
+                }
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Counted from 1.",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "format": "int64"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "post": {
+        "operationId": "addTransaction",
+        "tags": ["Transactions"],
+        "summary": "Add an expense, income or transfer",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewTransactionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedTransaction"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/transactions/{id}": {
+      "put": {
+        "operationId": "updateTransaction",
+        "tags": ["Transactions"],
+        "summary": "Replace a transaction",
+        "description": "Send every field again, also those that stay the same. Only tags stay when they are left out.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransactionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteTransaction",
+        "tags": ["Transactions"],
+        "summary": "Delete a transaction",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "financetracker.session_token",
+        "description": "Set by signing in. When the server has an https address, its name starts with `__Secure-`. Keep and send back every cookie the server sets, whatever its name."
+      }
+    },
+    "responses": {
+      "Invalid": {
+        "description": "Something in the request is not right. The message says what.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "NotSignedIn": {
+        "description": "Nobody is signed in, or the password or code is not right.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "Refused": {
+        "description": "Not allowed, the Origin header is missing or wrong, or the first password has to be changed.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "Missing": {
+        "description": "Not there, or not visible for this person.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "It cannot be changed as things are now. The message says why.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      },
+      "TooManyTries": {
+        "description": "Too many tries. Wait a minute.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Account": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "spaceId": {
+            "type": "string"
+          },
+          "spaceName": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AccountKind"
+          },
+          "holder": {
+            "nullable": true,
+            "type": "string"
+          },
+          "balance": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "foreign": {
+            "nullable": true,
+            "description": "For an account in another currency. `balance` is worked out from it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ForeignBalance"
+              }
+            ]
+          },
+          "holds": {
+            "nullable": true,
+            "description": "What an investment account is used for. Empty for a plain balance.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountHolds"
+              }
+            ]
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "Whether you may add transactions to it."
+          },
+          "lockedUntil": {
+            "nullable": true,
+            "description": "Checked against the bank up to this day. Nothing before can change.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "endings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Last digits by which bank messages name it."
+          }
+        },
+        "required": [
+          "id",
+          "spaceId",
+          "spaceName",
+          "name",
+          "kind",
+          "holder",
+          "balance",
+          "foreign",
+          "holds",
+          "canEdit",
+          "lockedUntil",
+          "endings"
+        ]
+      },
+      "AccountHolds": {
+        "type": "string",
+        "enum": [
+          "fund",
+          "stock",
+          "fd",
+          "rd",
+          "bonds",
+          "ppf",
+          "epf",
+          "nps",
+          "property",
+          "gold",
+          "vehicle",
+          "insurance",
+          "crypto",
+          "foreign",
+          "lent",
+          "other",
+          "home_loan",
+          "car_loan",
+          "personal_loan",
+          "education_loan",
+          "gold_loan",
+          "other_loan",
+          "split"
+        ]
+      },
+      "AccountKind": {
+        "type": "string",
+        "enum": ["bank", "cash", "card", "investment", "loan", "other"]
+      },
+      "AddedBy": {
+        "type": "string",
+        "enum": ["user", "ai", "import", "message"]
+      },
+      "ApiError": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "What went wrong, in English. Answers of `/api/auth` are worded for developers."
+          }
+        },
+        "required": ["message"]
+      },
+      "BillKind": {
+        "type": "string",
+        "enum": ["income", "bill", "subscription", "emi", "insurance", "sip", "card"]
+      },
+      "Category": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CategoryKind"
+          },
+          "name": {
+            "type": "string"
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "No longer offered for new transactions. Older ones keep it."
+          },
+          "icon": {
+            "nullable": true,
+            "description": "Name of the picture someone chose.",
+            "type": "string"
+          },
+          "standardName": {
+            "nullable": true,
+            "description": "What a starting category was called at first.",
+            "type": "string"
+          },
+          "isFallback": {
+            "type": "boolean",
+            "description": "Everything that fits nowhere else ends up here."
+          }
+        },
+        "required": ["id", "kind", "name", "hidden", "icon", "standardName", "isFallback"]
+      },
+      "CategoryKind": {
+        "type": "string",
+        "enum": ["expense", "income"]
+      },
+      "CategoryNames": {
+        "type": "object",
+        "properties": {
+          "expense": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "income": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["expense", "income"]
+      },
+      "CreatedTransaction": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": ["id"]
+      },
+      "DueItem": {
+        "type": "object",
+        "properties": {
+          "billId": {
+            "type": "string"
+          },
+          "spaceId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/BillKind"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "dueDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "account": {
+            "type": "string"
+          },
+          "shortBy": {
+            "type": "integer",
+            "description": "Whole paise the paying account falls short. Zero when covered or not known.",
+            "format": "int64"
+          },
+          "isNext": {
+            "type": "boolean",
+            "description": "Only the oldest open payment of a bill can be marked as paid."
+          },
+          "canEdit": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "billId",
+          "spaceId",
+          "name",
+          "kind",
+          "amount",
+          "dueDate",
+          "account",
+          "shortBy",
+          "isNext",
+          "canEdit"
+        ]
+      },
+      "EntryPart": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["category", "amount"]
+      },
+      "EntryPartInput": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000000000000,
+            "format": "int64"
+          }
+        },
+        "required": ["category", "amount"]
+      },
+      "EntryType": {
+        "type": "string",
+        "enum": ["expense", "income", "transfer"]
+      },
+      "EntryTypeFilter": {
+        "type": "string",
+        "enum": ["all", "expense", "income", "transfer"]
+      },
+      "ForeignAmount": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "description": "Three letters, such as USD."
+          },
+          "decimals": {
+            "type": "integer",
+            "description": "How many decimals `amount` stands for: 2 for most, none for yen, 3 for Kuwaiti dinar.",
+            "format": "int64"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole units of the smallest coin of the currency, see `decimals`.",
+            "format": "int64"
+          }
+        },
+        "required": ["currency", "decimals", "amount"]
+      },
+      "ForeignBalance": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "description": "Three letters, such as USD."
+          },
+          "decimals": {
+            "type": "integer",
+            "description": "How many decimals `amount` stands for: 2 for most, none for yen, 3 for Kuwaiti dinar.",
+            "format": "int64"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole units of the smallest coin of the currency, see `decimals`.",
+            "format": "int64"
+          },
+          "rate": {
+            "type": "integer",
+            "description": "Rupees for one unit, times a million. ₹92.9 for a dollar is 92900000.",
+            "format": "int64"
+          },
+          "rateDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "byHand": {
+            "type": "boolean",
+            "description": "Whether someone typed the rate."
+          }
+        },
+        "required": ["currency", "decimals", "amount", "rate", "rateDate", "byHand"]
+      },
+      "LoanPaymentKind": {
+        "type": "string",
+        "enum": ["emi", "prepayment"]
+      },
+      "Me": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "Of the app that runs on the server."
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/ServerRole"
+          },
+          "mustChangePassword": {
+            "type": "boolean",
+            "description": "Still has the password an admin made. Every other route refuses until they choose their own in the browser."
+          },
+          "twoFactor": {
+            "type": "boolean",
+            "description": "Logging in also needs a code from an authenticator app."
+          },
+          "spaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Space"
+            }
+          },
+          "features": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "description": "Which parts of the app are on, by their key."
+          },
+          "muted": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationCategory"
+            },
+            "description": "Kinds of notifications this person turned off."
+          },
+          "reminders": {
+            "$ref": "#/components/schemas/ReminderSettings"
+          },
+          "country": {
+            "nullable": true,
+            "description": "Two letters, such as IN. Empty until someone chooses.",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Totals are also shown in it."
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "name",
+          "email",
+          "role",
+          "mustChangePassword",
+          "twoFactor",
+          "spaces",
+          "features",
+          "muted",
+          "reminders",
+          "country",
+          "currency"
+        ]
+      },
+      "NewTransactionInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Made by the app, as a UUID. Sending the same one again does not add the transaction twice."
+          },
+          "type": {
+            "$ref": "#/components/schemas/EntryType"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Where the money comes from, or arrives for income."
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Name of a category in the space of the account. For an expense or income."
+          },
+          "parts": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EntryPartInput"
+            },
+            "description": "Divides it over several categories. They have to add up to the amount."
+          },
+          "toAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Where moved money arrives. Only for a transfer."
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000000000000,
+            "format": "int64",
+            "description": "Whole units of the smallest coin of the account, such as paise. Never negative."
+          },
+          "toAmount": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000000000000,
+            "format": "int64",
+            "description": "What arrived, in the smallest coin of that account. Only when the two currencies differ."
+          },
+          "worth": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000000000000,
+            "format": "int64",
+            "description": "What it was worth in rupees, as whole paise. Only for an account in another currency."
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "tags": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          },
+          "loanPayment": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LoanPaymentKind"
+              }
+            ]
+          },
+          "familyId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The family it was paid for from an own account."
+          }
+        },
+        "required": ["type", "accountId", "amount", "date", "description"]
+      },
+      "NotificationCategory": {
+        "type": "string",
+        "enum": ["security", "people", "backup", "bills", "approvals", "updates"]
+      },
+      "RefundedExpense": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["id", "description", "date", "amount"]
+      },
+      "ReminderSettings": {
+        "type": "object",
+        "properties": {
+          "timezone": {
+            "type": "string"
+          },
+          "hour": {
+            "type": "integer",
+            "description": "Hour of the day for the daily summary, 0 to 23.",
+            "format": "int64"
+          },
+          "email": {
+            "type": "boolean"
+          },
+          "showAmounts": {
+            "type": "boolean",
+            "description": "Whether emails may contain amounts."
+          }
+        },
+        "required": ["timezone", "hour", "email", "showAmounts"]
+      },
+      "RewardKind": {
+        "type": "string",
+        "enum": ["cashback", "points"]
+      },
+      "ServerRole": {
+        "type": "string",
+        "enum": ["admin", "member"]
+      },
+      "ServerStatus": {
+        "type": "object",
+        "properties": {
+          "needsSetup": {
+            "type": "boolean",
+            "description": "Nobody has a login yet. The first one is created in the browser."
+          },
+          "emailReady": {
+            "type": "boolean",
+            "description": "The server can send email, such as a link for someone who forgot their password."
+          }
+        },
+        "required": ["needsSetup", "emailReady"]
+      },
+      "SignIn": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": ["email", "password"]
+      },
+      "SignInAnswer": {
+        "type": "object",
+        "properties": {
+          "twoFactorRedirect": {
+            "description": "True when a code is needed too. Until then, nobody is signed in.",
+            "type": "boolean"
+          }
+        }
+      },
+      "SortDirection": {
+        "type": "string",
+        "enum": ["asc", "desc"]
+      },
+      "SortKey": {
+        "type": "string",
+        "enum": ["date", "description", "category", "account", "amount"]
+      },
+      "Space": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SpaceKind"
+          },
+          "role": {
+            "$ref": "#/components/schemas/SpaceRole"
+          }
+        },
+        "required": ["id", "name", "kind", "role"]
+      },
+      "SpaceKind": {
+        "type": "string",
+        "enum": ["private", "family", "group"]
+      },
+      "SpaceRole": {
+        "type": "string",
+        "enum": ["owner", "editor", "viewer"]
+      },
+      "TodaySummary": {
+        "type": "object",
+        "properties": {
+          "income": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "spent": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "saved": {
+            "type": "integer",
+            "description": "Whole paise moved into investments, so no longer free to spend.",
+            "format": "int64"
+          },
+          "stillDue": {
+            "type": "integer",
+            "description": "Whole paise of bills, EMIs and SIPs not paid yet, up to the end of the month.",
+            "format": "int64"
+          },
+          "left": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "dues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DueItem"
+            },
+            "description": "Late payments and those of the next 7 days, soonest first."
+          },
+          "netWorth": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "accountCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Transaction"
+            }
+          }
+        },
+        "required": ["income", "spent", "saved", "stillDue", "left", "dues", "netWorth", "accountCount", "recent"]
+      },
+      "Transaction": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "spaceId": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "description": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/TransactionType"
+          },
+          "category": {
+            "type": "string",
+            "description": "Category name, or the receiving account for a transfer."
+          },
+          "account": {
+            "type": "string"
+          },
+          "accountId": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string",
+            "description": "The category or receiving account."
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50. Negative for money out, positive for money in. Transfers show the amount moved.",
+            "format": "int64"
+          },
+          "foreign": {
+            "nullable": true,
+            "description": "The same amount as the account has it, when that is not in rupees.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ForeignAmount"
+              }
+            ]
+          },
+          "received": {
+            "nullable": true,
+            "description": "What arrived, when a transfer reached an account that is not in rupees.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ForeignAmount"
+              }
+            ]
+          },
+          "addedBy": {
+            "$ref": "#/components/schemas/AddedBy"
+          },
+          "addedByName": {
+            "type": "string"
+          },
+          "bankText": {
+            "nullable": true,
+            "description": "What the bank wrote, for imported transactions.",
+            "type": "string"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "acrossSpaces": {
+            "type": "boolean",
+            "description": "One half of money moved between two spaces. It cannot be edited."
+          },
+          "split": {
+            "nullable": true,
+            "description": "The group it is split in.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransactionSplit"
+              }
+            ]
+          },
+          "family": {
+            "nullable": true,
+            "description": "The family it was paid for with your own money.",
+            "type": "string"
+          },
+          "parts": {
+            "nullable": true,
+            "description": "Set when it is divided over several categories.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EntryPart"
+            }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Everyone who sees it or has a share in it, the person asking first."
+          },
+          "reward": {
+            "description": "What the card gave for it.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransactionReward"
+              }
+            ]
+          },
+          "loanPayment": {
+            "nullable": true,
+            "description": "The loan it paid. The kind is empty until someone says what it was.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransactionLoanPayment"
+              }
+            ]
+          },
+          "refundOf": {
+            "nullable": true,
+            "description": "The expense this money came back for.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RefundedExpense"
+              }
+            ]
+          },
+          "refunded": {
+            "type": "integer",
+            "description": "Whole paise that came back for this expense so far.",
+            "format": "int64"
+          },
+          "needsReview": {
+            "type": "boolean",
+            "description": "Added by a machine that was not sure. Waits for a look."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "files": {
+            "type": "integer",
+            "description": "How many files are kept with it.",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "id",
+          "spaceId",
+          "date",
+          "description",
+          "type",
+          "category",
+          "account",
+          "accountId",
+          "targetId",
+          "amount",
+          "foreign",
+          "received",
+          "addedBy",
+          "addedByName",
+          "bankText",
+          "canEdit",
+          "acrossSpaces",
+          "split",
+          "family",
+          "parts",
+          "people",
+          "loanPayment",
+          "refundOf",
+          "refunded",
+          "needsReview",
+          "tags",
+          "files"
+        ]
+      },
+      "TransactionInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Made by the app, as a UUID. Sending the same one again does not add the transaction twice."
+          },
+          "type": {
+            "$ref": "#/components/schemas/EntryType"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Where the money comes from, or arrives for income."
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Name of a category in the space of the account. For an expense or income."
+          },
+          "parts": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EntryPartInput"
+            },
+            "description": "Divides it over several categories. They have to add up to the amount."
+          },
+          "toAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Where moved money arrives. Only for a transfer."
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000000000000,
+            "format": "int64",
+            "description": "Whole units of the smallest coin of the account, such as paise. Never negative."
+          },
+          "toAmount": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000000000000,
+            "format": "int64",
+            "description": "What arrived, in the smallest coin of that account. Only when the two currencies differ."
+          },
+          "worth": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000000000000,
+            "format": "int64",
+            "description": "What it was worth in rupees, as whole paise. Only for an account in another currency."
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "tags": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          },
+          "loanPayment": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LoanPaymentKind"
+              }
+            ]
+          }
+        },
+        "required": ["type", "accountId", "amount", "date", "description"]
+      },
+      "TransactionLoanPayment": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "kind": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LoanPaymentKind"
+              }
+            ]
+          }
+        },
+        "required": ["accountId", "kind"]
+      },
+      "TransactionMark": {
+        "type": "string",
+        "enum": ["split", "family", "refund", "files", "review"]
+      },
+      "TransactionPage": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Transaction"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "Transactions on all pages together.",
+            "format": "int64"
+          },
+          "page": {
+            "type": "integer",
+            "description": "Counted from 1.",
+            "format": "int64"
+          },
+          "pageCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": ["rows", "total", "page", "pageCount"]
+      },
+      "TransactionReward": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/RewardKind"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Paise, or points.",
+            "format": "int64"
+          },
+          "worth": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["kind", "amount", "worth"]
+      },
+      "TransactionSplit": {
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": ["groupId", "name"]
+      },
+      "TransactionType": {
+        "type": "string",
+        "enum": ["expense", "income", "transfer", "opening"],
+        "description": "opening: what an account started with. It cannot be changed here."
+      },
+      "TwoFactorCode": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "From the authenticator app, or one of the backup codes."
+          },
+          "trustDevice": {
+            "description": "Asks this device for no code for 30 days.",
+            "type": "boolean"
+          }
+        },
+        "required": ["code"]
+      }
+    }
+  }
+}

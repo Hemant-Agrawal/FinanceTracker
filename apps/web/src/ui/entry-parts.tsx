@@ -204,9 +204,9 @@ export function MoreOptions({ children, summary }: { children: ReactNode; summar
   );
 }
 
-const TONES = { expense: 'row-out', income: 'row-in', transfer: 'row-moved' };
+const TONES = { expense: 'tone-out', income: 'tone-in', transfer: 'tone-moved' };
 
-/** The top of a form about money: how much and what for, in the colour the transaction gets in the list. */
+/** The top of a form about money: how much and what for, in a soft shade of the colour its amount gets in the list. */
 export function MoneyPanel({ type, children }: { type: EntryType; children: ReactNode }) {
   return (
     <div
