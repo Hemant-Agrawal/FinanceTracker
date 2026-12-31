@@ -42,3 +42,18 @@ export async function request<T = void>(
     typeof message === 'string' ? message : 'The server is not responding properly. Try again in a minute.'
   );
 }
+
+/** Fetches a file that is only opened here, and not saved. */
+export async function requestFile(path: string, name: string): Promise<File> {
+  const response = await fetch(`/api${path}`).catch(() => {
+    throw new RequestError(0, 'The server cannot be reached. Check your connection and try again.');
+  });
+  if (response.ok) return new File([await response.blob()], name, { type: 'application/pdf' });
+  const answer = (await response.json().catch(() => null)) as { message?: unknown } | null;
+  throw new RequestError(
+    response.status,
+    typeof answer?.message === 'string'
+      ? answer.message
+      : 'The server is not responding properly. Try again in a minute.'
+  );
+}

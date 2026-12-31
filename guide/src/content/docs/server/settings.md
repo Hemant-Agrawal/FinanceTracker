@@ -65,6 +65,7 @@ FEATURE_FUND_PRICES=0
 | `FEATURE_GOALS`          | Goals                                |
 | `FEATURE_REPORTS`        | Reports                              |
 | `FEATURE_MESSAGES`       | Bank messages                        |
+| `FEATURE_GMAIL`          | Bank mail from Gmail                 |
 | `FEATURE_REWARDS`        | Card rewards: cashback and points    |
 | `FEATURE_HANDOVER`       | Family handover                      |
 | `FEATURE_BROKERS`        | Broker connections                   |

@@ -21,7 +21,7 @@ No. The idea is that your money data stays with you.
 
 ## Can it connect to my bank?
 
-Not directly. Import a [statement](../../money/import-statements/), or let your phone pass on [bank messages](../../money/bank-messages/). That way nobody needs your bank login.
+Not directly. Import a [statement](../../money/import-statements/), let your phone pass on [bank messages](../../money/bank-messages/), or let the app read your [bank's emails](../../money/bank-mail/). That way nobody needs your bank login.
 
 ## Can it pay bills or buy funds?
 

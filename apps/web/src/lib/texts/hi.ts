@@ -2501,6 +2501,8 @@ export default {
   'The file is empty.': 'फ़ाइल खाली है।',
   'The file is opened on this device, and only its rows are sent to the server.':
     'फ़ाइल इसी डिवाइस पर खुलती है, और सर्वर को सिर्फ़ उसकी लाइनें भेजी जाती हैं।',
+  'The file is opened on this device. Its password and your PAN are not sent to the server.':
+    'फ़ाइल इसी डिवाइस पर खुलती है। उसका पासवर्ड और आपका PAN सर्वर पर नहीं भेजे जाते।',
   'The file is opened on this device. The file, its password and your PAN are not sent to the server.':
     'फ़ाइल इसी डिवाइस पर खुलती है। फ़ाइल, उसका पासवर्ड और आपका PAN सर्वर पर नहीं भेजे जाते।',
   'The file is opened on this device. The PDF, its password, your PAN, address and full account numbers are not sent to the server.':
@@ -3627,4 +3629,82 @@ export default {
   'People can read their own shares from Zerodha, Upstox, Groww or INDmoney. The server asks the broker only when they tap Update, and never trades.':
     'लोग Zerodha, Upstox, Groww या INDmoney से अपने शेयर पढ़ सकते हैं। सर्वर ब्रोकर से तभी पूछता है जब वे अपडेट करें दबाते हैं, और कभी ट्रेड नहीं करता।',
   'Read shares from a broker': 'ब्रोकर से शेयर पढ़े',
+  'Bank mail': 'बैंक के ईमेल',
+  'Set up bank mail': 'बैंक के ईमेल सेट करें',
+  'Your bank sends an email for each payment. This server looks for them in your Gmail every 15 minutes and writes the payments down. It may only read, asks for nothing but mail of banks and investment statements, and keeps the payment but not the mail.':
+    'आपका बैंक हर भुगतान का ईमेल भेजता है। यह सर्वर हर 15 मिनट में आपके Gmail में उन्हें खोजता है और भुगतान लिख लेता है। यह सिर्फ़ पढ़ सकता है, सिर्फ़ बैंकों के ईमेल और निवेश स्टेटमेंट माँगता है, और भुगतान रखता है, ईमेल नहीं।',
+  'A payment that also came as a text message, or that you typed yourself, is added only once. Mail with an unconfirmed sender, a second mail that looks the same, and unusually large payments wait for your approval.':
+    'जो भुगतान SMS से भी आया या आपने खुद लिखा, वह एक ही बार जुड़ता है। जिस ईमेल का भेजने वाला पक्का नहीं, वैसा ही दिखने वाला दूसरा ईमेल, और असामान्य रूप से बड़े भुगतान आपकी मंज़ूरी का इंतज़ार करते हैं।',
+  'What waits for you is under {link}': 'जो आपका इंतज़ार कर रहा है, वह यहाँ है: {link}',
+  'Disconnect Gmail? Payments that were read stay.': 'Gmail हटाएँ? पढ़े जा चुके भुगतान बने रहेंगे।',
+  'Last looked {time}': 'पिछली बार देखा {time}',
+  'New mail is read from now on.': 'अब से नए ईमेल पढ़े जाएँगे।',
+  'Gmail did not answer the last time. It is tried again by itself.':
+    'पिछली बार Gmail ने जवाब नहीं दिया। अपने आप फिर कोशिश होगी।',
+  'Looking…': 'देख रहे हैं…',
+  'Look now': 'अभी देखें',
+  'Google ended the access, so no new payments are read. Connect again below.':
+    'Google ने पहुँच बंद कर दी, इसलिए नए भुगतान नहीं पढ़े जा रहे। नीचे फिर से जोड़ें।',
+  'Connect Gmail': 'Gmail जोड़ें',
+  'Google asks you to make a client of your own first. It is free and takes about ten minutes. {link}':
+    'Google चाहता है कि आप पहले अपना खुद का क्लाइंट बनाएँ। यह मुफ़्त है और करीब दस मिनट लगते हैं। {link}',
+  'Show me each step': 'हर कदम दिखाएँ',
+  'Client ID': 'क्लाइंट ID',
+  'Client secret': 'क्लाइंट सीक्रेट',
+  'Kept encrypted on this server.': 'इस सर्वर पर एन्क्रिप्ट करके रखा जाता है।',
+  'Agree at Google': 'Google पर सहमति दें',
+  'Open Google, choose your account and allow reading your mail.': 'Google खोलें, अपना खाता चुनें और ईमेल पढ़ने की अनुमति दें।',
+  'Your browser then says that a page cannot be reached. That is expected.':
+    'फिर आपका ब्राउज़र कहेगा कि पेज नहीं खुल रहा। ऐसा ही होना चाहिए।',
+  'Copy the whole address of that page, and paste it here.': 'उस पेज का पूरा पता कॉपी करें और यहाँ पेस्ट करें।',
+  'Open Google': 'Google खोलें',
+  'Address of that page': 'उस पेज का पता',
+  'Remember the password on this device, and read new statements from my mail by itself':
+    'इस डिवाइस पर पासवर्ड याद रखें और मेरे ईमेल से नए स्टेटमेंट अपने आप पढ़ें',
+  'The file is from your mail.': 'यह फ़ाइल आपके ईमेल से है।',
+  'Investment statements from your mail': 'आपके ईमेल से निवेश स्टेटमेंट',
+  'Should these be added?': 'क्या इन्हें जोड़ें?',
+  'It could not be confirmed who sent it. Compare the address with an earlier one first.':
+    'भेजने वाला पक्का नहीं हो सका। पहले पता किसी पुराने ईमेल से मिलाएँ।',
+  'Choose once which account it goes into. The next one goes there by itself.':
+    'एक बार चुनें कि यह किस खाते में जाए। अगला अपने आप वहीं जाएगा।',
+  'It has something that was not here before.': 'इसमें कुछ ऐसा है जो पहले यहाँ नहीं था।',
+  'Something that is here is missing in it.': 'यहाँ मौजूद कोई चीज़ इसमें नहीं है।',
+  'Its numbers do not fit what is here.': 'इसके आँकड़े यहाँ मौजूद जानकारी से मेल नहीं खाते।',
+  'A part of it could not be read.': 'इसका एक हिस्सा पढ़ा नहीं जा सका।',
+  'CAS from {sender}': '{sender} से CAS',
+  'It has not been opened yet.': 'इसे अभी खोला नहीं गया है।',
+  'Open it': 'इसे खोलें',
+  'It could not be confirmed that this mail is from your bank. Look in the app of your bank first.':
+    'यह पक्का नहीं हो सका कि यह ईमेल आपके बैंक का है। पहले अपने बैंक के ऐप में देखें।',
+  'Another mail named the same amount on this day. It may be the same payment.':
+    'इस दिन एक और ईमेल में यही रकम थी। शायद यह वही भुगतान है।',
+  'This is far more than you usually pay from this account.': 'यह इस खाते से आपके आम भुगतान से बहुत ज़्यादा है।',
+  'Add it': 'इसे जोड़ें',
+  'Connected Gmail': 'Gmail जोड़ा',
+  'Disconnected Gmail': 'Gmail हटाया',
+  'Gmail is not connected.': 'Gmail जुड़ा नहीं है।',
+  'Gmail is connected already. Disconnect it first.': 'Gmail पहले से जुड़ा है। पहले उसे हटाएँ।',
+  'Start again with the first step.': 'पहले कदम से फिर शुरू करें।',
+  'Copy the whole address, from http up to its end.': 'पूरा पता कॉपी करें, http से आख़िर तक।',
+  'Google was not allowed to connect. Try again and agree.':
+    'Google को जोड़ने की अनुमति नहीं मिली। फिर कोशिश करें और सहमति दें।',
+  'This address belongs to an earlier try. Start again with the first step.':
+    'यह पता पिछली कोशिश का है। पहले कदम से फिर शुरू करें।',
+  'Your mail is being read right now. Wait a minute.': 'आपके ईमेल अभी पढ़े जा रहे हैं। एक मिनट रुकें।',
+  'Google ended the access. Connect Gmail again.': 'Google ने पहुँच बंद कर दी। Gmail फिर से जोड़ें।',
+  'Gmail cannot be reached right now. Try again later.': 'अभी Gmail से संपर्क नहीं हो पा रहा। बाद में फिर कोशिश करें।',
+  'This statement is no longer waiting.': 'यह स्टेटमेंट अब इंतज़ार में नहीं है।',
+  'The mail has no statement any more.': 'उस ईमेल में अब कोई स्टेटमेंट नहीं है।',
+  'Google does not know this client. Check the client ID and its secret.':
+    'Google इस क्लाइंट को नहीं पहचानता। क्लाइंट ID और उसका सीक्रेट जाँचें।',
+  'This address was used before or is too old. Start again with the first step.':
+    'यह पता पहले इस्तेमाल हो चुका है या बहुत पुराना है। पहले कदम से फिर शुरू करें।',
+  'Google cannot be reached right now. Try again later.': 'अभी Google से संपर्क नहीं हो पा रहा। बाद में फिर कोशिश करें।',
+  'Google gave no permission to read mail. Start again, and tick the box for it.':
+    'Google ने ईमेल पढ़ने की अनुमति नहीं दी। फिर शुरू करें और उसका बॉक्स चुनें।',
+  'Gmail did not answer. Turn on the Gmail API for your Google project first.':
+    'Gmail ने जवाब नहीं दिया। पहले अपने Google प्रोजेक्ट में Gmail API चालू करें।',
+  'The client ID ends with .apps.googleusercontent.com.': 'क्लाइंट ID .apps.googleusercontent.com पर ख़त्म होती है।',
+  'Enter the client secret.': 'क्लाइंट सीक्रेट डालें।',
 } satisfies Texts;

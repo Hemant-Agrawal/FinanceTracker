@@ -26,7 +26,7 @@ const OWN_AREAS: Area[] = [
   { label: t('People'), parts: ['space', 'invite', 'member', 'connection', 'handover'] },
   {
     label: t('Login and access'),
-    parts: ['user', 'reset', 'two_factor', 'passkey', 'ai', 'api_key', 'message_key', 'data'],
+    parts: ['user', 'reset', 'two_factor', 'passkey', 'ai', 'api_key', 'message_key', 'gmail', 'data'],
   },
 ];
 

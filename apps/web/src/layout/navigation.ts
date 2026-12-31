@@ -12,6 +12,7 @@ import {
   House,
   KeyRound,
   Landmark,
+  Mail,
   MessageSquareText,
   Server,
   Settings,
@@ -149,6 +150,7 @@ const SETTINGS: SettingsGroup[] = [
       { to: '/categories', label: t('Categories'), icon: Tags, move: 'tip' },
       { to: '/rules', label: t('Rules'), icon: Wand2, move: 'turn' },
       { to: '/messages', label: t('Bank messages'), icon: MessageSquareText, move: 'dip', feature: 'messages' },
+      { to: '/gmail', label: t('Bank mail'), icon: Mail, move: 'dip', feature: 'gmail' },
     ],
   },
   {

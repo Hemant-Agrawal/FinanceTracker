@@ -81,6 +81,13 @@ const FEATURES: Record<FeatureKey, Definition> = {
     on: true,
     built: true,
   },
+  gmail: {
+    label: 'Bank mail from Gmail',
+    description:
+      'People can connect their own Gmail. The server then asks Google every 15 minutes for mail of banks and for investment statements, and may only read. It keeps the payments, not the mail. Nothing is asked for people who did not connect.',
+    on: true,
+    built: true,
+  },
   rewards: {
     label: 'Card rewards',
     description: 'Cashback and points of credit cards, worked out from rates that people enter themselves.',

@@ -23,6 +23,7 @@ beforeAll(async () => {
     sendEmail: null,
     sendPush: async () => 'sent',
     appUrl: fixedAddress(config),
+    readGmail: async () => {},
   });
   app = await createApp({ config, db, backups: new BackupService(config, db, null), jobs, sendEmail: null });
   await app.listen(0, '127.0.0.1');

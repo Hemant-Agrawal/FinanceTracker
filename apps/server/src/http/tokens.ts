@@ -6,6 +6,7 @@ export const BACKUPS = Symbol('backups');
 export const JOBS = Symbol('jobs');
 export const MAILER = Symbol('mailer');
 export const SCANNER = Symbol('scanner');
+export const GMAIL = Symbol('gmail');
 export const LOAD_RELEASES = Symbol('load-releases');
 export const ASK_MODEL = Symbol('ask-model');
 export const ASK_BROKER = Symbol('ask-broker');

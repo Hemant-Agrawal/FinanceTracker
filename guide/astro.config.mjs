@@ -30,6 +30,7 @@ export default defineConfig({
           'read-scans',
           'read-with-ai',
           'bank-messages',
+          'bank-mail',
           'review-and-rules',
           'categories',
           'tags-and-files',

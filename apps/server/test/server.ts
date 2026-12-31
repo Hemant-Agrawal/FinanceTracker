@@ -28,6 +28,7 @@ export async function startServer(sendEmail: SendEmail | null = null) {
     sendEmail,
     sendPush: async () => 'sent',
     appUrl: APP_URL,
+    readGmail: async () => {},
   });
   // No test asks a real broker.
   const askBroker = async () => [

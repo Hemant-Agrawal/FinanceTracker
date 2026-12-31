@@ -13,6 +13,8 @@ import { Scanner } from '@/scanner';
 import { askModel as askAiModel } from '@/ai-model';
 import { askBroker as askRealBroker } from '@/broker-apis';
 import type { AskBroker } from '@/core/brokers';
+import { gmailApi } from '@/gmail-api';
+import type { Gmail } from '@/core/gmail';
 import type { AskModel } from '@/core/file-reader';
 import type { BackupService } from '@/backup/service';
 import type { Config } from '@/config';
@@ -38,6 +40,7 @@ import { ImportsController } from '@/http/imports-controller';
 import { ApiKeysController } from '@/http/api-keys-controller';
 import { createMessageHandler } from '@/http/bank-messages';
 import { createApiHandler } from '@/api/handler';
+import { GmailController } from '@/http/gmail-controller';
 import { EverydayController } from '@/http/everyday-controller';
 import { createMcpHandler } from '@/mcp/http';
 import { AccessController, BackupsController, LedgerController, SpacesController } from '@/http/controllers';
@@ -56,6 +59,7 @@ import {
   BACKUPS,
   CONFIG,
   DATABASE,
+  GMAIL,
   JOBS,
   LOAD_RELEASES,
   MAILER,
@@ -84,6 +88,7 @@ import {
     HandoverController,
     AssistantsController,
     EverydayController,
+    GmailController,
     ApiKeysController,
     TagsController,
     HistoryController,
@@ -100,6 +105,8 @@ interface AppParts {
   sendEmail: SendEmail | null;
   /** Replaced in tests, so they never ask a real AI model. */
   askModel?: AskModel;
+  /** Replaced in tests, so they never ask Google. */
+  gmail?: Gmail;
   /** Replaced in tests, so they never ask GitHub. */
   loadReleases?: LoadReleases;
   /** Replaced in tests, so they never ask a real broker. */
@@ -111,7 +118,13 @@ interface AppParts {
 /** Tries to get in with a link, from one visitor. */
 const ENTRIES_PER_MINUTE = 20;
 /** Where statements are sent, up to 8 MB. */
-const STATEMENTS = ['/api/imports', '/api/brokers', '/api/investments/statements', '/api/investments/trades'];
+const STATEMENTS = [
+  '/api/imports',
+  '/api/brokers',
+  '/api/investments/statements',
+  '/api/investments/trades',
+  '/api/gmail/statements',
+];
 const FILES = '/api/transactions/:id/files';
 const PICTURE = '/api/me/picture';
 
@@ -123,6 +136,7 @@ export async function createApp({
   sendEmail,
   webFolder,
   askModel = askAiModel,
+  gmail = gmailApi,
   loadReleases = loadFromGitHub,
   askBroker = askRealBroker,
 }: AppParts) {
@@ -140,6 +154,7 @@ export async function createApp({
         { provide: MAILER, useValue: sendEmail },
         { provide: SCANNER, useValue: new Scanner(config.ML_URL) },
         { provide: ASK_MODEL, useValue: askModel },
+        { provide: GMAIL, useValue: gmail },
         { provide: LOAD_RELEASES, useValue: loadReleases },
         { provide: ASK_BROKER, useValue: askBroker },
         SameOriginGuard,

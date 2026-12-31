@@ -68,7 +68,10 @@ import type {
   LoanStep,
   Me,
   Member,
+  GmailConnection,
+  MailedStatement,
   MessageKey,
+  StatementDoubt,
   MoneyMatch,
   Minor,
   NetWorth,
@@ -155,6 +158,7 @@ import { actionsWith } from '@/pages/history-words';
 import { request, RequestError } from '@/lib/http';
 import { smaller, squareOf } from '@/lib/picture';
 import { addPasskey, askForPasskey, type Passkey } from '@/lib/passkey';
+import { forgetPasswords } from '@/lib/file-password';
 import { dropWaiting, forgetSaved, isOfflineOn, keepForLater, markProblem, readQueue } from '@/lib/offline';
 import { byTitle, categoriesWith } from '@/lib/wording';
 
@@ -283,6 +287,7 @@ async function startSession(): Promise<void> {
 export async function logOut(): Promise<void> {
   await request('POST', '/auth/sign-out', {});
   await forgetSaved();
+  await forgetPasswords();
   await navigator.clearAppBadge?.().catch(() => {});
   localStorage.removeItem('space');
   // A full reload drops everything held in memory.
@@ -393,6 +398,19 @@ export const useWaitingMessages = () =>
   useQuery({ queryKey: ['messages'], queryFn: () => request<WaitingMessage[]>('GET', '/messages') });
 export const useMessageKeys = () =>
   useQuery({ queryKey: ['message-keys'], queryFn: () => request<MessageKey[]>('GET', '/message-keys') });
+
+export const useGmail = () =>
+  useQuery({
+    queryKey: ['gmail'],
+    queryFn: () => request<{ connection: GmailConnection | null }>('GET', '/gmail'),
+  });
+export const useMailedStatements = (enabled: boolean) =>
+  useQuery({
+    queryKey: ['gmail', 'statements'],
+    queryFn: () => request<MailedStatement[]>('GET', '/gmail/statements'),
+    enabled,
+    refetchInterval: 5 * 60_000,
+  });
 
 export const useBalanceAt = (accountId: string, date: Day) =>
   useQuery({
@@ -794,6 +812,19 @@ export const usePlaceMessage = () =>
     request<{ count: number }>('POST', `/messages/${id}/account`, { accountId })
   );
 export const useIgnoreMessage = () => useChange((id: string) => request('DELETE', `/messages/${id}`));
+export const useStartGmail = () =>
+  useMutation({
+    mutationFn: (body: { clientId: string; clientSecret: string }) => request<{ url: string }>('POST', '/gmail', body),
+  });
+export const useFinishGmail = () => useChange((address: string) => request('POST', '/gmail/finish', { address }));
+export const useSyncGmail = () => useChange(() => request('POST', '/gmail/sync'));
+export const useRemoveGmail = () => useChange(() => request('DELETE', '/gmail'));
+export const readMailedStatement = (id: string, rows: string[]) =>
+  request<{ status: 'imported' | 'held'; doubts: StatementDoubt[] }>('POST', `/gmail/statements/${id}/read`, { rows });
+export const useCloseMailedStatement = () =>
+  useChange(({ id, imported }: { id: string; imported: boolean }) =>
+    request('POST', `/gmail/statements/${id}/close`, { imported })
+  );
 export const useAddMessageKey = () =>
   useChange((name: string) => request<NewMessageKey>('POST', '/message-keys', { name }));
 export const useRemoveMessageKey = () => useChange((id: string) => request('DELETE', `/message-keys/${id}`));
