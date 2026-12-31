@@ -104,7 +104,8 @@ The release also copies the images to Docker Hub. For that, this repository has 
 | ------------------- | ----------------------------------------------- |
 | `apps/web`          | React app                                       |
 | `apps/server`       | NestJS server. Business rules are in `src/core` |
-| `packages/contract` | Types shared by both                            |
+| `apps/mobile`       | App for Android and iOS, in Flutter             |
+| `packages/contract` | Types shared by server and web                  |
 | `machine-learning`  | Text recognition for scans, in Python           |
 | `site`              | Landing page. Plain HTML and CSS                |
 | `guide`             | Documentation. Markdown, built with Starlight   |

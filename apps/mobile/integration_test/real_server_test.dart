@@ -1,0 +1,305 @@
+import 'dart:io';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:richebutler/api/server_address.dart';
+import 'package:richebutler/app.dart';
+import 'package:richebutler/pages/home_page.dart';
+import 'package:richebutler/services/storage_service.dart';
+import 'package:richebutler/widgets/avatar.dart';
+import 'package:richebutler/widgets/choice_tile.dart';
+import 'package:richebutler/widgets/filter_pill.dart';
+import 'package:richebutler_api/api.dart' show EntryType;
+
+import 'dev_server.dart';
+
+/// The way through the app with a real server and nothing replaced. Start one first, with its made-up data:
+///
+///     npm run dev
+///     npm run dev:seed
+///     cd apps/mobile && flutter test integration_test -d <device>
+///
+/// Only for a development server, because it adds, changes and deletes transactions there, and turns two-factor codes of one login on
+/// and off.
+const _server = String.fromEnvironment('SERVER', defaultValue: 'http://localhost:5180');
+
+/// Made-up people, see apps/server/dev/settings.ts. Asha owns everything, and Ravi may only look at the family's money.
+const _asha = 'asha@example.test';
+const _ravi = 'ravi@example.test';
+const _password = 'dev-only-password';
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final asha = DevServer(_server);
+  final ravi = DevServer(_server);
+
+  setUpAll(() async {
+    await asha.signIn(_asha, _password);
+    await ravi.signIn(_ravi, _password);
+  });
+
+  setUp(() async {
+    // Without a device there is no Keychain or Keystore.
+    if (Platform.environment.containsKey('FLUTTER_TEST')) FlutterSecureStorage.setMockInitialValues({});
+    await const FlutterSecureStorage().deleteAll();
+  });
+
+  testWidgets('signs in, lists, adds, changes and deletes', (tester) async {
+    final name = _newName();
+    await _connect(tester);
+    expect(find.textContaining('not encrypted'), _server.startsWith('http:') ? findsOneWidget : findsNothing);
+    await _signIn(tester, _asha);
+    await _until(tester, find.text('Net worth'));
+
+    // Opened again, the session is still there.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(richeButler());
+    await _until(tester, find.text('Net worth'));
+
+    await _tap(tester, find.text('Accounts'));
+    await _until(tester, find.textContaining('₹').hitTestable());
+    await _openList(tester);
+    final list = find.byType(CustomScrollView).hitTestable();
+    for (var i = 0; i < 3; i++) {
+      await tester.fling(list, const Offset(0, -2000), 6000);
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Try again'), findsNothing);
+
+    await _add(tester, name: name, amount: '450.50', category: 'Groceries');
+    // Searched for on the server, and narrowed down further.
+    await tester.enterText(find.byType(TextField).hitTestable(), name);
+    await _until(tester, find.byIcon(LucideIcons.x).hitTestable());
+    await _until(tester, find.text('−₹450.50').hitTestable());
+    await _tap(tester, find.widgetWithText(FilterPill, 'This month').hitTestable());
+    await _until(tester, find.text(name).hitTestable());
+    await _tap(tester, find.byTooltip('Filters'));
+    await _tap(tester, find.widgetWithText(FilterPill, 'Received'));
+    await _until(tester, find.text('Show 0 transactions'));
+    await _tap(tester, find.widgetWithText(FilterPill, 'Spent'));
+    await _until(tester, find.text('Show 1 transaction'));
+    await _tap(tester, find.text('Show 1 transaction'));
+    await _until(tester, find.text(name).hitTestable());
+    await _tap(tester, find.byTooltip('Clear the search'));
+    await _tap(tester, find.widgetWithText(FilterPill, 'Spent').hitTestable());
+    await _tap(tester, find.text('Home'));
+    // The latest are at the end of the page.
+    await tester.fling(find.byType(ListView).hitTestable().first, const Offset(0, -2000), 6000);
+    await tester.pumpAndSettle();
+    await _until(tester, find.text(name).hitTestable());
+    expect(find.text('−₹450.50'), findsWidgets);
+
+    await _tap(tester, find.text(name));
+    await _tap(tester, find.text('Edit'));
+    await _until(tester, find.byKey(const Key('amount')));
+    await tester.enterText(find.byKey(const Key('amount')), '451');
+    await tester.enterText(find.byKey(const Key('description')), '$name b');
+    await _tap(tester, find.text('Save changes'));
+    await _until(tester, find.text('$name b').hitTestable());
+    await _delete(tester, '$name b');
+
+    await _tap(tester, find.byType(OwnAvatar));
+    await _tap(tester, find.text('Log out'));
+    await _until(tester, find.text('Password'));
+  });
+
+  testWidgets('says what is wrong with an address or login', (tester) async {
+    await tester.pumpWidget(richeButler());
+    await _until(tester, find.text('Connect to your server'));
+    for (final (typed, answer) in [
+      ('not an address', 'Enter an address'),
+      ('http://localhost:1', 'No server answers'),
+      ('$_server/', 'Password'),
+    ]) {
+      await tester.enterText(find.byType(TextField), typed);
+      await _tap(tester, find.text('Continue'));
+      await _until(tester, find.textContaining(answer));
+    }
+    await _tap(tester, _signInButton);
+    expect(find.text('Enter your email.'), findsOneWidget);
+    expect(find.text('Enter your password.'), findsOneWidget);
+    await _signIn(tester, _asha, password: 'not-the-password', expected: find.textContaining('is not right'));
+    await _tap(tester, find.text('Use another server'));
+    await _until(tester, find.text('Connect to your server'));
+  });
+
+  testWidgets('puts income and moved money into the right accounts', (tester) async {
+    const bank = 'HDFC Savings';
+    const card = 'ICICI Credit Card';
+    final before = (await asha.balanceOf(bank), await asha.balanceOf(card));
+    final (income, move) = (_newName(), '${_newName()} m');
+    await _openAs(tester, asha);
+
+    await _add(tester, name: income, amount: '1234.05', kind: 'Received', account: bank, category: 'Salary');
+    expect(await asha.balanceOf(bank), before.$1 + 123405);
+    await _add(tester, name: move, amount: '1,00,000', kind: 'Moved', account: bank, to: card);
+    expect(await asha.balanceOf(bank), before.$1 + 123405 - 10000000);
+    expect(await asha.balanceOf(card), before.$2 + 10000000);
+
+    await _openList(tester);
+    await _delete(tester, move);
+    await _delete(tester, income);
+    expect((await asha.balanceOf(bank), await asha.balanceOf(card)), before);
+  });
+
+  testWidgets('lets someone who may only look do nothing else', (tester) async {
+    await _openAs(tester, ravi);
+    await _tap(tester, find.byTooltip('Add'));
+    final from = find.widgetWithText(ChoiceTile, 'From');
+    await _until(tester, from);
+    await _tap(tester, from);
+    // Their own cash, and not the account of the family.
+    expect(find.widgetWithText(ListTile, 'Cash'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'SBI Joint'), findsNothing);
+    await _tap(tester, find.widgetWithText(ListTile, 'Cash'));
+    await _tap(tester, find.byTooltip('Close'));
+    await _openList(tester);
+    await _tap(tester, _rows.first);
+    await _until(tester, find.text('Added by'));
+    expect(find.text('Edit'), findsNothing);
+    expect(find.text('Delete'), findsNothing);
+  });
+
+  testWidgets('asks for a two-factor or backup code', (tester) async {
+    final (secret, backupCodes) = await ravi.useTwoFactor(_password);
+    addTearDown(() => ravi.stopTwoFactor(_password));
+    Future<void> send(String code, Finder expected) async {
+      await tester.enterText(find.byType(TextField), code);
+      await _tap(tester, _signInButton);
+      await _until(tester, expected);
+    }
+
+    await _connect(tester);
+    await _signIn(tester, _ravi, expected: find.text('Use a backup code'));
+    await send('12', find.text('Enter the 6 digits from your authenticator app.'));
+    await send('000000', find.textContaining('That code is not right'));
+    final code = codeOf(secret);
+    await send('${code.substring(0, 3)} ${code.substring(3)}', find.byType(HomePage));
+
+    await _tap(tester, find.byType(OwnAvatar));
+    await _tap(tester, find.text('Log out'));
+    await _until(tester, find.text('Password'));
+    await _signIn(tester, _ravi, expected: find.text('Use a backup code'));
+    await _tap(tester, find.text('Use a backup code'));
+    await send('wrong-code1', find.textContaining('That code is not right'));
+    await send(backupCodes.first, find.byType(HomePage));
+  });
+
+  testWidgets('goes back to the login when the server ended the session', (tester) async {
+    await _openAs(tester, asha);
+    await _openList(tester);
+    await asha.send('POST', '/auth/sign-out', {});
+    await tester.fling(find.byType(CustomScrollView).hitTestable(), const Offset(0, 400), 2000);
+    await _until(tester, find.text('Your session ended. Sign in again.'));
+  });
+}
+
+final _signInButton = find.widgetWithText(FilledButton, 'Sign in');
+final _rows = find.descendant(of: find.byType(CustomScrollView), matching: find.byType(InkWell)).hitTestable();
+
+String _newName() => 'Test ${DateTime.now().millisecondsSinceEpoch}';
+
+Future<void> _connect(WidgetTester tester) async {
+  await tester.pumpWidget(richeButler());
+  await _until(tester, find.text('Connect to your server'));
+  await tester.enterText(find.byType(TextField), _server);
+  await _tap(tester, find.text('Continue'));
+  await _until(tester, find.text('Password'));
+}
+
+Future<void> _signIn(WidgetTester tester, String email, {String password = _password, Finder? expected}) async {
+  final limit = find.textContaining('Too many tries');
+  final next = expected ?? find.byType(HomePage);
+  await tester.enterText(find.byType(TextField).first, email);
+  await tester.enterText(find.byType(TextField).last, password);
+  // What went wrong stands above it, and can push it off a small screen.
+  await _closeKeyboard(tester);
+  await tester.ensureVisible(_signInButton);
+  await _tap(tester, _signInButton);
+  await _until(tester, find.byWidgetPredicate((_) => next.evaluate().isNotEmpty || limit.evaluate().isNotEmpty));
+  if (limit.evaluate().isEmpty) return;
+  // The server allows five tries a minute, also for tests.
+  await tester.pump(const Duration(seconds: 61));
+  await _signIn(tester, email, password: password, expected: expected);
+}
+
+/// Opens the app with a session that is there already, to need fewer logins.
+Future<void> _openAs(WidgetTester tester, DevServer person) async {
+  await StorageService().writeServer(ServerAddress.parse(_server)!, person.cookies);
+  await tester.pumpWidget(richeButler());
+  await _until(tester, find.text('Net worth'));
+}
+
+Future<void> _openList(WidgetTester tester) async {
+  await _tap(tester, find.text('Transactions'));
+  await _until(tester, _rows);
+}
+
+Future<void> _add(
+  WidgetTester tester, {
+  required String name,
+  required String amount,
+  String kind = 'Spent',
+  String? account,
+  String? to,
+  String? category,
+}) async {
+  await _tap(tester, find.byTooltip('Add'));
+  await _until(tester, find.byKey(const Key('amount')));
+  await _tap(tester, find.descendant(of: find.byType(SegmentedButton<EntryType>), matching: find.text(kind)));
+  await tester.enterText(find.byKey(const Key('amount')), amount);
+  await tester.enterText(find.byKey(const Key('description')), name);
+  await _closeKeyboard(tester);
+  for (final (label, choice) in [(kind == 'Received' ? 'Into' : 'From', account), ('To', to), ('Category', category)]) {
+    if (choice == null) continue;
+    final tile = find.widgetWithText(ChoiceTile, label);
+    // A tile does nothing before its choices are there.
+    await _until(tester, find.descendant(of: tile, matching: find.byIcon(LucideIcons.chevronDown)));
+    await _tap(tester, tile);
+    await _tap(tester, find.widgetWithText(ListTile, choice));
+  }
+  await _tap(tester, find.text('Save'));
+  await _until(tester, find.byType(HomePage).hitTestable());
+}
+
+Future<void> _delete(WidgetTester tester, String name) async {
+  await _tap(tester, find.text(name));
+  await _tap(tester, find.text('Delete'));
+  await _tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text('Delete')));
+  await _until(tester, find.text(name), isGone: true);
+}
+
+/// A real server takes as long as it takes.
+Future<void> _until(WidgetTester tester, Finder finder, {bool isGone = false}) async {
+  for (var i = 0; i < 100; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+    if (finder.evaluate().isEmpty == isGone) {
+      await tester.pumpAndSettle();
+      return;
+    }
+  }
+  final shown = tester.allWidgets.whereType<Text>().map((text) => text.data).nonNulls.toSet();
+  fail('${isGone ? 'Still there' : 'Not found'} after 10 seconds: $finder\nOn the screen: $shown');
+}
+
+/// It covers what is at the bottom of a real phone.
+Future<void> _closeKeyboard(WidgetTester tester) async {
+  FocusManager.instance.primaryFocus?.unfocus();
+  // Or enterText believes that the field is still open, and types nothing.
+  tester.binding.focusedEditable = null;
+  await tester.pumpAndSettle();
+  for (var i = 0; i < 30 && tester.view.viewInsets.bottom > 0; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await _closeKeyboard(tester);
+  await _until(tester, finder.hitTestable());
+  await tester.tap(finder.hitTestable().last);
+  await tester.pumpAndSettle();
+}

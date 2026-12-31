@@ -40,7 +40,7 @@ interface DataTableProps<T extends { id: string }, K extends string> {
 
 /**
  * The one table used for every list. On larger screens only the rows scroll, while filters,
- * headings and page controls stay put. On phones rows stack and the page scrolls.
+ * headings and page controls stay put. On phones rows stack and the page scrolls below the filters.
  */
 export function DataTable<T extends { id: string }, K extends string>(props: DataTableProps<T, K>) {
   const { label, data, updating, filters, empty, phoneRow, pageSize, onLoadMore } = props;
@@ -49,7 +49,9 @@ export function DataTable<T extends { id: string }, K extends string>(props: Dat
 
   return (
     <div className="flex min-h-0 flex-col rounded-card border border-line bg-surface" aria-busy={!data || updating}>
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line p-3">{filters}</div>
+      <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-t-card border-b border-line bg-surface p-3 max-md:sticky max-md:top-0 max-md:z-10">
+        {filters}
+      </div>
       {isEmpty && empty}
       {!isEmpty && !isPhone && <Rows {...props} />}
       {!isEmpty && isPhone && (

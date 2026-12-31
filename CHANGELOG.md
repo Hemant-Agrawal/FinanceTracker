@@ -7,6 +7,11 @@ What people notice in each version. The release takes its notes from here, and t
 ### New
 
 - **Brokers:** read your shares and what you paid from Zerodha, Upstox, Groww or INDmoney, without a file. You allow each update, and see what would change before it is saved. Tested only with made-up answers so far, so compare the first update with your broker's app.
+- **App for Android and iOS:** a first version with login, Today, accounts, and transactions with search and filters. It is not in the app stores yet. To build it yourself, see `apps/mobile`.
+
+### Changed
+
+- **On phones,** your picture stands at the bottom right instead of **Menu**, and opens the same menu, now with your profile and **Log out** in it. The search and filters of a list stay at the top while you scroll.
 
 ### Fixed
 

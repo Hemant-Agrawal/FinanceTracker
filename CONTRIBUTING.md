@@ -41,7 +41,8 @@ npm run dev:seed
 - **Amounts** are whole numbers in the smallest unit, such as paise. Never use decimals for money.
 - **Secrets, amounts and personal details** never go into logs, errors or notifications.
 - **The database:** never edit a migration that was released. Change `apps/server/src/db/schema.ts`, then add one with `npm run db:generate -w @richebutler/server`.
-- **Routes for the mobile app** are described in `packages/contract/openapi.json`. Never edit that file. When a test says it is out of date, run `npm run api:spec`.
+- **Routes for the mobile app** are described in `packages/contract/openapi.json`. Never edit that file. When a test says it is out of date, run `npm run api:spec`, then `apps/mobile/tool/generate-client.sh`.
+- **The mobile app** has its own checks and commands, see [apps/mobile](apps/mobile/README.md).
 - **Imports** from `src/` use the `@/` alias, such as `@/ui/button`.
 - **Libraries:** only add one when it is really needed, and only with a permissive licence such as MIT, Apache-2.0, BSD or ISC. Say in the pull request why it is worth it.
 - **Outside services:** the app calls none by itself, except for two public price lists that an admin can turn off. Brokers are asked only when someone taps Update. No tracking of any kind.
