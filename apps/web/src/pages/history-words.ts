@@ -141,6 +141,9 @@ const ACTIONS: Record<string, string> = {
   'secret.change': t('Changed the secret of this server'),
   'backup.enable': t('Turned on backups'),
   'feature.change': t('Turned a feature on or off'),
+  'email.change': t('Changed how this server sends email'),
+  'email.remove': t('Forgot the mail server that was set up in the app'),
+  'email.template': t('Changed the words of an email'),
   'reader.change': t('Changed the AI model that reads files'),
   'reader.remove': t('Turned off the AI model that reads files'),
 };

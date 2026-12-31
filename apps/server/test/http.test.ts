@@ -11,7 +11,7 @@ import { authPasskey, authRateLimit, authTwoFactor, pushDevice } from '@/db/sche
 import type { Database } from '@/db/client';
 import type { Email } from '@/email';
 import { createJobs } from '@/jobs';
-import { createDatabase, newUser, tokenOf } from './helpers';
+import { createDatabase, newUser, tokenOf, mailBy, noMail } from './helpers';
 import { version } from '../package.json';
 
 const ORIGIN = 'http://localhost:3000';
@@ -26,19 +26,19 @@ beforeAll(async () => {
   const { url, db } = await createDatabase();
   const config = readConfig({ DATABASE_URL: url, APP_SECRET: 'x'.repeat(32), APP_URL: ORIGIN });
   database = db;
-  const backups = new BackupService(config, db, null);
+  const backups = new BackupService(config, db, noMail);
   app = await createApp({
     config,
     db,
     backups,
     jobs: createJobs(db, {
       checkBackups: () => backups.tick(),
-      sendEmail,
+      loadMail: mailBy(sendEmail),
       sendPush: async () => 'sent',
       appUrl: ORIGIN,
       readGmail: async () => {},
     }),
-    sendEmail,
+    loadMail: mailBy(sendEmail),
   });
   await app.listen(0, '127.0.0.1');
   base = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`;

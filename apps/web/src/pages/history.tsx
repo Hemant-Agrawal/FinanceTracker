@@ -34,6 +34,7 @@ const SERVER_AREAS: Area[] = [
   { label: t('Logins'), parts: ['user', 'reset'] },
   { label: t('Features'), parts: ['feature'] },
   { label: t('Backups'), parts: ['backup'] },
+  { label: t('Email'), parts: ['email'] },
   { label: t('Reading files'), parts: ['reader'] },
   { label: t('Server'), parts: ['server', 'secret'] },
 ];

@@ -103,6 +103,42 @@ export interface ServerInfo {
   jobs: Job[];
 }
 
+export interface EmailSettings {
+  isOn: boolean;
+  /** Such as smtp.example.com */
+  host: string;
+  port: number;
+  /** `tls` from the start, usually port 465. `starttls` after the greeting, usually 587. `none` only at home. */
+  security: 'tls' | 'starttls' | 'none';
+  /** For a mail server in the own network that made its certificate itself. */
+  ignoreCertificate: boolean;
+  /** Empty when the mail server asks for no login. */
+  user: string;
+  /** The sender, such as `RicheButler <money@example.com>`. */
+  from: string;
+  /** Where the links in emails lead. */
+  address: string;
+}
+
+export interface EmailSetup {
+  /** Saved in the app, or from SMTP_URL on the server. Empty when it was never set up. */
+  source: 'app' | 'server' | null;
+  settings: (EmailSettings & { hasPassword: boolean }) | null;
+  /** APP_URL, when it is set. Then it decides where links lead. */
+  fixedAddress: string | null;
+}
+
+export type EmailTemplateKey = 'invite' | 'reset' | 'reminder';
+
+export interface EmailTemplate {
+  key: EmailTemplateKey;
+  subject: string;
+  text: string;
+  /** What can stand in both as {name}. */
+  places: string[];
+  isChanged: boolean;
+}
+
 export interface ServerStatus {
   needsSetup: boolean;
   /** Whether the server can send email, such as a reset link from the sign-in page. */

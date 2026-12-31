@@ -1,6 +1,7 @@
 import { eq, like, sql } from 'drizzle-orm';
 import { audit } from '@/core/actor';
 import { CoreError } from '@/core/errors';
+import { moveEmailPassword } from '@/core/email-settings';
 import { moveReaderKey } from '@/core/file-reader';
 import { notify } from '@/core/notifications';
 import { FieldCipher } from '@/core/secrets';
@@ -215,6 +216,7 @@ export async function changeSecret(
     }
 
     await moveReaderKey(tx, from, to);
+    await moveEmailPassword(tx, from, to);
 
     const isNothingRead = result.vaultItems + result.twoFactor === 0 && result.unreadable > 0;
     if (!name && isNothingRead) {
@@ -271,6 +273,7 @@ export async function acceptLostSecret(db: Database, codes: CodeCipher, newSecre
       });
     }
     await moveReaderKey(tx, null, cipher);
+    await moveEmailPassword(tx, null, cipher);
     await endSessions(tx);
     await remember(tx, cipher);
     await record(

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { PASSWORD_MAX, PASSWORD_MIN } from '@/auth';
 import { cleaned } from '@/core/clean-text';
 import { day } from '@/core/day';
+import { isTemplate } from '@/core/email-templates';
 import { isFeature } from '@/core/features';
 import { CURRENCIES, RUPEE } from '@/core/currency';
 import { ASSET_KIND_NAMES } from '@/core/asset-kinds';
@@ -126,6 +127,22 @@ export const readerInput = z.object({
   address: z.string().trim().max(300).default(''),
   model: z.string().trim().min(1, 'Enter the name of the model.').max(100),
   key: z.string().trim().max(500).optional(),
+});
+export const emailInput = z.object({
+  isOn: z.boolean(),
+  host: z.string().trim().min(1, 'Enter the name of the mail server.').max(200),
+  port: z.number('Enter the port.').int().min(1).max(65535),
+  security: z.enum(['tls', 'starttls', 'none']),
+  ignoreCertificate: z.boolean(),
+  user: z.string().trim().max(200),
+  password: z.string().max(500).optional(),
+  from: z.string().trim().min(1, 'Enter the sender.').max(200),
+  address: z.string().trim().max(300).default(''),
+});
+export const templateKey = z.string().refine(isTemplate, 'Unknown email.');
+export const templateInput = z.object({
+  subject: z.string().trim().min(1, 'Enter a subject.').max(200),
+  text: z.string().trim().min(1, 'Enter a text.').max(5000),
 });
 const picture = z.base64('This is not a picture.').min(100).max(6_000_000, 'The picture is too large.');
 export const scanInput = z.object({ picture });

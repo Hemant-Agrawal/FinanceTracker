@@ -4,7 +4,10 @@ What people notice in each version. The release takes its notes from here, and t
 
 ## Unreleased
 
-Nothing yet.
+### New
+
+- **Email is set up in the app:** an admin enters the mail server under **Email and status**, instead of editing files on the server. A test email is sent before anything is saved, and changes count without a restart. `SMTP_URL` still works until you save something there.
+- **Email templates:** write your own words for invites, password resets and payment reminders, also in your language.
 
 ## 0.3.10
 

@@ -7,14 +7,13 @@ import { outdated } from '@/backup/retention';
 import { deleteLocal, listLocal, RemoteStorage } from '@/backup/storage';
 import { writeBackup } from '@/backup/write';
 import type { Config } from '@/config';
-import { fixedAddress } from '@/http/address';
 import { requireAdmin } from '@/core/admin';
 import { audit, type Actor } from '@/core/actor';
+import type { LoadMail } from '@/core/email-settings';
 import { CoreError } from '@/core/errors';
 import { notify } from '@/core/notifications';
 import type { Database } from '@/db/client';
 import { authUser, backupRun, serverSetting } from '@/db/schema';
-import type { SendEmail } from '@/email';
 
 const HOUR = 3_600_000;
 const BACKUP_EVERY = 24 * HOUR;
@@ -44,7 +43,7 @@ export class BackupService {
   constructor(
     private readonly config: Config,
     private readonly db: Database,
-    private readonly sendEmail: SendEmail | null,
+    private readonly loadMail: LoadMail,
     private readonly now: () => Date = () => new Date()
   ) {
     this.remote = RemoteStorage.from(config);
@@ -105,7 +104,7 @@ export class BackupService {
       warning,
       lastSuccessAt: lastSuccess?.toISOString() ?? null,
       offServer: this.isOffServer,
-      emailsAlerts: this.sendEmail !== null,
+      emailsAlerts: (await this.loadMail()) !== null,
       runs: runs.map(run => ({
         id: run.id,
         startedAt: run.startedAt.toISOString(),
@@ -246,7 +245,8 @@ export class BackupService {
         }
       );
     }
-    if (!this.sendEmail) return;
+    const mail = await this.loadMail();
+    if (!mail) return;
     if (!warning?.urgent) {
       await this.db.delete(serverSetting).where(eq(serverSetting.key, LAST_ALERT));
       return;
@@ -254,10 +254,10 @@ export class BackupService {
     const [last] = await this.db.select().from(serverSetting).where(eq(serverSetting.key, LAST_ALERT));
     if (last && this.now().getTime() - last.updatedAt.getTime() < EMAIL_AGAIN_AFTER) return;
 
-    await this.sendEmail({
+    await mail.send({
       to: admins.map(admin => admin.email),
       subject: 'RicheButler backup needs attention',
-      text: `${warning.message}\n\nSee Backups in the app: ${new URL(ADMIN_PAGE, fixedAddress(this.config)).href}\n`,
+      text: `${warning.message}\n\nSee Backups in the app: ${new URL(ADMIN_PAGE, mail.appUrl).href}\n`,
     });
     // Recorded only once sent, so a failed email is tried again.
     await this.db

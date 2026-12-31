@@ -5,6 +5,8 @@ import { audit, refuseAi, type Actor } from '@/core/actor';
 import { isServerAdmin } from '@/core/admin';
 import { CoreError } from '@/core/errors';
 import { nameOf } from '@/core/notifications';
+import type { Mail } from '@/core/email-settings';
+import { writeEmail } from '@/core/email-templates';
 import type { Database } from '@/db/client';
 import { accessLink, authUser, space } from '@/db/schema';
 import type { Email, SendEmail } from '@/email';
@@ -27,10 +29,9 @@ async function trySending(sendEmail: SendEmail, email: Email): Promise<boolean> 
   }
 }
 
-const resetEmail = (to: string, reason: string, url: string): Email => ({
+const resetEmail = async (db: Database, to: string, reason: string, link: string): Promise<Email> => ({
   to: [to],
-  subject: 'Choose a new RicheButler password',
-  text: `${reason}\n\nChoose a new password here:\n${url}\n\nThe link works once, for ${RESET_HOURS} hours. If you did not expect this, ignore this email. Your password stays the same.\n`,
+  ...(await writeEmail(db, 'reset', { reason, link, hours: RESET_HOURS })),
 });
 
 /** Makes an invite and, when an address is given, sends it there. Only admins may have the server write to strangers. */
@@ -46,12 +47,16 @@ export async function sendInvite(
   if (!(await isServerAdmin(db, actor))) {
     throw new CoreError('forbidden', 'Only server admins can send invites by email.');
   }
-  if (!sendEmail) throw new CoreError('invalid', 'Email is not set up. Add SMTP_URL and SMTP_FROM on the server.');
+  if (!sendEmail) throw new CoreError('invalid', 'Email is not set up. An admin can do that under Email and status.');
   const link = await createInvite(db, actor, appUrl, target);
   const [joining] = target ? await db.select({ name: space.name }).from(space).where(eq(space.id, target.spaceId)) : [];
-  const title = `${await nameOf(db, actor.userId)} invited you to ${joining ? `${joining.name} in RicheButler` : 'RicheButler'}`;
-  const text = `${title}, a money manager on their own server.\n\nJoin here:\n${link.url}\n\nThe link works once, for ${INVITE_DAYS} days. If you do not know who this is from, ignore this email.\n`;
-  return { ...link, emailed: await trySending(sendEmail, { to: [email], subject: title, text }) };
+  const words = await writeEmail(db, 'invite', {
+    name: await nameOf(db, actor.userId),
+    place: joining ? `${joining.name} in RicheButler` : 'RicheButler',
+    link: link.url,
+    days: INVITE_DAYS,
+  });
+  return { ...link, emailed: await trySending(sendEmail, { to: [email], ...words }) };
 }
 
 /** A reset link made by an admin. It also goes to the person by email, when that is set up and they are not blocked. */
@@ -70,14 +75,14 @@ export async function sendResetLink(
     .where(and(eq(authUser.email, email.trim().toLowerCase()), isNull(authUser.blockedAt)));
   if (!person) return link;
   const reason = `${await nameOf(db, actor.userId)} made a link for you to choose a new RicheButler password.`;
-  return { ...link, emailed: await trySending(sendEmail, resetEmail(person.email, reason, link.url)) };
+  return { ...link, emailed: await trySending(sendEmail, await resetEmail(db, person.email, reason, link.url)) };
 }
 
 /**
  * Someone at the sign-in page forgot their password. Says nothing about whether the email has a login, not even by an
  * error. Whoever calls this must answer without waiting for it, because the time it takes would tell.
  */
-export async function requestReset(db: Database, appUrl: string, sendEmail: SendEmail, email: string): Promise<void> {
+export async function requestReset(db: Database, { appUrl, send }: Mail, email: string): Promise<void> {
   const made = await db.transaction(async tx => {
     // Locked, so requests at the same time cannot get past the limit.
     const [user] = await tx
@@ -95,5 +100,5 @@ export async function requestReset(db: Database, appUrl: string, sendEmail: Send
   });
   if (!made) return;
   const reason = 'Someone asked for a new password for your RicheButler login.';
-  await trySending(sendEmail, resetEmail(made.to, reason, made.url));
+  await trySending(send, await resetEmail(db, made.to, reason, made.url));
 }

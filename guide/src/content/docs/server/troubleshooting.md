@@ -25,7 +25,7 @@ docker compose logs richebutler-server --tail 50
 
 ## Signing in
 
-**The page opens, but signing in fails.** If `.env` has an `APP_URL`, it must be exactly the address in the browser: `http` or `https`, the name and the port. Without HTTPS and email you do not need it, so delete the line. Behind a reverse proxy you need it.
+**The page opens, but signing in fails.** If `.env` has an `APP_URL`, it must be exactly the address in the browser: `http` or `https`, the name and the port. Without HTTPS you do not need it, unless `SMTP_URL` is set, so delete the line. Behind a reverse proxy you need it.
 
 **It works on the server, but not on other devices.** The port in `docker-compose.yml` starts with `127.0.0.1:`, `.env` has `BIND_ADDRESS=127.0.0.1` from an older version, or a firewall blocks the port.
 

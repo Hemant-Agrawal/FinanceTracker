@@ -51,4 +51,4 @@ A switch that cannot be moved is decided by a line such as `FEATURE_REWARDS=0` i
 
 - **[Backups](../../server/backups/)**
 - **Reading files:** [text recognition](../../money/read-scans/) and [AI for reading files](../../money/read-with-ai/)
-- **Email and status:** a test email, background work and the version
+- **Email and status:** [set up email](../../server/settings/#email), its texts, background work and the version

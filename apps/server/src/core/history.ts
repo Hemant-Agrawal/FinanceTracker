@@ -78,7 +78,7 @@ export async function listHistory(
   return read(db, and(filter === 'all' ? or(inSpaces, own) : inSpaces, about), query);
 }
 
-const SERVER_ACTIONS = ['user.%', 'feature.%', 'backup.%', 'server.%', 'reset.%', 'secret.%', 'reader.%'];
+const SERVER_ACTIONS = ['user.%', 'feature.%', 'backup.%', 'server.%', 'reset.%', 'secret.%', 'reader.%', 'email.%'];
 /** What people do with their own login is theirs, also on a server someone else runs. */
 const THEIR_OWN = ['user.profile', 'user.login', 'user.password', 'user.password_used'];
 
