@@ -43,6 +43,10 @@ const CLOSING = /closing\s+unit\s+balance\s*:?\s*([\d,.]+)/i;
 const NAV = new RegExp(`nav\\s+(?:on|as\\s+on)\\s+(${DATE})\\s*:?\\s*(?:INR|Rs\\.?)?\\s*([\\d,.]+)`, 'i');
 const COST = /total\s+cost\s+value\s*:?\s*(?:INR|Rs\.?)?\s*([\d,.]+)/i;
 const ENTRY = new RegExp(`^(${DATE})\\s+(.+)$`);
+/** A scheme's code before its name, such as "EX01-" or "127 CPGPG-". */
+const CODE = /^(?:[A-Z0-9]{1,14}\s*-|\d[A-Z0-9]{0,13} [A-Z0-9]{1,14}-)\s*(?=\S)/;
+/** An ISIN whose end was pushed to the next line, behind the name of the registrar. */
+const BROKEN_ISIN = /ISIN\s*:\s*(INF[A-Z0-9]{0,8})(\s+Registrar\s*:\s*\w+)?\s+([A-Z0-9]{1,9})(?![A-Z0-9])/;
 /** Numbers are only read when they stand alone, so "Rs.1.50 per unit" stays text. */
 const NUMBER = /^[(-]?[\d,]*\.\d+\)?$/;
 /** The largest rounding difference between printed units. */
@@ -65,6 +69,8 @@ export function parseCas(rows: string[]): ParsedCas {
   /** Lines since the last folio or scheme. The fund's name is somewhere in them, often broken in two. */
   let header: string[] = [];
   let current: ParsedScheme | null = null;
+  /** The last finished fund. Its price and cost can stand on the lines below its closing balance. */
+  let closed: ParsedScheme | null = null;
 
   /** A fund whose closing line never came is kept with a problem, so that it is never left out silently. */
   const giveUp = () => {
@@ -79,6 +85,7 @@ export function parseCas(rows: string[]): ParsedCas {
       // Some statements repeat the folio at the top of a new page.
       if (current?.folio === newFolio[1]!.replace(/\s+/g, '')) continue;
       giveUp();
+      closed = null;
       folio = newFolio[1]!.replace(/\s+/g, '');
       header = [];
       continue;
@@ -86,6 +93,7 @@ export function parseCas(rows: string[]): ParsedCas {
     const opening = OPENING.exec(row);
     if (opening && folio) {
       giveUp();
+      closed = null;
       current = {
         ...readHeader(header),
         folio,
@@ -101,19 +109,16 @@ export function parseCas(rows: string[]): ParsedCas {
       continue;
     }
     if (!current) {
+      if (closed && readFooter(closed, row)) continue;
       header.push(row);
       continue;
     }
     const closing = CLOSING.exec(row);
     if (closing) {
       current.closing = units(closing[1]!) ?? 0;
-      const nav = NAV.exec(row);
-      current.price = nav ? units(nav[2]!) : null;
-      current.priceDate = nav ? parseDate(nav[1]!, 'dmy') : null;
-      const cost = COST.exec(row);
-      current.cost = cost ? parseFixed(cost[1]!, 2) : null;
-      check(current);
+      readFooter(current, row);
       schemes.push(current);
+      closed = current;
       current = null;
       continue;
     }
@@ -128,17 +133,50 @@ export function parseCas(rows: string[]): ParsedCas {
     }
   }
   giveUp();
+  for (const scheme of schemes) if (!scheme.problem) check(scheme);
   if (schemes.length === 0) {
     throw new StatementError('No transactions were found. Ask for the detailed statement, not the summary.');
   }
   return { from, to, schemes };
 }
 
+/** Price and cost, on the line of the closing balance or below it. Says whether the row had any of them. */
+function readFooter(scheme: ParsedScheme, row: string): boolean {
+  const nav = NAV.exec(row);
+  if (nav) {
+    scheme.price = units(nav[2]!);
+    scheme.priceDate = parseDate(nav[1]!, 'dmy');
+  }
+  const cost = COST.exec(row);
+  if (cost) scheme.cost = parseFixed(cost[1]!, 2);
+  return nav !== null || cost !== null || /^(market value|valuation) on\b/i.test(row);
+}
+
+/** Whether the last digit of an ISIN fits the others, so that two pieces are only joined when they belong together. */
+function isIsin(text: string): boolean {
+  if (!/^INF[A-Z0-9]{8}\d$/.test(text)) return false;
+  const digits = [...text].map(letter => parseInt(letter, 36)).join('');
+  const sum = [...digits].reverse().reduce((total, digit, index) => {
+    const value = Number(digit) * (index % 2 === 1 ? 2 : 1);
+    return total + (value > 9 ? value - 9 : value);
+  }, 0);
+  return sum % 10 === 0;
+}
+
 function readHeader(lines: string[]): Pick<ParsedScheme, 'name' | 'isin'> {
-  const start = lines.findLastIndex(line => /^[A-Z0-9]{1,14}\s*-\s*\S/.test(line) && !/^ARN/.test(line));
-  const text = lines.slice(Math.max(0, start)).join(' ');
+  const coded = lines.findLastIndex(line => CODE.test(line) && !/^ARN/.test(line));
+  // The holder's name stands above the fund, and must not become a part of its name.
+  const start = coded === -1 ? lines.findIndex(line => /isin\s*:|registrar\s*:|advisor\s*:/i.test(line)) : coded;
+  const text = lines
+    .slice(Math.max(0, start))
+    .join(' ')
+    .replace(BROKEN_ISIN, (whole, first: string, registrar: string | undefined, rest: string) =>
+      isIsin(first + rest) ? `ISIN: ${first}${rest}${registrar ?? ''} ` : whole
+    );
   const name = text
-    .replace(/^[A-Z0-9]{1,14}\s*-\s*/, '')
+    .replace(CODE, '')
+    // It can stand in the middle of a name, before "- Payout".
+    .replace(/[\s-]*isin\s*:\s*INF[A-Z0-9]{9}/gi, '')
     .replace(/registrar\s*:.*?(cams|kfintech|kfin|karvy)/gi, '')
     .split(/\(\s*advisor|-?\s*isin\s*:?|nominee\s*1/i)[0]!
     .replace(/\((non[- ]?demat|demat)\)/gi, '')
@@ -158,6 +196,8 @@ function readEntry(dateText: string, rest: string): CasEntry | null {
 
   let [amount, count, price, balance]: (string | undefined)[] = [];
   if (numbers.length === 4) [amount, count, price, balance] = numbers;
+  // Units alone are the balance, beside a note such as a change of holder. Nothing was paid or moved.
+  else if (numbers.length === 1 && decimals(numbers[0]!) > 2) return null;
   else if (numbers.length === 1) [amount] = numbers;
   else if (numbers.length === 2) [count, balance] = numbers;
   // Money has 2 decimals and units have 3 or more, which tells the two layouts apart.
@@ -179,9 +219,10 @@ function readEntry(dateText: string, rest: string): CasEntry | null {
 function classify(text: string, count: Units | null, amount: Paise | null): HoldingEntryType {
   if (!count) return /idcw|dividend|\bdiv\b/i.test(text) ? 'payout' : 'charge';
   if (/revers|reject|dishono|not received/i.test(text)) return 'reversal';
-  if (count < 0) return /switch|\bstp\b|systematic transfer/i.test(text) ? 'switch_out' : 'sell';
+  if (count < 0) return /switch|\bs ?t ?p\b|systematic transfer/i.test(text) ? 'switch_out' : 'sell';
   if (/reinvest/i.test(text)) return 'reinvest';
-  if (/switch|\bstp\b|systematic transfer/i.test(text)) return 'switch_in';
+  // KFintech writes "S T P".
+  if (/switch|\bs ?t ?p\b|systematic transfer/i.test(text)) return 'switch_in';
   if (!amount || /bonus/i.test(text)) return 'bonus';
   return /\bsip\b|systematic|instal/i.test(text) ? 'sip' : 'buy';
 }

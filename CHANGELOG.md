@@ -9,6 +9,14 @@ What people notice in each version. The release takes its notes from here, and t
 - **Bank mail:** connect your Gmail, and payments are read from the emails of your bank. One that also came as a text message counts once. Mail with an unconfirmed sender, second mails and unusually large payments wait for your approval.
 - **CAS from your mail:** statements of CAMS, KFintech, NSDL and CDSL are found in Gmail. With the password remembered on your device, they are read by themselves, and wait for you when something does not fit.
 
+### Fixed
+
+- **Bank messages:** more payments are found, such as UPI from SBI and Union Bank and cards of IDFC FIRST. Card payments of HDFC get their right day, and those of Axis and ICICI the right name.
+- **CAS from CDSL:** several demat accounts in one statement are kept apart, funds show their units and cost, and less than one unit is read too.
+- **CAS from CAMS and KFintech:** funds are read when their price stands on a line of its own, or when their ISIN is broken in two.
+- **PDF statements:** card payments beside a side panel are no longer missed, and an account that starts next to a limit no longer shows a false warning.
+- **EPF passbook:** money moved from an earlier employer is counted, instead of stopping the import.
+
 ## 0.3.9
 
 ### New

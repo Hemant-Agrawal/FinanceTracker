@@ -483,10 +483,10 @@ Native mobile app, envelope budgeting, plugins, built-in chat, broker connection
 
 ## Still open
 
-- CAS import is tested with made-up PDFs in the CAMS and KFintech layout. It still has to be tried with real statements.
+- CAS import is tested with made-up PDFs in the CAMS and KFintech layout, and with lines in the variants that others who read these files describe. It still has to be tried with real statements.
 - Usage terms for exchange price files need checking.
-- Statements in PDF, the CAS of NSDL and CDSL, the EPF passbook and the NPS statement are tested only with made-up files in the usual layouts. Real ones, with the details removed, still have to be tried.
+- The account statement of HDFC, the card statements of HDFC, ICICI and Scapia, and the CAS of CDSL were tried once with real files, which are not kept. Statements of other banks, the CAS of NSDL, the EPF passbook and the NPS statement are tested only with made-up files in the usual layouts. Not read yet, but refused: statements with dates without a year or amounts without paise, such as the PDF of Paytm. Its Excel file works. In statements that centre each row, a part of a description can land at the row before. Amounts stay right.
 - Bank mail was compared with real mails of HDFC, ICICI and Scapia Federal in December 2026, and the tests copy their wording. Other banks are tested only with made-up mails. Connecting to a real Google account and opening a real CAS from mail still have to be tried.
 - Excel files with a password cannot be opened.
-- Bank messages are read by the usual shapes, tested only with made-up ones. Real messages of each bank, with the details removed, still have to be tried.
+- Bank messages are read by the usual shapes, tested with made-up ones in the known wording of the larger banks. Real messages of each bank, with the details removed, still have to be tried.
 - The Hindi, German, Spanish and French texts were written by an AI and have not been read by native speakers yet.

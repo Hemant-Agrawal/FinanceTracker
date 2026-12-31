@@ -203,6 +203,16 @@ export const NEWEST_FIRST: Line[] = [
   ],
 ];
 
+/** Money in stands before money out, the balance before has no amount, and the sums follow without a gap. */
+export const DEPOSITS_FIRST: Line[] = [
+  [[30, 'DATE'], [80, 'MODE'], [130, 'PARTICULARS'], r(430, 'DEPOSITS'), r(500, 'WITHDRAWALS'), r(570, 'BALANCE')],
+  [[30, '01-04-2026'], [130, 'B/F'], r(570, '10,000.00')],
+  [[30, '02-04-2026'], [130, 'UPI/609200001/Payment/ravi@ybl/'], r(500, '200.00'), r(570, '9,800.00')],
+  [[130, 'Example Bank/EXB000']],
+  [[30, '03-04-2026'], [130, 'NEFT-ACME TOOLS'], r(430, '5,000.00'), r(570, '14,800.00')],
+  [[130, 'TRANSACTION TOTAL'], r(430, '5,000.00'), r(500, '200.00')],
+];
+
 /** One column for money, with Dr and Cr behind each amount. */
 export const MARKED: Line[] = [
   [[30, 'Date'], [90, 'Narration'], r(430, 'Withdrawal(Dr)/Deposit(Cr)'), r(560, 'Balance')],
@@ -244,17 +254,97 @@ export const CARD_PLUS: Line[] = [
     [30, 'DATE & TIME'],
     [120, 'TRANSACTION DESCRIPTION'],
     [500, 'AMOUNT'],
+    [550, 'PI'],
   ],
   [
     [30, '03/04/2026| 12:33'],
     [120, 'METRO CARD'],
     [500, 'C 300.00'],
+    [550, 'l'],
   ],
   [
     [30, '04/04/2026| 09:10'],
     [120, 'REFUND SHOP'],
     [492, '+'],
     [500, 'C 80.00'],
+    [550, 'l'],
+  ],
+];
+
+/**
+ * A savings account whose heading has the opening balance next to another amount. It is overdrawn for a moment, and long
+ * descriptions put the value date at the start of a line.
+ */
+export const OVERDRAWN: Line[] = [
+  [
+    [30, 'Opening Balance'],
+    [120, ': 1,000.00'],
+    [220, 'Limit'],
+    [260, ': 0.00'],
+  ],
+  [[30, 'Txn Date'], [100, 'Narration'], r(400, 'Withdrawals'), r(470, 'Deposits'), r(560, 'Closing Balance')],
+  [[30, '02/04/2026'], [100, 'ACH D- EXAMPLE CLEARING'], r(400, '5,000.00'), r(470, '0.00'), r(560, '-4,000.00')],
+  [[100, 'CORP-0001 Value Dt 02/04/2026']],
+  [[30, '02/04/2026'], [100, 'ACH D- EXAMPLE CLEARING'], r(400, '0.00'), r(470, '5,000.00'), r(560, '1,000.00')],
+  [[100, 'CORP-0001 Value Dt']],
+  [[100, '02/04/2026 Ref 0002']],
+  [[30, '05/04/2026'], [100, 'NEFT CR-EXAMPLE LTD Value Dt'], r(400, '0.00'), r(470, '250.00'), r(560, '1,250.00')],
+  [[100, '05/04/2026 Ref 0003']],
+];
+
+/** A card with a dot between day and time, and the points after the amount. */
+export const CARD_POINTS: Line[] = [
+  [
+    [30, '03-04-2026 · 12:33'],
+    [150, 'CORNER SHOP'],
+    [450, 'Rs.1,200.00'],
+    [530, '60'],
+  ],
+  [
+    [30, '04-04-2026 · 09:10'],
+    [150, 'Bill payment'],
+    [300, 'Payment'],
+    [450, '+Rs.80.00'],
+  ],
+];
+
+/** A card with a panel on the left, whose text can share a line with a transaction. */
+export const CARD_PANEL: Line[] = [
+  [
+    [200, 'Date'],
+    [250, 'SerNo.'],
+    [310, 'Transaction Details'],
+    [440, 'Reward'],
+    [480, 'Intl.#'],
+    [520, 'Amount (in`)'],
+  ],
+  [
+    [30, 'CREDIT SUMMARY'],
+    [440, 'Points'],
+    [480, 'amount'],
+  ],
+  [[200, '4000XXXXXXXX0001']],
+  [
+    [200, '05/04/2026'],
+    [250, '10000000001'],
+    [310, 'GROCER EXAMPLETOWN IN'],
+    [450, '2'],
+    [520, '111.00'],
+  ],
+  [
+    [30, '50,000.00'],
+    [200, '09/04/2026'],
+    [250, '10000000002'],
+    [310, 'BBPS Payment received'],
+    [450, '0'],
+    [520, '2,222.22 CR'],
+  ],
+  [
+    [200, '08/04/2026'],
+    [250, '10000000003'],
+    [310, 'VIDEO SI EXAMPLETOWN IN'],
+    [450, '0'],
+    [520, '333.00'],
   ],
 ];
 

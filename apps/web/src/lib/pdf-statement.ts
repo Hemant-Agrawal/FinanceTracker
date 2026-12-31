@@ -54,7 +54,7 @@ const TIME = /^\|?\d{1,2}:\d{2}(:\d{2})?([ap]m)?$/i;
 const AMOUNT = /^([-+(]*)(?:₹|rs\.?|inr)?([-+]?)(\d[\d,]*)\.(\d{2})\)?\(?(cr|dr|c|d)?\)?\.?$/i;
 /** Lines that end a transaction, because they belong to the page or to the sums. */
 const NOT_PART =
-  /^(page\b|statement\b|closing\b|opening\b|(grand |sub ?)?total\b|generated\b|this is\b|\*|note\b|brought\b|carried\b|b\/f|c\/f|date\b|summary\b|continued\b|end of\b|computer\b|regd\b|registered\b|www\.|disclaimer\b)/i;
+  /^(page\b|statement\b|closing\b|opening\b|(grand |sub ?|transaction )?total\b|generated\b|this is\b|\*|note\b|brought\b|carried\b|b\/f|c\/f|date\b|summary\b|continued\b|end of\b|computer\b|regd\b|registered\b|www\.|disclaimer\b)/i;
 const LINE_HEIGHT = 18;
 
 /** Words with their place. Some files have whole lines in one piece, and some have every letter on its own. */
@@ -140,7 +140,7 @@ function readStart(words: Word[], below: Word[]): Start | null {
       more = false;
       const text = words[start.next]?.text ?? '';
       const second = dayAt(words, start.next);
-      if (TIME.test(text) || text === '|') start.next++;
+      if (TIME.test(text) || /^[|·•]$/.test(text)) start.next++;
       else if (second) start.next += second.used;
       else if (start.years && isShortDay(words, start.next) && /^\d{4}$/.test(below[start.years]?.text ?? '')) {
         start.next += 2;
@@ -245,8 +245,23 @@ interface Found {
   opening: Paise | null;
 }
 
+/**
+ * Some cards print a panel beside the list, such as the limits or the points. Its text comes before the date on the same
+ * line. A date that stands exactly where other rows start is the start of a row too, if an amount follows.
+ */
+function withoutPanel(words: Word[][]): Word[][] {
+  const starts = words.flatMap(line => (line.length > 0 && readStart(line, []) ? [line[0]!.x] : []));
+  return words.map(line => {
+    if (line.length === 0 || readStart(line, [])) return line;
+    const at = line.findIndex(
+      (word, index) => index > 0 && starts.some(x => Math.abs(x - word.x) <= 2) && dayAt(line, index) !== null
+    );
+    return at > 0 && readMoney(line, at).money.length > 0 ? line.slice(at) : line;
+  });
+}
+
 function findRows(lines: PdfLine[]): Found {
-  const words = lines.map(wordsOf);
+  const words = withoutPanel(lines.map(wordsOf));
   const rows: Row[] = [];
   let columns: Columns = { out: null, in: null, balance: null };
   let opening: Paise | null = null;
@@ -256,7 +271,10 @@ function findRows(lines: PdfLine[]): Found {
     const all = words[index]!;
     if (all.length === 0) return;
     const isBelow = lines[index + 1]?.page === line.page && line.y - lines[index + 1]!.y <= LINE_HEIGHT;
-    const start = readStart(all, isBelow ? words[index + 1]! : []);
+    // A long description can put a date at the start of its next line, but further right than the dates of the rows.
+    const isInText =
+      row !== null && line.page === row.page && row.y - line.y <= LINE_HEIGHT && all[0]!.x >= row.from - 8;
+    const start = isInText ? null : readStart(all, isBelow ? words[index + 1]! : []);
     const whole = all.map(word => word.text).join(' ');
     if (!start) {
       const names = readColumns(all, rows.length === 0);
@@ -265,7 +283,9 @@ function findRows(lines: PdfLine[]): Found {
     const isSum = /opening balance|brought forward|\bb\/f\b/i.test(whole);
     if (isSum || /closing balance|carried forward|\bc\/f\b/i.test(whole)) {
       const { money } = readMoney(all, start?.next ?? 0);
-      if (isSum && rows.length === 0 && money.length === 1) opening = signed(money[0]!);
+      // Next to a limit, nothing says which of the amounts is the balance.
+      const isAlone = all.filter(word => AMOUNT.test(word.text)).length === 1;
+      if (isSum && rows.length === 0 && money.length === 1 && isAlone) opening = signed(money[0]!);
       row = null;
       return;
     }
