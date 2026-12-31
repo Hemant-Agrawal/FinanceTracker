@@ -1554,7 +1554,6 @@ export default {
   Install: 'इंस्टॉल करें',
   'Install an automation app that can react to text messages and send web requests, such as MacroDroid.':
     'कोई ऐसा ऑटोमेशन ऐप इंस्टॉल करें जो SMS आने पर काम करे और वेब रिक्वेस्ट भेज सके, जैसे MacroDroid।',
-  'Install as an app': 'ऐप की तरह इंस्टॉल करें',
   Insurance: 'बीमा',
   Insurer: 'बीमा कंपनी',
   'Interest, % a year': 'ब्याज, % सालाना',
@@ -1933,8 +1932,6 @@ export default {
   On: 'चालू',
   'On {date}': '{date} को',
   'on {date} the statement says {amount}': '{date} को स्टेटमेंट में {amount} है',
-  'On an iPhone, open the share menu in Safari and choose “Add to Home Screen”. On Android, open the menu of Chrome and choose “Install app”.':
-    'iPhone पर Safari में शेयर मेन्यू खोलें और “होम स्क्रीन में जोड़ें” चुनें। Android पर Chrome का मेन्यू खोलें और “ऐप इंस्टॉल करें” चुनें।',
   'On everything': 'हर खर्च पर',
   'On the day only': 'सिर्फ़ उसी दिन',
   'On this device': 'इस डिवाइस पर',
@@ -2003,7 +2000,6 @@ export default {
   'Open: {title}': 'खोलें: {title}',
   'Opening balance': 'शुरुआती बैलेंस',
   'Opening the file': 'फ़ाइल खुल रही है',
-  'Opens from its own icon, without the bars of the browser.': 'अपने आइकॉन से खुलता है, ब्राउज़र की पट्टियों के बिना।',
   'Or at these shops': 'या इन दुकानों पर',
   'Or people': 'या लोग',
   Other: 'बाकी',
@@ -3629,4 +3625,28 @@ export default {
     'Gmail ने जवाब नहीं दिया। पहले अपने Google प्रोजेक्ट में Gmail API चालू करें।',
   'The client ID ends with .apps.googleusercontent.com.': 'क्लाइंट ID .apps.googleusercontent.com पर ख़त्म होती है।',
   'Enter the client secret.': 'क्लाइंट सीक्रेट डालें।',
+  'Get the app': 'ऐप पाएँ',
+  'iPhone and iPad': 'iPhone और iPad',
+  Android: 'Android',
+  'The app is not in the App Store yet. Until then, add this website to your home screen:':
+    'ऐप अभी App Store में नहीं है। तब तक इस वेबसाइट को अपनी होम स्क्रीन पर जोड़ें:',
+  'Open this page in Safari.': 'इस पेज को Safari में खोलें।',
+  'Open the share menu and choose “Add to Home Screen”.': 'शेयर मेन्यू खोलें और “होम स्क्रीन में जोड़ें” चुनें।',
+  'Shows your home page, accounts and transactions, and adds new ones. Everything else is in the browser. The app only talks to your server.':
+    'आपका होम पेज, खाते और लेन-देन दिखाता है, और नए लेन-देन जोड़ता है। बाकी सब ब्राउज़र में है। ऐप केवल आपके सर्वर से बात करता है।',
+  'Download for Android': 'Android के लिए डाउनलोड करें',
+  'Open this page on your phone and download the app. It comes from GitHub, not from the Play Store.':
+    'इस पेज को अपने फ़ोन पर खोलें और ऐप डाउनलोड करें। यह GitHub से आता है, Play Store से नहीं।',
+  'Open the file. If your phone asks, allow your browser to install apps.':
+    'फ़ाइल खोलें। अगर फ़ोन पूछे, तो अपने ब्राउज़र को ऐप इंस्टॉल करने की अनुमति दें।',
+  'Open RicheButler and type the address of your server.': 'RicheButler खोलें और अपने सर्वर का पता लिखें।',
+  'Address of your server': 'आपके सर्वर का पता',
+  'For a newer version, download it here again and install it over the old one. You stay logged in.':
+    'नए संस्करण के लिए इसे यहाँ से फिर डाउनलोड करें और पुराने के ऊपर इंस्टॉल करें। आप लॉग इन रहते हैं।',
+  'Newest version and what is new in it': 'सबसे नया संस्करण और उसमें नया क्या है',
+  'Help with installing': 'इंस्टॉल करने में मदद',
+  'This website as an app': 'यह वेबसाइट ऐप के रूप में',
+  'Has everything, on phones and computers. Opens from its own icon, without the bars of the browser.':
+    'फ़ोन और कंप्यूटर पर सब कुछ मिलता है। अपने आइकन से खुलता है, ब्राउज़र की पट्टियों के बिना।',
+  'On Android, open the menu of Chrome and choose “Install app”.': 'Android पर Chrome का मेन्यू खोलें और “ऐप इंस्टॉल करें” चुनें।',
 } satisfies Texts;

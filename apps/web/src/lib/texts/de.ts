@@ -1615,7 +1615,6 @@ export default {
   Install: 'Installieren',
   'Install an automation app that can react to text messages and send web requests, such as MacroDroid.':
     'Installiere eine Automatisierungs-App, die auf SMS reagieren und Webanfragen senden kann, etwa MacroDroid.',
-  'Install as an app': 'Als App installieren',
   Insurance: 'Versicherung',
   Insurer: 'Versicherer',
   'Interest, % a year': 'Zinsen, % im Jahr',
@@ -2002,8 +2001,6 @@ export default {
   On: 'Eingeschaltet',
   'On {date}': 'Am {date}',
   'on {date} the statement says {amount}': 'am {date} stehen im Kontoauszug {amount}',
-  'On an iPhone, open the share menu in Safari and choose “Add to Home Screen”. On Android, open the menu of Chrome and choose “Install app”.':
-    'Öffne auf einem iPhone das Teilen-Menü in Safari und wähle „Zum Home-Bildschirm“. Öffne auf Android das Menü von Chrome und wähle „App installieren“.',
   'On everything': 'Auf alles',
   'On the day only': 'Nur am selben Tag',
   'On this device': 'Auf diesem Gerät',
@@ -2076,8 +2073,6 @@ export default {
   'Open: {title}': 'Öffnen: {title}',
   'Opening balance': 'Anfangsbestand',
   'Opening the file': 'Datei wird geöffnet',
-  'Opens from its own icon, without the bars of the browser.':
-    'Öffnet sich über ein eigenes Symbol, ohne die Leisten des Browsers.',
   'Or at these shops': 'Oder in diesen Geschäften',
   'Or people': 'Oder Personen',
   Other: 'Sonstiges',
@@ -3769,4 +3764,29 @@ export default {
     'Gmail hat nicht geantwortet. Schalte zuerst die Gmail API für dein Google-Projekt ein.',
   'The client ID ends with .apps.googleusercontent.com.': 'Die Client-ID endet auf .apps.googleusercontent.com.',
   'Enter the client secret.': 'Gib den Clientschlüssel ein.',
+  'Get the app': 'App holen',
+  'iPhone and iPad': 'iPhone und iPad',
+  Android: 'Android',
+  'The app is not in the App Store yet. Until then, add this website to your home screen:':
+    'Die App ist noch nicht im App Store. Füge bis dahin diese Website zu deinem Home-Bildschirm hinzu:',
+  'Open this page in Safari.': 'Öffne diese Seite in Safari.',
+  'Open the share menu and choose “Add to Home Screen”.': 'Öffne das Teilen-Menü und wähle „Zum Home-Bildschirm“.',
+  'Shows your home page, accounts and transactions, and adds new ones. Everything else is in the browser. The app only talks to your server.':
+    'Zeigt deine Startseite, Konten und Buchungen und fügt neue Buchungen hinzu. Alles andere ist im Browser. Die App spricht nur mit deinem Server.',
+  'Download for Android': 'Für Android herunterladen',
+  'Open this page on your phone and download the app. It comes from GitHub, not from the Play Store.':
+    'Öffne diese Seite auf deinem Handy und lade die App herunter. Sie kommt von GitHub, nicht aus dem Play Store.',
+  'Open the file. If your phone asks, allow your browser to install apps.':
+    'Öffne die Datei. Wenn dein Handy fragt, erlaube deinem Browser, Apps zu installieren.',
+  'Open RicheButler and type the address of your server.': 'Öffne RicheButler und gib die Adresse deines Servers ein.',
+  'Address of your server': 'Adresse deines Servers',
+  'For a newer version, download it here again and install it over the old one. You stay logged in.':
+    'Für eine neuere Version lade sie hier erneut herunter und installiere sie über die alte. Du bleibst angemeldet.',
+  'Newest version and what is new in it': 'Neueste Version und was darin neu ist',
+  'Help with installing': 'Hilfe beim Installieren',
+  'This website as an app': 'Diese Website als App',
+  'Has everything, on phones and computers. Opens from its own icon, without the bars of the browser.':
+    'Hat alles, auf Handys und Computern. Öffnet sich über ein eigenes Symbol, ohne die Leisten des Browsers.',
+  'On Android, open the menu of Chrome and choose “Install app”.':
+    'Öffne auf Android das Menü von Chrome und wähle „App installieren“.',
 } satisfies Texts;

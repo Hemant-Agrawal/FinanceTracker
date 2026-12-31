@@ -12,6 +12,7 @@ import 'package:richebutler/pages/home_page.dart';
 import 'package:richebutler/providers/look_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/services/storage_service.dart';
+import 'package:richebutler/version.dart';
 import 'package:richebutler/widgets/avatar.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
 import 'package:richebutler/widgets/filter_pill.dart';
@@ -115,6 +116,22 @@ void main() {
     expect(find.byType(HomePage), findsNothing);
     expect(find.textContaining(server.origin), findsWidgets);
     await _shoot(tester, 'own-password');
+  });
+
+  testWidgets('says so when the server is too old', (tester) async {
+    final server = FakeServer()..version = '0.3.8';
+    await _connect(tester, server);
+    await _signIn(tester);
+    expect(find.byType(HomePage), findsNothing);
+    expect(find.textContaining('needs $oldestServer or newer'), findsOneWidget);
+    // Opened again later, before and after the update.
+    await tester.pumpWidget(const SizedBox());
+    await _home(tester, server);
+    expect(find.text('Update your server'), findsOneWidget);
+    await _shoot(tester, 'server-too-old');
+    server.version = oldestServer;
+    await _tap(tester, 'Try again');
+    expect(find.byType(HomePage), findsOneWidget);
   });
 
   testWidgets('shows what the server says on every page', (tester) async {
@@ -257,6 +274,7 @@ void main() {
     await _signIn(tester);
     await tester.tap(find.byType(OwnAvatar));
     await tester.pumpAndSettle();
+    expect(find.text('App $appVersion, server 0.3.9'), findsOneWidget);
     await _shoot(tester, 'menu');
     await _tap(tester, 'Log out');
     expect(find.byType(HomePage), findsNothing);

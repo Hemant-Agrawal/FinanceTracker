@@ -2,6 +2,7 @@ import type { FeatureKey } from '@richebutler/contract';
 import {
   History,
   Info,
+  Download,
   ScrollText,
   ArrowLeftRight,
   Bell,
@@ -140,6 +141,7 @@ const SETTINGS: SettingsGroup[] = [
       { to: '/settings', label: t('Login and security'), icon: KeyRound, move: 'tip', exact: true },
       { to: '/settings/notifications', label: t('Notifications'), icon: Bell, move: 'tip' },
       { to: '/settings/device', label: t('Device and data'), icon: Smartphone, move: 'dip' },
+      { to: '/settings/app', label: t('Get the app'), icon: Download, move: 'dip' },
       { to: '/settings/history', label: t('History'), icon: History, move: 'turn' },
       { to: '/settings/about', label: t('About'), icon: Info, move: 'tip' },
     ],
