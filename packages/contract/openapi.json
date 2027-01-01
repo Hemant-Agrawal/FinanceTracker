@@ -35,6 +35,12 @@
     },
     {
       "name": "Transactions"
+    },
+    {
+      "name": "Planning"
+    },
+    {
+      "name": "Wealth"
     }
   ],
   "paths": {
@@ -861,6 +867,346 @@
           }
         }
       }
+    },
+    "/api/budgets": {
+      "get": {
+        "operationId": "listBudgets",
+        "tags": ["Planning"],
+        "summary": "Budgets, with what was spent this month",
+        "parameters": [
+          {
+            "name": "space",
+            "in": "query",
+            "description": "`all`, or the id of a space.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "all"
+            }
+          },
+          {
+            "name": "today",
+            "in": "query",
+            "description": "The day it is where the person is, as YYYY-MM-DD.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Budget"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "put": {
+        "operationId": "setBudget",
+        "tags": ["Planning"],
+        "summary": "Set the monthly budget of a category, or of everything",
+        "description": "Replaces the one there is for the same. Here, a `category` of null is right: it stands for everything.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BudgetInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/budgets/usual": {
+      "get": {
+        "operationId": "listUsualSpending",
+        "tags": ["Planning"],
+        "summary": "What usually goes into each category in a month, to help choose a budget",
+        "parameters": [
+          {
+            "name": "space",
+            "in": "query",
+            "description": "`all`, or the id of a space.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "today",
+            "in": "query",
+            "description": "The day it is where the person is, as YYYY-MM-DD.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UsualSpending"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/budgets/{id}": {
+      "delete": {
+        "operationId": "removeBudget",
+        "tags": ["Planning"],
+        "summary": "Remove a budget",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/net-worth": {
+      "get": {
+        "operationId": "getNetWorth",
+        "tags": ["Wealth"],
+        "summary": "What is owned and what is owed, by kind",
+        "parameters": [
+          {
+            "name": "space",
+            "in": "query",
+            "description": "`all`, or the id of a space.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "all"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetWorth"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/net-worth/history": {
+      "get": {
+        "operationId": "getNetWorthHistory",
+        "tags": ["Wealth"],
+        "summary": "What everything was worth over time",
+        "parameters": [
+          {
+            "name": "space",
+            "in": "query",
+            "description": "`all`, or the id of a space.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "all"
+            }
+          },
+          {
+            "name": "months",
+            "in": "query",
+            "description": "How many months back, when no `range` is given.",
+            "required": false,
+            "schema": {
+              "default": 12,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 120,
+              "format": "int64"
+            }
+          },
+          {
+            "name": "today",
+            "in": "query",
+            "description": "The day it is where the person is, as YYYY-MM-DD.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "of",
+            "in": "query",
+            "description": "Everything, or only investments or loans.",
+            "required": false,
+            "schema": {
+              "default": "everything",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/WorthOf"
+                }
+              ]
+            }
+          },
+          {
+            "name": "range",
+            "in": "query",
+            "description": "Days spread evenly over this time, instead of whole months.",
+            "required": false,
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ChartRange"
+                }
+              ]
+            }
+          },
+          {
+            "name": "account",
+            "in": "query",
+            "description": "Only these accounts by their ids, on either side.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "holding",
+            "in": "query",
+            "description": "Only this fund or stock, by its id.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NetWorthPoint"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1063,6 +1409,88 @@
         "type": "string",
         "enum": ["income", "bill", "subscription", "emi", "insurance", "sip", "card"]
       },
+      "Budget": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "spaceId": {
+            "type": "string"
+          },
+          "spaceName": {
+            "type": "string"
+          },
+          "isShared": {
+            "type": "boolean",
+            "description": "In a family, where it counts what everyone spends."
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "category": {
+            "nullable": true,
+            "description": "Empty for everything in the space.",
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "spent": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "carry": {
+            "type": "boolean",
+            "description": "What is left over, or was spent too much, moves on to the next month."
+          },
+          "carried": {
+            "type": "integer",
+            "description": "Whole paise that came over from the months before. Negative when too much was spent.",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "id",
+          "spaceId",
+          "spaceName",
+          "isShared",
+          "canEdit",
+          "category",
+          "amount",
+          "spent",
+          "carry",
+          "carried"
+        ]
+      },
+      "BudgetInput": {
+        "type": "object",
+        "properties": {
+          "spaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "category": {
+            "nullable": true,
+            "type": "string",
+            "maxLength": 80
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000000000000,
+            "format": "int64"
+          },
+          "carry": {
+            "type": "boolean"
+          }
+        },
+        "required": ["spaceId", "category", "amount"]
+      },
       "Category": {
         "type": "object",
         "properties": {
@@ -1117,6 +1545,10 @@
           }
         },
         "required": ["expense", "income"]
+      },
+      "ChartRange": {
+        "type": "string",
+        "enum": ["1d", "1w", "1m", "6m", "1y", "5y", "all"]
       },
       "CreatedTransaction": {
         "type": "object",
@@ -1353,6 +1785,139 @@
           "country",
           "currency"
         ]
+      },
+      "NetWorth": {
+        "type": "object",
+        "properties": {
+          "owned": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetWorthGroup"
+            }
+          },
+          "owed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetWorthGroup"
+            }
+          },
+          "totalOwned": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "totalOwed": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "net": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["owned", "owed", "totalOwned", "totalOwed", "net"]
+      },
+      "NetWorthGroup": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/NetWorthKey"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetWorthItem"
+            }
+          }
+        },
+        "required": ["key", "total", "items"]
+      },
+      "NetWorthItem": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "groupId": {
+            "nullable": true,
+            "description": "For what is open with a splitting group, which is no account.",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "holder": {
+            "nullable": true,
+            "type": "string"
+          },
+          "spaceName": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AccountKind"
+          },
+          "holds": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountHolds"
+              }
+            ]
+          },
+          "value": {
+            "type": "integer",
+            "description": "Whole paise. Always above zero, also for what is owed.",
+            "format": "int64"
+          }
+        },
+        "required": ["accountId", "groupId", "name", "holder", "spaceName", "kind", "holds", "value"]
+      },
+      "NetWorthKey": {
+        "type": "string",
+        "enum": [
+          "cash",
+          "funds",
+          "stocks",
+          "fixed",
+          "retirement",
+          "property",
+          "gold",
+          "vehicles",
+          "lent",
+          "other",
+          "loans",
+          "cards",
+          "friends",
+          "overdrawn"
+        ]
+      },
+      "NetWorthPoint": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "owned": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "owed": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["date", "owned", "owed"]
       },
       "NewTransactionInput": {
         "type": "object",
@@ -2006,6 +2571,24 @@
           }
         },
         "required": ["code"]
+      },
+      "UsualSpending": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole paise a month, over the last three full months.",
+            "format": "int64"
+          }
+        },
+        "required": ["category", "amount"]
+      },
+      "WorthOf": {
+        "type": "string",
+        "enum": ["everything", "investments", "loans"]
       }
     }
   }

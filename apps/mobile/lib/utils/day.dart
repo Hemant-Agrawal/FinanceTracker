@@ -33,6 +33,9 @@ extension type const Day(String value) implements String {
   /// 5 Jan
   String short(String locale) => DateFormat.MMMd(_region(locale)).format(_noon);
 
+  /// January 2027
+  String month(String locale) => DateFormat.yMMMM(_region(locale)).format(_noon);
+
   /// 5 Jan 2027
   String full(String locale) => DateFormat.yMMMd(_region(locale)).format(_noon);
 

@@ -314,7 +314,7 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 
 `apps/mobile` is an app for Android and iOS, made with Flutter. It talks to one server that the person types in, and needs no other service.
 
-- The first version has the server address, login with two-factor and backup codes, Today, accounts, the list of transactions with search and filters, and adding, changing and deleting one. Everything else is in the browser: passkeys, adding accounts, choosing a first password, undoing a delete.
+- The first version has the server address, login with two-factor and backup codes, Today, accounts, the list of transactions with search and filters, and adding, changing and deleting one. The other sections of the browser follow one by one, and open from the menu behind the picture of the person: budgets and net worth are there. What only an admin of the server needs stays in the browser. So do, until their turn comes: passkeys, adding accounts, choosing a first password, undoing a delete.
 - Rules stay on the server. The app shows what it returns, and only checks whether something was typed.
 - It logs in like the web app, with the same session cookie. That is in the Keychain of iOS or encrypted with the Keystore of Android, and left out of backups. It is only ever sent to the address that was typed. Changes carry that address as `Origin`, because the server refuses them otherwise.
 - An address without `https://` is tried with encryption first. Plain http is allowed, because a server at home often has no certificate, and the login page warns about it. An invalid certificate is an error and never a reason to fall back to http.

@@ -30,9 +30,11 @@ part 'auth/http_bearer_auth.dart';
 
 part 'api/accounts_api.dart';
 part 'api/login_api.dart';
+part 'api/planning_api.dart';
 part 'api/server_api.dart';
 part 'api/spaces_api.dart';
 part 'api/transactions_api.dart';
+part 'api/wealth_api.dart';
 
 part 'model/account.dart';
 part 'model/account_holds.dart';
@@ -40,9 +42,12 @@ part 'model/account_kind.dart';
 part 'model/added_by.dart';
 part 'model/api_error.dart';
 part 'model/bill_kind.dart';
+part 'model/budget.dart';
+part 'model/budget_input.dart';
 part 'model/category.dart';
 part 'model/category_kind.dart';
 part 'model/category_names.dart';
+part 'model/chart_range.dart';
 part 'model/created_transaction.dart';
 part 'model/due_item.dart';
 part 'model/entry_part.dart';
@@ -53,6 +58,11 @@ part 'model/foreign_amount.dart';
 part 'model/foreign_balance.dart';
 part 'model/loan_payment_kind.dart';
 part 'model/me.dart';
+part 'model/net_worth.dart';
+part 'model/net_worth_group.dart';
+part 'model/net_worth_item.dart';
+part 'model/net_worth_key.dart';
+part 'model/net_worth_point.dart';
 part 'model/new_transaction_input.dart';
 part 'model/notification_category.dart';
 part 'model/refunded_expense.dart';
@@ -78,6 +88,8 @@ part 'model/transaction_reward.dart';
 part 'model/transaction_split.dart';
 part 'model/transaction_type.dart';
 part 'model/two_factor_code.dart';
+part 'model/usual_spending.dart';
+part 'model/worth_of.dart';
 
 /// An [ApiClient] instance that uses the default values obtained from
 /// the OpenAPI specification file.

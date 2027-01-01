@@ -15,7 +15,9 @@ import 'package:richebutler/services/storage_service.dart';
 import 'package:richebutler/widgets/avatar.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
 import 'package:richebutler/widgets/filter_pill.dart';
+import 'package:richebutler/widgets/line_chart.dart';
 import 'package:richebutler/widgets/money_input.dart';
+import 'package:richebutler/widgets/parts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_server.dart';
@@ -433,6 +435,66 @@ void main() {
     expect(MaterialLocalizations.of(page).licensesPageTitle, 'Licences');
   });
 
+  testWidgets('opens net worth from the menu and from the first page', (tester) async {
+    await _home(tester, FakeServer());
+    await _openSection(tester, 'Net worth');
+    expect(find.text('₹16,25,000'), findsOneWidget);
+    expect(find.text('HDFC Savings'), findsNothing);
+    await _shoot(tester, 'net-worth');
+    final line = find.byType(LineChart);
+    final touch = await tester.startGesture(tester.getTopLeft(line) + const Offset(2, 80));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.textContaining('28 Aug 2026: ₹11,71,550'), findsOneWidget);
+    await touch.up();
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Cash and bank'), 200, scrollable: find.byType(Scrollable).last);
+    await _tap(tester, 'Cash and bank');
+    await _shoot(tester, 'net-worth-open');
+    await _tap(tester, 'HDFC Savings');
+    expect(find.text('₹1,25,000.50'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Net worth');
+    expect(find.text('You own'), findsOneWidget);
+  });
+
+  testWidgets('sets, changes and removes budgets', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _openSection(tester, 'Budgets');
+    expect(find.text('₹750'), findsOneWidget, reason: 'over');
+    expect(find.text('₹9,250 of ₹8,500'), findsOneWidget);
+    await _shoot(tester, 'budgets');
+
+    await tester.tap(find.byTooltip('Add budget'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Set budget');
+    expect(find.text('Enter an amount above zero, such as 10,000.'), findsOneWidget);
+    await _tap(tester, 'Use this');
+    expect(find.text('10,000'), findsOneWidget);
+    await _shoot(tester, 'budget-form');
+    await _tap(tester, 'Set budget');
+    final sent = server.requests.lastWhere((request) => request.method == 'PUT').body;
+    expect(sent, contains('"category":null'), reason: 'everything');
+    expect(sent, contains('"amount":1000000'));
+
+    await _tap(tester, 'Groceries');
+    await _tap(tester, 'Remove budget');
+    expect(server.log, contains('DELETE /api/budgets/b1'));
+    expect(find.text('Groceries'), findsNothing);
+  });
+
+  testWidgets('leaves out what is turned off on the server', (tester) async {
+    await _home(tester, FakeServer()..hasBudgets = false);
+    await tester.tap(find.byType(OwnAvatar));
+    await tester.pumpAndSettle();
+    expect(find.text('Budgets'), findsNothing);
+    expect(find.text('Plan'), findsNothing);
+    expect(find.text('Wealth'), findsOneWidget);
+  });
+
   testWidgets('fits a tablet', (tester) async {
     await _home(tester, FakeServer(), size: const Size(1180, 820));
     await _shoot(tester, 'tablet');
@@ -463,6 +525,43 @@ void main() {
       await tester.tap(find.byIcon(LucideIcons.plus));
       await tester.pumpAndSettle();
       await _shoot(tester, 'add-$language');
+    });
+  }
+
+  for (final language in ['hi', 'de', 'es', 'fr']) {
+    testWidgets('fits the pages of the menu on a small phone with large text in $language', (tester) async {
+      tester.platformDispatcher.localesTestValue = [Locale(language)];
+      tester.platformDispatcher.textScaleFactorTestValue = language == 'de' ? 3.1 : 1.5;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await _home(tester, FakeServer(), size: const Size(320, 568));
+      for (final icon in [LucideIcons.scale, LucideIcons.gauge]) {
+        await tester.tap(find.byType(OwnAvatar));
+        await tester.pumpAndSettle();
+        final sheet = find.byType(BottomSheet);
+        final row = find.descendant(of: sheet, matching: find.widgetWithIcon(IconTile, icon));
+        await tester.dragUntilVisible(
+          row,
+          find.descendant(of: sheet, matching: find.byType(Scrollable)).first,
+          const Offset(0, -100),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+        await _shoot(tester, 'small-${icon == LucideIcons.scale ? 'net-worth' : 'budgets'}-$language');
+        for (var i = 0; i < 4; i++) {
+          await tester.fling(find.byType(Scrollable).last, const Offset(0, -500), 2000);
+          await tester.pumpAndSettle();
+        }
+        if (icon == LucideIcons.gauge) {
+          await tester.tap(find.byIcon(LucideIcons.plus));
+          await tester.pumpAndSettle();
+          await _shoot(tester, 'small-budget-form-$language');
+          await tester.tap(find.byType(CloseButton));
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+      }
     });
   }
 
@@ -509,6 +608,14 @@ Future<void> _open(WidgetTester tester, FakeServer server, {Size size = const Si
 
 Future<void> _tap(WidgetTester tester, String text) async {
   await tester.tap(find.text(text).hitTestable().last);
+  await tester.pumpAndSettle();
+}
+
+/// Opens a page from the menu behind the picture.
+Future<void> _openSection(WidgetTester tester, String name) async {
+  await tester.tap(find.byType(OwnAvatar));
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(ListTile, name));
   await tester.pumpAndSettle();
 }
 

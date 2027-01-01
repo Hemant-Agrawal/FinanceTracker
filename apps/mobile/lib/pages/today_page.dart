@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/pages/entry_page.dart';
+import 'package:richebutler/pages/net_worth_page.dart';
 import 'package:richebutler/providers/look_provider.dart';
 import 'package:richebutler/providers/money_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
@@ -145,12 +146,29 @@ class _Month extends ConsumerWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              Flexible(child: Text(texts.netWorth, style: muted)),
-              const SizedBox(width: 8),
               Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Amount(netWorth, format: AmountFormat.total, style: context.styles.titleMedium),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(Sizes.control),
+                  onTap: () =>
+                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NetWorthPage())),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: Sizes.controlHeight),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(child: Text(texts.netWorth, style: muted)),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Amount(netWorth, format: AmountFormat.total, style: context.styles.titleMedium),
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(LucideIcons.chevronRight, size: 16, color: colors.muted),
+                      ],
+                    ),
+                  ),
                 ),
               ),
               IconButton(

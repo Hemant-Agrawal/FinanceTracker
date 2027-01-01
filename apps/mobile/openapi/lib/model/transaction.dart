@@ -235,8 +235,6 @@ class Transaction {
     json[r'people'] = this.people;
     if (this.reward != null) {
       json[r'reward'] = this.reward;
-    } else {
-      json[r'reward'] = null;
     }
     if (this.loanPayment != null) {
       json[r'loanPayment'] = this.loanPayment;

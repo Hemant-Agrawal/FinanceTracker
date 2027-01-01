@@ -4,7 +4,9 @@ What people notice in each version. The release takes its notes from here, and t
 
 ## Unreleased
 
-Nothing yet.
+### New
+
+- **Mobile app:** your picture at the bottom right now opens more of the website: **Budgets**, to see, set and remove them, and **Net worth**, with what you own and owe and a line over time. The net worth on Home leads there too.
 
 ## 0.3.10
 

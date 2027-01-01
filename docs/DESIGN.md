@@ -68,7 +68,7 @@ All sizes are shared CSS variables. No one-off sizes on single screens.
 - A transaction opens in a drawer at the side (`Dialog` with `side`), with **Edit** at its bottom. It is in the address too, so another one can link to it and Back closes it.
 - Addresses hold names, not ids: `/accounts/hdfc-savings`. Two of the same name also get the end of their id, and a transaction has its name, day and the end of its id (`lib/slug.ts`). An address with an id still works, and changes to the name.
 - Only running text keeps a width that is easy to read.
-- On phones, a bottom bar plus menu replaces the sidebar. It has Home, Transactions, Add, Accounts and the picture of the person, or their letters, which opens the menu. The mobile app has the same bar.
+- On phones, a bottom bar plus menu replaces the sidebar. It has Home, Transactions, Add, Accounts and the picture of the person, or their letters, which opens the menu. The mobile app has the same bar. Its menu is a sheet with the other pages in the same groups, and each opens with the way back at its top.
 - There is no space picker for the whole app. Reports and net worth have quiet pills for it. Transactions has it among its filters, and investments and loans show it as faces. They are left out for someone with a single space. Elsewhere, what is shared carries a small mark with the name of the family, and private is not marked. On the right of the top bar are Add, hide amounts, notifications and the profile, which shows who is signed in. On phones the profile is in the bottom bar instead.
 - On phones, a round Add button sits in the middle of the bottom bar.
 - Title, tabs, search and first column start on the same left line. Main actions sit on the right.

@@ -7,9 +7,11 @@ git_push.sh
 lib/api.dart
 lib/api/accounts_api.dart
 lib/api/login_api.dart
+lib/api/planning_api.dart
 lib/api/server_api.dart
 lib/api/spaces_api.dart
 lib/api/transactions_api.dart
+lib/api/wealth_api.dart
 lib/api_client.dart
 lib/api_exception.dart
 lib/api_helper.dart
@@ -24,9 +26,12 @@ lib/model/account_kind.dart
 lib/model/added_by.dart
 lib/model/api_error.dart
 lib/model/bill_kind.dart
+lib/model/budget.dart
+lib/model/budget_input.dart
 lib/model/category.dart
 lib/model/category_kind.dart
 lib/model/category_names.dart
+lib/model/chart_range.dart
 lib/model/created_transaction.dart
 lib/model/due_item.dart
 lib/model/entry_part.dart
@@ -37,6 +42,11 @@ lib/model/foreign_amount.dart
 lib/model/foreign_balance.dart
 lib/model/loan_payment_kind.dart
 lib/model/me.dart
+lib/model/net_worth.dart
+lib/model/net_worth_group.dart
+lib/model/net_worth_item.dart
+lib/model/net_worth_key.dart
+lib/model/net_worth_point.dart
 lib/model/new_transaction_input.dart
 lib/model/notification_category.dart
 lib/model/refunded_expense.dart
@@ -62,4 +72,6 @@ lib/model/transaction_reward.dart
 lib/model/transaction_split.dart
 lib/model/transaction_type.dart
 lib/model/two_factor_code.dart
+lib/model/usual_spending.dart
+lib/model/worth_of.dart
 pubspec.yaml

@@ -468,5 +468,166 @@
   },
   "fromTitle": "From",
   "toTitle": "To",
-  "clearSearchText": "Clear the search"
+  "clearSearchText": "Clear the search",
+  "plan": "Plan",
+  "wealth": "Wealth",
+  "budgets": "Budgets",
+  "addBudget": "Add budget",
+  "everything": "Everything",
+  "monthToGo": "{slice}, {daysLeft} {word} to go",
+  "@monthToGo": {
+    "placeholders": {
+      "slice": {
+        "type": "String"
+      },
+      "daysLeft": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "dayWord": "day",
+  "daysWord": "days",
+  "budgetsEmpty": "Decide where your money goes",
+  "budgetsEmptyText": "Set what you want to spend at most, for one category or for everything. In a family space it counts what all of you spend.",
+  "budgetsViewer": "An owner or editor can set budgets for this space.",
+  "justYou": "Just you",
+  "together": "{spaceName}, together",
+  "@together": {
+    "placeholders": {
+      "spaceName": {
+        "type": "String"
+      }
+    }
+  },
+  "justMe": "Just me",
+  "budgetFor": "Budget for {category}",
+  "@budgetFor": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "amountOf": "{amount} of {amount2}",
+  "@amountOf": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "amount2": {
+        "type": "String"
+      }
+    }
+  },
+  "overWord": "over",
+  "leftWord": "left",
+  "aDay": "About {amount} a day for the rest of the month",
+  "@aDay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingLeft": "Nothing left for this month",
+  "cameOver": "came over from before",
+  "cameOverLess": "less, because too much was spent before",
+  "whoseBudget": "Whose budget?",
+  "forWhat": "For what?",
+  "atMost": "At most each month",
+  "usually": "You usually spend {amount} a month. {button}",
+  "@usually": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "button": {
+        "type": "String"
+      }
+    }
+  },
+  "useThis": "Use this",
+  "carryOver": "Carry over to the next month",
+  "carryOverText": "What is left adds to next month, and what was too much is taken off. It starts with this month.",
+  "setBudget": "Set budget",
+  "removeBudget": "Remove budget",
+  "budgetInvalid": "Enter an amount above zero, such as 10,000.",
+  "youOwn": "You own",
+  "youOwe": "You owe",
+  "whatYouOwn": "What you own",
+  "whatYouOwe": "What you owe",
+  "worthCash": "Cash and bank",
+  "worthFixed": "Deposits and bonds",
+  "worthRetirement": "PPF, EPF and NPS",
+  "worthProperty": "Real estate",
+  "worthGold": "Gold",
+  "worthVehicles": "Vehicles",
+  "worthLent": "Others owe you",
+  "worthOther": "Everything else",
+  "worthStocks": "Stocks",
+  "worthLoans": "Loans",
+  "worthCards": "Credit cards",
+  "worthFriends": "You owe friends",
+  "worthOverdrawn": "Overdrawn accounts",
+  "overTime": "Over time",
+  "overTimeText": "Investments count at the prices known by then.",
+  "worthEmpty": "Everything you own, less what you owe",
+  "worthSince": "Worth since {label}",
+  "@worthSince": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "sameAs": "The same as on {label}",
+  "@sameAs": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "changeSince": "{amount} {word} than on {label}",
+  "@changeSince": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "lessWord": "less",
+  "moreWord": "more",
+  "howFarBack": "How far back",
+  "range1d": "1D",
+  "range1w": "1W",
+  "range1m": "1M",
+  "range6m": "6M",
+  "range1y": "1Y",
+  "range5y": "5Y",
+  "rangeAll": "All",
+  "splitting": "Splitting",
+  "kindFd": "Fixed deposit",
+  "kindRd": "Recurring deposit",
+  "kindBonds": "Bonds",
+  "kindInsurance": "Insurance",
+  "kindVehicle": "Vehicle",
+  "kindCrypto": "Crypto",
+  "kindForeign": "US stocks",
+  "kindLent": "Money lent",
+  "kindHomeLoan": "Home loan",
+  "kindCarLoan": "Vehicle loan",
+  "kindPersonalLoan": "Personal loan",
+  "kindEducationLoan": "Education loan",
+  "kindGoldLoan": "Gold loan",
+  "kindOtherLoan": "Borrowed money"
 }
