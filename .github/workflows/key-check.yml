@@ -1,0 +1,48 @@
+# Only for this branch, and removed again before it is merged. Builds and signs the app, and publishes nothing.
+name: Try the app
+on:
+  push:
+    branches: [feat/mobile-app-download]
+    paths: [.github/workflows/key-check.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "ANDROID_KEY_FILE=$RUNNER_TEMP/richebutler.p12" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: The key must open with its password
+        env:
+          ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
+        run: |
+          test -n "$ANDROID_KEY" || { echo "ANDROID_KEY is missing"; exit 1; }
+          test -n "$ANDROID_KEY_PASSWORD" || { echo "ANDROID_KEY_PASSWORD is missing"; exit 1; }
+          echo "$ANDROID_KEY" | base64 --decode > "$ANDROID_KEY_FILE"
+          keytool -list -keystore "$ANDROID_KEY_FILE" -storepass:env ANDROID_KEY_PASSWORD
+      - name: Build and sign
+        run: |
+          trap 'rm -f "$ANDROID_KEY_FILE"' EXIT
+          git clone --depth 1 --branch 3.50.4 https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          flutter pub get --enforce-lockfile
+          tool/build-apk.sh "$RUNNER_TEMP/one.apk"
+          sha256sum "$RUNNER_TEMP/one.apk"
+          # A draft is only shown to people who can change the repository. It makes no tag, and is deleted after the try.
+          mv "$RUNNER_TEMP/one.apk" "$RUNNER_TEMP/richebutler-try.apk"
+          gh release create try-android --draft --latest=false --target "$GITHUB_SHA" \
+            --title "Android app to try, not published" --notes "Only for trying it." "$RUNNER_TEMP/richebutler-try.apk"
+        env:
+          GH_TOKEN: ${{ github.token }}
