@@ -95,6 +95,8 @@ class Changes {
       balanceOnProvider,
       transactionsProvider,
       tagsProvider,
+      categoriesProvider,
+      allCategoriesProvider,
       budgetsProvider,
       usualSpendingProvider,
       billsProvider,
