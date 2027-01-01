@@ -76,6 +76,29 @@
     }
   },
   "noConnection": "No connection",
+  "serverTooOldTitle": "Update your server",
+  "serverTooOld": "This server runs RicheButler {version}, and the app needs {oldest} or newer. Ask the person who runs the server to update it.",
+  "@serverTooOld": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "oldest": {
+        "type": "String"
+      }
+    }
+  },
+  "versions": "App {app}, server {server}",
+  "@versions": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      },
+      "server": {
+        "type": "String"
+      }
+    }
+  },
   "tryAgain": "Try again",
   "logOut": "Log out",
   "home": "Home",

@@ -7,6 +7,7 @@ What people notice in each version. The release takes its notes from here, and t
 ### New
 
 - **Balance from bank messages:** when a text message of your bank names what is left in the account, the app compares it and says so when a payment may be missing.
+- **Get the app** under **Settings** downloads the app for Android, and shows how to add the website to the home screen of an iPhone. The app has its own version, apart from that of the server.
 
 ## 0.3.10
 

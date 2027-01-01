@@ -1605,7 +1605,6 @@ export default {
   Install: 'Instalar',
   'Install an automation app that can react to text messages and send web requests, such as MacroDroid.':
     'Instala una app de automatización que pueda reaccionar a mensajes de texto y enviar solicitudes web, como MacroDroid.',
-  'Install as an app': 'Instalar como app',
   Insurance: 'Seguro',
   Insurer: 'Aseguradora',
   'Interest, % a year': 'Interés, % al año',
@@ -1989,8 +1988,6 @@ export default {
   On: 'Activados',
   'On {date}': 'El {date}',
   'on {date} the statement says {amount}': 'el {date} el extracto indica {amount}',
-  'On an iPhone, open the share menu in Safari and choose “Add to Home Screen”. On Android, open the menu of Chrome and choose “Install app”.':
-    'En un iPhone, abre el menú de compartir en Safari y elige “Añadir a pantalla de inicio”. En Android, abre el menú de Chrome y elige “Instalar aplicación”.',
   'On everything': 'En todo',
   'On the day only': 'Solo el mismo día',
   'On this device': 'En este dispositivo',
@@ -2063,8 +2060,6 @@ export default {
   'Open: {title}': 'Abrir: {title}',
   'Opening balance': 'Saldo inicial',
   'Opening the file': 'Abriendo el archivo',
-  'Opens from its own icon, without the bars of the browser.':
-    'Se abre desde su propio icono, sin las barras del navegador.',
   'Or at these shops': 'O en estas tiendas',
   'Or people': 'O personas',
   Other: 'Otros',
@@ -3729,6 +3724,32 @@ export default {
     'Gmail no respondió. Activa primero la API de Gmail en tu proyecto de Google.',
   'The client ID ends with .apps.googleusercontent.com.': 'El ID de cliente termina en .apps.googleusercontent.com.',
   'Enter the client secret.': 'Introduce el secreto del cliente.',
+  'Get the app': 'Obtener la app',
+  'iPhone and iPad': 'iPhone y iPad',
+  Android: 'Android',
+  'The app is not in the App Store yet. Until then, add this website to your home screen:':
+    'La app aún no está en el App Store. Mientras tanto, añade este sitio web a tu pantalla de inicio:',
+  'Open this page in Safari.': 'Abre esta página en Safari.',
+  'Open the share menu and choose “Add to Home Screen”.':
+    'Abre el menú de compartir y elige «Añadir a pantalla de inicio».',
+  'Shows your home page, accounts and transactions, and adds new ones. Everything else is in the browser. The app only talks to your server.':
+    'Muestra tu página de inicio, tus cuentas y tus movimientos, y añade otros nuevos. Todo lo demás está en el navegador. La app solo habla con tu servidor.',
+  'Download for Android': 'Descargar para Android',
+  'Open this page on your phone and download the app. It comes from GitHub, not from the Play Store.':
+    'Abre esta página en tu teléfono y descarga la app. Viene de GitHub, no de Play Store.',
+  'Open the file. If your phone asks, allow your browser to install apps.':
+    'Abre el archivo. Si tu teléfono lo pregunta, permite que tu navegador instale apps.',
+  'Open RicheButler and type the address of your server.': 'Abre RicheButler y escribe la dirección de tu servidor.',
+  'Address of your server': 'Dirección de tu servidor',
+  'For a newer version, download it here again and install it over the old one. You stay logged in.':
+    'Para una versión más nueva, descárgala aquí de nuevo e instálala sobre la anterior. Tu sesión sigue abierta.',
+  'Newest version and what is new in it': 'La versión más nueva y sus novedades',
+  'Help with installing': 'Ayuda para instalar',
+  'This website as an app': 'Este sitio web como app',
+  'Has everything, on phones and computers. Opens from its own icon, without the bars of the browser.':
+    'Lo tiene todo, en teléfonos y ordenadores. Se abre desde su propio icono, sin las barras del navegador.',
+  'On Android, open the menu of Chrome and choose “Install app”.':
+    'En Android, abre el menú de Chrome y elige «Instalar aplicación».',
   Statements: 'Extractos',
   'The file is opened on this device. After the import, the PDF is kept on your server as it came, encrypted and only for you.':
     'El archivo se abre en este dispositivo. Después de importar, el PDF se guarda tal como llegó en tu servidor, cifrado y solo para ti.',
