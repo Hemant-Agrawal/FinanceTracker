@@ -124,6 +124,17 @@ inputNames
   .add(input.reviewInput, { id: 'ReviewInput' })
   .add(input.placeInput, { id: 'PlaceInput' })
   .add(input.filePasswordInput, { id: 'FilePasswordInput' })
+  .add(input.scanInput, { id: 'PictureInput' })
+  .add(input.readPartInput, { id: 'ReadPartInput' })
+  .add(input.previewInput, { id: 'PreviewInput' })
+  .add(input.importInput, { id: 'ImportInput' })
+  .add(input.importInput.shape.mapping, { id: 'StatementMapping' })
+  .add(input.importInput.shape.mapping.shape.dateOrder, { id: 'DateOrder' })
+  .add(input.importInput.shape.choices.element, { id: 'ImportChoiceInput' })
+  .add(input.importInput.shape.choices.element.shape.action, { id: 'ImportAction' })
+  .add(input.importInput.shape.choices.element.shape.target.unwrap(), { id: 'ImportTargetInput' })
+  .add(input.suggestInput, { id: 'SuggestInput' })
+  .add(input.suggestInput.shape.kind, { id: 'CategoryKind' })
   // These become single parameters, not classes.
   .add(input.fileQuery, { id: 'FileQuery' })
   .add(input.statementQuery, { id: 'StatementQuery' })
@@ -215,6 +226,12 @@ function tidy({ zodSchema, jsonSchema }: { zodSchema: z.core.$ZodTypes; jsonSche
   if (jsonSchema.format === 'date-time') {
     delete jsonSchema.format;
     jsonSchema.description = 'A moment, as an ISO date and time in UTC.';
+  }
+  // 3.0 says it in another word.
+  if (jsonSchema.contentEncoding) {
+    delete jsonSchema.contentEncoding;
+    jsonSchema.format = 'byte';
+    delete jsonSchema.pattern;
   }
   if (jsonSchema.type === 'integer') {
     jsonSchema.format = 'int64';
@@ -309,6 +326,7 @@ const TAGS = [
   'Insights',
   'Review',
   'Files',
+  'Imports',
 ] as const;
 
 export interface Operation {
@@ -2026,6 +2044,93 @@ export const OPERATIONS: Operation[] = [
     tag: 'Files',
     summary: 'Forget one',
     status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'getFileReader',
+    method: 'get',
+    path: '/api/imports/reader',
+    tag: 'Imports',
+    summary: 'What this server can read by itself or with AI',
+    answer: answer.readers,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'scanPicture',
+    method: 'post',
+    path: '/api/imports/scan',
+    tag: 'Imports',
+    summary: 'Find the text in a picture, on the server',
+    description: 'The words and their places, as JSON. Only the reader of files inside the apps looks into it.',
+    body: input.scanInput,
+    status: 200,
+    file: 'application/json',
+    errors: [400, 401, 403, 409],
+  },
+  {
+    id: 'readPart',
+    method: 'post',
+    path: '/api/imports/read',
+    tag: 'Imports',
+    summary: 'Have AI read one part of a statement',
+    description: 'Sends the part to the model an admin set up, so ask the person first.',
+    body: input.readPartInput,
+    answer: answer.readResult,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'listImports',
+    method: 'get',
+    path: '/api/imports',
+    tag: 'Imports',
+    summary: 'What was imported so far, newest first',
+    answer: answer.importBatches,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'previewImport',
+    method: 'post',
+    path: '/api/imports/preview',
+    tag: 'Imports',
+    summary: 'What a statement holds, and what of it is new',
+    description: '`text` is the statement as CSV. Nothing is saved.',
+    body: input.previewInput,
+    answer: answer.importPreview,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'runImport',
+    method: 'post',
+    path: '/api/imports',
+    tag: 'Imports',
+    summary: 'Import the rows that were chosen',
+    body: input.importInput,
+    answer: answer.importResult,
+    status: 201,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'undoImport',
+    method: 'delete',
+    path: '/api/imports/{id}',
+    tag: 'Imports',
+    summary: 'Take everything back that came in with an import',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'suggestCategory',
+    method: 'post',
+    path: '/api/imports/suggest',
+    tag: 'Imports',
+    summary: 'The category a payment most likely has',
+    body: input.suggestInput,
+    answer: answer.suggestedCategory,
+    status: 200,
     errors: [400, 401, 403, 404],
   },
 ];

@@ -8,6 +8,7 @@ import 'package:richebutler/pages/calendar_page.dart';
 import 'package:richebutler/pages/dashboards_page.dart';
 import 'package:richebutler/pages/goals_page.dart';
 import 'package:richebutler/pages/handover_page.dart';
+import 'package:richebutler/pages/import_page.dart';
 import 'package:richebutler/pages/investments_page.dart';
 import 'package:richebutler/pages/loans_page.dart';
 import 'package:richebutler/pages/net_worth_page.dart';
@@ -28,6 +29,7 @@ List<(String, List<AppSection>)> sectionsOf(Texts texts, Me me) {
     (
       texts.money,
       <AppSection>[
+        (label: texts.importStatement, icon: LucideIcons.fileUp, tint: 3, page: (_) => const ImportPage()),
         (label: texts.statements, icon: LucideIcons.fileText, tint: 0, page: (_) => const StatementsPage()),
         if (isOn('splitting'))
           (label: texts.splitting, icon: LucideIcons.split, tint: 1, page: (_) => const SplittingPage()),

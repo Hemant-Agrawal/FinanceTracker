@@ -8,6 +8,7 @@ lib/api.dart
 lib/api/accounts_api.dart
 lib/api/files_api.dart
 lib/api/handover_api.dart
+lib/api/imports_api.dart
 lib/api/insights_api.dart
 lib/api/login_api.dart
 lib/api/planning_api.dart
@@ -33,6 +34,7 @@ lib/model/account_input.dart
 lib/model/account_kind.dart
 lib/model/added.dart
 lib/model/added_by.dart
+lib/model/ai_reader.dart
 lib/model/answer_input.dart
 lib/model/api_error.dart
 lib/model/asset.dart
@@ -104,6 +106,7 @@ lib/model/dashboard_period.dart
 lib/model/dashboard_spacing.dart
 lib/model/dashboard_version.dart
 lib/model/dashboard_width.dart
+lib/model/date_order.dart
 lib/model/day_balance.dart
 lib/model/debt.dart
 lib/model/due_date_input.dart
@@ -161,6 +164,18 @@ lib/model/holding_entry_type.dart
 lib/model/holding_kind.dart
 lib/model/home_key.dart
 lib/model/home_proof.dart
+lib/model/import_action.dart
+lib/model/import_batch.dart
+lib/model/import_check.dart
+lib/model/import_choice_input.dart
+lib/model/import_currency.dart
+lib/model/import_input.dart
+lib/model/import_preview.dart
+lib/model/import_result.dart
+lib/model/import_row.dart
+lib/model/import_status.dart
+lib/model/import_target.dart
+lib/model/import_target_input.dart
 lib/model/invitation.dart
 lib/model/invite_input.dart
 lib/model/invite_target.dart
@@ -182,6 +197,7 @@ lib/model/member.dart
 lib/model/message_doubt.dart
 lib/model/milestone.dart
 lib/model/milestone_kind.dart
+lib/model/money_direction.dart
 lib/model/money_match.dart
 lib/model/name_input.dart
 lib/model/named_statement.dart
@@ -202,6 +218,7 @@ lib/model/own_money_state.dart
 lib/model/payment_input.dart
 lib/model/payment_status.dart
 lib/model/payout_input.dart
+lib/model/picture_input.dart
 lib/model/place_input.dart
 lib/model/points_balance.dart
 lib/model/portfolio.dart
@@ -209,11 +226,16 @@ lib/model/prepayment_answer.dart
 lib/model/prepayment_input.dart
 lib/model/prepayment_keep.dart
 lib/model/prepayment_result.dart
+lib/model/preview_input.dart
 lib/model/price_input.dart
 lib/model/prices_input.dart
 lib/model/purchase_check.dart
 lib/model/purchase_input.dart
 lib/model/rate_input.dart
+lib/model/read_part_input.dart
+lib/model/read_result.dart
+lib/model/read_row.dart
+lib/model/readers.dart
 lib/model/reconciliation.dart
 lib/model/refunded_expense.dart
 lib/model/reminder_settings.dart
@@ -252,6 +274,7 @@ lib/model/shared_group.dart
 lib/model/short_account.dart
 lib/model/sign_in.dart
 lib/model/sign_in_answer.dart
+lib/model/similar_entry.dart
 lib/model/sort_direction.dart
 lib/model/sort_key.dart
 lib/model/space.dart
@@ -267,7 +290,10 @@ lib/model/split_part_input.dart
 lib/model/split_person.dart
 lib/model/statement_account.dart
 lib/model/statement_file.dart
+lib/model/statement_mapping.dart
 lib/model/statement_of_entry.dart
+lib/model/suggest_input.dart
+lib/model/suggested_category.dart
 lib/model/tag.dart
 lib/model/tax_estimate.dart
 lib/model/tax_kind.dart

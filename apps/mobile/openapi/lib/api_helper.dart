@@ -127,6 +127,9 @@ String parameterToString(dynamic value) {
   if (value is DashboardWidth) {
     return DashboardWidthTypeTransformer().encode(value).toString();
   }
+  if (value is DateOrder) {
+    return DateOrderTypeTransformer().encode(value).toString();
+  }
   if (value is EntryType) {
     return EntryTypeTypeTransformer().encode(value).toString();
   }
@@ -151,6 +154,12 @@ String parameterToString(dynamic value) {
   if (value is HoldingKind) {
     return HoldingKindTypeTransformer().encode(value).toString();
   }
+  if (value is ImportAction) {
+    return ImportActionTypeTransformer().encode(value).toString();
+  }
+  if (value is ImportStatus) {
+    return ImportStatusTypeTransformer().encode(value).toString();
+  }
   if (value is LinkKind) {
     return LinkKindTypeTransformer().encode(value).toString();
   }
@@ -162,6 +171,9 @@ String parameterToString(dynamic value) {
   }
   if (value is MilestoneKind) {
     return MilestoneKindTypeTransformer().encode(value).toString();
+  }
+  if (value is MoneyDirection) {
+    return MoneyDirectionTypeTransformer().encode(value).toString();
   }
   if (value is NetWorthKey) {
     return NetWorthKeyTypeTransformer().encode(value).toString();

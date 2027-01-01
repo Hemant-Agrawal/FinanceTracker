@@ -25,6 +25,7 @@ dependencies:
   richebutler_api:
     path: openapi
   shared_preferences: ^2.5.6
+  webview_flutter: ^4.14.1
 
 dev_dependencies:
   flutter_test:
@@ -39,6 +40,7 @@ flutter:
   assets:
     - assets/icon.png
     - assets/fonts/OFL.txt
+    - assets/reader/
   fonts:
     - family: Anek Latin
       fonts:

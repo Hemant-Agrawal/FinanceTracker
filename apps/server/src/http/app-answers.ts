@@ -1,4 +1,12 @@
 import type {
+  FileReader,
+  ImportBatch,
+  ImportPreview,
+  ImportResult,
+  ImportRow,
+  ImportTarget,
+  ReadResult,
+  ReadRow,
   Attachment,
   FilePassword,
   StatementFile,
@@ -109,6 +117,7 @@ import type {
 import { z } from 'zod';
 import * as boards from '@/core/dashboard-input';
 import type { listCategories } from '@/core/ledger';
+import { importInput } from '@/http/input';
 
 // What the routes of the app answer, for the description in app-spec.ts. The server never runs answers through these.
 
@@ -1533,4 +1542,113 @@ export const filePasswords = z.array(
 );
 export const openedPasswords = z.array(
   named<{ id: string; password: string }>()('OpenedPassword', z.object({ id: text, password: text }))
+);
+
+export const readers = named<{ reader: FileReader | null; canScan: boolean }>()(
+  'Readers',
+  z.object({
+    reader: named<FileReader>()(
+      'AiReader',
+      z.object({
+        model: text,
+        host: text.describe('The computer that gets the text or picture.'),
+        isLocal: flag.describe('On the server itself or its own network, so nothing leaves it.'),
+      })
+    )
+      .nullable()
+      .describe('The AI model an admin set up.'),
+    canScan: flag.describe('The server finds the text in pictures by itself.'),
+  })
+);
+
+export const readResult = named<ReadResult>()(
+  'ReadResult',
+  z.object({
+    rows: z.array(
+      named<ReadRow>()(
+        'ReadRow',
+        z.object({
+          date: day,
+          description: text,
+          direction: named<ReadRow['direction']>()('MoneyDirection', z.enum(['out', 'in'])),
+          amount: text.describe('In whole units as it is printed, such as 1234.50.'),
+          balance: text.nullable(),
+        })
+      )
+    ),
+    leftOut: count.describe('Lines that made no sense.'),
+    doubts: z.array(day).describe('Days with an amount that is not in the text that was sent.'),
+  })
+);
+
+export const importBatches = z.array(
+  named<ImportBatch>()(
+    'ImportBatch',
+    z.object({
+      id: text,
+      account: text.nullable().describe('Empty when the file held several accounts.'),
+      fileName: text,
+      createdAt: moment,
+      by: text,
+      added: count,
+      canUndo: flag,
+      fileId: text.nullable().describe('The original, for whoever sent it.'),
+    })
+  )
+);
+
+answerNames.add(importInput.shape.mapping, { id: 'StatementMapping' });
+answerNames.add(importInput.shape.mapping.shape.dateOrder, { id: 'DateOrder' });
+export const importPreview = named<ImportPreview>()(
+  'ImportPreview',
+  z.object({
+    columns: z.array(text),
+    mapping: importInput.shape.mapping,
+    leftOut: count.describe('Lines that have no date or amount.'),
+    rows: z.array(
+      named<ImportRow>()(
+        'ImportRow',
+        z.object({
+          line: count.describe('Line in the file, counted from 1.'),
+          date: day,
+          description: text,
+          bankText: text,
+          amount: minor.describe('In the smallest coin of the account. Below zero for money out.'),
+          status: named<ImportRow['status']>()('ImportStatus', z.enum(['new', 'imported', 'similar'])),
+          similar: named<NonNullable<ImportRow['similar']>>()(
+            'SimilarEntry',
+            z.object({ transactionId: text, date: day, description: text })
+          ).nullable(),
+          suggestion: named<ImportTarget>()(
+            'ImportTarget',
+            z.union([z.object({ category: text }), z.object({ accountId: text })])
+          ),
+          isSure: flag.describe('False when the suggestion is only a fallback.'),
+          byRule: flag,
+          payee: text.describe('Rows with the same one are from the same shop or person.'),
+          beforeBalance: flag.describe('Dated on or before the day the balance of the account was entered.'),
+        })
+      )
+    ),
+    balanceDate: day.describe('The day the balance of the account was entered.'),
+    currency: named<ImportPreview['currency']>()('ImportCurrency', z.object({ currency: text, decimals: count })),
+    check: named<NonNullable<ImportPreview['check']>>()(
+      'ImportCheck',
+      z.object({
+        date: day,
+        bank: minor.describe('The balance the bank printed.'),
+        app: minor.describe('What the app has that day without the new rows.'),
+      })
+    ).nullable(),
+  })
+);
+
+export const importResult = named<ImportResult>()(
+  'ImportResult',
+  z.object({ batchId: text, added: count, linked: count.describe('Rows that matched what was there already.') })
+);
+
+export const suggestedCategory = named<{ category: string | null }>()(
+  'SuggestedCategory',
+  z.object({ category: text.nullable() })
 );

@@ -62,6 +62,9 @@
     },
     {
       "name": "Files"
+    },
+    {
+      "name": "Imports"
     }
   ],
   "paths": {
@@ -7462,6 +7465,320 @@
           }
         }
       }
+    },
+    "/api/imports/reader": {
+      "get": {
+        "operationId": "getFileReader",
+        "tags": ["Imports"],
+        "summary": "What this server can read by itself or with AI",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readers"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/imports/scan": {
+      "post": {
+        "operationId": "scanPicture",
+        "tags": ["Imports"],
+        "summary": "Find the text in a picture, on the server",
+        "description": "The words and their places, as JSON. Only the reader of files inside the apps looks into it.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PictureInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/imports/read": {
+      "post": {
+        "operationId": "readPart",
+        "tags": ["Imports"],
+        "summary": "Have AI read one part of a statement",
+        "description": "Sends the part to the model an admin set up, so ask the person first.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadPartInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/imports": {
+      "get": {
+        "operationId": "listImports",
+        "tags": ["Imports"],
+        "summary": "What was imported so far, newest first",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ImportBatch"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      },
+      "post": {
+        "operationId": "runImport",
+        "tags": ["Imports"],
+        "summary": "Import the rows that were chosen",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/imports/preview": {
+      "post": {
+        "operationId": "previewImport",
+        "tags": ["Imports"],
+        "summary": "What a statement holds, and what of it is new",
+        "description": "`text` is the statement as CSV. Nothing is saved.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/imports/{id}": {
+      "delete": {
+        "operationId": "undoImport",
+        "tags": ["Imports"],
+        "summary": "Take everything back that came in with an import",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/imports/suggest": {
+      "post": {
+        "operationId": "suggestCategory",
+        "tags": ["Imports"],
+        "summary": "The category a payment most likely has",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestedCategory"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7707,6 +8024,23 @@
       "AddedBy": {
         "type": "string",
         "enum": ["user", "ai", "import", "message"]
+      },
+      "AiReader": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string",
+            "description": "The computer that gets the text or picture."
+          },
+          "isLocal": {
+            "type": "boolean",
+            "description": "On the server itself or its own network, so nothing leaves it."
+          }
+        },
+        "required": ["model", "host", "isLocal"]
       },
       "AnswerInput": {
         "type": "object",
@@ -9688,6 +10022,10 @@
         "type": "string",
         "enum": ["normal", "wide", "full"]
       },
+      "DateOrder": {
+        "type": "string",
+        "enum": ["dmy", "mdy", "ymd"]
+      },
       "DayBalance": {
         "type": "object",
         "properties": {
@@ -11030,6 +11368,298 @@
         },
         "required": ["origin", "proof"]
       },
+      "ImportAction": {
+        "type": "string",
+        "enum": ["add", "same"]
+      },
+      "ImportBatch": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "account": {
+            "nullable": true,
+            "description": "Empty when the file held several accounts.",
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          },
+          "by": {
+            "type": "string"
+          },
+          "added": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "canUndo": {
+            "type": "boolean"
+          },
+          "fileId": {
+            "nullable": true,
+            "description": "The original, for whoever sent it.",
+            "type": "string"
+          }
+        },
+        "required": ["id", "account", "fileName", "createdAt", "by", "added", "canUndo", "fileId"]
+      },
+      "ImportCheck": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "bank": {
+            "type": "integer",
+            "description": "The balance the bank printed.",
+            "format": "int64"
+          },
+          "app": {
+            "type": "integer",
+            "description": "What the app has that day without the new rows.",
+            "format": "int64"
+          }
+        },
+        "required": ["date", "bank", "app"]
+      },
+      "ImportChoiceInput": {
+        "type": "object",
+        "properties": {
+          "line": {
+            "type": "integer",
+            "minimum": 1,
+            "format": "int64"
+          },
+          "action": {
+            "$ref": "#/components/schemas/ImportAction"
+          },
+          "target": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImportTargetInput"
+              }
+            ]
+          },
+          "transactionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unsure": {
+            "type": "boolean"
+          }
+        },
+        "required": ["line", "action"]
+      },
+      "ImportCurrency": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "decimals": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": ["currency", "decimals"]
+      },
+      "ImportInput": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000000
+          },
+          "mapping": {
+            "$ref": "#/components/schemas/StatementMapping"
+          },
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "keepBalance": {
+            "type": "boolean"
+          },
+          "choices": {
+            "maxItems": 20000,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportChoiceInput"
+            }
+          }
+        },
+        "required": ["accountId", "text", "mapping", "fileName", "keepBalance", "choices"]
+      },
+      "ImportPreview": {
+        "type": "object",
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mapping": {
+            "$ref": "#/components/schemas/StatementMapping"
+          },
+          "leftOut": {
+            "type": "integer",
+            "description": "Lines that have no date or amount.",
+            "format": "int64"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportRow"
+            }
+          },
+          "balanceDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "The day the balance of the account was entered."
+          },
+          "currency": {
+            "$ref": "#/components/schemas/ImportCurrency"
+          },
+          "check": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImportCheck"
+              }
+            ]
+          }
+        },
+        "required": ["columns", "mapping", "leftOut", "rows", "balanceDate", "currency", "check"]
+      },
+      "ImportResult": {
+        "type": "object",
+        "properties": {
+          "batchId": {
+            "type": "string"
+          },
+          "added": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "linked": {
+            "type": "integer",
+            "description": "Rows that matched what was there already.",
+            "format": "int64"
+          }
+        },
+        "required": ["batchId", "added", "linked"]
+      },
+      "ImportRow": {
+        "type": "object",
+        "properties": {
+          "line": {
+            "type": "integer",
+            "description": "Line in the file, counted from 1.",
+            "format": "int64"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "description": {
+            "type": "string"
+          },
+          "bankText": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "In the smallest coin of the account. Below zero for money out.",
+            "format": "int64"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ImportStatus"
+          },
+          "similar": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SimilarEntry"
+              }
+            ]
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/ImportTarget"
+          },
+          "isSure": {
+            "type": "boolean",
+            "description": "False when the suggestion is only a fallback."
+          },
+          "byRule": {
+            "type": "boolean"
+          },
+          "payee": {
+            "type": "string",
+            "description": "Rows with the same one are from the same shop or person."
+          },
+          "beforeBalance": {
+            "type": "boolean",
+            "description": "Dated on or before the day the balance of the account was entered."
+          }
+        },
+        "required": [
+          "line",
+          "date",
+          "description",
+          "bankText",
+          "amount",
+          "status",
+          "similar",
+          "suggestion",
+          "isSure",
+          "byRule",
+          "payee",
+          "beforeBalance"
+        ]
+      },
+      "ImportStatus": {
+        "type": "string",
+        "enum": ["new", "imported", "similar"]
+      },
+      "ImportTarget": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "accountId": {
+            "type": "string"
+          }
+        }
+      },
+      "ImportTargetInput": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "Invitation": {
         "type": "object",
         "properties": {
@@ -11489,6 +12119,10 @@
         "type": "string",
         "enum": ["home", "vehicle", "loan", "prepayment", "goal", "worth", "card_fee", "lounge", "card_goal"]
       },
+      "MoneyDirection": {
+        "type": "string",
+        "enum": ["out", "in"]
+      },
       "MoneyMatch": {
         "type": "object",
         "properties": {
@@ -11921,6 +12555,18 @@
         },
         "required": ["toAccountId", "amount"]
       },
+      "PictureInput": {
+        "type": "object",
+        "properties": {
+          "picture": {
+            "type": "string",
+            "minLength": 100,
+            "maxLength": 6000000,
+            "format": "byte"
+          }
+        },
+        "required": ["picture"]
+      },
       "PlaceInput": {
         "type": "object",
         "properties": {
@@ -12081,6 +12727,28 @@
         },
         "required": ["now", "then", "emi", "fee", "saved", "monthsSaved"]
       },
+      "PreviewInput": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000000
+          },
+          "mapping": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StatementMapping"
+              }
+            ]
+          }
+        },
+        "required": ["accountId", "text"]
+      },
       "PriceInput": {
         "type": "object",
         "properties": {
@@ -12194,6 +12862,97 @@
           }
         },
         "required": ["rate", "date"]
+      },
+      "ReadPartInput": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20000
+          },
+          "picture": {
+            "type": "string",
+            "minLength": 100,
+            "maxLength": 6000000,
+            "format": "byte"
+          }
+        },
+        "required": ["accountId"]
+      },
+      "ReadResult": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadRow"
+            }
+          },
+          "leftOut": {
+            "type": "integer",
+            "description": "Lines that made no sense.",
+            "format": "int64"
+          },
+          "doubts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+            },
+            "description": "Days with an amount that is not in the text that was sent."
+          }
+        },
+        "required": ["rows", "leftOut", "doubts"]
+      },
+      "ReadRow": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "description": {
+            "type": "string"
+          },
+          "direction": {
+            "$ref": "#/components/schemas/MoneyDirection"
+          },
+          "amount": {
+            "type": "string",
+            "description": "In whole units as it is printed, such as 1234.50."
+          },
+          "balance": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": ["date", "description", "direction", "amount", "balance"]
+      },
+      "Readers": {
+        "type": "object",
+        "properties": {
+          "reader": {
+            "nullable": true,
+            "description": "The AI model an admin set up.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiReader"
+              }
+            ]
+          },
+          "canScan": {
+            "type": "boolean",
+            "description": "The server finds the text in pictures by itself."
+          }
+        },
+        "required": ["reader", "canScan"]
       },
       "Reconciliation": {
         "type": "object",
@@ -13168,6 +13927,23 @@
           }
         }
       },
+      "SimilarEntry": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": ["transactionId", "date", "description"]
+      },
       "SortDirection": {
         "type": "string",
         "enum": ["asc", "desc"]
@@ -13486,6 +14262,82 @@
         },
         "required": ["id", "name", "type", "size", "isLocked", "createdAt", "accounts", "from", "to"]
       },
+      "StatementMapping": {
+        "type": "object",
+        "properties": {
+          "headerLine": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000,
+            "format": "int64"
+          },
+          "date": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200,
+            "format": "int64"
+          },
+          "dateOrder": {
+            "$ref": "#/components/schemas/DateOrder"
+          },
+          "description": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200,
+            "format": "int64"
+          },
+          "moneyOut": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200,
+            "format": "int64"
+          },
+          "moneyIn": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200,
+            "format": "int64"
+          },
+          "amount": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200,
+            "format": "int64"
+          },
+          "direction": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200,
+            "format": "int64"
+          },
+          "spendingIsPositive": {
+            "type": "boolean"
+          },
+          "balance": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200,
+            "format": "int64"
+          }
+        },
+        "required": [
+          "headerLine",
+          "date",
+          "dateOrder",
+          "description",
+          "moneyOut",
+          "moneyIn",
+          "amount",
+          "direction",
+          "spendingIsPositive",
+          "balance"
+        ]
+      },
       "StatementOfEntry": {
         "type": "object",
         "properties": {
@@ -13499,6 +14351,34 @@
           }
         },
         "required": ["statement"]
+      },
+      "SuggestInput": {
+        "type": "object",
+        "properties": {
+          "spaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CategoryKind"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": ["spaceId", "kind", "text"]
+      },
+      "SuggestedCategory": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": ["category"]
       },
       "Tag": {
         "type": "object",

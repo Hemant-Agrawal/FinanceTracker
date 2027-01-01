@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'fake_files.dart';
+import 'fake_imports.dart';
 import 'fake_insights.dart';
 
 /// Stands in for a RicheButler server, with made-up data. It is as strict as the real one about what it is sent.
@@ -21,6 +22,7 @@ class FakeServer {
   bool hasPlans = true;
   final insights = FakeInsights();
   late final files = FakeFiles(this);
+  final imports = FakeImports();
   final phone = FakePhone();
   bool hasFamily = false;
 
@@ -259,6 +261,8 @@ class FakeServer {
     if (path == '/api/pictures/u1' && picture != null) return http.Response.bytes(picture!, 200);
     final insight = insights.answer(request, body);
     if (insight != null) return insight;
+    final import = imports.answer(request, body);
+    if (import != null) return import;
     final file = files.answer(request, body);
     if (file != null) return file;
     return switch ((request.method, path)) {

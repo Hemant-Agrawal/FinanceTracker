@@ -6,6 +6,7 @@ import { createApp } from '@/app';
 import { BackupService } from '@/backup/service';
 import { readConfig } from '@/config';
 import type { SendEmail } from '@/email';
+import type { AskModel } from '@/core/file-reader';
 import { createJobs } from '@/jobs';
 import { APP_URL, createDatabase, newUser, tokenOf } from './helpers';
 
@@ -19,9 +20,16 @@ export interface Answer {
 export type Call = (method: string, path: string, body?: unknown) => Promise<Answer>;
 
 /** The real server on a free port, with a first admin who is logged in. */
-export async function startServer(sendEmail: SendEmail | null = null) {
+interface Around {
+  /** Where text recognition answers. */
+  ML_URL?: string;
+  askModel?: AskModel;
+}
+
+export async function startServer(sendEmail: SendEmail | null = null, { askModel, ...around }: Around = {}) {
   const { url, db } = await createDatabase();
-  const config = readConfig({ DATABASE_URL: url, APP_SECRET: 'x'.repeat(32), APP_URL, REQUESTS_PER_MINUTE: '0' });
+  const own = { DATABASE_URL: url, APP_SECRET: 'x'.repeat(32), APP_URL, REQUESTS_PER_MINUTE: '0' };
+  const config = readConfig({ ...own, ...around });
   const backups = new BackupService(config, db, null);
   const jobs = createJobs(db, {
     checkBackups: async () => {},
@@ -34,7 +42,16 @@ export async function startServer(sendEmail: SendEmail | null = null) {
   const askBroker = async () => [
     { isin: 'INE000X01AA1', symbol: 'DEMOBANK', quantity: 5, averagePrice: 100, price: 120 },
   ];
-  const app = await createApp({ config, db, backups, jobs, sendEmail, askBroker, loadReleases: async () => [] });
+  const app = await createApp({
+    config,
+    db,
+    backups,
+    jobs,
+    sendEmail,
+    askModel,
+    askBroker,
+    loadReleases: async () => [],
+  });
   await app.listen(0, '127.0.0.1');
   const base = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`;
 
