@@ -298,6 +298,10 @@ class ApiClient {
           return HoldingEntryTypeTypeTransformer().decode(value);
         case 'HoldingKind':
           return HoldingKindTypeTransformer().decode(value);
+        case 'HomeKey':
+          return HomeKey.fromJson(value);
+        case 'HomeProof':
+          return HomeProof.fromJson(value);
         case 'LastPayment':
           return LastPayment.fromJson(value);
         case 'LaterPrepayment':

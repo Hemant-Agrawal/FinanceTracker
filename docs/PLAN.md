@@ -305,7 +305,7 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 
 ## On a phone
 
-- The web app can be installed from the browser, with a button under Settings where the browser allows it. The app for Android and iOS is not in any app store yet.
+- The web app can be installed from the browser, with a button under **Settings**, **Get the app** where the browser allows it. That page also leads to the Android app. The app for iOS is not in the App Store yet, and Apple allows no installing from a website.
 - Adding money without a connection is a switch for each device, off at first, because it keeps account names, balances and categories on that device. Turning it off or logging out deletes them.
 - Entries wait on the device and are sent when the server answers. Each has its id from the start, so sending twice adds it once. What the server refuses stays there with the reason. Entries that were not sent yet stay on the device after logging out, for the person who made them.
 - Only adding works without a connection, not looking things up, splitting or changing. It needs HTTPS.
@@ -316,9 +316,18 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 
 - The first version has the server address, login with two-factor and backup codes, Today, accounts, the list of transactions with search and filters, and adding, changing and deleting one. The other sections of the browser follow one by one, and open from the menu behind the picture of the person: budgets and net worth are there. What only an admin of the server needs stays in the browser. So do, until their turn comes: passkeys, adding accounts, choosing a first password, undoing a delete.
 - Rules stay on the server. The app shows what it returns, and only checks whether something was typed.
-- It logs in like the web app, with the same session cookie. That is in the Keychain of iOS or encrypted with the Keystore of Android, and left out of backups. It is only ever sent to the address that was typed. Changes carry that address as `Origin`, because the server refuses them otherwise.
+- It logs in like the web app, with the same session cookie. That is in the Keychain of iOS or encrypted with the Keystore of Android, and left out of backups. It is only ever sent to the address that was typed first, and to the one in the home network below. Changes carry the address the server goes by as `Origin`, because the server refuses them otherwise.
 - An address without `https://` is tried with encryption first. Plain http is allowed, because a server at home often has no certificate, and the login page warns about it. An invalid certificate is an error and never a reason to fall back to http.
+- A second address can be added for the home network, as in Immich. Immich goes by the name of the Wi-Fi, which needs the location permission and proves nothing, because anyone can name their Wi-Fi the same. Here the server proves itself instead (`core/home-network.ts`): the app sends a random value, and the server answers with an HMAC made with a key the phone got while signed in. Without the right answer, nothing else is sent there.
+- The server only proves itself to requests from a private network that no proxy passed on from outside. Otherwise a stranger's computer could fetch the answer from the real server. The proof counts for 10 seconds, because a phone can change its network at any time.
+- The answer also says which `Origin` the server expects. With `APP_URL`, that stays the main address, so the check on the server is the same for both ways.
+- A failed read is tried once more the other way. A change is not, because it may have arrived.
 - The client in `apps/mobile/openapi` is generated from `packages/contract/openapi.json` and never edited. A test fails when it is older than the description. Values that only a newer server knows do not stop the app.
+- The app has its own version and its own `CHANGELOG.md`, apart from those of the server. A tag such as `android-v0.1.0` releases it, and `v0.3.10` releases the server. Neither starts the other.
+- The Android app is an APK on GitHub, without the Play Store. The release `android-latest` always holds the newest one, so its address never changes. No release of the app may become the latest one of GitHub, because `install.sh` is downloaded from there.
+- All Android versions are signed with one key, which only the owner of the repository has. Phones refuse updates with another one. The release compares it with the version before.
+- `oldestServer` in `lib/version.dart` is the oldest server the app works with. It tells people to update an older one. CI checks that this server already sends everything the app requires.
+- Installed apps are not updated together with the server. So a route or field in `openapi.json` is never removed or given another meaning.
 - A new transaction gets its id on the phone, so sending it again after a lost connection does not add it twice.
 
 ## Loans and net worth

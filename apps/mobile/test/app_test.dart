@@ -13,6 +13,7 @@ import 'package:richebutler/providers/look_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/services/storage_service.dart';
 import 'package:richebutler/utils/day.dart';
+import 'package:richebutler/version.dart';
 import 'package:richebutler/widgets/avatar.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
 import 'package:richebutler/widgets/filter_pill.dart';
@@ -120,9 +121,26 @@ void main() {
     await _shoot(tester, 'own-password');
   });
 
+  testWidgets('says so when the server is too old', (tester) async {
+    final server = FakeServer()..version = '0.3.8';
+    await _connect(tester, server);
+    await _signIn(tester);
+    expect(find.byType(HomePage), findsNothing);
+    expect(find.textContaining('needs $oldestServer or newer'), findsOneWidget);
+    // Opened again later, before and after the update.
+    await tester.pumpWidget(const SizedBox());
+    await _home(tester, server);
+    expect(find.text('Update your server'), findsOneWidget);
+    await _shoot(tester, 'server-too-old');
+    server.version = oldestServer;
+    await _tap(tester, 'Try again');
+    expect(find.byType(HomePage), findsOneWidget);
+  });
+
   testWidgets('shows what the server says on every page', (tester) async {
     await _home(tester, FakeServer());
     expect(find.text('₹84,619.50'), findsOneWidget);
+    expect(find.text('RicheButler'), findsOneWidget);
     expect(find.text('Broadband'), findsOneWidget);
     await _shoot(tester, 'today');
     await _tap(tester, 'Accounts');
@@ -261,6 +279,7 @@ void main() {
     await tester.tap(find.byType(OwnAvatar));
     await tester.pumpAndSettle();
     await _shoot(tester, 'menu');
+    await _scrollTo(tester, find.text('App $appVersion, server 0.3.9'));
     await _tap(tester, 'Log out');
     expect(find.byType(HomePage), findsNothing);
     expect(await const FlutterSecureStorage().read(key: 'server'), isNot(contains('ft.session')));
@@ -836,6 +855,57 @@ void main() {
     await tester.tap(find.byIcon(LucideIcons.plus));
     await tester.pumpAndSettle();
     await _shoot(tester, 'tablet-add');
+  });
+
+  testWidgets('goes straight to the server in the home network, and only after it showed who it is', (tester) async {
+    final server = FakeServer(origin: 'https://money.example.com');
+    await _home(tester, server);
+    await tester.tap(find.byType(OwnAvatar).last);
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'menu');
+    await _scrollTo(tester, find.text('Home network'));
+    await _tap(tester, 'Home network');
+    Future<void> save(String address, String answer) async {
+      await tester.enterText(find.byType(TextField), address);
+      await _tap(tester, 'Save');
+      expect(find.textContaining(answer), findsOneWidget, reason: answer);
+    }
+
+    await save('money.example.com', 'already uses this address');
+    await save('192.168.1.20:7227', 'No server answers');
+    server
+      ..isAtHome = true
+      ..isStranger = true;
+    await save('192.168.1.20:7227', 'not your server');
+    await _shoot(tester, 'home-network-wrong');
+    server.knowsHome = false;
+    await save('192.168.1.20:7227', 'newer version');
+    server
+      ..knowsHome = true
+      ..isStranger = false;
+    expect(server.atHome.where((request) => request.headers.containsKey('cookie')), isEmpty);
+    await save('192.168.1.20:7227', 'Connected in your home network');
+    await _shoot(tester, 'home-network');
+
+    // Opened again later, at home and somewhere else.
+    for (final isAtHome in [true, false]) {
+      await tester.pumpWidget(const SizedBox());
+      server
+        ..isAtHome = isAtHome
+        ..requests.clear();
+      await _open(tester, server);
+      expect(find.byType(HomePage), findsOneWidget);
+      final used = server.requests.lastWhere((request) => request.url.path == '/api/me').url.origin;
+      expect(used, isAtHome ? server.homeOrigin : server.origin);
+    }
+
+    server.isSessionOver = true;
+    await tester.tap(find.byType(OwnAvatar).last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Connected through https://money.example.com'), findsOneWidget);
+    await _scrollTo(tester, find.text('Log out'));
+    await _tap(tester, 'Log out');
+    expect(find.textContaining('password goes to http://192.168.1.20:7227'), findsOneWidget);
   });
 
   testWidgets('hides every amount when asked to', (tester) async {

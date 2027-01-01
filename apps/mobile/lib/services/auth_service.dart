@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:richebutler/api/api.dart';
 import 'package:richebutler/api/request_failure.dart';
+import 'package:richebutler/version.dart';
 import 'package:richebutler_api/api.dart';
 
 /// Why someone did not get in. The messages of the login library are written for programmers, so the app has its own.
@@ -22,6 +24,13 @@ class SignInRefused implements Exception {
   final SignInProblem problem;
 }
 
+/// The server has to be updated before the app can use it.
+class ServerTooOld implements Exception {
+  const ServerTooOld(this.version);
+
+  final String version;
+}
+
 class AuthService {
   const AuthService(this._api);
 
@@ -34,7 +43,16 @@ class AuthService {
     return answer.statusCode == 200 ? answer.bodyBytes : null;
   });
 
-  Future<Me> me() => _api.read(_api.login.getMe);
+  /// Looks at the version by hand first. The generated client cannot read what an older server leaves out.
+  Future<Me> me() async {
+    final answer = await _api.call(() async {
+      final answer = await _api.login.getMeWithHttpInfo();
+      if (answer.statusCode != 200) throw ApiException(answer.statusCode, answer.body);
+      return jsonDecode(utf8.decode(answer.bodyBytes));
+    });
+    if (answer case {'version': final String version} when isTooOld(version)) throw ServerTooOld(version);
+    return _api.read(() async => Me.fromJson(answer));
+  }
 
   /// Whether a code from an authenticator app is needed too. Until then, nobody is signed in.
   Future<bool> signIn(String email, String password) async {
