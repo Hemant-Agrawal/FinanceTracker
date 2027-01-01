@@ -8,6 +8,7 @@ import 'fake_files.dart';
 import 'fake_imports.dart';
 import 'fake_insights.dart';
 import 'fake_outside.dart';
+import 'fake_sorting.dart';
 
 /// Stands in for a RicheButler server, with made-up data. It is as strict as the real one about what it is sent.
 class FakeServer {
@@ -25,6 +26,7 @@ class FakeServer {
   late final files = FakeFiles(this);
   final imports = FakeImports();
   final outside = FakeOutside();
+  final sorting = FakeSorting();
   final phone = FakePhone();
   bool hasFamily = false;
 
@@ -265,6 +267,8 @@ class FakeServer {
     if (insight != null) return insight;
     final connected = outside.answer(request, body);
     if (connected != null) return connected;
+    final sorted = sorting.answer(request, body);
+    if (sorted != null) return sorted;
     final import = imports.answer(request, body);
     if (import != null) return import;
     final file = files.answer(request, body);
@@ -325,9 +329,6 @@ class FakeServer {
       ('DELETE', _) when path.contains('/members/') => http.Response('', 204),
       ('GET', '/api/today') => json(_today),
       ('GET', '/api/transactions') => _page(request.url),
-      ('GET', '/api/tags') => json([
-        {'id': 'g1', 'spaceId': space, 'name': 'Party', 'count': 1},
-      ]),
       ('POST', '/api/transactions') => _add(body!),
       ('GET', '/api/budgets') => json(budgets),
       ('GET', '/api/budgets/usual') => json([
@@ -380,18 +381,6 @@ class FakeServer {
         'expense': ['Groceries', 'Travel', 'Other spending'],
         'income': ['Salary'],
       }),
-      ('GET', '/api/spaces/$space/categories/all') => json([
-        for (final (name, kind) in [('Groceries', 'expense'), ('Travel', 'expense'), ('Salary', 'income')])
-          {
-            'id': name,
-            'kind': kind,
-            'name': name,
-            'hidden': false,
-            'icon': null,
-            'standardName': name,
-            'isFallback': false,
-          },
-      ]),
       _ => refuse(404, 'Not found'),
     };
   }

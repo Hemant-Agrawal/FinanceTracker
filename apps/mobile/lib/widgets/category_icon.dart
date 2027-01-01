@@ -1,13 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/providers/money_provider.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler_api/api.dart' show Transaction, TransactionType;
 
 /// What people can choose for a category in the browser, by the name that is saved.
 /// The same list as in apps/web/src/ui/category-icons.tsx.
-const _icons = {
+const categoryPictures = {
   'receipt': LucideIcons.receipt,
   'utensils': LucideIcons.utensils,
   'coffee': LucideIcons.coffee,
@@ -77,14 +78,71 @@ const _standard = {
 int tintNumber(String text) =>
     text.trim().toLowerCase().runes.fold(0, (sum, character) => (sum * 31 + character) % 997) % 6;
 
+/// What a category has without a picture of its own.
+String usualPicture(String? standardName) => _standard[standardName]?.$1 ?? 'tag';
+
+/// What a picture shows, for people who hear the page.
+String pictureName(Texts texts, String picture) => switch (picture) {
+  'receipt' => texts.pictureReceipt,
+  'utensils' => texts.pictureUtensils,
+  'coffee' => texts.pictureCoffee,
+  'basket' => texts.pictureBasket,
+  'bag' => texts.pictureBag,
+  'shirt' => texts.pictureShirt,
+  'house' => texts.pictureHouse,
+  'sofa' => texts.pictureSofa,
+  'wrench' => texts.pictureWrench,
+  'bulb' => texts.pictureBulb,
+  'droplet' => texts.pictureDroplet,
+  'flame' => texts.pictureFlame,
+  'wifi' => texts.pictureWifi,
+  'phone' => texts.picturePhone,
+  'tv' => texts.pictureTv,
+  'fuel' => texts.pictureFuel,
+  'car' => texts.pictureCar,
+  'bike' => texts.pictureBike,
+  'train' => texts.pictureTrain,
+  'plane' => texts.picturePlane,
+  'hotel' => texts.pictureHotel,
+  'heart' => texts.pictureHeart,
+  'pill' => texts.picturePill,
+  'dumbbell' => texts.pictureDumbbell,
+  'scissors' => texts.pictureScissors,
+  'baby' => texts.pictureBaby,
+  'school' => texts.pictureSchool,
+  'book' => texts.pictureBook,
+  'paw' => texts.picturePaw,
+  'plant' => texts.picturePlant,
+  'gift' => texts.pictureGift,
+  'party' => texts.pictureParty,
+  'ticket' => texts.pictureTicket,
+  'music' => texts.pictureMusic,
+  'game' => texts.pictureGame,
+  'donation' => texts.pictureDonation,
+  'people' => texts.picturePeople,
+  'shield' => texts.pictureShield,
+  'bank' => texts.pictureBank,
+  'piggy' => texts.picturePiggy,
+  'percent' => texts.picturePercent,
+  'coins' => texts.pictureCoins,
+  'work' => texts.pictureWork,
+  'laptop' => texts.pictureLaptop,
+  'other' => texts.pictureOther,
+  'tag' => texts.pictureTag,
+  _ => picture,
+};
+
 /// A small picture for a category.
 class CategoryIcon extends ConsumerWidget {
-  const CategoryIcon({required this.name, required this.spaceId, super.key});
+  const CategoryIcon({required this.name, required this.spaceId, this.picture, super.key});
 
   final String name;
 
   /// Empty for a number that is about several spaces. Then any of them may know its picture.
   final String? spaceId;
+
+  /// One that is not saved yet. Empty for the one it has.
+  final String? picture;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -96,7 +154,7 @@ class CategoryIcon extends ConsumerWidget {
         (null, null);
     final standard = _standard[standardName ?? name];
     return IconTile(
-      icon: _icons[own ?? standard?.$1] ?? LucideIcons.tag,
+      icon: categoryPictures[picture ?? own ?? standard?.$1] ?? LucideIcons.tag,
       tint: _standard[name]?.$2 ?? tintNumber(name),
     );
   }

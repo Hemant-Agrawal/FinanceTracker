@@ -5,6 +5,8 @@ import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/pages/file_recognising.dart';
 import 'package:richebutler/pages/gmail_page.dart';
 import 'package:richebutler/pages/import_page.dart';
+import 'package:richebutler/pages/messages_page.dart';
+import 'package:richebutler/pages/rules_page.dart';
 import 'package:richebutler/providers/changes_provider.dart';
 import 'package:richebutler/providers/import_provider.dart';
 import 'package:richebutler/providers/mail_provider.dart';
@@ -55,7 +57,7 @@ class _ReviewPageState extends ConsumerState<ReviewPage> with Sending {
     final unsure = ref.watch(unsureProvider);
     final waiting = ref.watch(waitingMessagesProvider);
     final mailed = ref.watch(mailedStatementsProvider).value ?? const <MailedStatement>[];
-    final hasMail = ref.watch(signedInProvider).me.features['gmail'] ?? false;
+    final features = ref.watch(signedInProvider).me.features;
     final rows = unsure.value?.rows.where((row) => row.canEdit).toList() ?? const <Transaction>[];
     final total = unsure.value?.total ?? 0;
     final messages = waiting.value ?? const <WaitingMessage>[];
@@ -65,6 +67,11 @@ class _ReviewPageState extends ConsumerState<ReviewPage> with Sending {
     final isThere = unsure.hasValue && waiting.hasValue;
     return SectionPage(
       title: texts.toCheck,
+      action: IconButton(
+        tooltip: texts.rules,
+        icon: const Icon(LucideIcons.wandSparkles, size: 20),
+        onPressed: () => openPage(context, const RulesPage()),
+      ),
       error: isThere ? unsure.error ?? waiting.error : null,
       onRefresh: () => Future.wait([
         ref.refresh(unsureProvider.future),
@@ -97,7 +104,12 @@ class _ReviewPageState extends ConsumerState<ReviewPage> with Sending {
                     onPressed: () => openPage(context, const ImportPage()),
                     child: Text(texts.importStatement),
                   ),
-                  if (hasMail)
+                  if (features['messages'] ?? false)
+                    OutlinedButton(
+                      onPressed: () => openPage(context, const MessagesPage()),
+                      child: Text(texts.setUpMessages),
+                    ),
+                  if (features['gmail'] ?? false)
                     OutlinedButton(
                       onPressed: () => openPage(context, const GmailPage()),
                       child: Text(texts.setUpBankMail),
