@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -8,12 +9,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/app.dart';
+import 'package:richebutler/pages/bank_check_page.dart';
+import 'package:richebutler/pages/dashboard_forms.dart';
+import 'package:richebutler/pages/dashboards_page.dart';
 import 'package:richebutler/pages/handover_forms.dart';
 import 'package:richebutler/pages/handover_page.dart';
 import 'package:richebutler/pages/handover_reader.dart';
 import 'package:richebutler/pages/home_page.dart';
+import 'package:richebutler/pages/menu_sheet.dart';
 import 'package:richebutler/pages/people_forms.dart';
 import 'package:richebutler/pages/people_page.dart';
+import 'package:richebutler/pages/reports_page.dart';
 import 'package:richebutler/pages/settle_form.dart';
 import 'package:richebutler/pages/split_form.dart';
 import 'package:richebutler/pages/split_friend_page.dart';
@@ -22,6 +28,7 @@ import 'package:richebutler/pages/split_people_page.dart';
 import 'package:richebutler/pages/splitting_page.dart';
 import 'package:richebutler/providers/look_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
+import 'package:richebutler/services/dashboard_layout.dart';
 import 'package:richebutler/services/splitting_service.dart';
 import 'package:richebutler/services/storage_service.dart';
 import 'package:richebutler/utils/day.dart';
@@ -36,7 +43,8 @@ import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler/widgets/person_row.dart';
 import 'package:richebutler/widgets/share_editor.dart';
 import 'package:richebutler/widgets/wealth_parts.dart';
-import 'package:richebutler_api/api.dart' show Space, SpaceKind, SpaceRole;
+import 'package:richebutler_api/api.dart'
+    show CardGroup, CardLook, CardSplit, DashboardPeriod, Space, SpaceKind, SpaceRole;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_server.dart';
@@ -1584,6 +1592,172 @@ void main() {
     expect(find.textContaining('50100000001234'), findsOneWidget);
   });
 
+  testWidgets('shows where the money went, and leads to the transactions behind it', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _openSection(tester, 'Reports');
+    await _shoot(tester, 'reports');
+    final month = Day.today().startOfMonth;
+    expect(server.asked('/api/report'), containsPair('day', month));
+    expect(find.textContaining('₹2,180 more than'), findsOneWidget);
+    expect(find.text('59% of what was spent, ₹1,000 less than before'), findsOneWidget);
+    expect(tester.widget<IconButton>(find.widgetWithIcon(IconButton, LucideIcons.chevronRight)).onPressed, isNull);
+    await tester.tap(find.byTooltip('Earlier'));
+    await tester.pumpAndSettle();
+    expect(server.asked('/api/report'), containsPair('day', month.plusMonths(-1)));
+    await _tap(tester, 'Financial year');
+    expect(server.asked('/api/report'), containsPair('period', 'fy'));
+    expect(server.asked('/api/report')['day'], endsWith('-04-01'));
+    await _scrollTo(tester, find.text('12 times'));
+    await _shoot(tester, 'reports-end');
+    // Taps on a month open it.
+    final bars = find.bySemanticsLabel(RegExp('^${month.plusMonths(-2).month('en')}: Spent'));
+    await tester.ensureVisible(bars);
+    await tester.pumpAndSettle();
+    await tester.tap(bars);
+    await tester.pumpAndSettle();
+    expect(
+      server.asked('/api/report'),
+      allOf(containsPair('period', 'month'), containsPair('day', month.plusMonths(-2))),
+    );
+    await _scrollTo(tester, find.text('Blinkit'));
+    await _tap(tester, 'Blinkit');
+    expect(find.byType(ReportsPage), findsNothing);
+    expect(
+      server.asked('/api/transactions'),
+      allOf(
+        containsPair('search', 'Blinkit'),
+        containsPair('type', 'expense'),
+        containsPair('from', month.plusMonths(-2)),
+      ),
+    );
+  });
+
+  testWidgets('puts a dashboard together from an example, and changes its cards', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _openSection(tester, 'Custom dashboards');
+    await _shoot(tester, 'dashboards-first');
+    await _tap(tester, 'Start with an example');
+    await _shoot(tester, 'dashboard');
+    final saved = server.insights.dashboards.single;
+    expect(saved['name'], 'My dashboard');
+    expect((saved['cards']! as List).length, 7);
+    final id = '${saved['id']}';
+
+    await _tap(tester, 'This month');
+    await _tap(tester, 'Last 90 days');
+    expect(
+      server.sent('PUT', '/api/dashboards/$id'),
+      allOf(containsPair('period', 'last_90_days'), containsPair('version', 1)),
+    );
+    await _scrollTo(tester, find.text('Spent by month'));
+    await _shoot(tester, 'dashboard-charts');
+    await tester.tap(find.byTooltip('Table: Spent by month'));
+    await tester.pumpAndSettle();
+    expect(find.text('Total'), findsOneWidget);
+    await _shoot(tester, 'dashboard-table');
+    await _scrollTo(tester, find.text('Net worth'));
+    await _shoot(tester, 'dashboard-end');
+
+    await _toTop(tester);
+    await tester.tap(find.byTooltip('Edit'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Change card: Received'));
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'dashboard-menu');
+    await _tap(tester, 'Move up');
+    List<Object?> order() => [for (final card in inOrderOf(server.insights.dashboards.single)) card['measure']];
+    expect(order().take(3), ['received', 'spent', 'kept']);
+    await _tap(tester, 'Undo');
+    expect(order().take(3), ['spent', 'received', 'kept']);
+    await tester.tap(find.byTooltip('Change card: Received'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Remove');
+    expect((server.insights.dashboards.single['cards']! as List).length, 6);
+
+    await _tap(tester, 'Add a card');
+    await _shoot(tester, 'card-form');
+    await _tap(tester, 'By');
+    await _tap(tester, 'Shop or person');
+    await _tap(tester, 'Ring');
+    await _scrollTo(tester, find.text('Name, time, filters'));
+    await _tap(tester, 'Name, time, filters');
+    await _scrollTo(tester, _field('name'));
+    await tester.enterText(_field('name'), 'Shops');
+    await _scrollTo(tester, find.text('Travel'));
+    await _tap(tester, 'Travel');
+    await _shoot(tester, 'card-form-filters');
+    await tester.tap(find.widgetWithText(FilledButton, 'Add a card'));
+    await tester.pumpAndSettle();
+    final added = (server.insights.dashboards.single['cards']! as List).cast<Map<String, Object?>>().firstWhere(
+      (card) => card['title'] == 'Shops',
+    );
+    expect(
+      added,
+      allOf(containsPair('group', 'payee'), containsPair('look', 'donut'), containsPair('categories', ['Travel'])),
+    );
+  });
+
+  testWidgets('says when a dashboard was changed elsewhere, and makes, renames and deletes one', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _openSection(tester, 'Custom dashboards');
+    await _tap(tester, 'Start empty');
+    expect(find.text('No cards yet'), findsOneWidget);
+    await _tap(tester, 'Add a card');
+    await _tap(tester, 'A note');
+    await tester.enterText(_field('text'), 'Ask about the loan.');
+    await tester.pump();
+    server.insights.isChangedElsewhere = true;
+    await tester.tap(find.widgetWithText(FilledButton, 'Add a card'));
+    await tester.pumpAndSettle();
+    expect(find.text('This dashboard was changed somewhere else.'), findsOneWidget);
+    await _shoot(tester, 'dashboard-conflict');
+    await _tap(tester, 'Reload');
+    expect(find.text('No cards yet'), findsOneWidget);
+
+    await _tap(tester, 'Page settings');
+    await tester.enterText(_field('name'), 'House');
+    await _shoot(tester, 'dashboard-settings');
+    await _tap(tester, 'Close');
+    await _tap(tester, 'Done');
+    expect(server.insights.dashboards.single, allOf(containsPair('name', 'House'), containsPair('spacing', 'close')));
+    await _tap(tester, 'House');
+    await _tap(tester, 'New dashboard');
+    expect(server.insights.dashboards.last['name'], 'Dashboard 2');
+    await _tap(tester, 'Page settings');
+    await _tap(tester, 'Delete this dashboard');
+    await _tap(tester, 'Delete this dashboard');
+    expect(server.insights.dashboards.single['name'], 'House');
+    expect(find.text('House'), findsOneWidget);
+  });
+
+  testWidgets('shows what to ask the bank about, and compares its interest', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _openSection(tester, 'Bank check');
+    await _shoot(tester, 'bank-check');
+    expect(find.textContaining('Got dearer. ₹499 before, ₹649 since'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Mark Airtel as done'));
+    await tester.pumpAndSettle();
+    expect(server.sent('PUT', '/api/checks/done'), {'spaceId': FakeServer.space, 'key': 'f2', 'done': true});
+    expect(find.text('Airtel'), findsNothing);
+    await _scrollTo(tester, find.text('Show 2 done'));
+    await _tap(tester, 'Show 2 done');
+    await _scrollTo(tester, find.text('Rate 3%'));
+    await _shoot(tester, 'bank-check-end');
+    await _tap(tester, 'Rate 3%');
+    await tester.enterText(find.byType(MoneyInput), '25');
+    await _tap(tester, 'Save');
+    expect(find.text('Enter a rate between 0.01 and 20.'), findsOneWidget);
+    await tester.enterText(find.byType(MoneyInput), '3.25');
+    await _shoot(tester, 'bank-rate');
+    await _tap(tester, 'Save');
+    expect(server.sent('PUT', '/api/checks/rates/${FakeServer.bank}'), {'rate': 325});
+    expect(find.text('Rate 3.25%'), findsOneWidget);
+  });
+
   testWidgets('leaves out what is turned off on the server', (tester) async {
     await _home(tester, FakeServer()..hasPlans = false);
     await tester.tap(find.byType(OwnAvatar));
@@ -1886,6 +2060,59 @@ void main() {
     });
   }
 
+  for (final (language, scale) in [('hi', 1.5), ('de', 2.0), ('es', 3.1), ('fr', 1.5)]) {
+    testWidgets('fits reports, dashboards and the bank check with large text in $language', (tester) async {
+      tester.platformDispatcher.localesTestValue = [Locale(language)];
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      final server = FakeServer()..hasFamily = true;
+      server.insights.dashboards = [
+        {
+          ...jsonDecode(jsonEncode(exampleDashboard('House'))) as Map<String, Object?>,
+          'id': FakeServer.trip,
+          'version': 1,
+        },
+      ];
+      await _home(tester, server, size: const Size(320, 568));
+      Future<void> look(String name, Widget page) async {
+        tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: (_) => page));
+        await tester.pumpAndSettle();
+        expect(find.byType(Problem), findsNothing);
+        await _shoot(tester, 'small-$name-$language');
+        for (var i = 0; i < 8; i++) {
+          await tester.drag(find.byType(ListView).hitTestable().last, const Offset(0, -400));
+          await tester.pumpAndSettle();
+          if (i == 1) await _shoot(tester, 'small-$name-$language-2');
+        }
+      }
+
+      await look('reports', const ReportsPage());
+      await look('bank-check', const BankCheckPage());
+      await look('dashboards', const DashboardsPage());
+      await _toTop(tester);
+      await tester.tap(find.byIcon(LucideIcons.pencil));
+      await tester.pumpAndSettle();
+      await _shoot(tester, 'small-dashboard-edit-$language');
+      final card = newCard(group: CardGroup.weekday, split: CardSplit.category, look: CardLook.table);
+      await look(
+        'card-form',
+        CardForm(card: card, scope: const (period: DashboardPeriod.lastFy, spaceId: null, categories: [])),
+      );
+      await _toTop(tester);
+      final more = find.ancestor(of: find.byIcon(LucideIcons.chevronDown), matching: find.bySubtype<TextButton>());
+      await _scrollTo(tester, more);
+      await tester.ensureVisible(more);
+      await tester.pumpAndSettle();
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 8; i++) {
+        await tester.drag(find.byType(ListView).hitTestable().last, const Offset(0, -400));
+        await tester.pumpAndSettle();
+      }
+      await _shoot(tester, 'small-card-filters-$language');
+    });
+  }
+
   for (final language in ['en', 'hi', 'de']) {
     testWidgets('fits the largest text of an iPhone in $language', (tester) async {
       tester.platformDispatcher.localesTestValue = [Locale(language)];
@@ -1958,7 +2185,12 @@ Future<void> _toTop(WidgetTester tester) async {
 Future<void> _openSection(WidgetTester tester, String name) async {
   await tester.tap(find.byType(OwnAvatar));
   await tester.pumpAndSettle();
-  await tester.tap(find.widgetWithText(ListTile, name));
+  // The menu is longer than the screen.
+  final row = find.widgetWithText(ListTile, name);
+  await tester.dragUntilVisible(row, find.byType(MenuSheet), const Offset(0, -150));
+  await tester.ensureVisible(row);
+  await tester.pumpAndSettle();
+  await tester.tap(row);
   await tester.pumpAndSettle();
 }
 
@@ -1994,3 +2226,10 @@ Future<void> _shoot(WidgetTester tester, String name) async {
       ..writeAsBytesSync(data!.buffer.asUint8List());
   });
 }
+
+/// The cards of a saved dashboard, as someone reads them.
+List<Map<String, Object?>> inOrderOf(Map<String, Object?> dashboard) =>
+    (dashboard['cards']! as List).cast<Map<String, Object?>>().toList()..sort((a, b) {
+      final row = (a['y']! as int) - (b['y']! as int);
+      return row == 0 ? (a['x']! as int) - (b['x']! as int) : row;
+    });

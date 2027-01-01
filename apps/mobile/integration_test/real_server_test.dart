@@ -11,6 +11,7 @@ import 'package:richebutler/pages/home_page.dart';
 import 'package:richebutler/services/storage_service.dart';
 import 'package:richebutler/widgets/avatar.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
+import 'package:richebutler/widgets/dashboard_card_view.dart';
 import 'package:richebutler/widgets/filter_pill.dart';
 import 'package:richebutler/widgets/form_page.dart';
 import 'package:richebutler/widgets/money_input.dart';
@@ -422,6 +423,50 @@ void main() {
     await _bring(tester, find.text('Delete'));
     await _tap(tester, find.text('Delete'));
     await _until(tester, find.text('Locker $name'), isGone: true);
+  });
+
+  testWidgets('shows a report, and makes a dashboard with a note', (tester) async {
+    final name = _newName();
+    await _connect(tester);
+    await _signIn(tester, _asha);
+    await _openSection(tester, 'Reports');
+    await _bring(tester, find.text('Where it went'));
+    await _bring(tester, find.text('Most spent on'));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await _openSection(tester, 'Bank check');
+    await _until(tester, find.byType(Section));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await _openSection(tester, 'Custom dashboards');
+    await _tap(tester, find.text('Start with an example'));
+    await _until(tester, find.byType(DashboardCardView));
+    await _tap(tester, find.byTooltip('Edit'));
+    await _tap(tester, find.widgetWithText(OutlinedButton, 'Add a card').first);
+    await _tap(tester, find.text('A note'));
+    await tester.enterText(
+      find.descendant(of: find.byKey(const Key('text')), matching: find.byType(EditableText)),
+      name,
+    );
+    await _tap(tester, find.widgetWithText(FilledButton, 'Add a card'));
+    await _bring(tester, find.text(name));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    // It is saved, and each card got its numbers.
+    await _openSection(tester, 'Custom dashboards');
+    await _until(tester, find.byType(DashboardCardView));
+    await _bring(tester, find.text(name));
+    expect(find.byType(Problem), findsNothing);
+    while (find.text('Page settings').hitTestable().evaluate().isEmpty) {
+      if (find.byTooltip('Edit').evaluate().isNotEmpty) await _tap(tester, find.byTooltip('Edit'));
+      await tester.drag(find.byType(ListView).hitTestable().last, const Offset(0, 300));
+      await tester.pumpAndSettle();
+    }
+    await _tap(tester, find.text('Page settings'));
+    await _tap(tester, find.text('Delete this dashboard'));
+    await _tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextButton)).last);
+    await _until(tester, find.byType(FormPage), isGone: true);
   });
 
   testWidgets('says what is wrong with an address or login', (tester) async {
