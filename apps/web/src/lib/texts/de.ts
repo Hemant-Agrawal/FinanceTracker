@@ -3831,8 +3831,8 @@ export default {
     'Die App ist noch nicht im App Store. Füge bis dahin diese Website zu deinem Home-Bildschirm hinzu:',
   'Open this page in Safari.': 'Öffne diese Seite in Safari.',
   'Open the share menu and choose “Add to Home Screen”.': 'Öffne das Teilen-Menü und wähle „Zum Home-Bildschirm“.',
-  'Shows your home page, accounts and transactions, and adds new ones. Everything else is in the browser. The app only talks to your server.':
-    'Zeigt deine Startseite, Konten und Buchungen und fügt neue Buchungen hinzu. Alles andere ist im Browser. Die App spricht nur mit deinem Server.',
+  'Your money in an app on your phone. The app only talks to your server.':
+    'Dein Geld als App auf dem Handy. Die App spricht nur mit deinem Server.',
   'Download for Android': 'Für Android herunterladen',
   'Open this page on your phone and download the app. It comes from GitHub, not from the Play Store.':
     'Öffne diese Seite auf deinem Handy und lade die App herunter. Sie kommt von GitHub, nicht aus dem Play Store.',

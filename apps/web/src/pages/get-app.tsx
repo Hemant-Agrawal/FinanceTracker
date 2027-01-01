@@ -40,11 +40,7 @@ function AndroidSection() {
   return (
     <Section title={t('Android')}>
       <div className="flex flex-col items-start gap-3 px-4 py-3">
-        <p>
-          {t(
-            'Shows your home page, accounts and transactions, and adds new ones. Everything else is in the browser. The app only talks to your server.'
-          )}
-        </p>
+        <p>{t('Your money in an app on your phone. The app only talks to your server.')}</p>
         <a href={ANDROID_APP} className={LINK_BUTTON}>
           <Download size={16} aria-hidden="true" />
           {t('Download for Android')}
