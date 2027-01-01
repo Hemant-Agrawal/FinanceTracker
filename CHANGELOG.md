@@ -4,47 +4,21 @@ What people notice in each version. The release takes its notes from here, and t
 
 ## Unreleased
 
+## 0.3.11
+
 ### New
 
 - **Brokers:** read your shares and what you paid from Zerodha, Upstox, Groww or INDmoney, without a file. You allow each update, and see what would change before it is saved. Tested only with made-up answers so far, so compare the first update with your broker's app.
-- **Mobile app:** your picture at the bottom right now opens more of the website:
-  - **Budgets**, to see, set and remove them.
-  - **Bills and SIPs**, to add them and to mark them as paid, also from Home.
-  - **Calendar**, with what is coming, whether it is enough, and **Can I afford it?**
-  - **Goals**, to save for them alone or together.
-  - **Net worth**, with what you own and owe and a line over time. The net worth on Home leads there too.
-  - **Investments**, with what was gained and what it is made of. Add deposits, property, gold and more, enter trades and prices of stocks, and see the tax of a sale.
-  - **Loans**, with the EMIs to come and what paying extra saves. The details of a transaction can say that it paid a loan.
-  - **Accounts**, to add them, also in another currency, count your cash, and check a balance against the bank.
-  - **Cards and bank details**, kept encrypted on your server. They show for half a minute when you ask, and you can share them and see who looked.
-  - **Card bills, goals and rewards:** what is on the last and next bill, how far the goals for the yearly fee or lounge visits are, and what each payment gives back. **Which card should I use?** compares your cards.
-  - **Splitting**, to split expenses in groups or with friends, equally or in any other way, see who owes what, and settle up. A transaction that is there already can be split too, or counted for your family.
-  - **Family and friends**, to make a family space, invite people or join with a link, decide what each of them may do, and connect with others. Invitations also show on the first page.
-  - **Family handover**, to write down where the papers are and whom to call, and to choose who may ask for it. When someone asks, the first page says so, and one tap says no.
-  - **Reports**, by month, financial year or calendar year: where the money went, where it came from, and what changed. A tap shows the transactions behind a number.
-  - **Custom dashboards**, the same ones as on the website, with numbers, charts, tables and notes. You can start from an example, and add, change and move cards.
-  - **Bank check**, for fees, double payments, dearer subscriptions and interest that is too low.
-  - **To check**, for payments from statements and bank messages that the app was not sure about. Home and the list of transactions say how many there are.
-  - **Statements**, with the original files you imported and the passwords that open them.
-  - **Import a statement** of your bank or card, as PDF, CSV or Excel, or as a photo when your server can read those. Files are read on the phone, and you check every row before it is saved. An import can be undone.
-  - **Import investments:** the CAS of CAMS, KFintech, NSDL and CDSL, EPF passbooks, NPS statements, and trades of your broker as CSV or Excel. The app finds out what a file is, and says what would change before it is saved.
-  - **Brokers:** connect Zerodha, Upstox, Groww or INDmoney, log in at your broker inside the app, and see what would change before it is saved.
-  - **Bank mail:** connect your Gmail from the phone. Investment statements that arrive there are read while the app is open, and wait under To check when they do not fit.
-  - **Wallet by BudgetBakers:** bring in all accounts, categories and transfers from its file.
-  - **Scan a bill** while you add an expense, and amount, day and shop are filled in.
-  - **Photos and PDFs** of a transaction, from the camera, your photos or your files. Where a photo was taken is not sent along.
-  - **Categories, tags and rules**, to add, rename and hide them, and to say what always goes into the same category.
-  - **Bank messages**, to set up a phone that passes on what your bank writes for each payment.
-  - **Profile, login and security:** your name and picture, your password, two-factor codes, and where else you are logged in. Someone with a password from an admin can choose their own in the app.
-  - **Notifications and history**, with what you are told and when, and who changed what. Accounts, investments and transactions also show their own history.
-  - **AI assistants and API keys**, to connect them, and to approve or turn down what an assistant wants to change.
-  - **Your data**, to take all of it along as CSV or JSON.
-  - What the server says now comes in the language of the app.
+- **Mobile app:** the app for Android and iOS has its own version now, and [its own list of what is new](https://github.com/Hemant-Agrawal/RicheButler/blob/master/apps/mobile/CHANGELOG.md). It opens most of the website, from budgets, bills and goals to investments, splitting and family.
 - **A second address for home:** the app for Android and iOS can go straight to your server in your home network, and use its usual address everywhere else. It switches by itself, and needs neither your location nor the name of your Wi-Fi. Set it under **Home network** in the menu of the app. See [HTTPS and a domain](https://hemant-agrawal.github.io/RicheButler/docs/server/https/).
 - **Get the app** under **Settings** downloads the app for Android, and shows how to add the website to the home screen of an iPhone. The app has its own version, apart from that of the server.
 - **Email is set up in the app:** an admin enters the mail server under **Email and status**, instead of editing files on the server. A test email is sent before anything is saved, and changes count without a restart. `SMTP_URL` still works until you save something there.
 - **Email templates:** an admin can write own words for invites, password resets and payment reminders, also in another language, with a preview while typing.
 - **Balance from bank messages:** when a text message of your bank names what is left in the account, the app compares it and says so when a payment may be missing.
+
+### Fixed
+
+- **First start:** the app no longer stops and starts again when its new database takes a moment longer. This is in the new `docker-compose.yml`. A server that already runs does not need it.
 
 ## 0.3.10
 

@@ -3800,8 +3800,8 @@ export default {
   'Open this page in Safari.': 'Abre esta página en Safari.',
   'Open the share menu and choose “Add to Home Screen”.':
     'Abre el menú de compartir y elige «Añadir a pantalla de inicio».',
-  'Shows your home page, accounts and transactions, and adds new ones. Everything else is in the browser. The app only talks to your server.':
-    'Muestra tu página de inicio, tus cuentas y tus movimientos, y añade otros nuevos. Todo lo demás está en el navegador. La app solo habla con tu servidor.',
+  'Your money in an app on your phone. The app only talks to your server.':
+    'Tu dinero en una app en tu móvil. La app solo habla con tu servidor.',
   'Download for Android': 'Descargar para Android',
   'Open this page on your phone and download the app. It comes from GitHub, not from the Play Store.':
     'Abre esta página en tu teléfono y descarga la app. Viene de GitHub, no de Play Store.',

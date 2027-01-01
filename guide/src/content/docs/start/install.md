@@ -77,7 +77,8 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql
     healthcheck:
-      test: pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE_NAME}
+      # By address, because a new database first runs for a moment without one.
+      test: pg_isready -h 127.0.0.1 -U ${DB_USERNAME} -d ${DB_DATABASE_NAME}
       interval: 5s
       retries: 20
 

@@ -3689,8 +3689,8 @@ export default {
     'ऐप अभी App Store में नहीं है। तब तक इस वेबसाइट को अपनी होम स्क्रीन पर जोड़ें:',
   'Open this page in Safari.': 'इस पेज को Safari में खोलें।',
   'Open the share menu and choose “Add to Home Screen”.': 'शेयर मेन्यू खोलें और “होम स्क्रीन में जोड़ें” चुनें।',
-  'Shows your home page, accounts and transactions, and adds new ones. Everything else is in the browser. The app only talks to your server.':
-    'आपका होम पेज, खाते और लेन-देन दिखाता है, और नए लेन-देन जोड़ता है। बाकी सब ब्राउज़र में है। ऐप केवल आपके सर्वर से बात करता है।',
+  'Your money in an app on your phone. The app only talks to your server.':
+    'आपका पैसा, आपके फ़ोन के ऐप में। ऐप केवल आपके सर्वर से बात करता है।',
   'Download for Android': 'Android के लिए डाउनलोड करें',
   'Open this page on your phone and download the app. It comes from GitHub, not from the Play Store.':
     'इस पेज को अपने फ़ोन पर खोलें और ऐप डाउनलोड करें। यह GitHub से आता है, Play Store से नहीं।',
