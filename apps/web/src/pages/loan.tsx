@@ -1,5 +1,5 @@
 import type { Asset, LoanItem, LoansPage, LoanStep } from '@richebutler/contract';
-import { ArrowLeft, BellPlus } from 'lucide-react';
+import { BellPlus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAccounts, useAssets, useBills, useCurrentUser, useLoans, useLoanSteps, usePeopleOf } from '@/data/api';
@@ -26,6 +26,7 @@ import { Problem } from '@/ui/field';
 import { IconTile } from '@/ui/icon-tile';
 import { Split } from '@/ui/page';
 import { Section } from '@/ui/section';
+import { Here } from '@/layout/trail';
 
 /** One loan: what is left, the EMIs to come, and what paying extra would save. */
 export function LoanPage() {
@@ -65,10 +66,7 @@ function OneLoan({ item, loan, spare }: OneLoanProps) {
   const share = loan && loan.start.amount > 0 ? Math.round((paid / loan.start.amount) * 100) : 100;
   return (
     <div className="page-wide flex flex-col gap-4 pb-4">
-      <Link to="/loans" className="inline-flex min-h-7 items-center gap-1 self-start text-muted hover:text-ink">
-        <ArrowLeft size={14} aria-hidden="true" />
-        {t('Loans')}
-      </Link>
+      <Here>{item.name}</Here>
       <Split
         side={
           <>

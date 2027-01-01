@@ -41,6 +41,7 @@ import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Skeleton } from '@/ui/skeleton';
 import { t } from '@/lib/i18n';
+import { Here } from '@/layout/trail';
 
 const MOST_CARDS = 40;
 const Loading = () => <Skeleton look="chart" />;
@@ -310,6 +311,7 @@ function Chooser({ current }: { current: Dashboard }) {
   };
   return (
     <h1 className="flex max-w-full min-w-0">
+      <Here>{current.name}</Here>
       <ChoiceMenu
         label={t('Custom dashboards')}
         value={current.id}

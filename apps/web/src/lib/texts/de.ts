@@ -3139,6 +3139,7 @@ export default {
     'Du hast für dieses Konto schon Daten gespeichert. Ändere stattdessen diese.',
   'You also get a private space that only you can see.': 'Du bekommst auch einen privaten Bereich, den nur du siehst.',
   'You and {v1} are connected': 'Du und {v1} seid verbunden',
+  'You are here': 'Wo du gerade bist',
   'You are in it already. People with a login get an invitation. For everyone else a name is enough.':
     'Du bist schon dabei. Wer einen Zugang hat, bekommt eine Einladung. Bei allen anderen genügt ein Name.',
   'You are no longer a server admin': 'Du gehörst nicht mehr zur Serververwaltung',

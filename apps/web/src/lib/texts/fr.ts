@@ -3147,6 +3147,7 @@ export default {
   'You also get a private space that only you can see.':
     'Vous recevez aussi un espace privé que vous seul pouvez voir.',
   'You and {v1} are connected': 'Vous êtes en contact avec {v1}',
+  'You are here': 'Où vous êtes',
   'You are in it already. People with a login get an invitation. For everyone else a name is enough.':
     'Vous en faites déjà partie. Les personnes ayant un accès reçoivent une invitation. Pour les autres, un nom suffit.',
   'You are no longer a server admin': 'Vous n’êtes plus admin du serveur',

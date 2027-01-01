@@ -6,9 +6,7 @@ import type {
   WalletChoices,
   WalletFile,
 } from '@richebutler/contract';
-import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { useAccounts, useCategories, useCheckWallet, useCurrentUser, useImportWallet, useReadWallet } from '@/data/api';
 import { formatFullDay } from '@/lib/date';
 import { currencyName, parseMoney, parseRate, typedMoney, typedRate } from '@/lib/money';
@@ -81,11 +79,7 @@ export function WalletImportPage() {
   return (
     <div className="page-wide flex flex-col gap-4 pb-4">
       <div>
-        <Link to="/import" className="inline-flex items-center gap-1 font-semibold text-accent">
-          <ArrowLeft size={16} aria-hidden="true" />
-          {t('Import')}
-        </Link>
-        <h1 className="mt-1 text-title font-bold">{t('Import from Wallet by BudgetBakers')}</h1>
+        <h1 className="text-title font-bold">{t('Import from Wallet by BudgetBakers')}</h1>
         <p className="mt-1 max-w-prose text-muted">
           {t(
             'In Wallet, open the list of records and export all of them as CSV or Excel. Here you choose where each account and category goes, before anything is saved.'
