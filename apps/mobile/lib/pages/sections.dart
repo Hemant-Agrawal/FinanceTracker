@@ -8,6 +8,7 @@ import 'package:richebutler/pages/goals_page.dart';
 import 'package:richebutler/pages/investments_page.dart';
 import 'package:richebutler/pages/loans_page.dart';
 import 'package:richebutler/pages/net_worth_page.dart';
+import 'package:richebutler/pages/splitting_page.dart';
 import 'package:richebutler_api/api.dart' show Me;
 
 /// A page that is opened from the menu.
@@ -18,6 +19,13 @@ typedef AppSection = ({String label, IconData icon, int tint, WidgetBuilder page
 List<(String, List<AppSection>)> sectionsOf(Texts texts, Me me) {
   bool isOn(String feature) => me.features[feature] ?? false;
   return [
+    (
+      texts.money,
+      <AppSection>[
+        if (isOn('splitting'))
+          (label: texts.splitting, icon: LucideIcons.split, tint: 1, page: (_) => const SplittingPage()),
+      ],
+    ),
     (
       texts.plan,
       <AppSection>[

@@ -15,6 +15,122 @@ class SpacesApi {
 
   final ApiClient apiClient;
 
+  /// Make an invite link, or send it by email
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [InviteInput] inviteInput (required):
+  Future<Response> addInviteWithHttpInfo(
+    InviteInput inviteInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/invites';
+
+    // ignore: prefer_final_locals
+    Object? postBody = inviteInput;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Make an invite link, or send it by email
+  ///
+  /// Parameters:
+  ///
+  /// * [InviteInput] inviteInput (required):
+  Future<CreatedLink?> addInvite(
+    InviteInput inviteInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await addInviteWithHttpInfo(
+      inviteInput,
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'CreatedLink',
+      ) as CreatedLink;
+    }
+    return null;
+  }
+
+  /// Invite someone this person knows to a family or group
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [ContactInviteInput] contactInviteInput (required):
+  Future<Response> inviteContactWithHttpInfo(
+    ContactInviteInput contactInviteInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/contacts/invite';
+
+    // ignore: prefer_final_locals
+    Object? postBody = contactInviteInput;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Invite someone this person knows to a family or group
+  ///
+  /// Parameters:
+  ///
+  /// * [ContactInviteInput] contactInviteInput (required):
+  Future<void> inviteContact(
+    ContactInviteInput contactInviteInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await inviteContactWithHttpInfo(
+      contactInviteInput,
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
   /// Categories of a space with their pictures, also hidden ones
   ///
   /// Note: This method returns the HTTP [Response].
@@ -254,5 +370,65 @@ class SpacesApi {
           .toList(growable: false);
     }
     return null;
+  }
+
+  /// Remove someone from a family or group, or leave it
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  ///
+  /// * [String] userId (required):
+  Future<Response> removeMemberWithHttpInfo(
+    String id,
+    String userId, {
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/spaces/{id}/members/{userId}'.replaceAll('{id}', id).replaceAll('{userId}', userId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'DELETE',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Remove someone from a family or group, or leave it
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  ///
+  /// * [String] userId (required):
+  Future<void> removeMember(
+    String id,
+    String userId, {
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await removeMemberWithHttpInfo(
+      id,
+      userId,
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
   }
 }

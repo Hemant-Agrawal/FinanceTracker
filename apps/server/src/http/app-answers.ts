@@ -1,4 +1,13 @@
 import type {
+  CreatedLink,
+  Debt,
+  Friend,
+  FriendEntry,
+  MoneyMatch,
+  SharedEntry,
+  SplitGroup,
+  SplitGroupDetail,
+  SplitPerson,
   Account,
   AccountHolds,
   AccountKind,
@@ -1047,5 +1056,113 @@ export const cardOverview = named<CardOverview>()(
         net: paise,
       })
     ),
+  })
+);
+
+// Splitting with friends. Every balance is seen from the person who asks.
+const friendGroup = named<Friend['groups'][number]>()(
+  'FriendGroup',
+  z.object({ id: text, name: text, balance: paise })
+);
+const friend = named<Friend>()(
+  'Friend',
+  z.object({
+    key: text.describe('Names the friend in other requests.'),
+    name: text,
+    userId: text.nullable().describe('Empty for someone without a login.'),
+    balance: paise.describe('What they owe. Below zero, what is owed to them.'),
+    groups: z.array(friendGroup),
+  })
+);
+export const friends = z.array(friend);
+const groupKind = named<SplitGroup['kind']>()('GroupKind', z.enum(['group', 'family']));
+const splitGroup = named<SplitGroup>()(
+  'SplitGroup',
+  z.object({
+    id: text,
+    name: text,
+    kind: groupKind,
+    role: spaceRole,
+    people: count,
+    balance: paise.describe('What others owe. Below zero, what is owed to them.'),
+  })
+);
+export const splitGroups = z.array(splitGroup);
+export const splitGroupDetail = named<SplitGroupDetail>()(
+  'SplitGroupDetail',
+  z.object({
+    id: text,
+    name: text,
+    kind: groupKind,
+    role: spaceRole,
+    canEdit: flag,
+    me: text.nullable().describe('The own entry in `people`.'),
+    people: z.array(
+      named<SplitPerson>()(
+        'SplitPerson',
+        z.object({
+          id: text,
+          name: text,
+          userId: text.nullable().describe('Set once they have a login, also after they left.'),
+          isMember: flag.describe('False for a friend without a login, and for someone who left.'),
+          invited: flag.describe('Was asked to join, and has not answered yet.'),
+          balance: paise,
+        })
+      )
+    ),
+    debts: z
+      .array(named<Debt>()('Debt', z.object({ from: text, to: text, amount: paise })))
+      .describe('The fewest payments that settle the group, between ids of `people`.'),
+  })
+);
+const sharedKind = named<SharedEntry['kind']>()('SharedEntryKind', z.enum(['expense', 'payment']));
+const sharedEntry = named<SharedEntry>()(
+  'SharedEntry',
+  z.object({
+    id: text,
+    kind: sharedKind,
+    date: day,
+    description: text,
+    category: text,
+    amount: paise,
+    paidById: text,
+    shares: z.array(
+      named<SharedEntry['shares'][number]>()('SharedEntryShare', z.object({ personId: text, amount: paise }))
+    ),
+    addedBy: text,
+    money: named<SharedEntry['money']>()('OwnMoneyState', z.enum(['none', 'todo', 'done'])).describe(
+      'Whether it is said which own account the money left or reached. `none` when no own money moved.'
+    ),
+  })
+);
+const friendEntry = named<FriendEntry>()(
+  'FriendEntry',
+  z.object({
+    id: text,
+    kind: sharedKind,
+    date: day,
+    description: text,
+    category: text,
+    amount: paise,
+    paidByMe: flag,
+    effect: paise.describe('What they owe more because of it. Below zero, what is owed to them more.'),
+    group: named<FriendEntry['group']>()('SharedGroup', z.object({ id: text, name: text })),
+  })
+);
+const pageOf = <T extends z.ZodType>(row: T) =>
+  z.object({ rows: z.array(row), total: count, page: count, pageCount: count });
+export const sharedEntries = named<Page<SharedEntry>>()('SharedEntryPage', pageOf(sharedEntry));
+export const friendEntries = named<Page<FriendEntry>>()('FriendEntryPage', pageOf(friendEntry));
+const moneyMatch = named<MoneyMatch>()(
+  'MoneyMatch',
+  z.object({ id: text, date: day, description: text, account: text, amount: paise })
+);
+export const moneyMatches = z.array(moneyMatch);
+export const createdLink = named<CreatedLink>()(
+  'CreatedLink',
+  z.object({
+    url: text,
+    expiresAt: moment,
+    emailed: flag.optional().describe('Whether it was sent by email. Missing when that was not asked for.'),
   })
 );

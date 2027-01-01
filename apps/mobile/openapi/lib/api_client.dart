@@ -272,10 +272,16 @@ class ApiClient {
           return ChartRangeTypeTransformer().decode(value);
         case 'CloseInput':
           return CloseInput.fromJson(value);
+        case 'CompanyInput':
+          return CompanyInput.fromJson(value);
         case 'Contact':
           return Contact.fromJson(value);
+        case 'ContactInviteInput':
+          return ContactInviteInput.fromJson(value);
         case 'CreatedAsset':
           return CreatedAsset.fromJson(value);
+        case 'CreatedLink':
+          return CreatedLink.fromJson(value);
         case 'CreatedTransaction':
           return CreatedTransaction.fromJson(value);
         case 'Currency':
@@ -286,6 +292,8 @@ class ApiClient {
           return DailyRate.fromJson(value);
         case 'DayBalance':
           return DayBalance.fromJson(value);
+        case 'Debt':
+          return Debt.fromJson(value);
         case 'DueDateInput':
           return DueDateInput.fromJson(value);
         case 'DueItem':
@@ -306,6 +314,8 @@ class ApiClient {
           return ExpectedKindTypeTransformer().decode(value);
         case 'ExpiringPoints':
           return ExpiringPoints.fromJson(value);
+        case 'FamilyInput':
+          return FamilyInput.fromJson(value);
         case 'FinishedInput':
           return FinishedInput.fromJson(value);
         case 'ForeignAmount':
@@ -314,6 +324,14 @@ class ApiClient {
           return ForeignBalance.fromJson(value);
         case 'Frequency':
           return FrequencyTypeTransformer().decode(value);
+        case 'Friend':
+          return Friend.fromJson(value);
+        case 'FriendEntry':
+          return FriendEntry.fromJson(value);
+        case 'FriendEntryPage':
+          return FriendEntryPage.fromJson(value);
+        case 'FriendGroup':
+          return FriendGroup.fromJson(value);
         case 'Goal':
           return Goal.fromJson(value);
         case 'GoalAccount':
@@ -326,6 +344,10 @@ class ApiClient {
           return GoalInput.fromJson(value);
         case 'GoalShare':
           return GoalShare.fromJson(value);
+        case 'GroupInput':
+          return GroupInput.fromJson(value);
+        case 'GroupKind':
+          return GroupKindTypeTransformer().decode(value);
         case 'HandEntryInput':
           return HandEntryInput.fromJson(value);
         case 'HandInput':
@@ -340,6 +362,10 @@ class ApiClient {
           return HoldingEntryTypeTypeTransformer().decode(value);
         case 'HoldingKind':
           return HoldingKindTypeTransformer().decode(value);
+        case 'InviteInput':
+          return InviteInput.fromJson(value);
+        case 'InviteTarget':
+          return InviteTarget.fromJson(value);
         case 'LastPayment':
           return LastPayment.fromJson(value);
         case 'LaterPrepayment':
@@ -370,6 +396,10 @@ class ApiClient {
           return Milestone.fromJson(value);
         case 'MilestoneKind':
           return MilestoneKindTypeTransformer().decode(value);
+        case 'MoneyMatch':
+          return MoneyMatch.fromJson(value);
+        case 'NameInput':
+          return NameInput.fromJson(value);
         case 'NetWorth':
           return NetWorth.fromJson(value);
         case 'NetWorthGroup':
@@ -388,6 +418,10 @@ class ApiClient {
           return NewTransactionInput.fromJson(value);
         case 'NotificationCategory':
           return NotificationCategoryTypeTransformer().decode(value);
+        case 'OwnMoneyInput':
+          return OwnMoneyInput.fromJson(value);
+        case 'OwnMoneyState':
+          return OwnMoneyStateTypeTransformer().decode(value);
         case 'PaymentInput':
           return PaymentInput.fromJson(value);
         case 'PaymentStatus':
@@ -450,6 +484,18 @@ class ApiClient {
           return ServerRoleTypeTransformer().decode(value);
         case 'ServerStatus':
           return ServerStatus.fromJson(value);
+        case 'SharedEntry':
+          return SharedEntry.fromJson(value);
+        case 'SharedEntryInput':
+          return SharedEntryInput.fromJson(value);
+        case 'SharedEntryKind':
+          return SharedEntryKindTypeTransformer().decode(value);
+        case 'SharedEntryPage':
+          return SharedEntryPage.fromJson(value);
+        case 'SharedEntryShare':
+          return SharedEntryShare.fromJson(value);
+        case 'SharedGroup':
+          return SharedGroup.fromJson(value);
         case 'ShortAccount':
           return ShortAccount.fromJson(value);
         case 'SignIn':
@@ -468,6 +514,16 @@ class ApiClient {
           return SpaceRoleTypeTransformer().decode(value);
         case 'SpareMoney':
           return SpareMoney.fromJson(value);
+        case 'SplitGroup':
+          return SplitGroup.fromJson(value);
+        case 'SplitGroupDetail':
+          return SplitGroupDetail.fromJson(value);
+        case 'SplitInput':
+          return SplitInput.fromJson(value);
+        case 'SplitPartInput':
+          return SplitPartInput.fromJson(value);
+        case 'SplitPerson':
+          return SplitPerson.fromJson(value);
         case 'Tag':
           return Tag.fromJson(value);
         case 'TaxEstimate':

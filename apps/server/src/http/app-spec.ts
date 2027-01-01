@@ -81,7 +81,21 @@ inputNames
   .add(input.cardTermsInput.shape.goals.element.shape.period, { id: 'CardGoalPeriod' })
   .add(input.rewardEntryInput, { id: 'RewardEntryInput' })
   .add(input.rewardEntryInput.shape.kind, { id: 'RewardEntryKind' })
+  .add(input.groupInput, { id: 'GroupInput' })
+  .add(input.companyInput, { id: 'CompanyInput' })
+  .add(input.spaceInput, { id: 'NameInput' })
+  .add(input.sharedInput, { id: 'SharedEntryInput' })
+  .add(input.sharedInput.options[0].shape.split, { id: 'SplitInput' })
+  .add(input.sharedInput.options[0].shape.split.options[1].shape.parts.element, { id: 'SplitPartInput' })
+  .add(input.ownMoneyInput, { id: 'OwnMoneyInput' })
+  .add(input.contactInviteInput, { id: 'ContactInviteInput' })
+  .add(input.roleInput.shape.role, { id: 'SpaceRole' })
+  .add(input.inviteInput, { id: 'InviteInput' })
+  .add(input.inviteInput.shape.target.unwrap(), { id: 'InviteTarget' })
+  .add(input.familyInput, { id: 'FamilyInput' })
   // These become single parameters, not classes.
+  .add(input.pageQuery, { id: 'PageQuery' })
+  .add(input.betweenQuery, { id: 'BetweenQuery' })
   .add(input.rewardsQuery, { id: 'RewardsQuery' })
   .add(input.bestCardQuery, { id: 'BestCardQuery' })
   .add(input.dayQuery, { id: 'DayQuery' })
@@ -131,6 +145,7 @@ const QUERY_NOTES: Record<string, string> = {
   incomeRate: 'Income tax rate in hundredths of a percent, for debt funds.',
   used: 'Long-term gains already taken this financial year, in whole paise.',
   amount: 'In whole paise.',
+  friend: 'The `key` of a friend.',
 };
 
 /** Leaves out what clients trip over, without saying anything that is not true. */
@@ -181,7 +196,8 @@ function oneObject(jsonSchema: Json): void {
     properties[name] = { type: 'string', description: `One of ${words.join(', ')}.` };
   }
   jsonSchema.properties = properties;
-  jsonSchema.required = choices[0]!.required!.filter(name => choices.every(choice => choice.required!.includes(name)));
+  const required = choices[0]!.required?.filter(name => choices.every(choice => choice.required?.includes(name)));
+  if (required?.length) jsonSchema.required = required;
 }
 
 const refTo = (id: string) => `#/components/schemas/${id}`;
@@ -241,6 +257,7 @@ const TAGS = [
   'Wealth',
   'Vault',
   'Rewards',
+  'Splitting',
 ] as const;
 
 export interface Operation {
@@ -1191,6 +1208,226 @@ export const OPERATIONS: Operation[] = [
     summary: 'Remove what was entered',
     status: 204,
     errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listGroups',
+    method: 'get',
+    path: '/api/splitting/groups',
+    tag: 'Splitting',
+    summary: 'Every group to split in, with what is open',
+    answer: answer.splitGroups,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'addGroup',
+    method: 'post',
+    path: '/api/splitting/groups',
+    tag: 'Splitting',
+    summary: 'Make a group',
+    body: input.groupInput,
+    answer: answer.added,
+    status: 201,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listFriends',
+    method: 'get',
+    path: '/api/splitting/friends',
+    tag: 'Splitting',
+    summary: 'Everyone this person splits with, over all groups',
+    answer: answer.friends,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listBetween',
+    method: 'get',
+    path: '/api/splitting/between',
+    tag: 'Splitting',
+    summary: 'What one friend and this person paid for each other, the newest first',
+    query: input.betweenQuery,
+    answer: answer.friendEntries,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'findGroupWith',
+    method: 'post',
+    path: '/api/splitting/with',
+    tag: 'Splitting',
+    summary: 'The group of exactly these people. Made when there is none',
+    body: input.companyInput,
+    answer: answer.added,
+    status: 201,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'getGroup',
+    method: 'get',
+    path: '/api/splitting/groups/{id}',
+    tag: 'Splitting',
+    summary: 'One group, with its people and who should pay whom',
+    answer: answer.splitGroupDetail,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'deleteGroup',
+    method: 'delete',
+    path: '/api/splitting/groups/{id}',
+    tag: 'Splitting',
+    summary: 'Delete a group where everyone is settled',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'addGroupPerson',
+    method: 'post',
+    path: '/api/splitting/groups/{id}/people',
+    tag: 'Splitting',
+    summary: 'Add someone by name',
+    body: input.spaceInput,
+    answer: answer.added,
+    status: 201,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'removeGroupPerson',
+    method: 'delete',
+    path: '/api/splitting/groups/{id}/people/{personId}',
+    tag: 'Splitting',
+    summary: 'Remove someone without a login',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'listSharedEntries',
+    method: 'get',
+    path: '/api/splitting/groups/{id}/entries',
+    tag: 'Splitting',
+    summary: 'Expenses and payments of a group, the newest first',
+    query: input.pageQuery,
+    answer: answer.sharedEntries,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'addSharedEntry',
+    method: 'post',
+    path: '/api/splitting/groups/{id}/entries',
+    tag: 'Splitting',
+    summary: 'Add an expense that is split, or a payment between two people',
+    body: input.sharedInput,
+    answer: answer.added,
+    status: 201,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'updateSharedEntry',
+    method: 'put',
+    path: '/api/splitting/entries/{id}',
+    tag: 'Splitting',
+    summary: 'Change an expense or a payment',
+    body: input.sharedInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'deleteSharedEntry',
+    method: 'delete',
+    path: '/api/splitting/entries/{id}',
+    tag: 'Splitting',
+    summary: 'Delete an expense or a payment for everyone',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'restoreSharedEntry',
+    method: 'post',
+    path: '/api/splitting/entries/{id}/restore',
+    tag: 'Splitting',
+    summary: 'Take back that it was deleted',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'listMoneyMatches',
+    method: 'get',
+    path: '/api/splitting/entries/{id}/matches',
+    tag: 'Splitting',
+    summary: 'Own transactions that could be this payment',
+    answer: answer.moneyMatches,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'recordOwnMoney',
+    method: 'put',
+    path: '/api/splitting/entries/{id}/money',
+    tag: 'Splitting',
+    summary: 'Say which own account the money left or reached. Without one, it is left out',
+    body: input.ownMoneyInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'forgetOwnMoney',
+    method: 'delete',
+    path: '/api/splitting/entries/{id}/money',
+    tag: 'Splitting',
+    summary: 'Take back which own account it was',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'inviteContact',
+    method: 'post',
+    path: '/api/contacts/invite',
+    tag: 'Spaces',
+    summary: 'Invite someone this person knows to a family or group',
+    body: input.contactInviteInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'addInvite',
+    method: 'post',
+    path: '/api/invites',
+    tag: 'Spaces',
+    summary: 'Make an invite link, or send it by email',
+    body: input.inviteInput,
+    answer: answer.createdLink,
+    status: 201,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'removeMember',
+    method: 'delete',
+    path: '/api/spaces/{id}/members/{userId}',
+    tag: 'Spaces',
+    summary: 'Remove someone from a family or group, or leave it',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'shareWithFamily',
+    method: 'put',
+    path: '/api/transactions/{id}/family',
+    tag: 'Transactions',
+    summary: 'Count an own expense for a family',
+    body: input.familyInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'takeBackFromFamily',
+    method: 'delete',
+    path: '/api/transactions/{id}/family',
+    tag: 'Transactions',
+    summary: 'Make it an own expense again',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
   },
 ];
 

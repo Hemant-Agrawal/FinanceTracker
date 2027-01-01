@@ -14,6 +14,7 @@ class FakeServer {
   bool isOff = false;
   bool isSessionOver = false;
   bool hasPlans = true;
+  bool hasFamily = false;
 
   /// Of the person who is signed in.
   List<int>? picture;
@@ -33,6 +34,9 @@ class FakeServer {
       requests.lastWhere((request) => request.url.path == path).url.queryParameters;
 
   static const space = '01890000-0000-7000-8000-000000000001';
+  static const family = '01890000-0000-7000-8000-000000000002';
+  static const trip = '01890000-0000-7000-8000-000000000003';
+  static const flat = '01890000-0000-7000-8000-000000000004';
   static const bank = '01890000-0000-7000-8000-00000000000a';
   static const card = '01890000-0000-7000-8000-00000000000b';
   static const demat = '01890000-0000-7000-8000-00000000000e';
@@ -168,7 +172,9 @@ class FakeServer {
       // A card does not have to belong to an account.
       ..removeWhere((key, _) => path.startsWith('/api/vault') && key == 'accountId')
       // No limit, no end and no fee are all said by an empty field.
-      ..removeWhere((key, _) => path.startsWith('/api/rewards'));
+      ..removeWhere((key, _) => path.startsWith('/api/rewards'))
+      // Somebody else paid, or the account is said later.
+      ..removeWhere((key, _) => path.startsWith('/api/splitting') && key == 'accountId');
     if (given.values.contains(null)) return refuse(400, 'null is not allowed');
 
     switch (path) {
@@ -215,6 +221,14 @@ class FakeServer {
       ]),
       _ when path.startsWith('/api/vault') => _vault(request.method, path.substring('/api/vault'.length), body),
       _ when path.startsWith('/api/rewards') => _reward(request.method, path.substring('/api/rewards'.length), body),
+      _ when path.startsWith('/api/splitting') => _split(request, path.substring('/api/splitting'.length), body),
+      ('POST', '/api/contacts/invites') => http.Response('', 204),
+      ('POST', '/api/invites') => json({
+        'url': '$origin/join/made-up-code',
+        'expiresAt': '2027-01-08T10:00:00.000Z',
+      }, 201),
+      ('PUT' || 'DELETE', _) when path.endsWith('/family') => http.Response('', 204),
+      ('DELETE', _) when path.contains('/members/') => http.Response('', 204),
       ('GET', '/api/today') => json(_today),
       ('GET', '/api/transactions') => _page(request.url),
       ('GET', '/api/tags') => json([
@@ -374,6 +388,169 @@ class FakeServer {
       {'label': 'Everything else', 'spent': 2415000, 'earned': earned - 1000, 'cap': null},
     ],
   };
+
+  /// What the two groups share. The newest comes first.
+  late List<Map<String, Object?>> shared = [
+    _shared('s1', 'Dinner at the beach', 360000, '2026-12-28', by: 'p1', money: 'todo'),
+    _shared('s2', 'Scooter for two days', 90000, '2026-12-27', by: 'p3', category: 'Travel'),
+    {
+      ..._shared('s3', '', 50000, '2026-12-26', by: 'p2', category: '', money: 'todo'),
+      'kind': 'payment',
+      'shares': [
+        {'personId': 'p1', 'amount': 50000},
+      ],
+    },
+    for (var i = 4; i <= 30; i++) _shared('s$i', 'Coffee $i', 6000, '2026-11-20', by: 'p1', money: 'done'),
+  ];
+
+  static Map<String, Object?> _shared(
+    String id,
+    String description,
+    int amount,
+    String date, {
+    required String by,
+    String category = 'Groceries',
+    String money = 'none',
+  }) => {
+    'id': id,
+    'kind': 'expense',
+    'date': date,
+    'description': description,
+    'category': category,
+    'amount': amount,
+    'paidById': by,
+    'shares': [
+      for (final person in ['p1', 'p2', 'p3']) {'personId': person, 'amount': amount ~/ 3},
+    ],
+    'addedBy': 'Asha Rao',
+    'money': money,
+  };
+
+  List<Map<String, Object?>> people = [
+    _person('p1', 'Asha Rao', 160000, userId: 'u1'),
+    _person('p2', 'Ravi Rao', -130000, userId: 'u2'),
+    _person('p3', 'Priya', -30000),
+  ];
+
+  static Map<String, Object?> _person(String id, String name, int balance, {String? userId}) => {
+    'id': id,
+    'name': name,
+    'userId': userId,
+    'isMember': userId != null,
+    'invited': false,
+    'balance': balance,
+  };
+
+  http.Response _split(http.Request request, String path, Map<String, Object?>? body) {
+    final parts = path.split('/').where((part) => part.isNotEmpty).toList();
+    Map<String, Object?> page(List<Map<String, Object?>> all) {
+      final query = request.url.queryParameters;
+      final size = int.parse(query['pageSize'] ?? '25');
+      final page = int.parse(query['page'] ?? '1');
+      return {
+        'rows': all.skip((page - 1) * size).take(size).toList(),
+        'total': all.length,
+        'page': page,
+        'pageCount': (all.length / size).ceil(),
+      };
+    }
+
+    Map<String, Object?> open(int balance) => {'id': trip, 'name': 'Goa trip', 'balance': balance};
+    switch ((request.method, parts)) {
+      case ('GET', ['groups']):
+        return json([
+          {
+            'id': trip,
+            'name': 'Goa trip',
+            'kind': 'group',
+            'role': 'owner',
+            'people': people.length,
+            'balance': 160000,
+          },
+          {'id': flat, 'name': 'Flat', 'kind': 'group', 'role': 'editor', 'people': 2, 'balance': -40000},
+        ]);
+      case ('GET', ['friends']):
+        return json([
+          {
+            'key': 'u2',
+            'name': 'Ravi Rao',
+            'userId': 'u2',
+            'balance': 90000,
+            'groups': [
+              open(130000),
+              {'id': flat, 'name': 'Flat', 'balance': -40000},
+            ],
+          },
+          {
+            'key': 'priya',
+            'name': 'Priya',
+            'userId': null,
+            'balance': 30000,
+            'groups': [open(30000)],
+          },
+        ]);
+      case ('GET', ['between']):
+        final rows = [
+          for (final entry in shared)
+            {
+              'id': entry['id'],
+              'kind': entry['kind'],
+              'date': entry['date'],
+              'description': entry['description'],
+              'category': entry['category'],
+              'amount': entry['amount'],
+              'paidByMe': entry['paidById'] == 'p1',
+              'effect': entry['paidById'] == 'p1' ? (entry['amount']! as int) ~/ 3 : -(entry['amount']! as int) ~/ 3,
+              'group': {'id': trip, 'name': 'Goa trip'},
+            },
+        ];
+        return json(page(rows));
+      case ('GET', ['groups', final id]):
+        return json({
+          'id': id,
+          'name': id == flat ? 'Flat' : 'Goa trip',
+          'kind': 'group',
+          'role': 'owner',
+          'canEdit': true,
+          'me': 'p1',
+          'people': people,
+          'debts': [
+            {'from': 'p2', 'to': 'p1', 'amount': 130000},
+            {'from': 'p3', 'to': 'p1', 'amount': 30000},
+          ],
+        });
+      case ('GET', ['groups', _, 'entries']):
+        return json(page(shared));
+      case ('GET', ['entries', _, 'matches']):
+        return json([
+          {
+            'id': 't9',
+            'date': '2026-12-28',
+            'description': 'FISHERMANS WHARF',
+            'account': 'HDFC Savings',
+            'amount': -360000,
+          },
+        ]);
+      case ('POST', ['groups']) when (body!['name']! as String).isEmpty:
+        return refuse(400, 'Enter a name.');
+      case ('POST', ['groups' || 'with']):
+        return json({'id': trip}, 201);
+      case ('POST', ['groups', _, 'people']):
+        people = [...people, _person('p${people.length + 1}', '${body!['name']}', 0)];
+        return json({'id': 'p${people.length}'}, 201);
+      case ('POST', ['groups', _, 'entries']):
+        // As the real one: an expense says how it is split, a payment who paid whom.
+        final isPayment = body!.containsKey('fromId');
+        if (isPayment == body.containsKey('split')) return refuse(400, 'Invalid input');
+        return json({'id': 's99'}, 201);
+      case ('DELETE', ['entries', final id]):
+        shared = shared.where((entry) => entry['id'] != id).toList();
+        return http.Response('', 204);
+      case ('PUT' || 'POST' || 'DELETE', _):
+        return http.Response('', 204);
+    }
+    return refuse(404, 'Not found');
+  }
 
   http.Response _reward(String method, String path, Map<String, Object?>? body) {
     final parts = path.split('/').where((part) => part.isNotEmpty).toList();
@@ -1058,6 +1235,7 @@ class FakeServer {
     'twoFactor': needsCode,
     'spaces': [
       {'id': space, 'name': 'Private', 'kind': 'private', 'role': 'owner'},
+      if (hasFamily) {'id': family, 'name': 'Rao family', 'kind': 'family', 'role': 'owner'},
     ],
     'features': {
       'bills': hasPlans,
@@ -1066,6 +1244,7 @@ class FakeServer {
       'investments': hasPlans,
       'vault': hasPlans,
       'rewards': hasPlans,
+      'splitting': hasPlans,
       'messages': hasPlans,
     },
     'muted': <String>[],

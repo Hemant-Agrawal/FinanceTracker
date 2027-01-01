@@ -2525,5 +2525,390 @@
         "type": "String"
       }
     }
-  }
+  },
+  "overall": "Overall",
+  "overallOwed": "Overall, you are owed",
+  "overallOwe": "Overall, you owe",
+  "even": "Even",
+  "allSettled": "All settled",
+  "owedToYou": "Owed to you",
+  "splitExpense": "Split an expense",
+  "newGroup": "New group",
+  "whoOwesWhat": "Who owes what",
+  "owesYou": "Owes you",
+  "groups": "Groups",
+  "friends": "Friends",
+  "show": "Show",
+  "nothingToSplit": "Nothing to split yet",
+  "nothingToSplitText": "Split a dinner with a friend right away, or make a group for a trip or your flat. Friends do not need a login, and never see your accounts.",
+  "familyStart": "Family, ",
+  "personWord": "person",
+  "peopleWord": "people",
+  "owesYouAmount": "{from} owes you {amount}",
+  "@owesYouAmount": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "youOweAmount": "You owe {to} {amount}",
+  "@youOweAmount": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "owesAmount": "{from} owes {to} {amount}",
+  "@owesAmount": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "noFriends": "No friends yet",
+  "noFriendsText": "Everyone you split with shows up here, with what is open between the two of you.",
+  "openIn": "{word} {amount} in {link}",
+  "@openIn": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "settled": "Settled",
+  "youAreOwed": "You are owed",
+  "groupFor": "What is it for?",
+  "goaTrip": "Goa trip",
+  "whoIsIn": "Who is in it?",
+  "whoIsInHint": "You are in it already. People with a login get an invitation. For everyone else a name is enough.",
+  "createGroup": "Create group",
+  "you": "You",
+  "someone": "Someone",
+  "peopleIn": "People in {name}",
+  "@peopleIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addPeople": "Add people",
+  "betweenYouAndOthers": "Between you and the others",
+  "settleUp": "Settle up",
+  "addExpense": "Add expense",
+  "notePaymentFrom": "Note payment from {from} to {to}",
+  "@notePaymentFrom": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "whereEveryoneStands": "Where everyone stands",
+  "hasToPay": "Has to pay",
+  "getsBack": "Gets back",
+  "whichAccountWas": "Which account was it? {part}",
+  "@whichAccountWas": {
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseAccountAction": "Choose account",
+  "noExpenses": "No expenses yet",
+  "addOthersFirst": "Add the others first, then the first expense.",
+  "addWhatPaid": "Add what someone paid. Everyone’s share goes to their own spending.",
+  "loadMore": "Load more",
+  "youPaidFor": "You paid for {description}",
+  "@youPaidFor": {
+    "placeholders": {
+      "description": {
+        "type": "String"
+      }
+    }
+  },
+  "andMore": "{text}, and {count} more.",
+  "@andMore": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "youPaidTo": "You paid {to}",
+  "@youPaidTo": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "paidYou": "{from} paid you",
+  "@paidYou": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "paidTo": "{from} paid {to}",
+  "@paidTo": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "youPaidAmount": "You paid {amount}",
+  "@youPaidAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "namePaidAmount": "{name} paid {amount}",
+  "@namePaidAmount": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "onlyYours": "only yours",
+  "notForYou": "not for you",
+  "youLent": "you lent",
+  "youBorrowed": "you borrowed",
+  "paidByLabel": "Paid by",
+  "receivedBy": "Received by",
+  "splitShares": "Shares",
+  "ownUpToDate": "Your own account is up to date with this.",
+  "chooseAccountBad": "Choose an account.",
+  "whichOfYours": "Which of your accounts was it?",
+  "leaveOut": "Leave out",
+  "importFirst": "It comes with a bank statement? Import that first. Then the payment shows up here to choose, and is not counted twice.",
+  "isItOneOfThese": "Is it one of these?",
+  "itIs": "It is {description}",
+  "@itIs": {
+    "placeholders": {
+      "description": {
+        "type": "String"
+      }
+    }
+  },
+  "thisOne": "This one",
+  "leaveAsk": "Leave {name}?",
+  "@leaveAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeFromAsk": "Remove {name} from {name2}?",
+  "@removeFromAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "name2": {
+        "type": "String"
+      }
+    }
+  },
+  "joined": "Joined",
+  "leftGroup": "Left",
+  "invitedWaiting": "Invited, no answer yet",
+  "noLoginNeeded": "No login needed",
+  "youMark": " (you)",
+  "inviteName": "Invite {name}",
+  "@inviteName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "invite": "Invite",
+  "leave": "Leave",
+  "takesOverName": "Whoever opens it takes over that name and its history.",
+  "alsoSeeFamily": " They also see every account in this family space.",
+  "worksWithLogin": " It works for people who already have a login here.",
+  "addFriendByName": "Add a friend by name",
+  "deleteForEveryone": "Delete {name} for everyone? This cannot be undone.",
+  "@deleteForEveryone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteGroup": "Delete group",
+  "deleteGroupHint": "Possible once everyone is settled. What is in people’s own accounts stays there.",
+  "betweenTwo": "Between the two of you",
+  "groupsWith": "Groups with {name}",
+  "@groupsWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settleUpIn": "Settle up in {name}",
+  "@settleUpIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingBetween": "Nothing between you yet",
+  "nothingBetweenText": "What one of you pays for the other shows up here, from every group you share.",
+  "fewPayments": "A group with several people is settled with as few payments as possible, so what is open can differ from the sum of these lines.",
+  "paidForEachOther": "Paid for each other",
+  "paidForYou": "{name} paid for you",
+  "@paidForYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "amountBad": "Enter an amount above zero, such as 450 or 1,250.50.",
+  "chooseWhoSplit": "Choose who to split with.",
+  "splitWith": "Split with",
+  "chooseGroupOrFriends": "Choose a group or friends",
+  "howToSplit": "How to split",
+  "noGroup": "No group yet.",
+  "orFriends": "Or friends",
+  "saveAndSplit": "Save and split",
+  "next": "Next",
+  "done": "Done",
+  "addSomeone": "Add someone by name",
+  "equally": "Equally",
+  "byAmount": "By amount",
+  "byPercentage": "By percentage",
+  "byShares": "By shares",
+  "byAdjustment": "By adjustment",
+  "amountInRupees": "Amount, in ₹",
+  "percentWord": "Percent",
+  "moreOrLess": "More or less, in ₹",
+  "equallyHint": "Take out whoever does not share this one.",
+  "byAmountHint": "Enter what each one pays.",
+  "byPercentHint": "Has to come to 100%.",
+  "bySharesHint": "Such as 2 for a couple and 1 for everyone else.",
+  "byAdjustmentHint": "Everyone pays the same, and some a bit more or less, such as 50 or −50.",
+  "chooseWhoShares": "Choose who shares this.",
+  "wholeParts": "Use whole numbers for the parts.",
+  "onePart": "Give at least one person a part.",
+  "percentBad": "Enter each percentage as a number.",
+  "percentSum": "The percentages come to {total}%, not 100%.",
+  "@percentSum": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "eachAmountBad": "Enter each amount as a number.",
+  "moreThanWhole": "That is more than the whole expense.",
+  "lessThanNothing": "Nobody can pay less than nothing.",
+  "sharesSum": "The shares do not add up yet: {left} {word}.",
+  "@sharesSum": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "isLeft": "is left",
+  "pays": "Pays",
+  "sayLater": "Say later",
+  "whoPaidLabel": "Who paid",
+  "whoReceived": "Who received",
+  "paymentAmountBad": "Enter an amount above zero, such as 450.",
+  "fromYourAccount": "From your account",
+  "intoYourAccount": "Into your account",
+  "sayLaterHint": "Only you see this. Choose “Say later” if it will come with a bank statement.",
+  "payAsUsual": "Pay with UPI, cash or a transfer as usual. The app only notes it.",
+  "notePayment": "Note payment",
+  "youPaidForFamily": "You paid this for {family}. It counts as spending there.",
+  "@youPaidForFamily": {
+    "placeholders": {
+      "family": {
+        "type": "String"
+      }
+    }
+  },
+  "makeMine": "Make it mine again",
+  "splitThis": "Split this",
+  "itWasFor": "It was for {name}",
+  "@itWasFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitThisExpense": "Split this expense",
+  "sentByEmail": "Sent by email. The same link is here too.",
+  "emailFailed": "The email could not be sent. Copy the link and send it yourself.",
+  "sendPrivately": "Send this link privately",
+  "worksOnce": "Works once, until {expiresAt}. Anyone who has it can use it.",
+  "@worksOnce": {
+    "placeholders": {
+      "expiresAt": {
+        "type": "String"
+      }
+    }
+  },
+  "copyLink": "Copy",
+  "money": "Money",
+  "linkCopied": "Copied",
+  "openNamed": "Open {name}",
+  "@openNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "onlySeenByYou": "Only you see this."
 }

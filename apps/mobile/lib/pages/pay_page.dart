@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
-import 'package:richebutler/pages/bills_page.dart';
 import 'package:richebutler/providers/changes_provider.dart';
 import 'package:richebutler/providers/money_provider.dart';
 import 'package:richebutler/providers/planning_provider.dart';
@@ -63,10 +62,9 @@ class _PayPageState extends ConsumerState<PayPage> with Sending {
     navigator.pop();
     showUndo(
       messenger,
-      changes,
       texts,
       texts.markedAs(bill.name, bill.isIncome ? texts.receivedWord : texts.paidWord),
-      (service) => service.undoPayment(bill.id, _due),
+      () => changes.planning((service) => service.undoPayment(bill.id, _due)),
     );
   }
 

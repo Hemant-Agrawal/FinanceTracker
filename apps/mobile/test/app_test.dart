@@ -9,8 +9,15 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/app.dart';
 import 'package:richebutler/pages/home_page.dart';
+import 'package:richebutler/pages/settle_form.dart';
+import 'package:richebutler/pages/split_form.dart';
+import 'package:richebutler/pages/split_friend_page.dart';
+import 'package:richebutler/pages/split_group_page.dart';
+import 'package:richebutler/pages/split_people_page.dart';
+import 'package:richebutler/pages/splitting_page.dart';
 import 'package:richebutler/providers/look_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
+import 'package:richebutler/services/splitting_service.dart';
 import 'package:richebutler/services/storage_service.dart';
 import 'package:richebutler/utils/day.dart';
 import 'package:richebutler/widgets/avatar.dart';
@@ -20,6 +27,7 @@ import 'package:richebutler/widgets/filter_pill.dart';
 import 'package:richebutler/widgets/line_chart.dart';
 import 'package:richebutler/widgets/money_input.dart';
 import 'package:richebutler/widgets/parts.dart';
+import 'package:richebutler/widgets/share_editor.dart';
 import 'package:richebutler/widgets/wealth_parts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -263,6 +271,7 @@ void main() {
     await tester.tap(find.byType(OwnAvatar));
     await tester.pumpAndSettle();
     await _shoot(tester, 'menu');
+    await _scrollTo(tester, find.text('Log out'));
     await _tap(tester, 'Log out');
     expect(find.byType(HomePage), findsNothing);
     expect(await const FlutterSecureStorage().read(key: 'server'), isNot(contains('ft.session')));
@@ -1150,6 +1159,200 @@ void main() {
     expect(find.text('•••• 4321'), findsOneWidget);
   });
 
+  testWidgets('splits an expense with a group, and settles up', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _openSection(tester, 'Splitting');
+    await _shoot(tester, 'splitting');
+    expect(find.text('Overall, you are owed'), findsOneWidget);
+    expect(find.text('₹1,200'), findsNWidgets(2));
+    await _scrollTo(tester, find.text('Flat'));
+    await _tap(tester, 'Goa trip');
+    await _shoot(tester, 'split-group');
+    expect(find.text('Ravi Rao owes you ₹1,300'), findsOneWidget);
+
+    await _tap(tester, 'Add expense');
+    await tester.enterText(find.byKey(const Key('amount')), '1000');
+    await tester.enterText(_field('description'), 'Ferry');
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'split-form');
+    await _scrollTo(tester, find.text('By shares'));
+    await _tap(tester, 'By shares');
+    final parts = find.descendant(of: find.byType(ShareEditor), matching: find.byType(MoneyInput));
+    await _scrollTo(tester, parts.last);
+    await tester.enterText(parts.last, '2');
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'split-shares');
+    expect(find.text('Pays ₹500'), findsOneWidget);
+    await _tap(tester, 'Save and split');
+    expect(find.text('Choose a category.'), findsOneWidget);
+    await _scrollTo(tester, find.text('Choose a category'));
+    await _tap(tester, 'Choose a category');
+    await _tap(tester, 'Travel');
+    await _tap(tester, 'Save and split');
+    final sent = server.sent('POST', '/api/splitting/groups/${FakeServer.trip}/entries');
+    expect(sent, containsPair('amount', 100000));
+    expect(sent, containsPair('paidById', 'p1'));
+    expect(sent, containsPair('accountId', FakeServer.bank));
+    expect(sent['split'], {
+      'type': 'parts',
+      'parts': [
+        {'personId': 'p1', 'value': 1},
+        {'personId': 'p2', 'value': 1},
+        {'personId': 'p3', 'value': 2},
+      ],
+    });
+
+    await tester.tap(find.bySemanticsLabel('Note payment from Ravi Rao to You'));
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'settle-up');
+    await _tap(tester, 'Note payment');
+    expect(
+      server.sent('POST', '/api/splitting/groups/${FakeServer.trip}/entries'),
+      allOf(containsPair('fromId', 'p2'), containsPair('toId', 'p1'), containsPair('amount', 130000)),
+    );
+  });
+
+  testWidgets('says which account a shared expense was, changes it, and brings back a deleted one', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _openSection(tester, 'Splitting');
+    await _scrollTo(tester, find.text('Flat'));
+    await _tap(tester, 'Goa trip');
+    await _scrollTo(tester, find.text('Choose account'));
+    expect(find.textContaining('You paid for Dinner at the beach, and 1 more.'), findsOneWidget);
+    await _tap(tester, 'Choose account');
+    await _shoot(tester, 'shared-entry');
+    await _tap(tester, 'This one');
+    expect(server.sent('PUT', '/api/splitting/entries/s1/money'), {'transactionId': 't9'});
+
+    final dinner = find.text('Dinner at the beach');
+    await tester.drag(find.byType(ListView).hitTestable().last, const Offset(0, -150));
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'split-entries');
+    expect(dinner.hitTestable(), findsOneWidget);
+    await _tap(tester, 'Dinner at the beach');
+    await _tap(tester, 'Leave out');
+    expect(server.sent('PUT', '/api/splitting/entries/s1/money'), isEmpty);
+    await _tap(tester, 'Dinner at the beach');
+    await _tap(tester, 'Change');
+    await tester.enterText(find.byKey(const Key('amount')), '3000');
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Save changes');
+    expect(server.sent('PUT', '/api/splitting/entries/s1')['split'], {
+      'type': 'equal',
+      'personIds': ['p1', 'p2', 'p3'],
+    });
+    await _tap(tester, 'Dinner at the beach');
+    await _tap(tester, 'Delete');
+    expect(dinner, findsNothing);
+    await _tap(tester, 'Undo');
+    expect(server.log, contains('POST /api/splitting/entries/s1/restore'));
+    await _scrollTo(tester, find.text('Load more'));
+    await _tap(tester, 'Load more');
+    expect(find.text('Load more'), findsNothing);
+    await _scrollTo(tester, find.text('Coffee 30'));
+  });
+
+  testWidgets('makes a group, and adds, invites and removes people', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _openSection(tester, 'Splitting');
+    await _tap(tester, 'New group');
+    await tester.enterText(_field('name'), 'Goa trip');
+    await _tap(tester, 'Ravi Rao');
+    await tester.enterText(find.byKey(const Key('friend')), 'Meera');
+    await tester.tap(find.byTooltip('Add'));
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'group-form');
+    await _tap(tester, 'Create group');
+    expect(server.sent('POST', '/api/splitting/groups'), {
+      'name': 'Goa trip',
+      'people': ['Meera'],
+      'contactIds': ['u2'],
+    });
+
+    await tester.tap(find.byTooltip('People in Goa trip'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Invite Priya'));
+    await tester.pumpAndSettle();
+    expect(server.sent('POST', '/api/invites'), {
+      'target': {'spaceId': FakeServer.trip, 'role': 'editor', 'personId': 'p3'},
+    });
+    expect(find.textContaining('/join/made-up-code'), findsOneWidget);
+    await _shoot(tester, 'split-people');
+    await _scrollTo(tester, _field('name'));
+    await tester.enterText(_field('name'), 'Kabir');
+    await _tap(tester, 'Add');
+    expect(server.sent('POST', '/api/splitting/groups/${FakeServer.trip}/people'), {'name': 'Kabir'});
+    await _toTop(tester);
+    await tester.tap(find.bySemanticsLabel('Remove Ravi Rao'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Remove');
+    expect(server.log, contains('DELETE /api/spaces/${FakeServer.trip}/members/u2'));
+    await _scrollTo(tester, find.text('Delete group'));
+    await _tap(tester, 'Delete group');
+    await _tap(tester, 'Delete group');
+    expect(server.log, contains('DELETE /api/splitting/groups/${FakeServer.trip}'));
+    expect(find.text('New group'), findsOneWidget);
+  });
+
+  testWidgets('shows what is open with a friend, and splits with them', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _openSection(tester, 'Splitting');
+    await _scrollTo(tester, find.text('Friends'));
+    await _tap(tester, 'Friends');
+    await _scrollTo(tester, find.text('Goa trip, Flat'));
+    await _tap(tester, 'Goa trip, Flat');
+    await _shoot(tester, 'split-friend');
+    await tester.tap(find.bySemanticsLabel('Settle up in Goa trip'));
+    await tester.pumpAndSettle();
+    expect(find.text('1,300'), findsOneWidget);
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Split an expense');
+    await tester.enterText(find.byKey(const Key('amount')), '900');
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Paid by');
+    await _tap(tester, 'Ravi Rao');
+    await _scrollTo(tester, find.text('Choose a category'));
+    await _tap(tester, 'Choose a category');
+    await _tap(tester, 'Travel');
+    await _tap(tester, 'Save and split');
+    expect(server.sent('POST', '/api/splitting/with')['contactIds'], ['u2']);
+    expect(
+      server.sent('POST', '/api/splitting/groups/${FakeServer.trip}/entries'),
+      allOf(containsPair('paidById', 'p2'), containsPair('accountId', null)),
+    );
+  });
+
+  testWidgets('splits a transaction that is there, or makes it one of the family', (tester) async {
+    final server = FakeServer()..hasFamily = true;
+    await _home(tester, server);
+    await _tap(tester, 'Blinkit');
+    await _shoot(tester, 'split-this');
+    await _tap(tester, 'It was for Rao family');
+    expect(server.sent('PUT', '/api/transactions/t1/family'), {'familyId': FakeServer.family});
+    await _tap(tester, 'Blinkit');
+    await _tap(tester, 'Split this');
+    await _tap(tester, 'Choose a group or friends');
+    await _shoot(tester, 'split-with');
+    await _tap(tester, 'Goa trip');
+    await _tap(tester, 'Save and split');
+    expect(
+      server.sent('POST', '/api/splitting/groups/${FakeServer.trip}/entries'),
+      allOf(containsPair('transactionId', 't1'), containsPair('amount', 45050)),
+    );
+    // With what was typed so far.
+    await tester.tap(find.byTooltip('Add'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('amount')), '120');
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Split this expense');
+    expect(find.text('120'), findsOneWidget);
+  });
+
   testWidgets('leaves out what is turned off on the server', (tester) async {
     await _home(tester, FakeServer()..hasPlans = false);
     await tester.tap(find.byType(OwnAvatar));
@@ -1199,6 +1402,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearAllTestValues);
       await _home(tester, FakeServer(), size: const Size(320, 568));
       for (final (icon, name) in [
+        (LucideIcons.split, 'splitting'),
         (LucideIcons.scale, 'net-worth'),
         (LucideIcons.gauge, 'budgets'),
         (LucideIcons.receiptText, 'bills'),
@@ -1309,6 +1513,54 @@ void main() {
         await close();
         await close();
       }
+    });
+  }
+
+  for (final (language, scale) in [('hi', 1.5), ('de', 3.1), ('es', 1.5), ('fr', 1.5)]) {
+    testWidgets('fits splitting on a small phone with large text in $language', (tester) async {
+      tester.platformDispatcher.localesTestValue = [Locale(language)];
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await _home(tester, FakeServer(), size: const Size(320, 568));
+      Future<void> look(String name) async {
+        await _shoot(tester, 'small-$name-$language');
+        for (var i = 0; i < 3; i++) {
+          await tester.fling(find.byType(Scrollable).hitTestable().last, const Offset(0, -500), 2000);
+          await tester.pumpAndSettle();
+        }
+        await _shoot(tester, 'small-$name-end-$language');
+      }
+
+      Future<void> open(Widget page) async {
+        tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: (_) => page));
+        await tester.pumpAndSettle();
+      }
+
+      await open(const SplitGroupPage(FakeServer.trip, name: 'Goa trip'));
+      await look('split-group');
+      await open(const SplitPeoplePage(FakeServer.trip, name: 'Goa trip'));
+      await look('split-people');
+      await open(const SplitFriendPage('u2', name: 'Ravi Rao'));
+      await look('split-friend');
+      await open(const SplitForm(groupId: FakeServer.trip));
+      await look('split-form');
+      await open(
+        const SettleWithFriend(
+          FakeServer.trip,
+          friend: SplitFriend(key: 'u2', name: 'Ravi Rao', userId: 'u2'),
+        ),
+      );
+      await look('settle-up');
+      await open(const GroupForm());
+      await look('group-form');
+      await open(const SplitGroupPage(FakeServer.trip, name: 'Goa trip'));
+      final payment = find.widgetWithText(SharedRow, 'Scooter for two days');
+      await tester.dragUntilVisible(payment, find.byType(ListView).hitTestable().last, const Offset(0, -100));
+      await tester.ensureVisible(payment);
+      await tester.pumpAndSettle();
+      await tester.tap(payment);
+      await tester.pumpAndSettle();
+      await look('shared-entry');
     });
   }
 

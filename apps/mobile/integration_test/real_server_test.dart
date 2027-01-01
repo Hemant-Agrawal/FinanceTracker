@@ -104,6 +104,7 @@ void main() {
     await _delete(tester, '$name b');
 
     await _tap(tester, find.byType(OwnAvatar));
+    await _bring(tester, find.text('Log out'));
     await _tap(tester, find.text('Log out'));
     await _until(tester, find.text('Password'));
   });
@@ -339,6 +340,41 @@ void main() {
     await _until(tester, find.textContaining(name));
   });
 
+  testWidgets('splits an expense with a new friend, and notes that they paid it back', (tester) async {
+    final friend = _newName();
+    Finder field(String key) => find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText));
+    await _connect(tester);
+    await _signIn(tester, _asha);
+    await _tap(tester, find.byType(OwnAvatar).hitTestable());
+    await _tap(tester, find.widgetWithText(ListTile, 'Splitting'));
+    await _until(tester, find.text('New group'));
+    await _tap(tester, find.text('Split an expense'));
+    await _until(tester, field('amount'));
+    await tester.enterText(field('amount'), '900');
+    await tester.enterText(field('description'), 'Lunch with $friend');
+    await _tap(tester, find.text('Choose a group or friends'));
+    await _until(tester, field('friend'));
+    await tester.enterText(field('friend'), friend);
+    await _tap(tester, find.byTooltip('Add').hitTestable());
+    await _tap(tester, find.widgetWithText(FilledButton, 'Done'));
+    await _bring(tester, find.text('Pays ₹450').last);
+    await _bring(tester, find.text('Choose a category'));
+    await _tap(tester, find.text('Choose a category'));
+    await _tap(tester, find.text('Groceries').hitTestable().last);
+    await _tap(tester, find.text('Save and split'));
+    await _until(tester, find.text('New group'));
+
+    await _bring(tester, find.text('Friends'));
+    await _tap(tester, find.text('Friends'));
+    final row = find.ancestor(of: find.text(friend), matching: find.byType(InkWell)).last;
+    await _bring(tester, row);
+    await _tap(tester, row);
+    await _until(tester, find.text('Lunch with $friend'));
+    await _tap(tester, find.text('Settle up').first);
+    await _tap(tester, find.text('Note payment'));
+    await _until(tester, find.text('All settled'));
+  });
+
   testWidgets('says what is wrong with an address or login', (tester) async {
     await tester.pumpWidget(richeButler());
     await _until(tester, find.text('Connect to your server'));
@@ -413,6 +449,7 @@ void main() {
     await send('${code.substring(0, 3)} ${code.substring(3)}', find.byType(HomePage));
 
     await _tap(tester, find.byType(OwnAvatar));
+    await _bring(tester, find.text('Log out'));
     await _tap(tester, find.text('Log out'));
     await _until(tester, find.text('Password'));
     await _signIn(tester, _ravi, expected: find.text('Use a backup code'));
