@@ -190,6 +190,15 @@ class FakePhone implements PhoneFiles {
   PhoneFile? statement;
   PhoneFileProblem? problem;
 
+  /// What was opened in the browser.
+  final links = <Uri>[];
+
+  /// The code a login at a broker ends with. Empty when it was not finished.
+  String? brokerAnswer = 'once';
+
+  String? logIn(Uri page, String state) =>
+      page.queryParameters['state'] == state ? brokerAnswer : throw StateError('Another login');
+
   /// What was shown in other apps.
   final opened = <PhoneFile>[];
 

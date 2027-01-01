@@ -8,6 +8,9 @@ What people notice in each version of the app for Android and iOS. It has its ow
 - Check payments that came in by themselves, open the statements you imported, and keep photos and PDFs with a transaction.
 - Import statements of your bank or card from PDF, CSV or Excel files and photos, and scan a bill while you add an expense.
 - Import your investments: a CAS of funds or demat accounts, an EPF passbook, an NPS statement, or the trades of your broker.
+- Connect a broker and read your shares from it, without a file.
+- Connect your Gmail for payments and investment statements. Statements that do not fit wait under To check.
+- Bring in everything from Wallet by BudgetBakers.
 
 ## 0.1.0
 

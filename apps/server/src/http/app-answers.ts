@@ -1,4 +1,14 @@
 import type {
+  BrokerConnection,
+  BrokerHolding,
+  BrokerReading,
+  GmailConnection,
+  MailedStatement,
+  StatementDoubt,
+  WalletAccount,
+  WalletCategory,
+  WalletCheck,
+  WalletFile,
   CasPreview,
   CasScheme,
   DematItem,
@@ -123,6 +133,7 @@ import type {
 } from '@richebutler/contract';
 import { z } from 'zod';
 import * as boards from '@/core/dashboard-input';
+import type { StatementReading } from '@/core/gmail';
 import type { listCategories } from '@/core/ledger';
 import { importInput, tradesImportInput } from '@/http/input';
 
@@ -1766,4 +1777,144 @@ export const tradePreview = named<TradePreview>()(
 export const tradesResult = named<{ id: string; stocks: number; trades: number }>()(
   'TradesResult',
   z.object({ id: text, stocks: count, trades: count })
+);
+
+export const walletFile = named<WalletFile>()(
+  'WalletFile',
+  z.object({
+    from: day,
+    to: day,
+    rows: count,
+    leftOut: count.describe('Rows without a usable date or amount.'),
+    transfers: count.describe('Money moved between two accounts of the file.'),
+    labelled: count.describe('Rows with labels, which are not brought over.'),
+    accounts: z.array(
+      named<WalletAccount>()(
+        'WalletAccount',
+        z.object({
+          key: text.describe('Names it in the import.'),
+          name: text,
+          currency: foreignShape.currency,
+          decimals: foreignShape.decimals,
+          rows: count,
+          total: minor.describe('All rows added up. The file does not say what the account started with.'),
+          suggestion: text.nullable().describe('An account here with the same name and currency.'),
+          rate: rate.nullable().describe('From the newest row. Empty for rupees, or when the file does not say.'),
+        })
+      )
+    ),
+    categories: z.array(
+      named<WalletCategory>()(
+        'WalletCategory',
+        z.object({
+          key: text.describe('Names it in the import.'),
+          name: text,
+          kind: categoryKind,
+          rows: count,
+          suggestion: text.nullable().describe('A category of this space that fits.'),
+          isMoved: flag.describe('Moved money whose other side is not in the file.'),
+        })
+      )
+    ),
+  })
+);
+export const walletCheck = named<WalletCheck>()(
+  'WalletCheck',
+  z.object({
+    added: count,
+    imported: count.describe('Came in with an earlier file.'),
+    similar: z
+      .array(
+        named<WalletCheck['similar'][number]>()(
+          'SimilarRecord',
+          z.object({
+            line: count,
+            date: day,
+            description: text,
+            account: text,
+            ...foreignShape,
+            like: named<WalletCheck['similar'][number]['like']>()(
+              'SimilarTo',
+              z.object({ date: day, description: text })
+            ),
+          })
+        )
+      )
+      .describe('Look like a transaction that is there, so they are left out unless they are chosen.'),
+  })
+);
+
+export const brokerConnections = z.array(
+  named<BrokerConnection>()(
+    'BrokerConnection',
+    z.object({
+      id: text,
+      broker: named<BrokerConnection['broker']>()('Broker', z.enum(['zerodha', 'upstox', 'groww', 'indmoney'])),
+      accountId: text,
+      account: text,
+      lastReadAt: moment.nullable(),
+    })
+  )
+);
+export const webAddress = named<{ url: string }>()('WebAddress', z.object({ url: text }));
+export const brokerReading = named<BrokerReading>()(
+  'BrokerReading',
+  z.object({
+    date: day.describe('The day before, because brokers add what was bought today only on the next day.'),
+    holdings: z.array(
+      named<BrokerHolding>()(
+        'BrokerHolding',
+        z.object({
+          isin: text,
+          symbol: text,
+          units,
+          cost: paise.nullable().describe('Empty when the broker does not say.'),
+          price: unitPrice.nullable(),
+        })
+      )
+    ),
+    leftOut: z.array(text).describe('Symbols of what could not be read.'),
+  })
+);
+
+export const gmail = named<{ connection: GmailConnection | null }>()(
+  'Gmail',
+  z.object({
+    connection: named<GmailConnection>()(
+      'GmailConnection',
+      z.object({
+        email: text.nullable().describe('Empty until Google agreed.'),
+        lastSyncAt: moment.nullable(),
+        problem: named<NonNullable<GmailConnection['problem']>>()('GmailProblem', z.enum(['ended', 'unreachable']))
+          .nullable()
+          .describe('ended: Google wants a new yes. unreachable: tried again by itself.'),
+      })
+    ).nullable(),
+  })
+);
+const statementDoubt = named<StatementDoubt>()(
+  'StatementDoubt',
+  z.enum(['account', 'new', 'gone', 'differs', 'unread', 'sender'])
+);
+export const mailedStatements = z.array(
+  named<MailedStatement>()(
+    'MailedStatement',
+    z.object({
+      id: text,
+      sender: text.describe('The domain it came from.'),
+      receivedAt: moment,
+      status: named<MailedStatement['status']>()('MailedStatus', z.enum(['found', 'held'])).describe(
+        'found: not opened yet. held: opened, and waits for a yes.'
+      ),
+      doubts: z.array(statementDoubt),
+    })
+  )
+);
+export const statementReading = named<StatementReading>()(
+  'StatementReading',
+  z.object({
+    status: named<StatementReading['status']>()('ReadingStatus', z.enum(['imported', 'held'])),
+    doubts: z.array(statementDoubt),
+    imports: z.array(text).describe('Imports of holdings, by their id. Keep the file with each.'),
+  })
 );

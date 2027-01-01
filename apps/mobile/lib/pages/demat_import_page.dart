@@ -14,20 +14,38 @@ import 'package:richebutler/widgets/holding_import_parts.dart';
 import 'package:richebutler/widgets/import_parts.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler_api/api.dart'
-    show Account, AccountHolds, CasScheme, DematInput, DematItem, DematStatement, DematStatus;
+    show Account, AccountHolds, CasScheme, DematInput, DematStatement, DematStatus;
 
 /// The monthly CAS of NSDL or CDSL: what is held on one day, in all demat accounts and folios. Each goes into an
 /// account of its own.
-class DematImportPage extends StatelessWidget {
-  const DematImportPage({required this.file, required this.rows, required this.statement, super.key});
+class DematImportPage extends StatefulWidget {
+  const DematImportPage({required this.file, required this.rows, required this.statement, this.onImported, super.key});
 
   final PhoneFile file;
   final List<String> rows;
   final DematStatement statement;
 
+  /// Called once all of its parts were imported.
+  final Future<void> Function()? onImported;
+
+  @override
+  State<DematImportPage> createState() => _DematImportPageState();
+}
+
+class _DematImportPageState extends State<DematImportPage> {
+  final _imported = <String?>{};
+
+  /// Empty for the folios of funds.
+  Future<void> _done(String? ending) async {
+    _imported.add(ending);
+    final DematStatement(:demats, :folios) = widget.statement;
+    if (_imported.length == demats.length + (folios.count > 0 ? 1 : 0)) await widget.onImported?.call();
+  }
+
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
+    final DematImportPage(:file, :rows, :statement) = widget;
     return FormPage(
       title: file.name,
       action: texts.done,
@@ -41,9 +59,11 @@ class DematImportPage extends StatelessWidget {
             file: file,
             rows: rows,
             ending: part.ending,
+            onImported: () => _done(part.ending),
             key: ValueKey(part.ending),
           ),
-        if (statement.folios.count > 0) _Part(title: texts.folios, file: file, rows: rows, key: const Key('folios')),
+        if (statement.folios.count > 0)
+          _Part(title: texts.folios, file: file, rows: rows, onImported: () => _done(null), key: const Key('folios')),
       ],
     );
   }
@@ -53,7 +73,14 @@ class DematImportPage extends StatelessWidget {
 typedef _Found = ({String name, String about, int? value, bool isWarning});
 
 class _Part extends ConsumerStatefulWidget {
-  const _Part({required this.title, required this.file, required this.rows, this.ending, super.key});
+  const _Part({
+    required this.title,
+    required this.file,
+    required this.rows,
+    required this.onImported,
+    this.ending,
+    super.key,
+  });
 
   final String title;
   final PhoneFile file;
@@ -61,6 +88,7 @@ class _Part extends ConsumerStatefulWidget {
 
   /// Of the number of the demat account. Empty for the folios of funds.
   final String? ending;
+  final Future<void> Function() onImported;
 
   @override
   ConsumerState<_Part> createState() => _PartState();
@@ -80,13 +108,6 @@ class _PartState extends ConsumerState<_Part> with Sending, AutomaticKeepAliveCl
 
   DematInput get _input => DematInput(accountId: _account!.id, rows: widget.rows, ending: widget.ending!);
 
-  static String _status(Texts texts, DematItem item) => switch (item.status) {
-    DematStatus.new_ => texts.newStatus,
-    DematStatus.changed => texts.dematChanged(fineText(item.before), fineText(item.units)),
-    DematStatus.differs => texts.dematDiffers(fineText(item.before)),
-    _ => texts.dematSame,
-  };
-
   Future<void> _look(Account account) async {
     final texts = Texts.of(context);
     setState(() {
@@ -101,7 +122,7 @@ class _PartState extends ConsumerState<_Part> with Sending, AutomaticKeepAliveCl
           for (final item in seen.items)
             (
               name: item.name,
-              about: texts.unitsInStatement(fineText(item.units), _status(texts, item)),
+              about: texts.unitsInStatement(fineText(item.units), dematStatus(texts, item)),
               value: item.value,
               isWarning: item.status == DematStatus.differs,
             ),
@@ -138,6 +159,7 @@ class _PartState extends ConsumerState<_Part> with Sending, AutomaticKeepAliveCl
         final done = await service.importCas(_account!.id, widget.rows, _indexes);
         _done = (id: done.id, text: texts.addedOrUpdated(countOf(done.funds, texts.fundWord, texts.fundsWord)));
       }
+      await widget.onImported();
     }),
   );
 

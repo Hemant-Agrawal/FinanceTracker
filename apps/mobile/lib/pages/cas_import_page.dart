@@ -16,10 +16,11 @@ import 'package:richebutler_api/api.dart' show Account, AccountHolds, CasPreview
 
 /// The funds of a detailed CAS from CAMS or KFintech, before they are saved.
 class CasImportPage extends ConsumerStatefulWidget {
-  const CasImportPage({required this.file, required this.rows, super.key});
+  const CasImportPage({required this.file, required this.rows, this.onImported, super.key});
 
   final PhoneFile file;
   final List<String> rows;
+  final Future<void> Function()? onImported;
 
   @override
   ConsumerState<CasImportPage> createState() => _CasImportPageState();
@@ -49,6 +50,7 @@ class _CasImportPageState extends ConsumerState<CasImportPage> with Sending {
     () => ref.read(changesProvider).imports((service) async {
       final done = await service.importCas(_account!.id, widget.rows, indexes);
       if (mounted) setState(() => _done = done);
+      await widget.onImported?.call();
     }),
   );
 

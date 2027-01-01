@@ -5,6 +5,7 @@ import { createOTP } from '@better-auth/utils/otp';
 import { base32 } from '@better-auth/utils/base32';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { z } from 'zod';
+import type { Gmail } from '@/core/gmail';
 import { appSpec, OPERATIONS } from '@/http/app-spec';
 import { SPEC_FILE, specText } from '../dev/api-spec';
 import { routesOf, startServer, type Answer, type Person, type Server } from './server';
@@ -56,10 +57,35 @@ describe('the app routes', () => {
     response.end(JSON.stringify(request.url === '/ping' ? { name: 'richebutler-ml' } : page));
   });
   const line = { date: '2026-11-05', description: 'TEA STALL', direction: 'out', amount: '40.00', balance: null };
+  /** One mail with a statement, from a Google that is made up. */
+  const gmail: Gmail = {
+    exchange: async () => ({ refreshToken: 'lasting', token: 'short' }),
+    open: async () => 'short',
+    addressOf: async () => 'me@example.test',
+    list: async (_, search) => ({ ids: search.includes('filename:pdf') ? ['mail'] : [] }),
+    get: async id => ({
+      id,
+      internalDate: String(Date.now()),
+      payload: {
+        mimeType: 'multipart/mixed',
+        headers: [
+          { name: 'From', value: 'eCAS@cdslstatement.com' },
+          { name: 'Subject', value: 'Consolidated Account Statement' },
+          {
+            name: 'Authentication-Results',
+            value: 'mx.google.com; dkim=pass header.i=@cdslstatement.com; dmarc=pass header.from=cdslstatement.com',
+          },
+        ],
+        parts: [{ mimeType: 'application/pdf', filename: 'CAS.pdf', body: { attachmentId: 'file' } }],
+      },
+    }),
+    file: async () => Buffer.from('%PDF-made up'),
+    revoke: async () => {},
+  };
   beforeAll(async () => {
     await new Promise<void>(done => recognition.listen(0, '127.0.0.1', done));
     const ML_URL = `http://127.0.0.1:${(recognition.address() as AddressInfo).port}`;
-    server = await startServer(null, { ML_URL, askModel: async () => ({ transactions: [line] }) });
+    server = await startServer(null, { ML_URL, askModel: async () => ({ transactions: [line] }), gmail });
     friend = await server.join('friend');
     await server.admin.call('POST', '/api/connections', { email: friend.email });
     const [asked] = (await friend.call('GET', '/api/connections')).body as { id: string }[];
@@ -734,6 +760,76 @@ describe('the app routes', () => {
       canUndo: true,
     });
     await undo(done.id);
+  });
+
+  it('bring in a file of Wallet as described', async () => {
+    const { spaceId, call } = server.admin;
+    const text = [
+      'account;category;currency;amount;ref_currency_amount;type;payment_type;payment_type_local;note;date;gps_latitude;gps_longitude;gps_accuracy_in_meters;warranty_in_month;transfer;payee;labels;envelope_id;custom_category',
+      'Old purse;Groceries;INR;-120.50;-120.50;Expenses;CASH;Cash;;2026-11-05 10:00:00;;;;0;false;Kumar Stores;;1000;false',
+    ].join('\n');
+    const given = { spaceId, text };
+    type Seen = { accounts: { key: string }[]; categories: { key: string; name: string }[] };
+    const seen = check<Seen>('readWallet', await call('POST', '/api/imports/wallet/read', given));
+    expect(seen).toMatchObject({ rows: 1, accounts: [{ name: 'Old purse', total: -12050, suggestion: null }] });
+    const to = { create: { name: 'Old purse', kind: 'cash', balance: 50000 } };
+    const choices = {
+      ...given,
+      accounts: seen.accounts.map(({ key }) => ({ key, to })),
+      categories: seen.categories.map(({ key, name }) => ({ key, name })),
+    };
+    const look = await call('POST', '/api/imports/wallet/check', choices);
+    expect(check('checkWallet', look)).toEqual({ added: 1, imported: 0, similar: [] });
+    const run = await call('POST', '/api/imports/wallet', { ...choices, fileName: 'wallet.csv', addAnyway: [] });
+    const done = check<{ batchId: string }>('importWallet', run);
+    expect(done).toMatchObject({ added: 1 });
+    expect((await call('DELETE', `/api/imports/${done.batchId}`)).status).toBe(204);
+  });
+
+  it('read shares from a broker as described', async () => {
+    const { spaceId, call } = server.admin;
+    const account = { spaceId, name: 'At a broker', kind: 'investment', openingBalance: 0, date: '2026-04-01' };
+    const { id: accountId } = (await call('POST', '/api/accounts', account)).body as { id: string };
+    const keys = { broker: 'zerodha', accountId, key: 'made-up', secret: 'made-up' };
+    const { id } = check<{ id: string }>('connectBroker', await call('POST', '/api/brokers', keys));
+    const list = check<Json[]>('listBrokers', await call('GET', '/api/brokers'));
+    expect(list).toMatchObject([{ id, broker: 'zerodha', account: 'At a broker', lastReadAt: null }]);
+    const state = '0123456789abcdef';
+    const login = check<{ url: string }>('startBrokerLogin', await call('POST', `/api/brokers/${id}/login`, { state }));
+    expect(login.url).toContain(state);
+    const reading = check('readBroker', await call('POST', `/api/brokers/${id}/read`, { pass: 'code' }));
+    const look = await call('POST', `/api/brokers/${id}/preview`, reading);
+    expect(check<{ items: Json[] }>('previewBroker', look).items).toMatchObject([{ status: 'new', units: 5_0000 }]);
+    const done = check<{ id: string }>('importBroker', await call('POST', `/api/brokers/${id}/import`, reading));
+    expect((await call('DELETE', `/api/investments/imports/${done.id}`)).status).toBe(204);
+    check('disconnectBroker', await call('DELETE', `/api/brokers/${id}`));
+  });
+
+  it('connect Gmail and read its statements as described', async () => {
+    const { call } = server.admin;
+    expect(check('getGmail', await call('GET', '/api/gmail'))).toEqual({ connection: null });
+    const client = { clientId: 'made-up.apps.googleusercontent.com', clientSecret: 'very-secret-client' };
+    const { url } = check<{ url: string }>('startGmail', await call('POST', '/api/gmail', client));
+    const address = `http://127.0.0.1:47227/?state=${new URL(url).searchParams.get('state')}&code=abc`;
+    check('finishGmail', await call('POST', '/api/gmail/finish', { address }));
+    expect(check('getGmail', await call('GET', '/api/gmail'))).toMatchObject({ connection: { problem: null } });
+    check('syncGmail', await call('POST', '/api/gmail/sync'));
+    const list = check<{ id: string }[]>('listMailedStatements', await call('GET', '/api/gmail/statements'));
+    expect(list).toMatchObject([{ sender: 'cdslstatement.com', status: 'found', doubts: [] }]);
+    const path = `/api/gmail/statements/${list[0]!.id}`;
+    const file = await call('GET', `${path}/file`);
+    check('fetchMailedStatement', file);
+    expect(file.text).toBe('%PDF-made up');
+    const rows = [
+      'DEMAT CAS AS ON 30-Nov-2026',
+      'DEMAT ACCOUNT 5678',
+      'INE000X01AA1 DEMO BANK LIMITED 1.00 10 410.50 4,105.00',
+      'DEMOBANK.NSE',
+    ];
+    const reading = check('readMailedStatement', await call('POST', `${path}/read`, { rows }));
+    expect(reading).toMatchObject({ status: 'held', imports: [] });
+    check('closeMailedStatement', await call('POST', `${path}/close`, { imported: false }));
+    check('removeGmail', await call('DELETE', '/api/gmail'));
   });
 
   it('sign in and out as described, also with a code', async () => {

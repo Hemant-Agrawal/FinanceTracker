@@ -6,6 +6,7 @@ import 'package:richebutler/pages/ai_reading_page.dart';
 import 'package:richebutler/pages/entry_page.dart';
 import 'package:richebutler/pages/file_recognising.dart';
 import 'package:richebutler/pages/import_review_page.dart';
+import 'package:richebutler/pages/wallet_import_page.dart';
 import 'package:richebutler/providers/changes_provider.dart';
 import 'package:richebutler/providers/files_provider.dart';
 import 'package:richebutler/providers/import_provider.dart';
@@ -166,7 +167,7 @@ class _ImportPageState extends ConsumerState<ImportPage> with Sending, Recognisi
       ]),
       children: [
         if (_done case (:final result, :final file))
-          _Done(result, file, onUndone: () => setState(() => _done = null), key: ValueKey(result.batchId)),
+          ImportDone(result, file, onUndone: () => setState(() => _done = null), key: ValueKey(result.batchId)),
         if (accounts.hasError && !accounts.hasValue)
           Problem(text: failureText(texts, accounts.error!), onRetry: () => ref.invalidate(accountsProvider))
         else if (!accounts.hasValue)
@@ -227,6 +228,18 @@ class _ImportPageState extends ConsumerState<ImportPage> with Sending, Recognisi
           ),
         ],
         const _Past(),
+        Section(
+          title: texts.otherApps,
+          children: [
+            ListTile(
+              leading: const IconTile(icon: LucideIcons.walletCards, tint: 4),
+              title: Text(texts.walletName, style: context.styles.titleSmall),
+              subtitle: Text(texts.walletBrings, style: context.styles.bodySmall),
+              trailing: const Icon(LucideIcons.chevronRight, size: 18),
+              onTap: () => openPage(context, const WalletImportPage()),
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -279,18 +292,18 @@ class _AskAccountPageState extends State<_AskAccountPage> {
 }
 
 /// What came of an import, with the way back.
-class _Done extends ConsumerStatefulWidget {
-  const _Done(this.result, this.file, {required this.onUndone, super.key});
+class ImportDone extends ConsumerStatefulWidget {
+  const ImportDone(this.result, this.file, {required this.onUndone, super.key});
 
   final ImportResult result;
   final PhoneFile file;
   final VoidCallback onUndone;
 
   @override
-  ConsumerState<_Done> createState() => _DoneState();
+  ConsumerState<ImportDone> createState() => _ImportDoneState();
 }
 
-class _DoneState extends ConsumerState<_Done> with Sending {
+class _ImportDoneState extends ConsumerState<ImportDone> with Sending {
   Future<void> _undo() async {
     final isUndone = await send(
       () => ref.read(changesProvider).imports((service) => service.undo(widget.result.batchId)),

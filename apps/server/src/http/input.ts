@@ -155,7 +155,7 @@ export const readPartInput = z
   })
   .refine(value => (value.text === undefined) !== (value.picture === undefined), 'Send either text or a picture.');
 
-const newWalletAccount = z.object({
+export const newWalletAccount = z.object({
   name,
   kind: z.enum(['bank', 'cash', 'card', 'other']),
   balance: paise,

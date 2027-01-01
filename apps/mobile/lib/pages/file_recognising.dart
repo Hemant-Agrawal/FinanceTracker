@@ -44,7 +44,7 @@ mixin Recognising<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 
   /// Opens the page for a file about investments. Answers false for the statement of a bank or card.
-  Future<bool> openInvestments(PhoneFile file, Recognised found) async {
+  Future<bool> openInvestments(PhoneFile file, Recognised found, {Future<void> Function()? onImported}) async {
     final texts = Texts.of(context);
     if (found.kind == 'upstoxFunds') throw FormProblem(texts.upstoxFunds);
     if (found.kind == 'upstoxDemat') throw FormProblem(texts.upstoxDemat);
@@ -59,11 +59,15 @@ mixin Recognising<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     final rows = await opener.holdingRows(file, password: found.password, kind: found.kind);
     if (!mounted) return true;
     if (found.kind == 'cas') {
-      await openForm<void>(context, CasImportPage(file: file, rows: rows));
+      await openForm<void>(context, CasImportPage(file: file, rows: rows, onImported: onImported));
       return true;
     }
     final statement = await ref.read(importServiceProvider).readDemat(rows);
-    if (mounted) await openForm<void>(context, DematImportPage(file: file, rows: rows, statement: statement));
+    if (!mounted) return true;
+    await openForm<void>(
+      context,
+      DematImportPage(file: file, rows: rows, statement: statement, onImported: onImported),
+    );
     return true;
   }
 }

@@ -65,6 +65,12 @@
     },
     {
       "name": "Imports"
+    },
+    {
+      "name": "Brokers"
+    },
+    {
+      "name": "Mail"
     }
   ],
   "paths": {
@@ -8185,6 +8191,800 @@
           }
         }
       }
+    },
+    "/api/imports/wallet/read": {
+      "post": {
+        "operationId": "readWallet",
+        "tags": ["Imports"],
+        "summary": "The accounts and categories in a file of Wallet by BudgetBakers",
+        "description": "`text` is the file as CSV. Nothing is saved.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletFileInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletFile"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/imports/wallet/check": {
+      "post": {
+        "operationId": "checkWallet",
+        "tags": ["Imports"],
+        "summary": "What importing it with these choices would add",
+        "description": "Nothing is saved.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletChoicesInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletCheck"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/imports/wallet": {
+      "post": {
+        "operationId": "importWallet",
+        "tags": ["Imports"],
+        "summary": "Import it. Undo it like a statement",
+        "description": "`addAnyway` are lines that the check called similar.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/brokers": {
+      "get": {
+        "operationId": "listBrokers",
+        "tags": ["Brokers"],
+        "summary": "The brokers this person connected",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BrokerConnection"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      },
+      "post": {
+        "operationId": "connectBroker",
+        "tags": ["Brokers"],
+        "summary": "Connect one to an investment account",
+        "description": "`key` and `secret` are needed for all but INDmoney. They are never sent back.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrokerInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Added"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/brokers/{id}": {
+      "delete": {
+        "operationId": "disconnectBroker",
+        "tags": ["Brokers"],
+        "summary": "Delete the connection and its key. The shares stay",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/brokers/{id}/login": {
+      "post": {
+        "operationId": "startBrokerLogin",
+        "tags": ["Brokers"],
+        "summary": "The page where the person logs in at the broker",
+        "description": "The broker then opens `/investments/brokers` of this server, with the same `state` and a `request_token` or `code`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrokerLoginInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAddress"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/brokers/{id}/read": {
+      "post": {
+        "operationId": "readBroker",
+        "tags": ["Brokers"],
+        "summary": "The shares at the broker",
+        "description": "`pass` is the code of the login, or a token the person copied. It works once. Nothing is saved.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrokerReadInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrokerReading"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/brokers/{id}/preview": {
+      "post": {
+        "operationId": "previewBroker",
+        "tags": ["Brokers"],
+        "summary": "What saving them would change",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrokerCountInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DematPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/brokers/{id}/import": {
+      "post": {
+        "operationId": "importBroker",
+        "tags": ["Brokers"],
+        "summary": "Save them. Undo it like an import of holdings",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrokerCountInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DematResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/gmail": {
+      "get": {
+        "operationId": "getGmail",
+        "tags": ["Mail"],
+        "summary": "The Gmail this person connected",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Gmail"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      },
+      "post": {
+        "operationId": "startGmail",
+        "tags": ["Mail"],
+        "summary": "The page where Google asks for a yes",
+        "description": "Google then opens an address on which nothing answers. It goes to `finishGmail`.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GmailInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebAddress"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeGmail",
+        "tags": ["Mail"],
+        "summary": "Disconnect it. What was read stays",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/gmail/finish": {
+      "post": {
+        "operationId": "finishGmail",
+        "tags": ["Mail"],
+        "summary": "Finish it with the address Google opened",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GmailAnswerInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/gmail/sync": {
+      "post": {
+        "operationId": "syncGmail",
+        "tags": ["Mail"],
+        "summary": "Look for new mail now",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/gmail/statements": {
+      "get": {
+        "operationId": "listMailedStatements",
+        "tags": ["Mail"],
+        "summary": "Investment statements found in the mail that were not imported yet",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MailedStatement"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/gmail/statements/{id}/file": {
+      "get": {
+        "operationId": "fetchMailedStatement",
+        "tags": ["Mail"],
+        "summary": "The PDF, still protected by its password",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/gmail/statements/{id}/read": {
+      "post": {
+        "operationId": "readMailedStatement",
+        "tags": ["Mail"],
+        "summary": "Import one when it fits what is here",
+        "description": "`rows` are the lines of the PDF, without personal details. What does not fit waits for the person.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DematRowsInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementReading"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/gmail/statements/{id}/close": {
+      "post": {
+        "operationId": "closeMailedStatement",
+        "tags": ["Mail"],
+        "summary": "Say that it was imported by hand, or leave it out",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseStatementInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -9086,6 +9886,194 @@
         },
         "required": ["id", "date", "description", "amount"]
       },
+      "Broker": {
+        "type": "string",
+        "enum": ["zerodha", "upstox", "groww", "indmoney"]
+      },
+      "BrokerConnection": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "broker": {
+            "$ref": "#/components/schemas/Broker"
+          },
+          "accountId": {
+            "type": "string"
+          },
+          "account": {
+            "type": "string"
+          },
+          "lastReadAt": {
+            "nullable": true,
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          }
+        },
+        "required": ["id", "broker", "accountId", "account", "lastReadAt"]
+      },
+      "BrokerCountInput": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "holdings": {
+            "minItems": 1,
+            "maxItems": 5000,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrokerHoldingInput"
+            }
+          },
+          "leftOut": {
+            "maxItems": 5000,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        },
+        "required": ["date", "holdings", "leftOut"]
+      },
+      "BrokerHolding": {
+        "type": "object",
+        "properties": {
+          "isin": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "units": {
+            "type": "integer",
+            "description": "In ten-thousandths, so 105000 is 10.5.",
+            "format": "int64"
+          },
+          "cost": {
+            "nullable": true,
+            "description": "Empty when the broker does not say.",
+            "type": "integer",
+            "format": "int64"
+          },
+          "price": {
+            "nullable": true,
+            "type": "integer",
+            "description": "Rupees in ten-thousandths, so 1505000 is ₹150.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["isin", "symbol", "units", "cost", "price"]
+      },
+      "BrokerHoldingInput": {
+        "type": "object",
+        "properties": {
+          "isin": {
+            "type": "string",
+            "pattern": "^IN[A-Z0-9]{9}\\d$"
+          },
+          "symbol": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "units": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 10000000000000,
+            "format": "int64"
+          },
+          "cost": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000000000000,
+            "format": "int64"
+          },
+          "price": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000000000000,
+            "format": "int64"
+          }
+        },
+        "required": ["isin", "symbol", "units", "cost", "price"]
+      },
+      "BrokerInput": {
+        "type": "object",
+        "properties": {
+          "broker": {
+            "type": "string",
+            "description": "One of zerodha, upstox, groww, indmoney."
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "secret": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": ["broker", "accountId"]
+      },
+      "BrokerLoginInput": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "pattern": "^[\\w-]{16,64}$"
+          }
+        },
+        "required": ["state"]
+      },
+      "BrokerReadInput": {
+        "type": "object",
+        "properties": {
+          "pass": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000
+          }
+        }
+      },
+      "BrokerReading": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "The day before, because brokers add what was bought today only on the next day."
+          },
+          "holdings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrokerHolding"
+            }
+          },
+          "leftOut": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Symbols of what could not be read."
+          }
+        },
+        "required": ["date", "holdings", "leftOut"]
+      },
       "Budget": {
         "type": "object",
         "properties": {
@@ -9970,6 +10958,15 @@
           }
         },
         "required": ["date", "payout"]
+      },
+      "CloseStatementInput": {
+        "type": "object",
+        "properties": {
+          "imported": {
+            "type": "boolean"
+          }
+        },
+        "required": ["imported"]
       },
       "CompanyInput": {
         "type": "object",
@@ -11191,6 +12188,75 @@
           }
         },
         "required": ["id", "name", "balance"]
+      },
+      "Gmail": {
+        "type": "object",
+        "properties": {
+          "connection": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GmailConnection"
+              }
+            ]
+          }
+        },
+        "required": ["connection"]
+      },
+      "GmailAnswerInput": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "required": ["address"]
+      },
+      "GmailConnection": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "nullable": true,
+            "description": "Empty until Google agreed.",
+            "type": "string"
+          },
+          "lastSyncAt": {
+            "nullable": true,
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          },
+          "problem": {
+            "nullable": true,
+            "description": "ended: Google wants a new yes. unreachable: tried again by itself.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GmailProblem"
+              }
+            ]
+          }
+        },
+        "required": ["email", "lastSyncAt", "problem"]
+      },
+      "GmailInput": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "pattern": "^[\\w-]{5,200}\\.apps\\.googleusercontent\\.com$"
+          },
+          "clientSecret": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 200
+          }
+        },
+        "required": ["clientId", "clientSecret"]
+      },
+      "GmailProblem": {
+        "type": "string",
+        "enum": ["ended", "unreachable"]
       },
       "Goal": {
         "type": "object",
@@ -12697,6 +13763,41 @@
         },
         "required": ["date", "balance"]
       },
+      "MailedStatement": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sender": {
+            "type": "string",
+            "description": "The domain it came from."
+          },
+          "receivedAt": {
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          },
+          "status": {
+            "description": "found: not opened yet. held: opened, and waits for a yes.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MailedStatus"
+              }
+            ]
+          },
+          "doubts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementDoubt"
+            }
+          }
+        },
+        "required": ["id", "sender", "receivedAt", "status", "doubts"]
+      },
+      "MailedStatus": {
+        "type": "string",
+        "enum": ["found", "held"]
+      },
       "Me": {
         "type": "object",
         "properties": {
@@ -13177,6 +14278,37 @@
           }
         },
         "required": ["type", "accountId", "amount", "date", "description"]
+      },
+      "NewWalletAccountInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NewWalletKind"
+          },
+          "balance": {
+            "type": "integer",
+            "minimum": -1000000000000,
+            "maximum": 1000000000000,
+            "format": "int64"
+          },
+          "rate": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 100000000000,
+            "format": "int64"
+          }
+        },
+        "required": ["name", "kind", "balance"]
+      },
+      "NewWalletKind": {
+        "type": "string",
+        "enum": ["bank", "cash", "card", "other"]
       },
       "NotificationCategory": {
         "type": "string",
@@ -13690,6 +14822,10 @@
           }
         },
         "required": ["reader", "canScan"]
+      },
+      "ReadingStatus": {
+        "type": "string",
+        "enum": ["imported", "held"]
       },
       "Reconciliation": {
         "type": "object",
@@ -14681,6 +15817,58 @@
         },
         "required": ["transactionId", "date", "description"]
       },
+      "SimilarRecord": {
+        "type": "object",
+        "properties": {
+          "line": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "description": {
+            "type": "string"
+          },
+          "account": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Three letters, such as USD."
+          },
+          "decimals": {
+            "type": "integer",
+            "description": "How many decimals `amount` stands for: 2 for most, none for yen, 3 for Kuwaiti dinar.",
+            "format": "int64"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole units of the smallest coin of the currency, see `decimals`.",
+            "format": "int64"
+          },
+          "like": {
+            "$ref": "#/components/schemas/SimilarTo"
+          }
+        },
+        "required": ["line", "date", "description", "account", "currency", "decimals", "amount", "like"]
+      },
+      "SimilarTo": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": ["date", "description"]
+      },
       "SortDirection": {
         "type": "string",
         "enum": ["asc", "desc"]
@@ -14953,6 +16141,10 @@
         },
         "required": ["id", "name"]
       },
+      "StatementDoubt": {
+        "type": "string",
+        "enum": ["account", "new", "gone", "differs", "unread", "sender"]
+      },
       "StatementFile": {
         "type": "object",
         "properties": {
@@ -15088,6 +16280,28 @@
           }
         },
         "required": ["statement"]
+      },
+      "StatementReading": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ReadingStatus"
+          },
+          "doubts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementDoubt"
+            }
+          },
+          "imports": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Imports of holdings, by their id. Keep the file with each."
+          }
+        },
+        "required": ["status", "doubts", "imports"]
       },
       "StockExtraInput": {
         "type": "object",
@@ -16229,6 +17443,287 @@
           }
         },
         "required": ["id", "date", "amount", "payee", "ending", "doubt", "accountId"]
+      },
+      "WalletAccount": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Names it in the import."
+          },
+          "name": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Three letters, such as USD."
+          },
+          "decimals": {
+            "type": "integer",
+            "description": "How many decimals `amount` stands for: 2 for most, none for yen, 3 for Kuwaiti dinar.",
+            "format": "int64"
+          },
+          "rows": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "description": "All rows added up. The file does not say what the account started with.",
+            "format": "int64"
+          },
+          "suggestion": {
+            "nullable": true,
+            "description": "An account here with the same name and currency.",
+            "type": "string"
+          },
+          "rate": {
+            "nullable": true,
+            "description": "From the newest row. Empty for rupees, or when the file does not say.",
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": ["key", "name", "currency", "decimals", "rows", "total", "suggestion", "rate"]
+      },
+      "WalletAccountInput": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "to": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WalletTargetInput"
+              }
+            ]
+          }
+        },
+        "required": ["key", "to"]
+      },
+      "WalletCategory": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Names it in the import."
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CategoryKind"
+          },
+          "rows": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "suggestion": {
+            "nullable": true,
+            "description": "A category of this space that fits.",
+            "type": "string"
+          },
+          "isMoved": {
+            "type": "boolean",
+            "description": "Moved money whose other side is not in the file."
+          }
+        },
+        "required": ["key", "name", "kind", "rows", "suggestion", "isMoved"]
+      },
+      "WalletCategoryInput": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": ["key", "name"]
+      },
+      "WalletCheck": {
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "imported": {
+            "type": "integer",
+            "description": "Came in with an earlier file.",
+            "format": "int64"
+          },
+          "similar": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SimilarRecord"
+            },
+            "description": "Look like a transaction that is there, so they are left out unless they are chosen."
+          }
+        },
+        "required": ["added", "imported", "similar"]
+      },
+      "WalletChoicesInput": {
+        "type": "object",
+        "properties": {
+          "spaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000000
+          },
+          "accounts": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletAccountInput"
+            }
+          },
+          "categories": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletCategoryInput"
+            }
+          }
+        },
+        "required": ["spaceId", "text", "accounts", "categories"]
+      },
+      "WalletFile": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "rows": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "leftOut": {
+            "type": "integer",
+            "description": "Rows without a usable date or amount.",
+            "format": "int64"
+          },
+          "transfers": {
+            "type": "integer",
+            "description": "Money moved between two accounts of the file.",
+            "format": "int64"
+          },
+          "labelled": {
+            "type": "integer",
+            "description": "Rows with labels, which are not brought over.",
+            "format": "int64"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletAccount"
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletCategory"
+            }
+          }
+        },
+        "required": ["from", "to", "rows", "leftOut", "transfers", "labelled", "accounts", "categories"]
+      },
+      "WalletFileInput": {
+        "type": "object",
+        "properties": {
+          "spaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000000
+          }
+        },
+        "required": ["spaceId", "text"]
+      },
+      "WalletInput": {
+        "type": "object",
+        "properties": {
+          "spaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000000
+          },
+          "accounts": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletAccountInput"
+            }
+          },
+          "categories": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletCategoryInput"
+            }
+          },
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "addAnyway": {
+            "maxItems": 20000,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "format": "int64"
+            }
+          }
+        },
+        "required": ["spaceId", "text", "accounts", "categories", "fileName", "addAnyway"]
+      },
+      "WalletTargetInput": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "create": {
+            "$ref": "#/components/schemas/NewWalletAccountInput"
+          }
+        }
+      },
+      "WebAddress": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": ["url"]
       },
       "WorthOf": {
         "type": "string",
