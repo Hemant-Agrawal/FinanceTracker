@@ -35,11 +35,11 @@ jobs:
           trap 'rm -f "$ANDROID_KEY_FILE"' EXIT
           echo "$ANDROID_KEY" | base64 --decode > "$ANDROID_KEY_FILE"
           mkdir "$RUNNER_TEMP/try"
-          tool/build-apk.sh "$RUNNER_TEMP/try/richebutler-try-3.apk"
-          sha256sum "$RUNNER_TEMP/try/richebutler-try-3.apk"
-          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt" dump badging "$RUNNER_TEMP/try/richebutler-try-3.apk" | head -1
+          tool/build-apk.sh "$RUNNER_TEMP/try/richebutler-try-4.apk"
+          sha256sum "$RUNNER_TEMP/try/richebutler-try-4.apk"
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt" dump badging "$RUNNER_TEMP/try/richebutler-try-4.apk" | head -1
       - uses: actions/upload-artifact@v6
         with:
-          name: richebutler-try-3
-          path: ${{ runner.temp }}/try/richebutler-try-3.apk
+          name: richebutler-try-4
+          path: ${{ runner.temp }}/try/richebutler-try-4.apk
           retention-days: 5
