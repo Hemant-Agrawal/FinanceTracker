@@ -1,8 +1,8 @@
 /// Of the app. It has nothing to do with the version of the server. The same as in pubspec.yaml, which a test checks.
-const appVersion = '0.1.0';
+const appVersion = '0.2.0';
 
 /// Older servers leave out something the app needs. Raise it when that changes, see docs/PLAN.md under Mobile app.
-const oldestServer = '0.3.9';
+const oldestServer = '0.3.10';
 
 /// Whether a server is too old for the app. One that says something else than a version gets the benefit of the doubt.
 bool isTooOld(String server) {

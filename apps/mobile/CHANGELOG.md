@@ -2,12 +2,15 @@
 
 What people notice in each version of the app for Android and iOS. It has its own version, apart from that of the server. The release takes its notes from here.
 
-## Unreleased
+## 0.2.0
+
+Nearly everything of the website is now in the app. It needs a RicheButler server with version 0.3.10 or newer. Connecting a broker, and a second address for your home network, need 0.3.11.
 
 - Reports, your own dashboards with charts, and a check of what your bank charges and pays.
 - Check payments that came in by themselves, open the statements you imported, and keep photos and PDFs with a transaction.
 - Import statements of your bank or card from PDF, CSV or Excel files and photos, and scan a bill while you add an expense.
 - Import your investments: a CAS of funds or demat accounts, an EPF passbook, an NPS statement, or the trades of your broker.
+- A second address for your home network. The app switches by itself.
 - Connect a broker and read your shares from it, without a file.
 - Connect your Gmail for payments and investment statements. Statements that do not fit wait under To check.
 - Bring in everything from Wallet by BudgetBakers.
