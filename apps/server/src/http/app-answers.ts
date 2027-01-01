@@ -1,4 +1,12 @@
 import type {
+  BankCheck,
+  BankFinding,
+  CardData,
+  Dashboard,
+  DashboardCard,
+  DashboardName,
+  SavingsCheck,
+  SpendingReport,
   ConnectionRequest,
   Handover,
   HandoverContent,
@@ -95,6 +103,7 @@ import type {
   VaultShare,
 } from '@richebutler/contract';
 import { z } from 'zod';
+import * as boards from '@/core/dashboard-input';
 import type { listCategories } from '@/core/ledger';
 
 // What the routes of the app answer, for the description in app-spec.ts. The server never runs answers through these.
@@ -1316,5 +1325,144 @@ export const handoverContent = named<HandoverContent>()(
         )
       )
       .describe('What goes on by itself, such as premiums and EMIs.'),
+  })
+);
+
+const sumOf = <T extends z.ZodRawShape>(shape: T) => z.object({ spent: paise, received: paise, ...shape });
+export const spendingReport = named<SpendingReport>()(
+  'SpendingReport',
+  sumOf({
+    from: day,
+    to: day,
+    before: named<SpendingReport['before']>()('ReportBefore', z.object({ from: day, to: day, spent: paise })).describe(
+      'The period before. For one that is still running, only up to the same day.'
+    ),
+    spending: z.array(
+      named<SpendingReport['spending'][number]>()(
+        'ReportSpending',
+        z.object({ name: text, amount: paise, before: paise })
+      )
+    ),
+    income: z.array(named<SpendingReport['income'][number]>()('ReportIncome', z.object({ name: text, amount: paise }))),
+    months: z
+      .array(named<SpendingReport['months'][number]>()('ReportMonth', sumOf({ month: text.describe('As YYYY-MM.') })))
+      .describe('Oldest first. For a single month, the six that end with it.'),
+    payees: z
+      .array(named<SpendingReport['payees'][number]>()('ReportPayee', z.object({ name: text, amount: paise, count })))
+      .describe('Where most was spent.'),
+  })
+);
+
+export const dashboardNames = z.array(named<DashboardName>()('DashboardName', z.object({ id: text, name: text })));
+const { shape } = boards.card;
+const dashboardPeriod = named<Dashboard['period']>()('DashboardPeriod', z.enum(boards.period.options));
+const boardShape = boards.dashboardInput.shape;
+export const dashboard = named<Dashboard>()(
+  'Dashboard',
+  z.object({
+    id: text,
+    name: text,
+    version: count.describe('Goes up with each change. Send it back when saving.'),
+    period: dashboardPeriod,
+    spaceId: text.nullable().describe('Empty for every space of the person.'),
+    width: named<Dashboard['width']>()('DashboardWidth', z.enum(boardShape.width.unwrap().options)),
+    spacing: named<Dashboard['spacing']>()('DashboardSpacing', z.enum(boardShape.spacing.unwrap().options)),
+    cards: z.array(
+      named<DashboardCard>()(
+        'DashboardCard',
+        z.object({
+          id: text,
+          title: text.describe('Empty for a name made from what it shows.'),
+          source: named<DashboardCard['source']>()('CardSource', z.enum(shape.source.unwrap().options)),
+          measure: named<DashboardCard['measure']>()('CardMeasure', z.enum(shape.measure.unwrap().options)),
+          group: named<DashboardCard['group']>()('CardGroup', z.enum(shape.group.unwrap().options)),
+          split: named<NonNullable<DashboardCard['split']>>()(
+            'CardSplit',
+            z.enum(shape.split.unwrap().unwrap().options)
+          ).nullable(),
+          categories: z.array(text),
+          tags: z.array(text),
+          accounts: z.array(text),
+          search: text,
+          limit: count,
+          look: named<DashboardCard['look']>()('CardLook', z.enum(shape.look.unwrap().options)),
+          period: dashboardPeriod.nullable().describe('Empty to follow the dashboard.'),
+          compare: flag,
+          text,
+          x: count,
+          y: count,
+          w: count,
+          h: count,
+        })
+      )
+    ),
+  })
+);
+export const dashboardVersion = named<{ version: number }>()('DashboardVersion', z.object({ version: count }));
+export const cardData = named<CardData>()(
+  'CardData',
+  z.object({
+    from: day,
+    to: day,
+    unit: named<CardData['unit']>()('CardUnit', z.enum(['money', 'count'])),
+    labels: z
+      .array(text)
+      .describe('Days are dates, weeks start on their Monday, months are YYYY-MM, weekdays 1 (Monday) to 7.'),
+    series: z.array(
+      named<CardData['series'][number]>()(
+        'CardSeries',
+        z.object({ name: text.nullable(), values: z.array(paise).describe('In paise, or a number of payments.') })
+      )
+    ),
+    total: paise,
+    before: named<NonNullable<CardData['before']>>()('CardBefore', z.object({ from: day, to: day, total: paise }))
+      .nullable()
+      .describe('The same stretch before. Empty when it was not asked for or makes no sense.'),
+  })
+);
+
+export const bankCheck = named<BankCheck>()(
+  'BankCheck',
+  z.object({
+    findings: z.array(
+      named<BankFinding>()(
+        'BankFinding',
+        z.object({
+          key: text,
+          kind: named<BankFinding['kind']>()(
+            'BankFindingKind',
+            z.enum(['charge', 'double', 'dearer', 'interest', 'loan', 'maturity', 'reward'])
+          ),
+          spaceId: text,
+          accountId: text,
+          account: text,
+          name: text,
+          date: day,
+          from: day.nullable(),
+          amount: paise.describe('The fee, the second payment, or the difference.'),
+          expected: paise.nullable(),
+          actual: paise.nullable(),
+          done: flag,
+          canEdit: flag,
+        })
+      )
+    ),
+    savings: z.array(
+      named<SavingsCheck>()(
+        'SavingsCheck',
+        z.object({
+          accountId: text,
+          account: text,
+          spaceName: text,
+          canEdit: flag,
+          rate: count.nullable().describe('In hundredths of a percent, as typed.'),
+          paid: named<NonNullable<SavingsCheck['paid']>>()(
+            'SavingsPaid',
+            z.object({ from: day, to: day, interest: paise, rate: count })
+          ).nullable(),
+        })
+      )
+    ),
+    looked: count.describe('How many payments were looked at.'),
   })
 );

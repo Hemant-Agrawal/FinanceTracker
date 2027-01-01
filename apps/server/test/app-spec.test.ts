@@ -494,6 +494,46 @@ describe('the app routes', () => {
     check('removeHandoverNote', await call('DELETE', `/api/handover/notes/${id}`));
   });
 
+  it('report, chart and check as described', async () => {
+    const { call } = server.admin;
+    const today = '2026-12-31';
+    for (const period of ['month', 'fy', 'year']) {
+      check('getReport', await call('GET', `/api/report?space=all&period=${period}&day=${today}&today=${today}`));
+    }
+    const card = {
+      source: 'entries',
+      measure: 'spent',
+      group: 'month',
+      split: 'category',
+      look: 'columns',
+      compare: true,
+    };
+    const page = { period: 'last_6_months', space: 'all', today, compare: true };
+    check('getCardData', await call('POST', '/api/dashboards/card', { card, ...page }));
+    const worth = { source: 'net_worth' };
+    check('getCardData', await call('POST', '/api/dashboards/card', { card: worth, ...page, compare: false }));
+    const place = { id: crypto.randomUUID(), x: 0, y: 0, w: 6, h: 7 };
+    const made = { name: 'Mine', period: 'this_month', cards: [{ ...card, ...place }] };
+    const { id } = check<{ id: string }>('addDashboard', await call('POST', '/api/dashboards', made));
+    check('listDashboards', await call('GET', '/api/dashboards'));
+    const saved = check<Json>('getDashboard', await call('GET', `/api/dashboards/${id}`));
+    check('saveDashboard', await call('PUT', `/api/dashboards/${id}`, { ...saved, name: 'Ours' }));
+    expect((await call('PUT', `/api/dashboards/${id}`, saved)).status).toBe(409);
+    check('removeDashboard', await call('DELETE', `/api/dashboards/${id}`));
+
+    const found = check<{ findings: Json[] }>(
+      'getBankCheck',
+      await call('GET', `/api/checks?space=all&today=${today}`)
+    );
+    expect(found.findings).toEqual(expect.any(Array));
+    const { spaceId } = server.admin;
+    check('setFindingDone', await call('PUT', '/api/checks/done', { spaceId, key: 'made-up', done: true }));
+    const bank = { spaceId, name: 'Savings for the rate', kind: 'bank', openingBalance: 0, date: today };
+    const account = (await call('POST', '/api/accounts', bank)).body as { id: string };
+    check('setSavingsRate', await call('PUT', `/api/checks/rates/${account.id}`, { rate: 300 }));
+    check('getBankCheck', await call('GET', `/api/checks?space=all&today=${today}`));
+  });
+
   it('sign in and out as described, also with a code', async () => {
     const withCookies = async (cookie: string, path: string, body?: Json) => {
       const response = await fetch(server.base + path, {

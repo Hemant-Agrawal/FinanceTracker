@@ -20,6 +20,9 @@ String categoryTitle(Texts texts, String name) => switch (name) {
   _ => name,
 };
 
+/// For a name in the middle of a sentence. German keeps its capitals there.
+String lowered(Texts texts, String text) => texts.localeName == 'de' ? text : text.toLowerCase();
+
 /// Several categories in one text, such as the name of a rate that counts for two of them.
 String categoryTitles(Texts texts, String names) =>
     names.split(', ').map((name) => categoryTitle(texts, name)).join(', ');

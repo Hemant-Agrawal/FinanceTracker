@@ -20,6 +20,9 @@ What people notice in each version. The release takes its notes from here, and t
   - **Splitting**, to split expenses in groups or with friends, equally or in any other way, see who owes what, and settle up. A transaction that is there already can be split too, or counted for your family.
   - **Family and friends**, to make a family space, invite people or join with a link, decide what each of them may do, and connect with others. Invitations also show on the first page.
   - **Family handover**, to write down where the papers are and whom to call, and to choose who may ask for it. When someone asks, the first page says so, and one tap says no.
+  - **Reports**, by month, financial year or calendar year: where the money went, where it came from, and what changed. A tap shows the transactions behind a number.
+  - **Custom dashboards**, the same ones as on the website, with numbers, charts, tables and notes. You can start from an example, and add, change and move cards.
+  - **Bank check**, for fees, double payments, dearer subscriptions and interest that is too low.
 - **A second address for home:** the app for Android and iOS can go straight to your server in your home network, and use its usual address everywhere else. It switches by itself, and needs neither your location nor the name of your Wi-Fi. Set it under **Home network** in the menu of the app. See [HTTPS and a domain](https://hemant-agrawal.github.io/RicheButler/docs/server/https/).
 - **Get the app** under **Settings** downloads the app for Android, and shows how to add the website to the home screen of an iPhone. The app has its own version, apart from that of the server.
 - **Balance from bank messages:** when a text message of your bank names what is left in the account, the app compares it and says so when a payment may be missing.

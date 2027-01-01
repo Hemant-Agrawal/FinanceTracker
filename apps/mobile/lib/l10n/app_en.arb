@@ -3287,5 +3287,387 @@
       }
     }
   },
-  "connectAbout": "Once connected, you can split, save for a goal, and share a card with each other. They see nothing of your money by that alone."
+  "connectAbout": "Once connected, you can split, save for a goal, and share a card with each other. They see nothing of your money by that alone.",
+  "insights": "Insights",
+  "reports": "Reports",
+  "customDashboards": "Custom dashboards",
+  "bankCheck": "Bank check",
+  "financialYearWord": "Financial year",
+  "calendarYearWord": "Calendar year",
+  "fyName": "April {year} to March {year2}",
+  "@fyName": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      },
+      "year2": {
+        "type": "String"
+      }
+    }
+  },
+  "shortMoney": "Short",
+  "keptMoney": "Kept",
+  "nothingInReport": "Nothing spent or received here",
+  "nothingInReportText": "Money that was only moved between accounts is not counted. Try an earlier period or another space.",
+  "nothingToCompare": "Nothing to compare with before this.",
+  "differsFrom": "{amount} {word} than {when}",
+  "@differsFrom": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "underOne": "Under 1%",
+  "whereItWent": "Where it went",
+  "ofSpent": "{percent} of what was spent",
+  "@ofSpent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "thanBefore": ", {amount} {word} than before",
+  "@thanBefore": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "mostSpentOn": "Most spent on",
+  "onceWord": "Once",
+  "timesCount": "{count} times",
+  "@timesCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "whereItCameFrom": "Where it came from",
+  "ofReceived": "{percent} of what came in",
+  "@ofReceived": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "monthByMonth": "Month by month",
+  "myDashboard": "My dashboard",
+  "ownPage": "Put your own page together",
+  "startExample": "Start with an example",
+  "startEmpty": "Start empty",
+  "ownPageText": "Choose numbers and charts, and give each card the place and size you want. Only you see your dashboards.",
+  "moveUp": "Move up",
+  "moveDown": "Move down",
+  "pageSettings": "Page settings",
+  "reload": "Reload",
+  "noCardsYet": "No cards yet",
+  "addCardTitle": "Add a card",
+  "noCardsText": "A card shows one number, chart, table or note.",
+  "changeCard": "Change card",
+  "deleteForGood": "Delete {name}? This cannot be undone.",
+  "@deleteForGood": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "timeWord": "Time",
+  "dashboardNumber": "Dashboard {count}",
+  "@dashboardNumber": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "newDashboard": "New dashboard",
+  "findCharge": "Fee of the bank",
+  "findDouble": "Paid twice",
+  "findDearer": "Got dearer",
+  "findInterest": "Too little interest",
+  "findLoan": "Loan does not add up",
+  "findMaturity": "Deposit paid too little",
+  "findReward": "Too little cashback",
+  "bankCheckText": "Did the bank get it right? These are hints from what is written down here, not proof.",
+  "worthAsking": "Worth asking about",
+  "findings": "Findings",
+  "nothingOdd": "Nothing odd found",
+  "nothingOddImport": "Import a statement first. Then fees, double payments and dearer subscriptions show up here.",
+  "nothingOddText": "{count} payments of the last year were looked at.",
+  "@nothingOddText": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "hideDone": "Hide what is done",
+  "showDone": "Show {count} done",
+  "@showDone": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "chargeText": "{account}, {date}",
+  "@chargeText": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "doubleText": "From {account}, the second time on {date}",
+  "@doubleText": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dearerText": "{expected} before, {actual} since {date}",
+  "@dearerText": {
+    "placeholders": {
+      "expected": {
+        "type": "String"
+      },
+      "actual": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "interestText": "{actual} came on {date}. Your rate gives about {expected}.",
+  "@interestText": {
+    "placeholders": {
+      "actual": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "loanText": "{actual} owed on {date}. Your EMIs and the rate give {expected}.",
+  "@loanText": {
+    "placeholders": {
+      "actual": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "maturityText": "{actual} came back instead of {expected}. Part of it can be tax.",
+  "@maturityText": {
+    "placeholders": {
+      "actual": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "rewardText": "The bank gave {actual} instead of {expected}, until {date}",
+  "@rewardText": {
+    "placeholders": {
+      "actual": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "moreAMonth": "more a month",
+  "notDoneNamed": "Not done: {name}",
+  "@notDoneNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "markDone": "Mark {name} as done",
+  "@markDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notDone": "Not done",
+  "savingsPay": "What your savings accounts pay",
+  "savingsPaid": "About {rate} a year: {interest} from {from} to {to}",
+  "@savingsPaid": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "interest": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsUnknown": "Not known yet. It takes interest twice in the same account.",
+  "enterRate": "Enter rate",
+  "rateIs": "Rate {rate}",
+  "@rateIs": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "interestOf": "Interest of {account}",
+  "@interestOf": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "savingsRateProblem": "Enter a rate between 0.01 and 20.",
+  "savingsRateHint": "From the website of your bank. Leave it empty to stop comparing.",
+  "last30Days": "Last 30 days",
+  "last90Days": "Last 90 days",
+  "last6Months": "Last 6 months",
+  "last12Months": "Last 12 months",
+  "lastFinancialYear": "Last financial year",
+  "thisCalendarYear": "This calendar year",
+  "lastCalendarYear": "Last calendar year",
+  "paymentCount": "Number of payments",
+  "averagePayment": "Average payment",
+  "oneTotal": "One total",
+  "tagWord": "Tag",
+  "shopOrPerson": "Shop or person",
+  "dayOfWeek": "Day of the week",
+  "numberWord": "Number",
+  "barsLook": "Bars",
+  "columnsLook": "Columns",
+  "lineLook": "Line",
+  "areaLook": "Area",
+  "ringLook": "Ring",
+  "tableLook": "Table",
+  "normalSize": "Normal",
+  "closeSpacing": "Close",
+  "roomySpacing": "Roomy",
+  "measureBy": "{measure} by {group}",
+  "@measureBy": {
+    "placeholders": {
+      "measure": {
+        "type": "String"
+      },
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "weekOf": "Week of {label}",
+  "@weekOf": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "nameWord": "Name",
+  "forAllCards": "For all cards that have no time of their own.",
+  "allMyMoney": "All my money",
+  "roomBetween": "Room between cards",
+  "deleteDashboard": "Delete this dashboard",
+  "asChart": "{title}, as a chart. The same numbers are in the table view.",
+  "@asChart": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chartWord": "Chart",
+  "nothingWritten": "Nothing written yet.",
+  "nothingForTime": "Nothing here for this time.",
+  "totalWord": "Total",
+  "smallSize": "Small",
+  "mediumSize": "Medium",
+  "tallSize": "Tall",
+  "wideSize": "Wide",
+  "moneyInOut": "Money in and out",
+  "aNote": "A note",
+  "textWord": "Text",
+  "byWord": "By",
+  "lookWord": "Look",
+  "splitByWord": "Split by",
+  "splitByHint": "Gives each its own colour.",
+  "notSplit": "Not split",
+  "nameTimeFilters": "Name, time, filters",
+  "sameAsDashboard": "Same as the dashboard ({period})",
+  "@sameAsDashboard": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "compareBefore": "Compare with the time before",
+  "compareBeforeText": "Says how much more or less it is than in the same stretch before.",
+  "sizeWord": "Size",
+  "onlyWithName": "Only with this in the name",
+  "suchAsSwiggy": "Such as Swiggy",
+  "onlyCategories": "Only these categories",
+  "onlyTags": "Only with these tags",
+  "onlyAccounts": "Only these accounts",
+  "showAtMost": "Show at most",
+  "showAtMostHint": "The rest is added up as “Other”. Days and months are always all shown.",
+  "showAllAgain": "Show all again",
+  "sameAsTime": "The same as {when}",
+  "@sameAsTime": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "dayTitle": "Day"
 }

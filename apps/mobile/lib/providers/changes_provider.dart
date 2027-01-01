@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:richebutler/api/request_failure.dart';
 import 'package:richebutler/providers/handover_provider.dart';
+import 'package:richebutler/providers/insights_provider.dart';
 import 'package:richebutler/providers/money_provider.dart';
 import 'package:richebutler/providers/people_provider.dart';
 import 'package:richebutler/providers/planning_provider.dart';
@@ -10,6 +11,7 @@ import 'package:richebutler/providers/splitting_provider.dart';
 import 'package:richebutler/providers/vault_provider.dart';
 import 'package:richebutler/providers/wealth_provider.dart';
 import 'package:richebutler/services/handover_service.dart';
+import 'package:richebutler/services/insights_service.dart';
 import 'package:richebutler/services/money_service.dart';
 import 'package:richebutler/services/people_service.dart';
 import 'package:richebutler/services/planning_service.dart';
@@ -46,6 +48,9 @@ class Changes {
 
   Future<void> handover(Future<void> Function(HandoverService service) change) =>
       _run(change(_ref.read(handoverServiceProvider)));
+
+  Future<void> insights(Future<void> Function(InsightsService service) change) =>
+      _run(change(_ref.read(insightsServiceProvider)));
 
   /// Who is in a space also decides which spaces someone has.
   Future<void> people(Future<void> Function(PeopleService service) change) async {
@@ -103,6 +108,9 @@ class Changes {
       invitationsProvider,
       requestsProvider,
       handoverProvider,
+      reportProvider,
+      cardDataProvider,
+      bankCheckProvider,
     ]) {
       _ref.invalidate(provider);
     }

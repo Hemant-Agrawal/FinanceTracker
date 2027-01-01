@@ -1,15 +1,18 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
+import 'package:richebutler/pages/bank_check_page.dart';
 import 'package:richebutler/pages/bills_page.dart';
 import 'package:richebutler/pages/budgets_page.dart';
 import 'package:richebutler/pages/calendar_page.dart';
+import 'package:richebutler/pages/dashboards_page.dart';
 import 'package:richebutler/pages/goals_page.dart';
 import 'package:richebutler/pages/handover_page.dart';
 import 'package:richebutler/pages/investments_page.dart';
 import 'package:richebutler/pages/loans_page.dart';
 import 'package:richebutler/pages/net_worth_page.dart';
 import 'package:richebutler/pages/people_page.dart';
+import 'package:richebutler/pages/reports_page.dart';
 import 'package:richebutler/pages/splitting_page.dart';
 import 'package:richebutler_api/api.dart' show Me;
 
@@ -47,6 +50,22 @@ List<(String, List<AppSection>)> sectionsOf(Texts texts, Me me) {
           (label: texts.investments, icon: LucideIcons.trendingUp, tint: 3, page: (_) => const InvestmentsPage()),
           (label: texts.worthLoans, icon: LucideIcons.handCoins, tint: 4, page: (_) => const LoansPage()),
         ],
+      ],
+    ),
+    (
+      texts.insights,
+      <AppSection>[
+        if (isOn('reports')) ...[
+          (label: texts.reports, icon: LucideIcons.chartPie, tint: 0, page: (_) => const ReportsPage()),
+          (
+            label: texts.customDashboards,
+            icon: LucideIcons.layoutDashboard,
+            tint: 3,
+            page: (_) => const DashboardsPage(),
+          ),
+        ],
+        if (isOn('checks'))
+          (label: texts.bankCheck, icon: LucideIcons.badgeCheck, tint: 1, page: (_) => const BankCheckPage()),
       ],
     ),
     (

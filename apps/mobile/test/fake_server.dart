@@ -4,6 +4,8 @@ import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'fake_insights.dart';
+
 /// Stands in for a RicheButler server, with made-up data. It is as strict as the real one about what it is sent.
 class FakeServer {
   FakeServer({this.origin = 'http://192.168.1.20:7227', this.needsCode = false, this.mustChangePassword = false});
@@ -16,6 +18,7 @@ class FakeServer {
   bool isOff = false;
   bool isSessionOver = false;
   bool hasPlans = true;
+  final insights = FakeInsights();
   bool hasFamily = false;
 
   /// What waits for an answer of the person who is signed in: [waiting] fills it.
@@ -218,6 +221,8 @@ class FakeServer {
       // Somebody else paid, or the account is said later.
       ..removeWhere((key, _) => path.startsWith('/api/splitting') && key == 'accountId')
       // Something new, or something that is not in the app.
+      // For all spaces, or no rate to compare with.
+      ..removeWhere((key, _) => path.startsWith('/api/dashboards') || path.startsWith('/api/checks'))
       ..removeWhere((key, _) => path == '/api/handover/notes' && (key == 'id' || key == 'accountId'));
     if (given.values.contains(null)) return refuse(400, 'null is not allowed');
 
@@ -246,6 +251,8 @@ class FakeServer {
     if (path == '/api/me') return json(version == '0.3.8' ? {'version': version} : _me);
     if (mustChangePassword) return refuse(403, 'Choose your own password first.');
     if (path == '/api/pictures/u1' && picture != null) return http.Response.bytes(picture!, 200);
+    final insight = insights.answer(request, body);
+    if (insight != null) return insight;
     return switch ((request.method, path)) {
       ('GET', '/api/accounts') => json(accounts),
       ('POST', '/api/accounts') => _addAccount(body!),
@@ -1447,6 +1454,8 @@ class FakeServer {
       'handover': hasPlans,
       'family_spaces': hasPlans,
       'messages': hasPlans,
+      'reports': hasPlans,
+      'checks': hasPlans,
     },
     'muted': <String>[],
     'reminders': {'timezone': 'Asia/Kolkata', 'hour': 8, 'email': false, 'showAmounts': false},
