@@ -68,15 +68,17 @@ jobs:
       - name: Publish it
         run: |
           version="${GITHUB_REF_NAME#android-v}"
-          cd "$RUNNER_TEMP/release"
-          sha256sum richebutler.apk > richebutler.apk.sha256
+          # gh only works inside the repository, and the name in the checksum has to stand without a folder.
+          files="$RUNNER_TEMP/release"
+          (cd "$files" && sha256sum richebutler.apk > richebutler.apk.sha256)
           gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 ||
-            gh release create "$GITHUB_REF_NAME" ./* --verify-tag --latest=false \
+            gh release create "$GITHUB_REF_NAME" "$files"/* --verify-tag --latest=false \
               --title "Android app $version" --notes-file "$RUNNER_TEMP/notes.md"
-          # Always holds the newest app, so its address can stand in the app and the guide.
+          # Always holds the newest app, so its address can stand in the app and the guide. Its tag stands on the
+          # default branch, because this token may not put one on a commit with other workflows.
           gh release view android-latest > /dev/null 2>&1 ||
-            gh release create android-latest --target "$GITHUB_SHA" --latest=false \
+            gh release create android-latest --latest=false \
               --title "Android app, newest version" --notes "The newest Android app."
-          gh release upload android-latest ./* --clobber
+          gh release upload android-latest "$files"/* --clobber
           gh release edit android-latest --latest=false \
             --notes "This is version $version. [What is new]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$GITHUB_REF_NAME)"
