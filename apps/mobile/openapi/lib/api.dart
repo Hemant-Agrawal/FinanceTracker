@@ -51,6 +51,8 @@ part 'model/entry_type.dart';
 part 'model/entry_type_filter.dart';
 part 'model/foreign_amount.dart';
 part 'model/foreign_balance.dart';
+part 'model/home_key.dart';
+part 'model/home_proof.dart';
 part 'model/loan_payment_kind.dart';
 part 'model/me.dart';
 part 'model/new_transaction_input.dart';

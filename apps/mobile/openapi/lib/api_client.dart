@@ -226,6 +226,10 @@ class ApiClient {
           return ForeignAmount.fromJson(value);
         case 'ForeignBalance':
           return ForeignBalance.fromJson(value);
+        case 'HomeKey':
+          return HomeKey.fromJson(value);
+        case 'HomeProof':
+          return HomeProof.fromJson(value);
         case 'LoanPaymentKind':
           return LoanPaymentKindTypeTransformer().decode(value);
         case 'Me':
