@@ -3,9 +3,9 @@ title: 'Get the app'
 description: 'Install RicheButler on an Android phone, and what to do on an iPhone.'
 ---
 
-RicheButler has an app of its own for phones. It has your home page, transactions and accounts, budgets, bills, the calendar and goals, net worth, investments and loans, cards and rewards, splitting, your family space and the family handover. Everything else, such as statements, reports and settings of the server, is in the browser.
+RicheButler has an app of its own for phones. It has nearly everything the website has. Only in the browser are the settings of the server, adding a passkey, printing the family handover, moving the charts of a dashboard, and writing down expenses without a connection.
 
-It only talks to your own server, which needs version 0.3.9 or newer. Your phone has to reach that server, see [HTTPS and a domain](../../server/https/).
+It only talks to your own server, which needs version 0.3.10 or newer. Connecting a broker, and a second address for your home network, need 0.3.11. Your phone has to reach that server, see [HTTPS and a domain](../../server/https/).
 
 ## Android
 
@@ -33,4 +33,4 @@ Next to each version is a file `richebutler.apk.sha256`. The command `sha256sum 
 
 ## iPhone and iPad
 
-The app is not in the App Store yet, and Apple allows no installing from a website. Until then, [add the website to your home screen](../../phone/install-on-phone/). It can do more than the app, and also shows notifications.
+The app is not in the App Store yet, and Apple allows no installing from a website. Until then, [add the website to your home screen](../../phone/install-on-phone/). It also shows notifications.
