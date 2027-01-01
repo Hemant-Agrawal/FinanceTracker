@@ -16,6 +16,7 @@ What people notice in each version. The release takes its notes from here, and t
   - **Loans**, with the EMIs to come and what paying extra saves. The details of a transaction can say that it paid a loan.
   - **Accounts**, to add them, also in another currency, count your cash, and check a balance against the bank.
   - **Cards and bank details**, kept encrypted on your server. They show for half a minute when you ask, and you can share them and see who looked.
+  - **Card bills, goals and rewards:** what is on the last and next bill, how far the goals for the yearly fee or lounge visits are, and what each payment gives back. **Which card should I use?** compares your cards.
 
 ## 0.3.10
 

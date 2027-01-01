@@ -79,6 +79,12 @@ String parameterToString(dynamic value) {
   if (value is BillKind) {
     return BillKindTypeTransformer().encode(value).toString();
   }
+  if (value is CardGoalKind) {
+    return CardGoalKindTypeTransformer().encode(value).toString();
+  }
+  if (value is CardGoalPeriod) {
+    return CardGoalPeriodTypeTransformer().encode(value).toString();
+  }
   if (value is CardType) {
     return CardTypeTypeTransformer().encode(value).toString();
   }
@@ -129,6 +135,9 @@ String parameterToString(dynamic value) {
   }
   if (value is PrepaymentKeep) {
     return PrepaymentKeepTypeTransformer().encode(value).toString();
+  }
+  if (value is RewardEntryKind) {
+    return RewardEntryKindTypeTransformer().encode(value).toString();
   }
   if (value is RewardKind) {
     return RewardKindTypeTransformer().encode(value).toString();

@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
+import 'package:richebutler/pages/card_picker.dart';
 import 'package:richebutler/pages/vault_form.dart';
 import 'package:richebutler/pages/vault_page.dart';
 import 'package:richebutler/providers/money_provider.dart';
+import 'package:richebutler/providers/rewards_provider.dart';
 import 'package:richebutler/providers/vault_provider.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
@@ -13,16 +15,18 @@ import 'package:richebutler/widgets/card_face.dart';
 import 'package:richebutler/widgets/form_page.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler/widgets/section_page.dart';
-import 'package:richebutler_api/api.dart' show Account, VaultItem, VaultKind;
+import 'package:richebutler_api/api.dart' show Account, RewardCard, VaultItem, VaultKind;
 
-/// Saved cards and bank details, own ones and those others share.
+/// All cards at once: which one to use now, and their saved details, own ones and those others share.
 class CardsPage extends ConsumerWidget {
   const CardsPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = Texts.of(context);
+    final hasVault = ref.watch(hasVaultProvider);
     final vault = ref.watch(vaultProvider);
+    final rated = (ref.watch(rewardsProvider).value ?? const <RewardCard>[]).where((card) => card.plan != null);
     final accounts = ref.watch(accountsProvider).value ?? const <Account>[];
     List<Widget> faces(Iterable<VaultItem> items) => [
       for (final item in items)
@@ -50,51 +54,62 @@ class CardsPage extends ConsumerWidget {
     return SectionPage(
       title: texts.cards,
       error: vault.hasValue ? vault.error : null,
-      onRefresh: () => ref.refresh(vaultProvider.future),
-      action: IconButton(
-        tooltip: texts.saveCard,
-        icon: const Icon(LucideIcons.plus),
-        onPressed: () => openForm<void>(context, const VaultForm(kind: VaultKind.card)),
-      ),
-      children: switch (vault) {
-        AsyncValue(:final value?) => [
-          Row(
-            spacing: 8,
-            children: [
-              Icon(LucideIcons.lockKeyhole, size: 16, color: context.colors.muted),
-              Expanded(
-                child: Text(
-                  texts.storedEncrypted,
-                  style: context.styles.bodyMedium!.copyWith(color: context.colors.muted),
-                ),
-              ),
-            ],
-          ),
-          if (value.every((item) => !item.isMine))
-            Panel(
-              child: Message(
-                icon: LucideIcons.contactRound,
-                title: texts.vaultEmpty,
-                text: texts.vaultEmptyText,
-                action: FilledButton(
-                  onPressed: () => openForm<void>(context, const VaultForm(kind: VaultKind.card)),
-                  child: Text(texts.saveCard),
-                ),
-              ),
-            ),
-          ...faces(value.where((item) => item.isMine)),
-          ?details(value.where((item) => item.isMine)),
-          if (value.any((item) => !item.isMine)) ...[
-            Heading(texts.sharedWithYou, style: context.styles.titleMedium),
-            ...faces(value.where((item) => !item.isMine)),
-            ?details(value.where((item) => !item.isMine)),
-          ],
-        ],
-        AsyncError(:final error) => [
-          Problem(text: failureText(texts, error), onRetry: () => ref.invalidate(vaultProvider)),
-        ],
-        _ => const [Skeleton(height: 176), Skeleton(height: 176)],
+      onRefresh: () {
+        ref
+          ..invalidate(rewardsProvider)
+          ..invalidate(bestCardsProvider);
+        return ref.refresh(vaultProvider.future);
       },
+      action: hasVault
+          ? IconButton(
+              tooltip: texts.saveCard,
+              icon: const Icon(LucideIcons.plus),
+              onPressed: () => openForm<void>(context, const VaultForm(kind: VaultKind.card)),
+            )
+          : null,
+      children: [
+        if (rated.isNotEmpty) CardPicker(isOnlyOne: rated.length == 1),
+        if (hasVault)
+          ...switch (vault) {
+            AsyncValue(:final value?) => [
+              Row(
+                spacing: 8,
+                children: [
+                  Icon(LucideIcons.lockKeyhole, size: 16, color: context.colors.muted),
+                  Expanded(
+                    child: Text(
+                      texts.storedEncrypted,
+                      style: context.styles.bodyMedium!.copyWith(color: context.colors.muted),
+                    ),
+                  ),
+                ],
+              ),
+              if (value.every((item) => !item.isMine))
+                Panel(
+                  child: Message(
+                    icon: LucideIcons.contactRound,
+                    title: texts.vaultEmpty,
+                    text: texts.vaultEmptyText,
+                    action: FilledButton(
+                      onPressed: () => openForm<void>(context, const VaultForm(kind: VaultKind.card)),
+                      child: Text(texts.saveCard),
+                    ),
+                  ),
+                ),
+              ...faces(value.where((item) => item.isMine)),
+              ?details(value.where((item) => item.isMine)),
+              if (value.any((item) => !item.isMine)) ...[
+                Heading(texts.sharedWithYou, style: context.styles.titleMedium),
+                ...faces(value.where((item) => !item.isMine)),
+                ?details(value.where((item) => !item.isMine)),
+              ],
+            ],
+            AsyncError(:final error) => [
+              Problem(text: failureText(texts, error), onRetry: () => ref.invalidate(vaultProvider)),
+            ],
+            _ => const [Skeleton(height: 176), Skeleton(height: 176)],
+          },
+      ],
     );
   }
 }

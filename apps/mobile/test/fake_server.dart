@@ -63,8 +63,20 @@ class FakeServer {
   late List<Map<String, Object?>> rows = [
     entry('t1', 'Blinkit', -45050, tags: ['Party']),
     entry('t2', 'Salary', 14500000, type: 'income', category: 'Salary'),
+    entry(
+      't50',
+      'Swiggy',
+      -48000,
+      more: {
+        'account': 'ICICI Credit Card',
+        'accountId': card,
+        'reward': {'kind': 'points', 'amount': 30, 'worth': 750},
+      },
+    ),
     entry('t3', 'Card bill', 845000, type: 'transfer', category: 'ICICI Credit Card', targetId: card),
-    for (var i = 4; i <= 60; i++) entry('t$i', 'Namma Metro $i', -3000 - i, category: 'Travel'),
+    for (var i = 4; i <= 60; i++)
+      // The one above has its place, so there are still 60.
+      if (i != 50) entry('t$i', 'Namma Metro $i', -3000 - i, category: 'Travel'),
   ];
 
   static Map<String, Object?> account(
@@ -154,7 +166,9 @@ class FakeServer {
       ..removeWhere((key, _) => path.startsWith('/api/assets') && _mayBeEmpty.contains(key))
       ..removeWhere((key, _) => path.endsWith('/loan-payment') && key == 'kind')
       // A card does not have to belong to an account.
-      ..removeWhere((key, _) => path.startsWith('/api/vault') && key == 'accountId');
+      ..removeWhere((key, _) => path.startsWith('/api/vault') && key == 'accountId')
+      // No limit, no end and no fee are all said by an empty field.
+      ..removeWhere((key, _) => path.startsWith('/api/rewards'));
     if (given.values.contains(null)) return refuse(400, 'null is not allowed');
 
     switch (path) {
@@ -200,6 +214,7 @@ class FakeServer {
         {'id': 'u2', 'name': 'Ravi Rao', 'email': 'ravi@example.test', 'connected': true},
       ]),
       _ when path.startsWith('/api/vault') => _vault(request.method, path.substring('/api/vault'.length), body),
+      _ when path.startsWith('/api/rewards') => _reward(request.method, path.substring('/api/rewards'.length), body),
       ('GET', '/api/today') => json(_today),
       ('GET', '/api/transactions') => _page(request.url),
       ('GET', '/api/tags') => json([
@@ -308,6 +323,150 @@ class FakeServer {
       account('new${accounts.length}', '${body['name']}', '${body['kind']}', body['openingBalance']! as int),
     );
     return json({'id': accounts.last['id']}, 201);
+  }
+
+  /// The rates of the credit card. Empty until someone enters them.
+  Map<String, Object?>? rewardPlan = {
+    'kind': 'points',
+    'earn': 2,
+    'per': 15000,
+    'cap': null,
+    'statementDay': 15,
+    'pointValue': 2500,
+    'validMonths': 24,
+    'rules': [
+      {
+        'earn': 10,
+        'per': 15000,
+        'label': 'Groceries, Travel',
+        'categories': ['Groceries', 'Travel'],
+        'texts': ['Swiggy'],
+        'cap': 1000,
+        'baseAfterCap': true,
+      },
+    ],
+  };
+  Map<String, Object?> cardTerms = {
+    'statementDay': 15,
+    'annualFee': 118000,
+    'feeDate': _in(-100),
+    'skipsUnrewarded': true,
+    'goals': [
+      {'kind': 'fee', 'label': '', 'spend': 10000000, 'period': 'year', 'worth': null},
+      {'kind': 'lounge', 'label': '2 domestic visits', 'spend': 5000000, 'period': 'quarter', 'worth': 200000},
+    ],
+  };
+  int? received;
+  List<Map<String, Object?>> rewardEntries = [
+    {'id': 'r1', 'date': _in(-40), 'kind': 'used', 'amount': 1500, 'cycle': null, 'expiresOn': null},
+  ];
+
+  Map<String, Object?> _cycle(int from, int to, int earned, {int? received, int lost = 0}) => {
+    'from': _in(from),
+    'to': _in(to),
+    'spent': 4215000,
+    'earned': earned,
+    'worth': earned * 25,
+    'lost': lost,
+    'received': received,
+    'parts': [
+      {'label': 'Groceries, Travel', 'spent': 1800000, 'earned': 1000, 'cap': 1000},
+      {'label': 'Everything else', 'spent': 2415000, 'earned': earned - 1000, 'cap': null},
+    ],
+  };
+
+  http.Response _reward(String method, String path, Map<String, Object?>? body) {
+    final parts = path.split('/').where((part) => part.isNotEmpty).toList();
+    Map<String, Object?> spent(int from, int to, int amount) => {'from': _in(from), 'to': _in(to), 'spent': amount};
+    switch ((method, parts)) {
+      case ('GET', []):
+        final hasPlan = rewardPlan != null;
+        return json([
+          {
+            'accountId': card,
+            'account': 'ICICI Credit Card',
+            'spaceId': space,
+            'spaceName': 'Private',
+            'canEdit': true,
+            'plan': rewardPlan,
+            'now': hasPlan ? _cycle(-13, 17, 1322, lost: 200) : null,
+            'last': hasPlan ? _cycle(-43, -14, 1540, received: received) : null,
+            'points': hasPlan
+                ? {
+                    'balance': 8420,
+                    'worth': 210500,
+                    'next': {'amount': 1200, 'on': _in(25)},
+                  }
+                : null,
+          },
+        ]);
+      case ('GET', ['best']):
+        return json([
+          {
+            'accountId': card,
+            'account': 'ICICI Credit Card',
+            'kind': 'points',
+            'earned': 66,
+            'worth': 1650,
+            'label': 'Groceries, Travel',
+            'left': 340,
+          },
+          {
+            'accountId': 'other',
+            'account': 'Millennia',
+            'kind': 'cashback',
+            'earned': 1000,
+            'worth': 1000,
+            'label': 'Everything else',
+            'left': null,
+          },
+        ]);
+      case ('GET', [_, 'overview']):
+        return json({
+          'terms': cardTerms,
+          'statement': spent(-13, 17, 4215000),
+          'billed': {'on': _in(-14), 'amount': 1845000, 'open': 845000},
+          'month': spent(-28, 2, 3120000),
+          'quarter': spent(-88, 2, 5400000),
+          'year': spent(-100, 264, 6200000),
+          'financialYear': spent(-270, 94, 18400000),
+          'goals': [
+            for (final (goal, spent, until) in [(0, 6200000, 264), (1, 5400000, 2)])
+              if ((cardTerms['goals']! as List).length > goal)
+                {
+                  ...(cardTerms['goals']! as List)[goal] as Map<String, Object?>,
+                  'from': _in(-88),
+                  'to': _in(until),
+                  'spent': spent,
+                  'left': goal == 0 ? 3800000 : 0,
+                  'isReached': goal == 1,
+                },
+          ],
+          'value': {'earned': 154000, 'goals': 200000, 'fee': 118000, 'isFeeWaived': false, 'net': 236000},
+        });
+      case ('GET', [_, 'cycles']):
+        return json([_cycle(-43, -14, 1540, received: received), _cycle(-73, -44, 1210, received: 1300)]);
+      case ('GET', [_, 'entries']):
+        return json(rewardEntries);
+      case ('POST', [_, 'entries']):
+        if (body!['cycle'] != null) received = body['amount']! as int;
+        rewardEntries = [
+          {...body, 'id': 'r2', 'expiresOn': body['expiresOn'], 'cycle': body['cycle']},
+          ...rewardEntries,
+        ];
+        return json({'id': 'r2'}, 201);
+      case ('DELETE', ['entries', final id]):
+        rewardEntries = rewardEntries.where((entry) => entry['id'] != id).toList();
+      case ('PUT', [_, 'terms']):
+        cardTerms = body!;
+      case ('PUT', [_]):
+        rewardPlan = body!;
+      case ('DELETE', [_]):
+        rewardPlan = null;
+      default:
+        return refuse(404, 'Not found');
+    }
+    return http.Response('', 204);
   }
 
   late List<Map<String, Object?>> vault = [
@@ -906,6 +1065,7 @@ class FakeServer {
       'goals': hasPlans,
       'investments': hasPlans,
       'vault': hasPlans,
+      'rewards': hasPlans,
       'messages': hasPlans,
     },
     'muted': <String>[],

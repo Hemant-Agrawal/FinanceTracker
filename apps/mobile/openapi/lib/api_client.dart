@@ -236,8 +236,30 @@ class ApiClient {
           return CalendarDay.fromJson(value);
         case 'CalendarMonth':
           return CalendarMonth.fromJson(value);
+        case 'CardBill':
+          return CardBill.fromJson(value);
+        case 'CardGoal':
+          return CardGoal.fromJson(value);
+        case 'CardGoalInput':
+          return CardGoalInput.fromJson(value);
+        case 'CardGoalKind':
+          return CardGoalKindTypeTransformer().decode(value);
+        case 'CardGoalPeriod':
+          return CardGoalPeriodTypeTransformer().decode(value);
+        case 'CardGoalProgress':
+          return CardGoalProgress.fromJson(value);
+        case 'CardOverview':
+          return CardOverview.fromJson(value);
+        case 'CardSpent':
+          return CardSpent.fromJson(value);
+        case 'CardTerms':
+          return CardTerms.fromJson(value);
+        case 'CardTermsInput':
+          return CardTermsInput.fromJson(value);
         case 'CardType':
           return CardTypeTypeTransformer().decode(value);
+        case 'CardValue':
+          return CardValue.fromJson(value);
         case 'CashInput':
           return CashInput.fromJson(value);
         case 'Category':
@@ -282,6 +304,8 @@ class ApiClient {
           return ExpectedItem.fromJson(value);
         case 'ExpectedKind':
           return ExpectedKindTypeTransformer().decode(value);
+        case 'ExpiringPoints':
+          return ExpiringPoints.fromJson(value);
         case 'FinishedInput':
           return FinishedInput.fromJson(value);
         case 'ForeignAmount':
@@ -370,6 +394,8 @@ class ApiClient {
           return PaymentStatusTypeTransformer().decode(value);
         case 'PayoutInput':
           return PayoutInput.fromJson(value);
+        case 'PointsBalance':
+          return PointsBalance.fromJson(value);
         case 'Portfolio':
           return Portfolio.fromJson(value);
         case 'PrepaymentAnswer':
@@ -396,8 +422,30 @@ class ApiClient {
           return RefundedExpense.fromJson(value);
         case 'ReminderSettings':
           return ReminderSettings.fromJson(value);
+        case 'RewardCard':
+          return RewardCard.fromJson(value);
+        case 'RewardCycle':
+          return RewardCycle.fromJson(value);
+        case 'RewardEntry':
+          return RewardEntry.fromJson(value);
+        case 'RewardEntryInput':
+          return RewardEntryInput.fromJson(value);
+        case 'RewardEntryKind':
+          return RewardEntryKindTypeTransformer().decode(value);
         case 'RewardKind':
           return RewardKindTypeTransformer().decode(value);
+        case 'RewardOffer':
+          return RewardOffer.fromJson(value);
+        case 'RewardPart':
+          return RewardPart.fromJson(value);
+        case 'RewardPlan':
+          return RewardPlan.fromJson(value);
+        case 'RewardPlanInput':
+          return RewardPlanInput.fromJson(value);
+        case 'RewardRule':
+          return RewardRule.fromJson(value);
+        case 'RewardRuleInput':
+          return RewardRuleInput.fromJson(value);
         case 'ServerRole':
           return ServerRoleTypeTransformer().decode(value);
         case 'ServerStatus':

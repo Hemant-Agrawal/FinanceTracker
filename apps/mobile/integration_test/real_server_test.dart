@@ -13,6 +13,7 @@ import 'package:richebutler/widgets/avatar.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
 import 'package:richebutler/widgets/filter_pill.dart';
 import 'package:richebutler/widgets/money_input.dart';
+import 'package:richebutler/widgets/wealth_parts.dart';
 import 'package:richebutler_api/api.dart' show EntryType;
 
 import 'dev_server.dart';
@@ -296,6 +297,46 @@ void main() {
     await _tap(tester, find.widgetWithText(TextButton, 'Delete'));
     await _until(tester, find.text('Add card'));
     expect(find.textContaining('$name card'), findsNothing);
+  });
+
+  testWidgets('takes the rates and a goal of a credit card, and compares it', (tester) async {
+    final name = _newName();
+    Finder field(String key) => find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText));
+    await _connect(tester);
+    await _signIn(tester, _asha);
+    await _tap(tester, find.text('Accounts').last);
+    await _until(tester, find.text('In all accounts'));
+    await _tap(tester, find.text('Add account'));
+    await _until(tester, field('name'));
+    await _tap(tester, find.text('Credit card'));
+    await tester.enterText(field('name'), name);
+    await _tap(tester, find.widgetWithText(FilledButton, 'Add account').hitTestable().last);
+    await _until(tester, find.text('In all accounts'));
+    await _bring(tester, find.text(name));
+    await _tap(tester, find.text(name));
+    await _tap(tester, find.text('Spending, fee and goals'));
+    await _tap(tester, find.byTooltip('Set up'));
+    await _until(tester, field('fee'));
+    await tester.enterText(field('fee'), '999');
+    await _bring(tester, find.text('Yearly fee waived'));
+    await _tap(tester, find.text('Yearly fee waived'));
+    final spend = find.widgetWithText(NumberField, 'Spend, in ₹');
+    await _bring(tester, spend);
+    await tester.enterText(find.descendant(of: spend, matching: find.byType(EditableText)), '100000');
+    await _tap(tester, find.widgetWithText(FilledButton, 'Save').hitTestable());
+    await _until(tester, find.textContaining('₹1,00,000 more until'));
+    await _tap(tester, find.byType(BackButton));
+
+    await _tap(tester, find.text('Rewards'));
+    await _tap(tester, find.text('Add rates'));
+    await _until(tester, find.textContaining('gives ₹10 back'));
+    await _tap(tester, find.text('Save rates'));
+    await _until(tester, find.text('Earned in this statement'));
+    await _tap(tester, find.byType(BackButton));
+    await _tap(tester, find.byType(BackButton));
+    await _tap(tester, find.text('All cards'));
+    await _until(tester, find.text('Which card should I use?'));
+    await _until(tester, find.textContaining(name));
   });
 
   testWidgets('says what is wrong with an address or login', (tester) async {

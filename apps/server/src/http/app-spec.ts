@@ -72,7 +72,18 @@ inputNames
   .add(input.cardType, { id: 'CardType' })
   .add(input.vaultSharesInput, { id: 'VaultSharesInput' })
   .add(input.vaultSharesInput.shape.shares.element, { id: 'VaultShareInput' })
+  .add(input.rewardPlanInput, { id: 'RewardPlanInput' })
+  .add(input.rewardPlanInput.shape.kind, { id: 'RewardKind' })
+  .add(input.rewardPlanInput.shape.rules.element, { id: 'RewardRuleInput' })
+  .add(input.cardTermsInput, { id: 'CardTermsInput' })
+  .add(input.cardTermsInput.shape.goals.element, { id: 'CardGoalInput' })
+  .add(input.cardTermsInput.shape.goals.element.shape.kind, { id: 'CardGoalKind' })
+  .add(input.cardTermsInput.shape.goals.element.shape.period, { id: 'CardGoalPeriod' })
+  .add(input.rewardEntryInput, { id: 'RewardEntryInput' })
+  .add(input.rewardEntryInput.shape.kind, { id: 'RewardEntryKind' })
   // These become single parameters, not classes.
+  .add(input.rewardsQuery, { id: 'RewardsQuery' })
+  .add(input.bestCardQuery, { id: 'BestCardQuery' })
   .add(input.dayQuery, { id: 'DayQuery' })
   .add(input.taxQuery, { id: 'TaxQuery' })
   .add(input.todayOnlyQuery, { id: 'TodayOnlyQuery' })
@@ -220,7 +231,17 @@ function parameterOf(name: string, field: z.ZodType, schema: Schema, required: b
   };
 }
 
-const TAGS = ['Server', 'Login', 'Spaces', 'Accounts', 'Transactions', 'Planning', 'Wealth', 'Vault'] as const;
+const TAGS = [
+  'Server',
+  'Login',
+  'Spaces',
+  'Accounts',
+  'Transactions',
+  'Planning',
+  'Wealth',
+  'Vault',
+  'Rewards',
+] as const;
 
 export interface Operation {
   /** Name of the method in generated clients, so it never changes. */
@@ -1066,6 +1087,109 @@ export const OPERATIONS: Operation[] = [
     summary: 'Who saved, changed, shared and looked at it',
     answer: answer.vaultAccess,
     status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listRewards',
+    method: 'get',
+    path: '/api/rewards',
+    tag: 'Rewards',
+    summary: 'Every credit card, and what it gives back',
+    query: input.rewardsQuery,
+    answer: answer.rewardCards,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listBestCards',
+    method: 'get',
+    path: '/api/rewards/best',
+    tag: 'Rewards',
+    summary: 'Which card gives most for a payment, the best first',
+    query: input.bestCardQuery,
+    answer: answer.rewardOffers,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'saveRewardPlan',
+    method: 'put',
+    path: '/api/rewards/{id}',
+    tag: 'Rewards',
+    summary: 'Save the rates of a card',
+    body: input.rewardPlanInput,
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'removeRewardPlan',
+    method: 'delete',
+    path: '/api/rewards/{id}',
+    tag: 'Rewards',
+    summary: 'Remove the rates of a card, and what was entered for it',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'getCardOverview',
+    method: 'get',
+    path: '/api/rewards/{id}/overview',
+    tag: 'Rewards',
+    summary: 'The bills of a card, what was spent, and how far its goals are',
+    query: input.todayOnlyQuery,
+    answer: answer.cardOverview,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'saveCardTerms',
+    method: 'put',
+    path: '/api/rewards/{id}/terms',
+    tag: 'Rewards',
+    summary: 'Save the bill day, the yearly fee and the goals of a card',
+    body: input.cardTermsInput,
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listRewardCycles',
+    method: 'get',
+    path: '/api/rewards/{id}/cycles',
+    tag: 'Rewards',
+    summary: 'What each statement of a card gave',
+    query: input.todayOnlyQuery,
+    answer: answer.rewardCycles,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listRewardEntries',
+    method: 'get',
+    path: '/api/rewards/{id}/entries',
+    tag: 'Rewards',
+    summary: 'What the bank gave and what was used, as people entered it',
+    answer: answer.rewardEntries,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'addRewardEntry',
+    method: 'post',
+    path: '/api/rewards/{id}/entries',
+    tag: 'Rewards',
+    summary: 'Say what the bank gave, or that points were used',
+    body: input.rewardEntryInput,
+    answer: answer.added,
+    status: 201,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'removeRewardEntry',
+    method: 'delete',
+    path: '/api/rewards/entries/{id}',
+    tag: 'Rewards',
+    summary: 'Remove what was entered',
+    status: 204,
     errors: [400, 401, 403, 404],
   },
 ];

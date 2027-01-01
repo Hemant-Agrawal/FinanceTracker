@@ -20,6 +20,16 @@ String categoryTitle(Texts texts, String name) => switch (name) {
   _ => name,
 };
 
+/// Several categories in one text, such as the name of a rate that counts for two of them.
+String categoryTitles(Texts texts, String names) =>
+    names.split(', ').map((name) => categoryTitle(texts, name)).join(', ');
+
+/// The other way round, for what is saved.
+String categoryNames(Texts texts, String titles) => titles
+    .split(', ')
+    .map((title) => _translated.where((name) => categoryTitle(texts, name) == title).firstOrNull ?? title)
+    .join(', ');
+
 /// What a splitting group owes someone has a place in the books, named after the group.
 const _place = 'Splitting: ';
 
