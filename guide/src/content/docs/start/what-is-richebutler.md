@@ -19,7 +19,7 @@ RicheButler is a web app for your money that you run yourself. You open it in a 
 - **It never moves money.** Marking a bill as paid only writes it down.
 - **It does not log in to your bank.** You bring a statement, or your phone passes on messages.
 - **It gives no investment or tax advice,** and makes no tax reports.
-- **It is in no app store.** You can [add the website to the home screen](../../phone/install-on-phone/). An [app for Android](../../phone/get-the-app/) is on its way.
+- **It is in no app store.** You can [download the app for Android](../../phone/get-the-app/), or [add the website to the home screen](../../phone/install-on-phone/).
 
 ## An early version
 

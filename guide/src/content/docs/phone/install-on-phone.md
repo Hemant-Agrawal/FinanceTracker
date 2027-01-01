@@ -3,7 +3,7 @@ title: 'The website on your phone'
 description: 'Add RicheButler to your home screen, get notifications, and write down expenses without a connection.'
 ---
 
-The website works like an app too, and has everything. An [app for Android](../../phone/get-the-app/) is on its way. Open your server's address in the phone's browser, sign in, and add it to the home screen:
+The website works like an app too, and has everything. There is also an [app for Android](../../phone/get-the-app/). Open your server's address in the phone's browser, sign in, and add it to the home screen:
 
 - **iPhone:** in Safari, open the share menu and choose **Add to Home Screen**.
 - **Android:** in Chrome, open the menu and choose **Install app**.
