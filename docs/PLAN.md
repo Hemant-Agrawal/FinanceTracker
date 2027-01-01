@@ -270,6 +270,9 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 - Codes, offers, requests and failed payments are ignored. Anything else that is not understood is ignored too, and nothing is made up.
 - The first message about new last digits asks for the account, and then remembers it. One about a day that was already checked against the bank waits until the account is unlocked.
 - A payment that was already typed by hand, of the same amount and within a day, is not added again.
+- Many banks print what is left in the account. The newest such balance of a bank account is kept, and compared with the app each time (`core/bank-balances.ts`). When they differ, the account says so. Nothing is corrected by itself, and no day is locked by it.
+- It also agrees when the app had that balance at any moment of that day, because the day goes on after a message. A limit left on a card is no balance and is left out.
+- There is no direct connection to banks. India's Account Aggregator network only gives data to companies under a financial regulator, and its rules for looking at one's own data forbid passing it on by itself. Checked in December 2026.
 
 ## Bank mail from Gmail
 

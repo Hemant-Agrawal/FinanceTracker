@@ -3641,6 +3641,13 @@ export default {
     'Esto lo deciden los ajustes de este servidor. Cámbialo allí.',
   'Decided by {name} in the settings of this server.': 'Lo decide {name} en los ajustes de este servidor.',
   '₹1,25,000 a year is free, over everything you sell.': '₹1,25,000 al año están libres, sobre todo lo que vendas.',
+  'A message from your bank said {bank} on {day}. The app agrees.':
+    'Un mensaje de tu banco indicó {bank} el {day}. La app coincide.',
+  'A message from your bank said {bank} on {day}, but the app has {app}. A payment may be missing, or there twice. {link}':
+    'Un mensaje de tu banco indicó {bank} el {day}, pero la app tiene {app}. Puede que falte un pago o que esté dos veces. {link}',
+  'Not what your bank says': 'No es lo que dice tu banco',
+  'The last message from your bank named another balance. Open the account to compare.':
+    'El último mensaje de tu banco indicó otro saldo. Abre la cuenta para comparar.',
   'Bank mail': 'Correo del banco',
   'Set up bank mail': 'Configurar el correo del banco',
   'Your bank sends an email for each payment. This server looks for them in your Gmail every 15 minutes and writes the payments down. It may only read, asks for nothing but mail of banks and investment statements, and keeps the payment but not the mail.':

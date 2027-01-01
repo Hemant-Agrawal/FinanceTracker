@@ -3667,6 +3667,13 @@ export default {
     'Das legen die Einstellungen dieses Servers fest. Ändere es dort.',
   'Decided by {name} in the settings of this server.': 'Festgelegt durch {name} in den Einstellungen dieses Servers.',
   '₹1,25,000 a year is free, over everything you sell.': '₹1,25,000 im Jahr sind frei, über alles, was du verkaufst.',
+  'A message from your bank said {bank} on {day}. The app agrees.':
+    'Eine Nachricht deiner Bank nannte {bank} am {day}. Die App stimmt überein.',
+  'A message from your bank said {bank} on {day}, but the app has {app}. A payment may be missing, or there twice. {link}':
+    'Eine Nachricht deiner Bank nannte {bank} am {day}, aber die App hat {app}. Vielleicht fehlt eine Zahlung oder ist doppelt da. {link}',
+  'Not what your bank says': 'Anders als bei deiner Bank',
+  'The last message from your bank named another balance. Open the account to compare.':
+    'Die letzte Nachricht deiner Bank nannte einen anderen Kontostand. Öffne das Konto, um zu vergleichen.',
   'Bank mail': 'Bankmails',
   'Set up bank mail': 'Bankmails einrichten',
   'Your bank sends an email for each payment. This server looks for them in your Gmail every 15 minutes and writes the payments down. It may only read, asks for nothing but mail of banks and investment statements, and keeps the payment but not the mail.':
