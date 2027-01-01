@@ -113,6 +113,7 @@ export function TradesPage() {
               label={t('Choose file')}
               accept={TABLE_FILES}
               busy={reading}
+              disabled={!place}
               onPick={picked => void openFile(picked)}
             />
             <Problem error={problem} />

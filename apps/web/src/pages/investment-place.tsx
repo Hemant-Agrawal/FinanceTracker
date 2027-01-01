@@ -41,19 +41,27 @@ export function usePlaces(holds: HoldingKind, newName: string, used?: Set<string
           account: { id, name, spaceId, spaceName, ...rest },
         })),
       ...spaces
-        .filter(item => item.role !== 'viewer')
+        .filter(item => item.role !== 'viewer' && item.kind !== 'group')
         .toSorted((a, b) => Number(a.kind !== 'private') - Number(b.kind !== 'private'))
         .map(item => ({ id: `new:${item.id}`, name: newName, spaceId: item.id, spaceName: item.name, account: null })),
     ]
   );
 }
 
-/** The one that is chosen. Begins with the first, unless a guess could be wrong. */
+/**
+ * The one that is chosen. Begins with the first that holds the same kind, or with a new one when there is no other.
+ * Someone with only plain balances has to say whether one of them is the same money.
+ */
 export function useChosenPlace(places: PlaceChoice[] | undefined, isSure = true) {
   const [id, setId] = useState('');
   // Stays as it was, because importing one part adds an account that the next one could take for its own.
-  const [hasGuess] = useState(isSure || places?.every(item => !item.account));
-  const guess = hasGuess ? places?.find(item => isSure || !item.account) : undefined;
+  const [startsNew] = useState(!isSure && places?.every(item => !item.account));
+  const first = places?.[0];
+  const guess = startsNew
+    ? places?.find(item => !item.account)
+    : isSure && (!first?.account || first.account.holds)
+      ? first
+      : undefined;
   return { place: places?.find(item => item.id === id) ?? guess, choose: setId };
 }
 
@@ -69,15 +77,16 @@ interface PlaceFieldProps {
 export function PlaceField({ label, hint, places, place, onChoose }: PlaceFieldProps) {
   if (places.length === 1 && !places[0]!.account) return null;
   const plain = places.filter(({ account }) => account && !account.holds && account.balance !== 0);
-  const couldBeTwice = place && !place.account && plain.length > 0;
+  const couldBeTwice = !place?.account && plain.length > 0;
   return (
     <SelectField
       label={label}
+      required
       value={place?.id ?? ''}
       onChange={event => onChoose(event.target.value)}
       hint={
         couldBeTwice
-          ? t('If {names} stands for the same money, choose it instead, so that nothing counts twice.', {
+          ? t('If {names} stands for the same money, choose it, so that nothing counts twice.', {
               names: plain.map(item => item.name).join(', '),
             })
           : hint

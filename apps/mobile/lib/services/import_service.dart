@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:richebutler/api/api.dart';
 import 'package:richebutler/services/statement_target.dart';
+import 'package:richebutler/widgets/investment_place.dart';
 import 'package:richebutler_api/api.dart';
 
 /// Statements that were read on the phone, and what the server makes of their rows.
@@ -67,11 +68,15 @@ class ImportService {
 
   Future<void> undoHoldings(String id) => _api.call(() => _api.imports.undoHoldingImport(id));
 
-  Future<CasPreview> previewCas(String accountId, List<String> rows) =>
-      _api.read(() => _api.imports.previewCas(CasInput(accountId: accountId, rows: rows)));
+  Future<CasPreview> previewCas(Account place, List<String> rows) => _api.read(
+    () => _api.imports.previewCas(CasInput(accountId: place.placeId, newAccount: place.newPlace, rows: rows)),
+  );
 
-  Future<CasResult> importCas(String accountId, List<String> rows, List<int> indexes) =>
-      _api.read(() => _api.imports.importCas(CasImportInput(accountId: accountId, rows: rows, indexes: indexes)));
+  Future<CasResult> importCas(Account place, List<String> rows, List<int> indexes) => _api.read(
+    () => _api.imports.importCas(
+      CasImportInput(accountId: place.placeId, newAccount: place.newPlace, rows: rows, indexes: indexes),
+    ),
+  );
 
   Future<DematStatement> readDemat(List<String> rows) =>
       _api.read(() => _api.imports.readDemat(DematRowsInput(rows: rows)));

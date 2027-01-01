@@ -22,14 +22,13 @@ Prices are from December 2026. Brokers end every access at night, so updates can
 
 ## Connect it
 
-1. Add an account of the kind **investment** for each broker.
-2. Open **Investments**, choose **Add investment**, then **From your broker**.
-3. Choose **Connect a broker**, and follow the link to make a key:
+1. Open **Investments**, choose **Add investment**, then **From your broker**.
+2. Choose **Connect a broker**, and follow the link to make a key:
    - **Zerodha:** at [developers.kite.trade](https://developers.kite.trade), create an app of the type **Personal**. Enter the redirect URL that RicheButler shows.
    - **Upstox:** at [account.upstox.com](https://account.upstox.com/developer/apps), create an app with the same redirect URL.
    - **Groww:** at [groww.in](https://groww.in/trade-api/api-keys), subscribe to the API, then create an **API key** with a secret.
    - **INDmoney:** nothing to do yet.
-4. Enter the key and secret, and choose the account.
+3. Enter the key and secret. Shares you already have from that broker can stay where they are: choose their account.
 
 The redirect URL has to be the address where you open RicheButler. If you change that address later, change it at the broker too.
 

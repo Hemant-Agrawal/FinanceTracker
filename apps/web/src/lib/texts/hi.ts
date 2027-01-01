@@ -3889,7 +3889,7 @@ export default {
   'Connect one, and its shares show under Investments.': 'एक ब्रोकर जोड़ें, और उसके शेयर निवेश में दिखेंगे।',
   'Demat {ending}': 'डीमैट {ending}',
   'Stocks|account': 'शेयर',
-  'If {names} stands for the same money, choose it instead, so that nothing counts twice.':
+  'If {names} stands for the same money, choose it, so that nothing counts twice.':
     'अगर {names} में यही पैसा है, तो उसे चुनें, ताकि कुछ भी दो बार न गिना जाए।',
   'New: {name} ({space})': 'नया: {name} ({space})',
 } satisfies Texts;

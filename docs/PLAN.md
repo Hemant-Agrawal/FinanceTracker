@@ -243,6 +243,8 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 - Shares bought and sold on one day are matched with each other first. After that the oldest shares are sold first.
 - A stock's price is the newest of the last trade, a price typed by hand and, for ETFs, AMFI's list. There is no automatic share price until the exchanges' terms are checked.
 - An investment account holds funds, stocks or one investment entered by hand, never a mix.
+- Nobody has to add such an account. An import, a broker, a SIP or a stock added by hand makes the one it needs, in the same step as what goes into it, so a failed import leaves none behind. Accounts people added themselves stay and can be chosen.
+- Someone with an investment account that has only a typed balance is asked whether it is the same money, because a new account beside it would count twice.
 - Deposits, bonds, PPF, EPF, NPS, insurance, real estate, gold, vehicles, US stocks, crypto and money lent: value entered by hand, with what fits, such as rate or maturity date. Each has an account of its own.
 - Such an account is worth the last typed value plus money moved in after that day. No interest or gold price is worked out.
 - Owners are reminded a week before something matures, on the day, and weekly until it is closed. Closing can move the money to an account, and can be undone.
@@ -410,7 +412,7 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 ## Accounts and cards
 
 - Every login starts with an account **Cash**, empty. No bank says what it holds, so its owner counts it, which moves the opening balance. It comes after bank accounts and cards, so it is never chosen by itself. Families start without one.
-- Accounts shows own accounts on the left, and what is owed on the right: credit cards with the day their bill is due, and loans with their EMI. Investments and property are a single row on the left, Others, which opens to show each of them, because their pages are under Wealth. What belongs to families, and cards others share, comes last, each with a badge that names where it is from.
+- Accounts shows own accounts on the left, and what is owed on the right: credit cards with the day their bill is due, and loans with their EMI. Investments and property are a single row on the left, Others, which opens to a total for each category, such as mutual funds or gold, because their pages are under Wealth. An investment account with only a typed balance keeps a row of its own. What belongs to families, and cards others share, comes last, each with a badge that names where it is from.
 - The day a card is due comes from the bill that pays it off, so there is one place for it and one reminder.
 - Cards are a part of Accounts: credit cards with what is owed, and saved cards. What one card gives, and its bill, fee and goals, are on the page of that card. **All cards** only has what is about several: which one to use, and the saved details.
 

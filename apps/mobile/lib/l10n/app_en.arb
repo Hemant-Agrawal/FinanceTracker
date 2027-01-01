@@ -801,7 +801,6 @@
   "paidFrom": "Paid from",
   "goesInto": "Goes into",
   "paysOff": "Pays off",
-  "sipNeeds": "A SIP goes into an investment account.",
   "cardNeeds": "A card payment goes to a credit card.",
   "remindMe": "Remind me",
   "onTheDay": "On the day only",
@@ -1732,8 +1731,6 @@
       }
     }
   },
-  "investmentFirst": "Add an investment account first",
-  "investmentFirstText": "Use one account for each demat account. Its balance then shows what the shares are worth.",
   "investmentAccount": "Investment account",
   "investmentAccountHint": "From now on, its balance shows what the shares in it are worth. Mutual funds need another account.",
   "sharesYouHeld": "shares you held",
@@ -4239,10 +4236,6 @@
   "alreadyHere": "already here",
   "fundAccountHint": "From now on, its balance shows what the funds in it are worth. Use an account that holds nothing else.",
   "stockAccountHint": "From now on, its balance shows what the shares in it are worth. Mutual funds need another account.",
-  "fundAccountText": "It must not be used for stocks or a deposit. Your funds are kept in it, and its balance then shows what they are worth.",
-  "dematAccountText": "Use one account for each demat account. It must not hold mutual funds or a deposit.",
-  "tradeAccountText": "Use one account for each demat account. Its balance then shows what the shares are worth.",
-  "folioAccountText": "Funds need an account of their own, apart from shares.",
   "casPeriod": "{strong} to {strong2}, into {strong3}. Nothing is saved yet.",
   "@casPeriod": {
     "placeholders": {
@@ -4565,7 +4558,6 @@
   "connectBroker": "Connect a broker",
   "brokersText": "Read your shares and what you paid from your broker, instead of a file. This app only reads and never trades. Brokers end the access every night, so you allow each update yourself.",
   "noBroker": "No broker yet",
-  "brokerOwnAccount": "Each broker goes into an investment account of its own.",
   "tokenTitle": "Access token from INDstocks",
   "lastReadInto": "Into {account}, last read {time}",
   "@lastReadInto": {
@@ -5390,6 +5382,28 @@
     }
   },
   "searchWord": "Search",
+  "stocksAccount": "Stocks",
+  "dematNamed": "Demat {ending}",
+  "@dematNamed": {
+    "placeholders": {
+      "ending": {
+        "type": "String"
+      }
+    }
+  },
+  "newPlace": "New account",
+  "newPlaceText": "This is a new account. It is made when you save.",
+  "sameMoney": "If {names} stands for the same money, choose it, so that nothing counts twice.",
+  "@sameMoney": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "sipMakes": "It counts under Mutual funds. Import your CAS later to see each fund.",
+  "noBrokerText": "Connect one, and its shares show under Investments.",
+  "investmentsNoAccount": "Mutual funds, stocks, deposits and property need no account. Add them under Investments.",
   "changedGroup": "Changed",
   "unchangedGroup": "No change",
   "unitsChange": "Here {before}, will be {after} ({difference})",

@@ -4011,7 +4011,7 @@ export default {
   'Connect one, and its shares show under Investments.': 'Conecta uno y sus acciones aparecerán en Inversiones.',
   'Demat {ending}': 'Demat {ending}',
   'Stocks|account': 'Acciones',
-  'If {names} stands for the same money, choose it instead, so that nothing counts twice.':
+  'If {names} stands for the same money, choose it, so that nothing counts twice.':
     'Si {names} representa el mismo dinero, elígela, para que nada cuente dos veces.',
   'New: {name} ({space})': 'Nueva: {name} ({space})',
 } satisfies Texts;

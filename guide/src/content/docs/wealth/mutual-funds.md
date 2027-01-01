@@ -13,10 +13,9 @@ Summary statements and scans do not work.
 
 ## Import it
 
-1. Add an account of the kind **investment** that holds nothing else.
-2. Open **Investments**, choose **Add investment**, then **Mutual funds**.
-3. Choose the account and the file, and enter the password.
-4. Look through the funds, then import.
+1. Open **Investments**, choose **Add investment**, then **Mutual funds**.
+2. Choose the file, and enter the password.
+3. Look through the funds, then import.
 
 Your browser opens the PDF. After the import, it is [kept on your server](../../money/kept-statements/), encrypted and only for you. The password is saved only if you ask for it.
 

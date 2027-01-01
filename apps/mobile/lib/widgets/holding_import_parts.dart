@@ -6,7 +6,6 @@ import 'package:richebutler/pages/investments_page.dart';
 import 'package:richebutler/providers/changes_provider.dart';
 import 'package:richebutler/providers/files_provider.dart';
 import 'package:richebutler/providers/import_provider.dart';
-import 'package:richebutler/providers/money_provider.dart';
 import 'package:richebutler/providers/phone_files_provider.dart';
 import 'package:richebutler/services/phone_files.dart';
 import 'package:richebutler/theme/colors.dart';
@@ -18,8 +17,7 @@ import 'package:richebutler/widgets/amount.dart';
 import 'package:richebutler/widgets/form_page.dart';
 import 'package:richebutler/widgets/import_parts.dart';
 import 'package:richebutler/widgets/parts.dart';
-import 'package:richebutler_api/api.dart'
-    show Account, AccountHolds, AccountKind, DematItem, DematStatus, PastHoldingImport;
+import 'package:richebutler_api/api.dart' show DematItem, DematStatus, PastHoldingImport;
 
 /// 1 fund, or 1,234 funds.
 String countOf(int count, String one, String many) => '${groupDigits('$count')} ${count == 1 ? one : many}';
@@ -69,29 +67,6 @@ String dematStatus(Texts texts, DematItem item) => switch (item.status) {
   DematStatus.differs => texts.dematDiffers(fineText(item.before)),
   _ => texts.dematSame,
 };
-
-/// The accounts that funds or stocks can go into. Those that hold some already come first.
-List<Account> accountsFor(WidgetRef ref, AccountHolds holds) {
-  final usable = [
-    for (final account in ref.watch(accountsProvider).value ?? const <Account>[])
-      if (account.canEdit &&
-          account.kind == AccountKind.investment &&
-          (account.holds == null || account.holds == holds))
-        account,
-  ];
-  return [...usable.where((account) => account.holds == holds), ...usable.where((account) => account.holds == null)];
-}
-
-/// Shown when nothing can be imported into.
-class InvestmentAccountMissing extends StatelessWidget {
-  const InvestmentAccountMissing(this.text, {super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) =>
-      Message(icon: LucideIcons.fileUp, title: Texts.of(context).investmentFirst, text: text);
-}
 
 /// A fund or stock in a file, with a box when it can be left out.
 class FoundRow extends StatelessWidget {

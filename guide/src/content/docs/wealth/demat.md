@@ -20,7 +20,7 @@ With [your Gmail connected](../../money/bank-mail/#investment-statements), the a
 
 1. Open **Net worth**, choose **Add asset or loan**, then **Everything in demat, and folios**.
 2. Choose the PDF and enter its password.
-3. Choose an investment account for each demat account. Funds need one of their own, apart from shares.
+3. Look at what was found. Each demat account gets its own place under **Investments**, and funds get one apart from shares. If you have imported one before, choose the same again.
 4. Import. Next month's statement updates the same accounts.
 
 Where your trades say something else, nothing is changed, and you see the difference. Then a trade or split is usually missing.

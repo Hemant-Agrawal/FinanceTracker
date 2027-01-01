@@ -9,8 +9,8 @@ import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/day.dart';
 import 'package:richebutler/widgets/amount.dart';
 import 'package:richebutler/widgets/form_page.dart';
-import 'package:richebutler/widgets/form_tiles.dart';
 import 'package:richebutler/widgets/holding_import_parts.dart';
+import 'package:richebutler/widgets/investment_place.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler_api/api.dart' show Account, AccountHolds, CasPreview, CasResult, CasScheme;
 
@@ -34,6 +34,28 @@ class _CasImportPageState extends ConsumerState<CasImportPage> with Sending {
   /// Funds that were sold long ago are part of the history too, so everything starts chosen.
   final _left = <int>{};
 
+  List<Account> _places(Texts texts, List<Account>? accounts) =>
+      placesFor(ref, accounts, AccountHolds.fund, texts.kindFunds);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _begin());
+  }
+
+  /// With no account to choose from, it goes into a new one, and can be looked at right away.
+  Future<void> _begin() async {
+    final List<Account> accounts;
+    try {
+      accounts = await ref.read(accountsProvider.future);
+    } on Object {
+      return; // The list of accounts says what went wrong.
+    }
+    if (!mounted) return;
+    final place = soleBeginning(_places(Texts.of(context), accounts));
+    if (place != null) await _look(place);
+  }
+
   Future<void> _look(Account account) async {
     setState(() {
       _account = account;
@@ -41,14 +63,14 @@ class _CasImportPageState extends ConsumerState<CasImportPage> with Sending {
       _left.clear();
     });
     await send(() async {
-      final seen = await ref.read(importServiceProvider).previewCas(account.id, widget.rows);
+      final seen = await ref.read(importServiceProvider).previewCas(account, widget.rows);
       if (mounted) setState(() => _preview = seen);
     });
   }
 
   Future<void> _import(List<int> indexes) => send(
     () => ref.read(changesProvider).imports((service) async {
-      final done = await service.importCas(_account!.id, widget.rows, indexes);
+      final done = await service.importCas(_account!, widget.rows, indexes);
       if (mounted) setState(() => _done = done);
       await widget.onImported?.call();
     }),
@@ -74,8 +96,6 @@ class _CasImportPageState extends ConsumerState<CasImportPage> with Sending {
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
-    final accounts = accountsFor(ref, AccountHolds.fund);
-    final hasAccounts = ref.watch(accountsProvider).hasValue;
     final done = _done;
     if (done != null) {
       return FormPage(
@@ -124,19 +144,14 @@ class _CasImportPageState extends ConsumerState<CasImportPage> with Sending {
           ? (account == null ? null : () => _look(account))
           : (chosen.isEmpty ? null : () => _import(chosen)),
       children: [
-        if (hasAccounts && accounts.isEmpty)
-          InvestmentAccountMissing(texts.fundAccountText)
-        else ...[
-          AccountTile(
-            label: texts.investmentAccount,
-            empty: texts.chooseTheAccount,
-            account: account,
-            accounts: accounts,
-            isFixed: isBusy,
-            onChosen: (id) => _look(accounts.firstWhere((account) => account.id == id)),
-          ),
-          Text(texts.fundAccountHint, style: context.styles.bodySmall),
-        ],
+        PlaceTile(
+          label: texts.investmentAccount,
+          hint: texts.fundAccountHint,
+          place: account,
+          places: _places(texts, ref.watch(accountsProvider).value),
+          isFixed: isBusy,
+          onChosen: _look,
+        ),
         if (preview != null && account != null) ...[
           Text(
             texts.casPeriod(
@@ -146,7 +161,8 @@ class _CasImportPageState extends ConsumerState<CasImportPage> with Sending {
             ),
             style: context.styles.bodyMedium,
           ),
-          AmountText((show) => texts.casBalance(show(account.balance)), style: context.styles.bodyMedium),
+          if (account is! NewAccount)
+            AmountText((show) => texts.casBalance(show(account.balance)), style: context.styles.bodyMedium),
           if (stuck.isNotEmpty)
             Section(
               title: texts.cannotImport,

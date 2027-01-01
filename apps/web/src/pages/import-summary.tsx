@@ -57,7 +57,7 @@ export function ImportSummary({ counts }: { counts: { label: string; count: numb
     <dl
       role="group"
       aria-label={t('What will change')}
-      className="grid grid-cols-[repeat(auto-fit,minmax(110px,1fr))] gap-3 rounded-card border border-line bg-surface p-4"
+      className="grid grid-cols-[repeat(auto-fit,minmax(88px,1fr))] gap-3 rounded-card border border-line bg-surface p-4"
     >
       {counts.map(({ label, count }) => (
         <div key={label} className="flex flex-col-reverse justify-end">

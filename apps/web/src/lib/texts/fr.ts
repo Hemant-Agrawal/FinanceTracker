@@ -4052,7 +4052,7 @@ export default {
     'Connectez-en un, et ses actions apparaissent sous Placements.',
   'Demat {ending}': 'Demat {ending}',
   'Stocks|account': 'Actions',
-  'If {names} stands for the same money, choose it instead, so that nothing counts twice.':
+  'If {names} stands for the same money, choose it, so that nothing counts twice.':
     'Si {names} correspond au même argent, choisissez-le, pour que rien ne compte deux fois.',
   'New: {name} ({space})': 'Nouveau : {name} ({space})',
 } satisfies Texts;

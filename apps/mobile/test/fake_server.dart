@@ -1032,7 +1032,8 @@ class FakeServer {
         ]);
       case ('POST', []):
         final hasTarget = body!['kind'] == 'sip' || body['kind'] == 'card';
-        if (body.containsKey('toAccountId') != hasTarget || body.containsKey('category') == hasTarget) {
+        final target = body['kind'] == 'sip' ? body['toNewAccount'] ?? body['toAccountId'] : body['toAccountId'];
+        if ((target != null) != hasTarget || body.containsKey('category') == hasTarget) {
           return refuse(400, 'Choose one of the two.');
         }
         bills = [

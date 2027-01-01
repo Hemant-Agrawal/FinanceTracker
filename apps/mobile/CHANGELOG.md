@@ -2,6 +2,13 @@
 
 What people notice in each version of the app for Android and iOS. It has its own version, apart from that of the server. The release takes its notes from here.
 
+## Unreleased
+
+Needs a RicheButler server newer than 0.3.11.
+
+- Mutual funds and stocks need no account any more. Import them, connect a broker or add a SIP, and the app makes what it needs.
+- The row Others under Accounts shows your investments by category, each with its total.
+
 ## 0.2.0
 
 Nearly everything of the website is now in the app. It needs a RicheButler server with version 0.3.10 or newer. Connecting a broker, and a second address for your home network, need 0.3.11.

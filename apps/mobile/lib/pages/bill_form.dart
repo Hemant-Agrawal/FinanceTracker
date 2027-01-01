@@ -129,6 +129,7 @@ class _BillFormState extends ConsumerState<BillForm> with Sending {
       amount: amount,
       accountId: account.id,
       toAccountId: _isMove ? target?.id : null,
+      toNewAccount: _kind == BillKind.sip && target == null ? texts.kindFunds : null,
       category: _isMove ? null : _category,
       frequency: _frequency,
       nextDue: _nextDue,
@@ -154,7 +155,8 @@ class _BillFormState extends ConsumerState<BillForm> with Sending {
     final target = targets.where((item) => item.id == _targetId).firstOrNull ?? targets.firstOrNull;
     final members = account == null ? null : ref.watch(membersProvider(account.spaceId));
     final people = members?.value ?? const <Member>[];
-    final hasNoTarget = _isMove && target == null;
+    // A SIP needs no account first. Its funds come later, with the statement.
+    final hasNoTarget = _isMove && target == null && _kind != BillKind.sip;
     final isReady = account != null && !hasNoTarget && members!.hasValue;
     const bell = IconTile(icon: LucideIcons.bell, tint: 4);
     return FormPage(
@@ -215,10 +217,9 @@ class _BillFormState extends ConsumerState<BillForm> with Sending {
             onChosen: (id) => setState(() => _targetId = id),
           )
         else if (hasNoTarget && account != null)
-          Text(
-            _kind == BillKind.sip ? texts.sipNeeds : texts.cardNeeds,
-            style: context.styles.bodyMedium!.copyWith(color: context.colors.due),
-          )
+          Text(texts.cardNeeds, style: context.styles.bodyMedium!.copyWith(color: context.colors.due))
+        else if (_isMove && account != null)
+          Text(texts.sipMakes, style: context.styles.bodyMedium)
         else if (account != null)
           CategoryTile(
             spaceId: account.spaceId,
