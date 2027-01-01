@@ -12,7 +12,10 @@ import type {
   Budget,
   CalendarDay,
   CalendarMonth,
+  CardType,
   Category,
+  Contact,
+  Currency,
   DueItem,
   EntryPart,
   EntryType,
@@ -44,6 +47,7 @@ import type {
   Portfolio,
   PrepaymentAnswer,
   PurchaseCheck,
+  Reconciliation,
   ReminderSettings,
   RewardKind,
   ServerRole,
@@ -57,6 +61,10 @@ import type {
   Transaction,
   TransactionType,
   UsualSpending,
+  VaultAccess,
+  VaultFields,
+  VaultItem,
+  VaultShare,
 } from '@richebutler/contract';
 import { z } from 'zod';
 import type { listCategories } from '@/core/ledger';
@@ -190,11 +198,12 @@ const foreignShape = {
   amount: minor,
 };
 const foreignAmount = named<ForeignAmount>()('ForeignAmount', z.object(foreignShape));
+const rate = count.describe('Rupees for one unit, times a million. ₹92.9 for a dollar is 92900000.');
 const foreignBalance = named<NonNullable<Account['foreign']>>()(
   'ForeignBalance',
   z.object({
     ...foreignShape,
-    rate: count.describe('Rupees for one unit, times a million. ₹92.9 for a dollar is 92900000.'),
+    rate,
     rateDate: day,
     byHand: flag.describe('Whether someone typed the rate.'),
   })
@@ -250,6 +259,32 @@ const account = named<Account>()(
   })
 );
 export const accounts = z.array(account);
+export const added = named<{ id: string }>()('Added', z.object({ id: text }));
+const currency = named<Currency>()(
+  'Currency',
+  z.object({
+    code: text,
+    decimals: count,
+    daily: named<NonNullable<Currency['daily']>>()('DailyRate', z.object({ rate, date: day }))
+      .nullable()
+      .describe('The newest daily rate. Empty when daily rates are off or do not cover it.'),
+  })
+);
+export const currencies = z.array(currency);
+export const reconciliation = named<Reconciliation>()(
+  'Reconciliation',
+  z.object({ date: day, balance: minor.describe('In the smallest coin of the account, at the end of that day.') })
+);
+const contact = named<Contact>()(
+  'Contact',
+  z.object({
+    id: text,
+    name: text,
+    email: text,
+    connected: flag.describe('Without it, they only share a space or group.'),
+  })
+);
+export const contacts = z.array(contact);
 
 const categoryKind = named<Category['kind']>()('CategoryKind', z.enum(['expense', 'income']));
 const category = named<Category>()(
@@ -819,3 +854,55 @@ export const prepaymentAnswer = named<PrepaymentAnswer>()(
       .describe('The same payment made now or later, to see what waiting costs.'),
   })
 );
+
+const moment = text.describe('A moment, as an ISO date and time in UTC.');
+const vaultShare = named<VaultShare>()(
+  'VaultShare',
+  z.object({ userId: text, name: text, expiresAt: moment.nullable().describe('Empty when it does not end by itself.') })
+);
+const vaultItem = named<VaultItem>()(
+  'VaultItem',
+  z.object({
+    id: text,
+    kind: named<VaultItem['kind']>()('VaultKind', z.enum(['account', 'card'])),
+    label: text,
+    cardType: named<CardType>()('CardType', z.enum(['debit', 'credit', 'prepaid'])).nullable(),
+    accountId: text.nullable(),
+    isMine: flag,
+    ownerName: text,
+    ending: text.nullable().describe('The last four digits.'),
+    network: text.nullable(),
+    ifsc: text.nullable(),
+    branch: text.nullable(),
+    shares: z.array(vaultShare).describe('Only for what is your own.'),
+    problem: text.nullable().describe('Why it cannot be read, such as after the secret of the server changed.'),
+  })
+);
+export const vault = z.array(vaultItem);
+export const vaultFields = named<VaultFields>()(
+  'VaultFields',
+  z.object({
+    accountNumber: text.optional(),
+    ifsc: text.optional(),
+    branch: text.optional(),
+    customerId: text.optional(),
+    upiId: text.optional(),
+    phone: text.optional(),
+    nominee: text.optional(),
+    number: text.optional(),
+    expiry: text.optional(),
+    holderName: text.optional(),
+    note: text.optional(),
+  })
+);
+const vaultAccessEntry = named<VaultAccess>()(
+  'VaultAccess',
+  z.object({
+    at: moment,
+    who: text,
+    isMe: flag,
+    what: named<VaultAccess['what']>()('VaultAction', z.enum(['add', 'change', 'reveal', 'share', 'unshare'])),
+    person: text.nullable().describe('Whom it was shared with.'),
+  })
+);
+export const vaultAccess = z.array(vaultAccessEntry);

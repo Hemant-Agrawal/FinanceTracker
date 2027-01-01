@@ -325,6 +325,8 @@ class WordField extends StatelessWidget {
     this.hint,
     this.example,
     this.maxLength = 80,
+    this.keyboard,
+    this.isPrivate = false,
     super.key,
   });
 
@@ -333,6 +335,10 @@ class WordField extends StatelessWidget {
   final String? hint;
   final String? example;
   final int maxLength;
+  final TextInputType? keyboard;
+
+  /// For numbers of cards and the like, which a keyboard must neither change nor learn.
+  final bool isPrivate;
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
@@ -344,7 +350,11 @@ class WordField extends StatelessWidget {
         TextField(
           controller: controller,
           maxLength: maxLength,
-          textCapitalization: TextCapitalization.sentences,
+          keyboardType: keyboard,
+          autocorrect: !isPrivate,
+          enableSuggestions: !isPrivate,
+          enableIMEPersonalizedLearning: !isPrivate,
+          textCapitalization: isPrivate ? TextCapitalization.none : TextCapitalization.sentences,
           decoration: InputDecoration(hintText: example, counterText: ''),
         ),
         if (hint != null) Text(hint!, style: context.styles.bodySmall),

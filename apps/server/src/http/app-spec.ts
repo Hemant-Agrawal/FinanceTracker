@@ -60,7 +60,20 @@ inputNames
   .add(input.loanPaymentInput, { id: 'LoanPaymentInput' })
   .add(input.prepaymentInput, { id: 'PrepaymentInput' })
   .add(input.prepaymentInput.shape.keep, { id: 'PrepaymentKeep' })
+  .add(input.accountInput, { id: 'AccountInput' })
+  .add(input.accountInput.shape.kind, { id: 'NewAccountKind' })
+  .add(input.accountInput.shape.currency.unwrap(), { id: 'CurrencyCode' })
+  .add(input.rateInput, { id: 'RateInput' })
+  .add(input.lockInput, { id: 'LockInput' })
+  .add(input.cashInput, { id: 'CashInput' })
+  .add(input.endingsInput, { id: 'EndingsInput' })
+  .add(input.vaultInput, { id: 'VaultInput' })
+  .add(input.vaultFieldsInput, { id: 'VaultFieldsInput' })
+  .add(input.cardType, { id: 'CardType' })
+  .add(input.vaultSharesInput, { id: 'VaultSharesInput' })
+  .add(input.vaultSharesInput.shape.shares.element, { id: 'VaultShareInput' })
   // These become single parameters, not classes.
+  .add(input.dayQuery, { id: 'DayQuery' })
   .add(input.taxQuery, { id: 'TaxQuery' })
   .add(input.todayOnlyQuery, { id: 'TodayOnlyQuery' })
   .add(input.spaceQuery, { id: 'SpaceQuery' })
@@ -129,6 +142,10 @@ function tidy({ zodSchema, jsonSchema }: { zodSchema: z.core.$ZodTypes; jsonSche
     delete jsonSchema.format;
     jsonSchema.pattern = '^\\d{4}-\\d{2}-\\d{2}$';
   } else if (jsonSchema.format) delete jsonSchema.pattern;
+  if (jsonSchema.format === 'date-time') {
+    delete jsonSchema.format;
+    jsonSchema.description = 'A moment, as an ISO date and time in UTC.';
+  }
   if (jsonSchema.type === 'integer') {
     jsonSchema.format = 'int64';
     if (jsonSchema.minimum === Number.MIN_SAFE_INTEGER) delete jsonSchema.minimum;
@@ -206,7 +223,7 @@ function parameterOf(name: string, field: z.ZodType, schema: Schema, required: b
   };
 }
 
-const TAGS = ['Server', 'Login', 'Spaces', 'Accounts', 'Transactions', 'Planning', 'Wealth'] as const;
+const TAGS = ['Server', 'Login', 'Spaces', 'Accounts', 'Transactions', 'Planning', 'Wealth', 'Vault'] as const;
 
 export interface Operation {
   /** Name of the method in generated clients, so it never changes. */
@@ -912,6 +929,170 @@ export const OPERATIONS: Operation[] = [
     body: input.loanPaymentInput,
     status: 204,
     errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'addAccount',
+    method: 'post',
+    path: '/api/accounts',
+    tag: 'Accounts',
+    summary: 'Add an account with what is in it',
+    description: 'A balance below zero is what someone owes, such as on a card.',
+    body: input.accountInput,
+    answer: answer.added,
+    status: 201,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listCurrencies',
+    method: 'get',
+    path: '/api/currencies',
+    tag: 'Accounts',
+    summary: 'Currencies an account can have, and their newest daily rates',
+    answer: answer.currencies,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'setAccountRate',
+    method: 'put',
+    path: '/api/accounts/{id}/rate',
+    tag: 'Accounts',
+    summary: 'Change what one unit of the currency of an account is worth',
+    body: input.rateInput,
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'getAccountBalance',
+    method: 'get',
+    path: '/api/accounts/{id}/balance',
+    tag: 'Accounts',
+    summary: 'What the app has at the end of a day, to compare with the bank',
+    query: input.dayQuery,
+    answer: answer.reconciliation,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'lockAccount',
+    method: 'put',
+    path: '/api/accounts/{id}/lock',
+    tag: 'Accounts',
+    summary: 'Lock everything up to a day on which the app and the bank agree',
+    body: input.lockInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'unlockAccount',
+    method: 'delete',
+    path: '/api/accounts/{id}/lock',
+    tag: 'Accounts',
+    summary: 'Let older transactions of an account be changed again',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'setCash',
+    method: 'put',
+    path: '/api/accounts/{id}/cash',
+    tag: 'Accounts',
+    summary: 'Set what is in a wallet now',
+    body: input.cashInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'setAccountEndings',
+    method: 'put',
+    path: '/api/accounts/{id}/endings',
+    tag: 'Accounts',
+    summary: 'Say by which last digits bank messages name an account',
+    body: input.endingsInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'listContacts',
+    method: 'get',
+    path: '/api/contacts',
+    tag: 'Spaces',
+    summary: 'Everyone this person knows here',
+    answer: answer.contacts,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'listVault',
+    method: 'get',
+    path: '/api/vault',
+    tag: 'Vault',
+    summary: 'Saved cards and bank details, without anything secret',
+    answer: answer.vault,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'addVaultItem',
+    method: 'post',
+    path: '/api/vault',
+    tag: 'Vault',
+    summary: 'Save a card, or the bank details of an account',
+    body: input.vaultInput,
+    answer: answer.added,
+    status: 201,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'updateVaultItem',
+    method: 'put',
+    path: '/api/vault/{id}',
+    tag: 'Vault',
+    summary: 'Change a saved card or bank details',
+    body: input.vaultInput,
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'removeVaultItem',
+    method: 'delete',
+    path: '/api/vault/{id}',
+    tag: 'Vault',
+    summary: 'Delete a saved card or bank details for good',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'revealVaultItem',
+    method: 'post',
+    path: '/api/vault/{id}/reveal',
+    tag: 'Vault',
+    summary: 'Everything that is saved in one of them',
+    description: 'Every look is written down, and the owner is told when someone else looks.',
+    answer: answer.vaultFields,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'shareVaultItem',
+    method: 'put',
+    path: '/api/vault/{id}/shares',
+    tag: 'Vault',
+    summary: 'Say who else may look, and until when',
+    description: 'Whoever is left out can no longer see it.',
+    body: input.vaultSharesInput,
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listVaultAccess',
+    method: 'get',
+    path: '/api/vault/{id}/access',
+    tag: 'Vault',
+    summary: 'Who saved, changed, shared and looked at it',
+    answer: answer.vaultAccess,
+    status: 200,
+    errors: [400, 401, 403, 404],
   },
 ];
 

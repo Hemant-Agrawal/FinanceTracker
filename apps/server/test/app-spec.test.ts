@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { appSpec, OPERATIONS } from '@/http/app-spec';
 import { SPEC_FILE, specText } from '../dev/api-spec';
-import { routesOf, startServer, type Answer, type Server } from './server';
+import { routesOf, startServer, type Answer, type Person, type Server } from './server';
 
 type Json = Record<string, unknown>;
 const spec = appSpec();
@@ -47,7 +47,11 @@ describe('the description of the app routes', () => {
 
 describe('the app routes', () => {
   let server: Server;
-  beforeAll(async () => void (server = await startServer()));
+  let friend: Person;
+  beforeAll(async () => {
+    server = await startServer();
+    friend = await server.join('friend');
+  });
   afterAll(() => server.app.close());
 
   const tried = new Set<string>();
@@ -92,7 +96,7 @@ describe('the app routes', () => {
 
     const open = async (name: string, more: Json = {}) => {
       const body = { spaceId, name, kind: 'bank', openingBalance: 500_000, date: today, ...more };
-      return (await call('POST', '/api/accounts', body)).body.id as string;
+      return check<{ id: string }>('addAccount', await call('POST', '/api/accounts', body)).id;
     };
     const bank = await open('Bank');
     const dollars = await open('Dollars', { currency: 'USD', rate: 92_900_000 });
@@ -265,6 +269,50 @@ describe('the app routes', () => {
     const last = await add({ ...expense, category: names.expense[0] });
     check('deleteTransaction', await call('DELETE', `/api/transactions/${last}`));
 
+    check('listCurrencies', await call('GET', '/api/currencies'));
+    check('setAccountRate', await call('PUT', `/api/accounts/${dollars}/rate`, { rate: 93_000_000, date: today }));
+    const { balance } = check<{ balance: number }>(
+      'getAccountBalance',
+      await call('GET', `/api/accounts/${bank}/balance?date=${today}`)
+    );
+    check('lockAccount', await call('PUT', `/api/accounts/${bank}/lock`, { date: today, balance }));
+    check('unlockAccount', await call('DELETE', `/api/accounts/${bank}/lock`));
+    check('setAccountEndings', await call('PUT', `/api/accounts/${bank}/endings`, { endings: ['1234'] }));
+    const wallet = await open('Purse', { kind: 'cash' });
+    check('setCash', await call('PUT', `/api/accounts/${wallet}/cash`, { balance: 20_000 }));
+
+    const bankDetails = { kind: 'account', label: 'Bank', accountId: bank };
+    const numbers = { accountNumber: '50100123456789', ifsc: 'HDFC0001234' };
+    // What belongs to a card is never kept with an account, or the other way round.
+    const saved = check<{ id: string }>(
+      'addVaultItem',
+      await call('POST', '/api/vault', { ...bankDetails, fields: { ...numbers, number: '4111 1111 1111 1111' } })
+    );
+    expect(check('revealVaultItem', await call('POST', `/api/vault/${saved.id}/reveal`))).toEqual(numbers);
+    const card = { kind: 'card', label: 'Card', accountId: null, cardType: 'debit' };
+    const cardFields = { number: '4111 1111 1111 1111', expiry: '08/29', ifsc: 'HDFC0001234' };
+    const { id: cardId } = check<{ id: string }>(
+      'addVaultItem',
+      await call('POST', '/api/vault', { ...card, fields: cardFields })
+    );
+    expect((await call('POST', `/api/vault/${cardId}/reveal`)).body).toEqual({
+      number: '4111111111111111',
+      expiry: '08/29',
+    });
+    check('updateVaultItem', await call('PUT', `/api/vault/${cardId}`, { ...card, label: 'Blue', fields: cardFields }));
+    await call('POST', '/api/connections', { email: friend.email });
+    const [asked] = (await friend.call('GET', '/api/connections')).body as { id: string }[];
+    await friend.call('POST', `/api/connections/${asked!.id}`, { accept: true });
+    expect(check<Json[]>('listContacts', await call('GET', '/api/contacts'))).toHaveLength(1);
+    const expiresAt = new Date(Date.now() + 86_400_000).toISOString();
+    const people = [{ userId: friend.id, expiresAt }];
+    check('shareVaultItem', await call('PUT', `/api/vault/${cardId}/shares`, { shares: people }));
+    const vault = check<Json[]>('listVault', await call('GET', '/api/vault'));
+    expect(vault.find(item => item.id === cardId)).toMatchObject({ label: 'Blue', shares: [{ expiresAt }] });
+    const access = check<Json[]>('listVaultAccess', await call('GET', `/api/vault/${cardId}/access`));
+    expect(access.length).toBeGreaterThan(2);
+    check('removeVaultItem', await call('DELETE', `/api/vault/${cardId}`));
+
     // Mistakes are described too.
     for (const [status, answer] of [
       [400, await call('GET', '/api/today')],
@@ -274,10 +322,10 @@ describe('the app routes', () => {
       expect(answer.status).toBe(status);
       expect(answer.body).toEqual({ message: expect.any(String) });
     }
-  });
+    // It asks for everything once, which is more than a hundred requests.
+  }, 30_000);
 
   it('sign in and out as described, also with a code', async () => {
-    const person = await server.join('phone');
     const withCookies = async (cookie: string, path: string, body?: Json) => {
       const response = await fetch(server.base + path, {
         method: 'POST',
@@ -288,7 +336,7 @@ describe('the app routes', () => {
       const text = await response.text();
       return { status: response.status, text, body: text ? JSON.parse(text) : null, ms: 0, cookie: cookies.join('; ') };
     };
-    const { email, password } = person;
+    const { email, password } = friend;
     const signIn = () => withCookies('', '/api/auth/sign-in/email', { email, password });
 
     const plain = await signIn();

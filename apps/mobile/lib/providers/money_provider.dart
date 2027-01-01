@@ -14,6 +14,13 @@ final todayProvider = FutureProvider.autoDispose((ref) => ref.watch(moneyService
 
 final accountsProvider = FutureProvider.autoDispose((ref) => ref.watch(moneyServiceProvider).accounts());
 
+final currenciesProvider = FutureProvider.autoDispose((ref) => ref.watch(moneyServiceProvider).currencies());
+
+/// What an account held at the end of a day.
+final balanceOnProvider = FutureProvider.autoDispose.family(
+  (ref, ({String accountId, Day day}) asked) => ref.watch(moneyServiceProvider).balanceOn(asked.accountId, asked.day),
+);
+
 /// What a new transaction in a space can be put under.
 final categoriesProvider = FutureProvider.autoDispose.family(
   (ref, String spaceId) => ref.watch(moneyServiceProvider).categories(spaceId),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
+import 'package:richebutler/pages/account_form.dart';
 import 'package:richebutler/pages/bills_page.dart';
 import 'package:richebutler/pages/entry_page.dart';
 import 'package:richebutler/pages/net_worth_page.dart';
@@ -77,11 +78,7 @@ class TodayPage extends ConsumerWidget {
               children: [
                 if (value.recent.isEmpty)
                   value.accountCount == 0
-                      ? Message(
-                          icon: LucideIcons.landmark,
-                          title: texts.startWithAccount,
-                          text: texts.addAccountText(session.address.origin),
-                        )
+                      ? const StartWithAccount()
                       : Message(
                           icon: LucideIcons.walletCards,
                           title: texts.noTransactions,

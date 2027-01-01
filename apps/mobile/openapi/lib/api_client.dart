@@ -196,8 +196,12 @@ class ApiClient {
           return Account.fromJson(value);
         case 'AccountHolds':
           return AccountHoldsTypeTransformer().decode(value);
+        case 'AccountInput':
+          return AccountInput.fromJson(value);
         case 'AccountKind':
           return AccountKindTypeTransformer().decode(value);
+        case 'Added':
+          return Added.fromJson(value);
         case 'AddedBy':
           return AddedByTypeTransformer().decode(value);
         case 'ApiError':
@@ -232,6 +236,10 @@ class ApiClient {
           return CalendarDay.fromJson(value);
         case 'CalendarMonth':
           return CalendarMonth.fromJson(value);
+        case 'CardType':
+          return CardTypeTypeTransformer().decode(value);
+        case 'CashInput':
+          return CashInput.fromJson(value);
         case 'Category':
           return Category.fromJson(value);
         case 'CategoryKind':
@@ -242,16 +250,26 @@ class ApiClient {
           return ChartRangeTypeTransformer().decode(value);
         case 'CloseInput':
           return CloseInput.fromJson(value);
+        case 'Contact':
+          return Contact.fromJson(value);
         case 'CreatedAsset':
           return CreatedAsset.fromJson(value);
         case 'CreatedTransaction':
           return CreatedTransaction.fromJson(value);
+        case 'Currency':
+          return Currency.fromJson(value);
+        case 'CurrencyCode':
+          return CurrencyCodeTypeTransformer().decode(value);
+        case 'DailyRate':
+          return DailyRate.fromJson(value);
         case 'DayBalance':
           return DayBalance.fromJson(value);
         case 'DueDateInput':
           return DueDateInput.fromJson(value);
         case 'DueItem':
           return DueItem.fromJson(value);
+        case 'EndingsInput':
+          return EndingsInput.fromJson(value);
         case 'EntryPart':
           return EntryPart.fromJson(value);
         case 'EntryPartInput':
@@ -322,6 +340,8 @@ class ApiClient {
           return LoanStep.fromJson(value);
         case 'LoansPage':
           return LoansPage.fromJson(value);
+        case 'LockInput':
+          return LockInput.fromJson(value);
         case 'Me':
           return Me.fromJson(value);
         case 'Member':
@@ -340,6 +360,8 @@ class ApiClient {
           return NetWorthKeyTypeTransformer().decode(value);
         case 'NetWorthPoint':
           return NetWorthPoint.fromJson(value);
+        case 'NewAccountKind':
+          return NewAccountKindTypeTransformer().decode(value);
         case 'NewGoalInput':
           return NewGoalInput.fromJson(value);
         case 'NewTransactionInput':
@@ -370,6 +392,10 @@ class ApiClient {
           return PurchaseCheck.fromJson(value);
         case 'PurchaseInput':
           return PurchaseInput.fromJson(value);
+        case 'RateInput':
+          return RateInput.fromJson(value);
+        case 'Reconciliation':
+          return Reconciliation.fromJson(value);
         case 'RefundedExpense':
           return RefundedExpense.fromJson(value);
         case 'ReminderSettings':
@@ -430,6 +456,26 @@ class ApiClient {
           return TwoFactorCode.fromJson(value);
         case 'UsualSpending':
           return UsualSpending.fromJson(value);
+        case 'VaultAccess':
+          return VaultAccess.fromJson(value);
+        case 'VaultAction':
+          return VaultActionTypeTransformer().decode(value);
+        case 'VaultFields':
+          return VaultFields.fromJson(value);
+        case 'VaultFieldsInput':
+          return VaultFieldsInput.fromJson(value);
+        case 'VaultInput':
+          return VaultInput.fromJson(value);
+        case 'VaultItem':
+          return VaultItem.fromJson(value);
+        case 'VaultKind':
+          return VaultKindTypeTransformer().decode(value);
+        case 'VaultShare':
+          return VaultShare.fromJson(value);
+        case 'VaultShareInput':
+          return VaultShareInput.fromJson(value);
+        case 'VaultSharesInput':
+          return VaultSharesInput.fromJson(value);
         case 'WorthOf':
           return WorthOfTypeTransformer().decode(value);
         default:
