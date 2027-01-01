@@ -88,7 +88,9 @@ describe('emails with a link', () => {
 
   it('sends a reset link to whoever forgot, up to three an hour, also when asked at once', async () => {
     const email = await emailOf(asha);
-    await Promise.all(Array.from({ length: 6 }, () => requestReset(db, APP_URL, send, ` ${email.toUpperCase()} `)));
+    await Promise.all(
+      Array.from({ length: 6 }, () => requestReset(db, { appUrl: APP_URL, send }, ` ${email.toUpperCase()} `))
+    );
     expect(sent.map(item => item.to)).toEqual(Array(3).fill([email]));
 
     // Nothing that opens a login is left readable in the database.
@@ -106,8 +108,8 @@ describe('emails with a link', () => {
     const blocked = await createMember(db, admin, 'blocked');
     await db.update(authUser).set({ blockedAt: new Date() }).where(eq(authUser.id, blocked.userId));
     const email = await emailOf(blocked);
-    await requestReset(db, APP_URL, send, email);
-    await requestReset(db, APP_URL, send, 'nobody@example.test');
+    await requestReset(db, { appUrl: APP_URL, send }, email);
+    await requestReset(db, { appUrl: APP_URL, send }, 'nobody@example.test');
     expect(await sendResetLink(db, admin, APP_URL, send, email)).not.toHaveProperty('emailed');
     expect(sent).toEqual([]);
   });

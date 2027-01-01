@@ -3,11 +3,19 @@ import { Client } from 'pg';
 import { inject } from 'vitest';
 import * as access from '@/core/access';
 import type { Actor } from '@/core/actor';
+import type { LoadMail } from '@/core/email-settings';
 import { createAccount } from '@/core/ledger';
 import { listSpaces } from '@/core/spaces';
 import { connect, runMigrations, type Database } from '@/db/client';
+import type { SendEmail } from '@/email';
 
 export const APP_URL = 'http://localhost:3000';
+/** Email that goes to `send`, or none at all. */
+export const mailBy =
+  (send: SendEmail | null): LoadMail =>
+  async () =>
+    send && { send, appUrl: APP_URL };
+export const noMail = mailBy(null);
 export const fakeHash = async (password: string) => `hashed:${password}`;
 
 /** A new empty database for each test file, so files can run at the same time. */

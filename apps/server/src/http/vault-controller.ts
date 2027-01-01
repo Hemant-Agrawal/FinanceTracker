@@ -3,12 +3,13 @@ import type { VaultAccess, VaultFields, VaultItem } from '@richebutler/contract'
 import type { z } from 'zod';
 import type { Config } from '@/config';
 import type { Actor } from '@/core/actor';
+import type { LoadMail } from '@/core/email-settings';
 import { FieldCipher } from '@/core/secrets';
 import * as vault from '@/core/vault';
 import type { Database } from '@/db/client';
 import { CurrentActor } from '@/http/guards';
 import * as input from '@/http/input';
-import { CONFIG, DATABASE } from '@/http/tokens';
+import { CONFIG, DATABASE, LOAD_MAIL } from '@/http/tokens';
 
 const Id = () => Param('id', new input.Check(input.uuid));
 
@@ -16,14 +17,13 @@ const Id = () => Param('id', new input.Check(input.uuid));
 @Controller('api/vault')
 export class VaultController {
   private readonly cipher: FieldCipher;
-  private readonly emailReady: boolean;
 
   constructor(
     @Inject(DATABASE) private readonly db: Database,
-    @Inject(CONFIG) config: Config
+    @Inject(CONFIG) config: Config,
+    @Inject(LOAD_MAIL) private readonly loadMail: LoadMail
   ) {
     this.cipher = new FieldCipher(config.APP_SECRET);
-    this.emailReady = Boolean(config.SMTP_URL && config.SMTP_FROM);
   }
 
   @Get()
@@ -58,8 +58,8 @@ export class VaultController {
   /** A POST, because every look is recorded. */
   @Post(':id/reveal')
   @HttpCode(200)
-  reveal(@CurrentActor() actor: Actor, @Id() id: string): Promise<VaultFields> {
-    return vault.revealVaultItem(this.db, this.cipher, actor, id, this.emailReady);
+  async reveal(@CurrentActor() actor: Actor, @Id() id: string): Promise<VaultFields> {
+    return vault.revealVaultItem(this.db, this.cipher, actor, id, (await this.loadMail()) !== null);
   }
 
   @Put(':id/shares')

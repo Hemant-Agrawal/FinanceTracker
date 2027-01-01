@@ -25,11 +25,11 @@ Everything below is optional. Add a line to `.env` only when you want something 
 
 The port, and whether only this computer can open it, are [set in `docker-compose.yml`](../../start/other-ways/#choose-who-can-open-it).
 
-| Setting               | Default | What it is                                                                                                                                |
-| --------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `APP_URL`             |         | Only for [HTTPS](../../server/https/) or email. The address people open, exactly as in the browser. When set, signing in works only there |
-| `TRUST_PROXY`         | `0`     | How many reverse proxies are in front, usually `1`. A wrong number lets visitors fake their address                                       |
-| `REQUESTS_PER_MINUTE` | `1200`  | How often one visitor may ask, see [Attacks](../../server/attacks/). `0` turns this limit and the one for invite and reset links off      |
+| Setting               | Default | What it is                                                                                                                                                 |
+| --------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_URL`             |         | Only for [HTTPS](../../server/https/), or email set up in files. The address people open, exactly as in the browser. When set, signing in works only there |
+| `TRUST_PROXY`         | `0`     | How many reverse proxies are in front, usually `1`. A wrong number lets visitors fake their address                                                        |
+| `REQUESTS_PER_MINUTE` | `1200`  | How often one visitor may ask, see [Attacks](../../server/attacks/). `0` turns this limit and the one for invite and reset links off                       |
 
 ## First admin
 
@@ -119,14 +119,28 @@ Turn backups on [in the app](../../server/backups/). They stay on this server, u
 
 ## Email
 
-Optional. Used for backup warnings, reminders, and a message when someone looks at a card you shared.
+Optional. Used for invites, forgotten passwords, reminders, backup warnings, and a message when someone looks at a card you shared.
+
+Set it up in the app, under **Settings**, **Email and status**:
+
+1. Enter the **Mail server**, its **Port** and the **Encryption**. Your email provider lists them under SMTP.
+2. Enter the **User name** and **Password**. Gmail and some others need an app password.
+3. Enter the **Sender**, such as `RicheButler <money@example.com>`.
+4. Enter the **Address for links in emails**, where people open the app. With an `APP_URL`, that one is used.
+5. Choose **Send a test and save**. It is only saved when the mail server takes the test email.
+
+It counts at once, without a restart. The password is stored encrypted, and is never shown again. Outside your own network, the connection has to be encrypted.
+
+Under **Email templates**, an admin can write own words for invites, new passwords and payment reminders. The **Preview** below shows the email with made-up names while you type. **Reset to default** brings the first ones back.
+
+### In files instead
+
+For servers that are installed by a script. What an admin saves in the app takes the place of these.
 
 | Setting     | What it is                                                                                                                |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `SMTP_URL`  | Such as `smtp://user:password@smtp.example.com:587`. Special characters must be percent-encoded, for example `@` as `%40` |
 | `SMTP_FROM` | The sender, such as `money@example.com`. Needed together with `SMTP_URL`, and so is `APP_URL`, for the links in emails    |
-
-Send yourself a test email under **Settings**, **Email and status**.
 
 ## Only while changing the secret
 

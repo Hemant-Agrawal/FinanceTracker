@@ -495,8 +495,6 @@ export default {
   'What you owe, by loan': 'Was du schuldest, je Kredit',
   'What you will still pay': 'Was du noch zahlst',
   'Where everyone stands': 'Wie alle stehen',
-  'Whether this server can send email, and what it does by itself.':
-    'Ob dieser Server E-Mails senden kann, und was er von selbst tut.',
   'Who owes what': 'Wer schuldet was',
   'Who paid?': 'Wer hat bezahlt?',
   With: 'Bei',
@@ -1300,14 +1298,6 @@ export default {
   editor: 'Bearbeiter',
   'Education loan': 'Studienkredit',
   Email: 'E-Mail',
-  'Email alerts are off until SMTP is set up on the server.':
-    'Warnungen per E-Mail sind aus, bis SMTP auf dem Server eingerichtet ist.',
-  'Email is not set up. Add SMTP_URL and SMTP_FROM on the server.':
-    'E-Mail ist nicht eingerichtet. Trage SMTP_URL und SMTP_FROM auf dem Server ein.',
-  'Email is not set up. Add SMTP_URL and SMTP_FROM to the server settings to get backup warnings by email.':
-    'E-Mail ist nicht eingerichtet. Trage SMTP_URL und SMTP_FROM in den Servereinstellungen ein, um Backup-Warnungen per E-Mail zu bekommen.',
-  'Email is set up. It is used to warn admins when backups stop working.':
-    'E-Mail ist eingerichtet. Damit werden Admins gewarnt, wenn Backups nicht mehr funktionieren.',
   'Email or password is not right. Check both and try again.':
     'E-Mail oder Passwort stimmt nicht. Prüfe beides und versuche es noch einmal.',
   'EMI each month': 'EMI pro Monat',
@@ -2575,8 +2565,6 @@ export default {
     'Datum, Betrag und Konto kommen von deiner Bank und bleiben deshalb, wie sie sind. Um sie zu ändern, lösche diese Buchung.',
   'the day': 'Tag',
   'The day of this statement could not be read.': 'Der Tag dieses Auszugs konnte nicht gelesen werden.',
-  'The email could not be sent. Check SMTP_URL, and that the server can reach it.':
-    'Die E-Mail konnte nicht gesendet werden. Prüfe SMTP_URL, und ob der Server die Adresse erreicht.',
   'The end date is before the next payment.': 'Das Enddatum liegt vor der nächsten Zahlung.',
   'The file has no text.': 'Die Datei hat keinen Text.',
   'The file is empty.': 'Die Datei ist leer.',
@@ -3949,4 +3937,88 @@ export default {
   'Password not found.': 'Passwort nicht gefunden.',
   'Keep the original file': 'Originaldatei aufbewahren',
   'until {to}': 'bis {to}',
+  'How this server sends email, and what it does by itself.':
+    'Wie dieser Server E-Mails sendet, und was er von selbst erledigt.',
+  'Email alerts are off until email is set up.': 'Warnungen per E-Mail sind aus, bis E-Mail eingerichtet ist.',
+  'Saved. A test went to {email}. If it does not arrive, look in spam.':
+    'Gespeichert. Ein Test ging an {email}. Kommt er nicht an, sieh im Spam nach.',
+  'Forget what was saved here? SMTP_URL on the server counts again, if it is set.':
+    'Hier Gespeichertes vergessen? Dann gilt wieder SMTP_URL auf dem Server, falls gesetzt.',
+  'Forget what was saved here? This server then sends no email.':
+    'Hier Gespeichertes vergessen? Dieser Server sendet dann keine E-Mails.',
+  'Send email': 'E-Mails senden',
+  'For invites, forgotten passwords, reminders and warnings.':
+    'Für Einladungen, vergessene Passwörter, Erinnerungen und Warnungen.',
+  'Email is set up by SMTP_URL on the server. What you save here takes its place.':
+    'E-Mail ist durch SMTP_URL auf dem Server eingerichtet. Was du hier speicherst, tritt an dessen Stelle.',
+  'Mail server': 'Mailserver',
+  Port: 'Port',
+  Encryption: 'Verschlüsselung',
+  'Only for a mail server in your own network.': 'Nur für einen Mailserver im eigenen Netzwerk.',
+  'STARTTLS, usually port 587': 'STARTTLS, meist Port 587',
+  'TLS, usually port 465': 'TLS, meist Port 465',
+  'User name': 'Benutzername',
+  'Often your email address. Leave it empty if the mail server asks for no login.':
+    'Oft deine E-Mail-Adresse. Leer lassen, wenn der Mailserver keine Anmeldung verlangt.',
+  'Gmail and some others need an app password here. It is stored encrypted.':
+    'Gmail und einige andere brauchen hier ein App-Passwort. Es wird verschlüsselt gespeichert.',
+  Sender: 'Absender',
+  'Links in emails lead to {address}, because APP_URL says so.':
+    'Links in E-Mails führen zu {address}, weil APP_URL das so festlegt.',
+  'Address for links in emails': 'Adresse für Links in E-Mails',
+  'Where people open the app. It has to work on their devices too, so localhost does not.':
+    'Wo die App geöffnet wird. Die Adresse muss auch auf anderen Geräten funktionieren, localhost also nicht.',
+  'Accept any certificate': 'Jedes Zertifikat annehmen',
+  'Only for a mail server in your own network that made its certificate itself. Nobody then checks that it is the right one.':
+    'Nur für einen Mailserver im eigenen Netzwerk, der sein Zertifikat selbst erstellt hat. Niemand prüft dann, ob es der richtige ist.',
+  'Sending a test. This can take half a minute.': 'Ein Test wird gesendet. Das kann eine halbe Minute dauern.',
+  'Send a test and save': 'Test senden und speichern',
+  'Undo changes': 'Änderungen verwerfen',
+  'Reset to default': 'Auf Standard zurücksetzen',
+  'When an admin invites someone by email.': 'Wenn ein Admin jemanden per E-Mail einlädt.',
+  'When someone forgot their password.': 'Wenn jemand das Passwort vergessen hat.',
+  'Payment reminder': 'Zahlungserinnerung',
+  'The daily summary of bills and SIPs that are due.': 'Die tägliche Übersicht fälliger Rechnungen und SIPs.',
+  'Email templates': 'E-Mail-Vorlagen',
+  'Your own words': 'Eigene Worte',
+  Subject: 'Betreff',
+  'Filled in when it is sent: {places}': 'Wird beim Senden ausgefüllt: {places}',
+  'Email is not set up. An admin can do that under Email and status.':
+    'E-Mail ist nicht eingerichtet. Ein Admin kann das unter „E-Mail und Status“ tun.',
+  'Enter only the name of the mail server, such as smtp.example.com.':
+    'Gib nur den Namen des Mailservers ein, etwa smtp.example.com.',
+  'Outside your own network, the connection to the mail server has to be encrypted.':
+    'Außerhalb des eigenen Netzwerks muss die Verbindung zum Mailserver verschlüsselt sein.',
+  'Outside your own network, the certificate of the mail server has to be valid.':
+    'Außerhalb des eigenen Netzwerks muss das Zertifikat des Mailservers gültig sein.',
+  'Enter the sender as money@example.com, or RicheButler <money@example.com>.':
+    'Gib den Absender so ein: money@example.com oder RicheButler <money@example.com>.',
+  'Enter the whole address people open, such as https://money.example.com.':
+    'Gib die ganze Adresse ein, unter der die App geöffnet wird, etwa https://money.example.com.',
+  'The mail server refused the user name or password.': 'Der Mailserver hat Benutzername oder Passwort abgelehnt.',
+  'The mail server refused the sender, or your own address.':
+    'Der Mailserver hat den Absender oder deine eigene Adresse abgelehnt.',
+  'No secure connection to the mail server. Check the port and the encryption.':
+    'Keine sichere Verbindung zum Mailserver. Prüfe Port und Verschlüsselung.',
+  'The mail server does not answer. Check its name and the port.':
+    'Der Mailserver antwortet nicht. Prüfe seinen Namen und den Port.',
+  'The email could not be sent. Check the settings, and that the server can reach it.':
+    'Die E-Mail konnte nicht gesendet werden. Prüfe die Einstellungen, und ob der Server den Mailserver erreicht.',
+  'Enter the password of the mail server.': 'Gib das Passwort des Mailservers ein.',
+  'There is no place named {v1} in this email. Check how it is written.':
+    'In dieser E-Mail gibt es keinen Platzhalter namens {v1}. Prüfe die Schreibweise.',
+  'The text needs the place {v1}, in curly brackets.':
+    'Der Text braucht den Platzhalter {v1}, in geschweiften Klammern.',
+  'Enter the name of the mail server.': 'Gib den Namen des Mailservers ein.',
+  'Enter the port.': 'Gib den Port ein.',
+  'Enter the sender.': 'Gib den Absender ein.',
+  'Enter a subject.': 'Gib einen Betreff ein.',
+  'Enter a text.': 'Gib einen Text ein.',
+  '{name} changed how this server sends email': '{name} hat geändert, wie dieser Server E-Mails sendet',
+  'Leave it empty to keep the saved password.': 'Leer lassen, um das gespeicherte Passwort zu behalten.',
+  'Changed how this server sends email': 'Geändert, wie dieser Server E-Mails sendet',
+  'Forgot the mail server that was set up in the app': 'Den in der App eingerichteten Mailserver entfernt',
+  'Changed the words of an email': 'Den Text einer E-Mail geändert',
+  Preview: 'Vorschau',
+  'With made-up names and links.': 'Mit erfundenen Namen und Links.',
 } satisfies Texts;
