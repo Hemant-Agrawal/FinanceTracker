@@ -22,11 +22,15 @@ class AccountTile extends StatelessWidget {
     required this.accounts,
     required this.onChosen,
     this.isFixed = false,
+    this.empty = '',
     super.key,
   });
 
   final String label;
-  final Account account;
+
+  /// Nothing until one is chosen. Then it says [empty].
+  final Account? account;
+  final String empty;
   final List<Account> accounts;
   final bool isFixed;
   final ValueChanged<String> onChosen;
@@ -40,16 +44,19 @@ class AccountTile extends StatelessWidget {
     }
 
     return ChoiceTile(
-      icon: picture(account),
+      icon: switch (account) {
+        final account? => picture(account),
+        _ => const IconTile(icon: LucideIcons.landmark, tint: 0),
+      },
       label: label,
-      value: account.name,
+      value: account?.name ?? empty,
       onTap: isFixed
           ? null
           : () async {
               final chosen = await chooseFrom<String>(
                 context,
                 title: label,
-                chosen: account.id,
+                chosen: account?.id,
                 choices: [
                   for (final account in accounts)
                     Choice(

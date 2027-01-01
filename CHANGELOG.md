@@ -23,6 +23,9 @@ What people notice in each version. The release takes its notes from here, and t
   - **Reports**, by month, financial year or calendar year: where the money went, where it came from, and what changed. A tap shows the transactions behind a number.
   - **Custom dashboards**, the same ones as on the website, with numbers, charts, tables and notes. You can start from an example, and add, change and move cards.
   - **Bank check**, for fees, double payments, dearer subscriptions and interest that is too low.
+  - **To check**, for payments from statements and bank messages that the app was not sure about. Home and the list of transactions say how many there are.
+  - **Statements**, with the original files you imported and the passwords that open them.
+  - **Photos and PDFs** of a transaction, from the camera, your photos or your files. Where a photo was taken is not sent along.
 - **A second address for home:** the app for Android and iOS can go straight to your server in your home network, and use its usual address everywhere else. It switches by itself, and needs neither your location nor the name of your Wi-Fi. Set it under **Home network** in the menu of the app. See [HTTPS and a domain](https://hemant-agrawal.github.io/RicheButler/docs/server/https/).
 - **Get the app** under **Settings** downloads the app for Android, and shows how to add the website to the home screen of an iPhone. The app has its own version, apart from that of the server.
 

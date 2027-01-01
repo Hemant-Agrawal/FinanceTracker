@@ -222,6 +222,8 @@ class ApiClient {
           return AssetValue.fromJson(value);
         case 'AssetValueInput':
           return AssetValueInput.fromJson(value);
+        case 'Attachment':
+          return Attachment.fromJson(value);
         case 'BankCheck':
           return BankCheck.fromJson(value);
         case 'BankFinding':
@@ -312,6 +314,8 @@ class ApiClient {
           return Contact.fromJson(value);
         case 'ContactInviteInput':
           return ContactInviteInput.fromJson(value);
+        case 'Counted':
+          return Counted.fromJson(value);
         case 'CreatedAsset':
           return CreatedAsset.fromJson(value);
         case 'CreatedLink':
@@ -368,6 +372,10 @@ class ApiClient {
           return ExpiringPoints.fromJson(value);
         case 'FamilyInput':
           return FamilyInput.fromJson(value);
+        case 'FilePassword':
+          return FilePassword.fromJson(value);
+        case 'FilePasswordInput':
+          return FilePasswordInput.fromJson(value);
         case 'FindingInput':
           return FindingInput.fromJson(value);
         case 'FinishedInput':
@@ -488,6 +496,8 @@ class ApiClient {
           return Me.fromJson(value);
         case 'Member':
           return Member.fromJson(value);
+        case 'MessageDoubt':
+          return MessageDoubtTypeTransformer().decode(value);
         case 'Milestone':
           return Milestone.fromJson(value);
         case 'MilestoneKind':
@@ -496,6 +506,8 @@ class ApiClient {
           return MoneyMatch.fromJson(value);
         case 'NameInput':
           return NameInput.fromJson(value);
+        case 'NamedStatement':
+          return NamedStatement.fromJson(value);
         case 'NetWorth':
           return NetWorth.fromJson(value);
         case 'NetWorthGroup':
@@ -518,6 +530,8 @@ class ApiClient {
           return NewTransactionInput.fromJson(value);
         case 'NotificationCategory':
           return NotificationCategoryTypeTransformer().decode(value);
+        case 'OpenedPassword':
+          return OpenedPassword.fromJson(value);
         case 'OwnMoneyInput':
           return OwnMoneyInput.fromJson(value);
         case 'OwnMoneyState':
@@ -528,6 +542,8 @@ class ApiClient {
           return PaymentStatusTypeTransformer().decode(value);
         case 'PayoutInput':
           return PayoutInput.fromJson(value);
+        case 'PlaceInput':
+          return PlaceInput.fromJson(value);
         case 'PointsBalance':
           return PointsBalance.fromJson(value);
         case 'Portfolio':
@@ -568,6 +584,8 @@ class ApiClient {
           return ReportPeriodTypeTransformer().decode(value);
         case 'ReportSpending':
           return ReportSpending.fromJson(value);
+        case 'ReviewInput':
+          return ReviewInput.fromJson(value);
         case 'RewardCard':
           return RewardCard.fromJson(value);
         case 'RewardCycle':
@@ -632,6 +650,8 @@ class ApiClient {
           return Space.fromJson(value);
         case 'SpaceKind':
           return SpaceKindTypeTransformer().decode(value);
+        case 'SpaceQuery':
+          return SpaceQuery.fromJson(value);
         case 'SpaceRole':
           return SpaceRoleTypeTransformer().decode(value);
         case 'SpareMoney':
@@ -648,6 +668,12 @@ class ApiClient {
           return SplitPartInput.fromJson(value);
         case 'SplitPerson':
           return SplitPerson.fromJson(value);
+        case 'StatementAccount':
+          return StatementAccount.fromJson(value);
+        case 'StatementFile':
+          return StatementFile.fromJson(value);
+        case 'StatementOfEntry':
+          return StatementOfEntry.fromJson(value);
         case 'Tag':
           return Tag.fromJson(value);
         case 'TaxEstimate':
@@ -702,6 +728,8 @@ class ApiClient {
           return VaultShareInput.fromJson(value);
         case 'VaultSharesInput':
           return VaultSharesInput.fromJson(value);
+        case 'WaitingMessage':
+          return WaitingMessage.fromJson(value);
         case 'WorthOf':
           return WorthOfTypeTransformer().decode(value);
         default:

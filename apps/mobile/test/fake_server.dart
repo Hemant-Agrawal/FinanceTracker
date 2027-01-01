@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'fake_files.dart';
 import 'fake_insights.dart';
 
 /// Stands in for a RicheButler server, with made-up data. It is as strict as the real one about what it is sent.
@@ -19,6 +20,8 @@ class FakeServer {
   bool isSessionOver = false;
   bool hasPlans = true;
   final insights = FakeInsights();
+  late final files = FakeFiles(this);
+  final phone = FakePhone();
   bool hasFamily = false;
 
   /// What waits for an answer of the person who is signed in: [waiting] fills it.
@@ -207,7 +210,8 @@ class FakeServer {
     if (path == '/api/status') return json({'needsSetup': needsSetup, 'emailReady': true});
     if (request.method != 'GET' && request.headers['origin'] != origin) return refuse(403, 'Wrong origin');
     final cookies = (request.headers['cookie'] ?? '').split('; ');
-    final body = request.body.isEmpty ? null : jsonDecode(request.body) as Map<String, Object?>;
+    final isFile = (request.headers['content-type'] ?? '').startsWith('application/octet-stream');
+    final body = isFile || request.body.isEmpty ? null : jsonDecode(request.body) as Map<String, Object?>;
     // Only a budget for everything has an empty category.
     // So has what someone does not know about an investment.
     final given = {...?body}
@@ -223,6 +227,8 @@ class FakeServer {
       // Something new, or something that is not in the app.
       // For all spaces, or no rate to compare with.
       ..removeWhere((key, _) => path.startsWith('/api/dashboards') || path.startsWith('/api/checks'))
+      // Only a password, or only a hint.
+      ..removeWhere((key, _) => path == '/api/file-passwords')
       ..removeWhere((key, _) => path == '/api/handover/notes' && (key == 'id' || key == 'accountId'));
     if (given.values.contains(null)) return refuse(400, 'null is not allowed');
 
@@ -253,6 +259,8 @@ class FakeServer {
     if (path == '/api/pictures/u1' && picture != null) return http.Response.bytes(picture!, 200);
     final insight = insights.answer(request, body);
     if (insight != null) return insight;
+    final file = files.answer(request, body);
+    if (file != null) return file;
     return switch ((request.method, path)) {
       ('GET', '/api/accounts') => json(accounts),
       ('POST', '/api/accounts') => _addAccount(body!),
@@ -383,7 +391,7 @@ class FakeServer {
   http.Response _page(Uri url) {
     final query = url.queryParameters;
     final all = url.queryParametersAll;
-    final page = int.parse(query['page']!);
+    final page = int.parse(query['page'] ?? '1');
     final size = int.parse(query['pageSize']!);
     bool fits(Map<String, Object?> row) {
       final amount = (row['amount']! as int).abs();
@@ -398,6 +406,7 @@ class FakeServer {
           (query['max'] == null || amount <= int.parse(query['max']!)) &&
           (query['from'] == null || '${row['date']}'.compareTo(query['from']!) >= 0) &&
           (query['to'] == null || '${row['date']}'.compareTo(query['to']!) <= 0) &&
+          (query['review'] != 'true' || row['needsReview'] == true) &&
           (all['only'] == null || (all['only']!.contains('review') && row['needsReview'] == true));
     }
 

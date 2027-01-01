@@ -6,6 +6,7 @@ import 'package:richebutler/api/home_address.dart';
 import 'package:richebutler/api/request_failure.dart';
 import 'package:richebutler/api/server_address.dart';
 import 'package:richebutler/providers/look_provider.dart';
+import 'package:richebutler/providers/phone_files_provider.dart';
 import 'package:richebutler/services/auth_service.dart';
 import 'package:richebutler/services/server_service.dart';
 import 'package:richebutler_api/api.dart' show Me;
@@ -136,6 +137,7 @@ class SessionNotifier extends AsyncNotifier<Session> {
   Future<void> signOut() async {
     final session = _connected;
     await _auth(session).signOut();
+    await ref.read(phoneFilesProvider).forgetOpened();
     state = AsyncData(SignedOut(session.api));
   }
 

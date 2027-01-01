@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -9,6 +11,8 @@ import 'package:richebutler/api/server_address.dart';
 import 'package:richebutler/app.dart';
 import 'package:richebutler/pages/home_page.dart';
 import 'package:richebutler/pages/menu_sheet.dart';
+import 'package:richebutler/providers/phone_files_provider.dart';
+import 'package:richebutler/services/phone_files.dart';
 import 'package:richebutler/services/storage_service.dart';
 import 'package:richebutler/widgets/avatar.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
@@ -470,6 +474,47 @@ void main() {
     await _until(tester, find.byType(FormPage), isGone: true);
   });
 
+  testWidgets('keeps a PDF with a transaction, and saves the password of a file', (tester) async {
+    final name = _newName();
+    await _connect(tester, overrides: [phoneFilesProvider.overrideWithValue(const _PhoneWithPdf())]);
+    await _signIn(tester, _asha);
+    await _openList(tester);
+    await _add(tester, name: name, amount: '20', category: 'Groceries');
+    await _tap(tester, find.text(name));
+    await _bring(tester, find.text('Add a photo or PDF'));
+    await _tap(tester, find.text('Add a photo or PDF'));
+    await _tap(tester, find.text('Choose a PDF'));
+    await _until(tester, find.byTooltip('Delete $_pdfName'));
+    await _bring(tester, find.byTooltip('Delete $_pdfName'));
+    await _tap(tester, find.text(_pdfName));
+    for (var i = 0; i < 50 && _opened.isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(_opened, ['%PDF-1.4 made up']);
+    await _tap(tester, find.byTooltip('Delete $_pdfName'));
+    await _tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text('Delete')));
+    await _until(tester, find.byTooltip('Delete $_pdfName'), isGone: true);
+    await _tap(tester, find.text('Delete'));
+    await _tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text('Delete')));
+    await _until(tester, find.text(name), isGone: true);
+
+    Finder field(String key) => find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText));
+    await _openSection(tester, 'Statements');
+    await _bring(tester, find.widgetWithText(TextButton, 'Add'));
+    await _tap(tester, find.widgetWithText(TextButton, 'Add'));
+    await tester.enterText(field('label'), name);
+    await tester.enterText(field('password'), 'made up $name');
+    await _closeKeyboard(tester);
+    await _tap(tester, find.text('Save'));
+    await _bring(tester, find.text(name));
+    final row = find.ancestor(of: find.text(name), matching: find.byType(Row)).first;
+    await _tap(tester, find.descendant(of: row, matching: find.text('Show')));
+    await _until(tester, find.text('made up $name'));
+    await _tap(tester, find.byTooltip('Delete $name'));
+    await _tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text('Delete')));
+    await _until(tester, find.text(name), isGone: true);
+  });
+
   testWidgets('says what is wrong with an address or login', (tester) async {
     await tester.pumpWidget(richeButler());
     await _until(tester, find.text('Connect to your server'));
@@ -565,8 +610,26 @@ final _rows = find.descendant(of: find.byType(CustomScrollView), matching: find.
 
 String _newName() => 'Test ${DateTime.now().millisecondsSinceEpoch}';
 
-Future<void> _connect(WidgetTester tester) async {
-  await tester.pumpWidget(richeButler());
+const _pdfName = 'made-up.pdf';
+final _opened = <String>[];
+
+/// The pages on which a phone lets someone choose a file belong to the phone, so a test cannot tap there.
+class _PhoneWithPdf extends PhoneFiles {
+  const _PhoneWithPdf();
+
+  @override
+  Future<PhoneFile?> choosePdf() async => PhoneFile(_pdfName, utf8.encode('%PDF-1.4 made up'));
+
+  /// Another app would cover this one for the rest of the test.
+  @override
+  Future<void> open(PhoneFile file) async => _opened.add(utf8.decode(file.bytes));
+
+  @override
+  Future<void> forgetOpened() async {}
+}
+
+Future<void> _connect(WidgetTester tester, {List<Override> overrides = const []}) async {
+  await tester.pumpWidget(richeButler(overrides: overrides));
   await _until(tester, find.text('Connect to your server'));
   await tester.enterText(find.byType(TextField), _server);
   await _tap(tester, find.text('Continue'));

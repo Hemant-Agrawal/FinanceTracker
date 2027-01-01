@@ -20,15 +20,19 @@ import 'package:richebutler/pages/menu_sheet.dart';
 import 'package:richebutler/pages/people_forms.dart';
 import 'package:richebutler/pages/people_page.dart';
 import 'package:richebutler/pages/reports_page.dart';
+import 'package:richebutler/pages/review_page.dart';
 import 'package:richebutler/pages/settle_form.dart';
 import 'package:richebutler/pages/split_form.dart';
 import 'package:richebutler/pages/split_friend_page.dart';
 import 'package:richebutler/pages/split_group_page.dart';
 import 'package:richebutler/pages/split_people_page.dart';
 import 'package:richebutler/pages/splitting_page.dart';
+import 'package:richebutler/pages/statements_page.dart';
 import 'package:richebutler/providers/look_provider.dart';
+import 'package:richebutler/providers/phone_files_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/services/dashboard_layout.dart';
+import 'package:richebutler/services/phone_files.dart';
 import 'package:richebutler/services/splitting_service.dart';
 import 'package:richebutler/services/storage_service.dart';
 import 'package:richebutler/utils/day.dart';
@@ -1903,6 +1907,122 @@ void main() {
     });
   }
 
+  testWidgets('asks about what came in by itself, once each', (tester) async {
+    final server = FakeServer()..files.waiting();
+    await _home(tester, server);
+    await tester.tap(find.textContaining('6 new payments'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('far more than you usually pay'), findsOneWidget);
+    await _shoot(tester, 'review');
+
+    // The bank names a known account, so one tap is enough.
+    await _tap(tester, 'Add it');
+    expect(server.sent('POST', '/api/messages/m1/account'), {'accountId': FakeServer.bank});
+    expect(find.text('Fresh Fields'), findsNothing);
+    final save = find.widgetWithText(FilledButton, 'Save').first;
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+    await tester.tap(find.text('Choose the account').first);
+    await tester.pumpAndSettle();
+    // Nothing in another currency, and no funds.
+    expect(find.text('Travel dollars'), findsNothing);
+    await _tap(tester, 'ICICI Credit Card');
+    expect(find.textContaining('Messages about 9999 go there'), findsOneWidget);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(server.sent('POST', '/api/messages/m2/account'), {'accountId': FakeServer.card});
+    await _tap(tester, 'Leave out');
+    expect(server.log, contains('DELETE /api/messages/m3'));
+
+    expect(find.text('Are these 3 right?'), findsOneWidget);
+    await _tap(tester, 'Groceries');
+    await _tap(tester, 'Travel');
+    await _tap(tester, 'Always put “Blinkit” into Travel');
+    await _shoot(tester, 'review-rows');
+    await tester.tap(find.widgetWithText(FilledButton, 'Right').first);
+    await tester.pumpAndSettle();
+    expect(server.sent('POST', '/api/review/t1'), {'category': 'Travel', 'always': 'Blinkit'});
+    await _tap(tester, 'All are right');
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('All are right')));
+    await tester.pumpAndSettle();
+    expect(server.sent('POST', '/api/review/all'), {'space': 'all'});
+    expect(find.text('Nothing to check'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('to check'), findsNothing);
+  });
+
+  testWidgets('keeps a photo and a PDF with a transaction, and opens the statement it came from', (tester) async {
+    final server = FakeServer()..files.kept();
+    await _home(tester, server);
+    await _tap(tester, 'Transactions');
+    await _tap(tester, 'Swiggy');
+    Future<void> add(String how) async {
+      await _scrollTo(tester, find.text('Add a photo or PDF'));
+      await _tap(tester, 'Add a photo or PDF');
+      await _tap(tester, how);
+    }
+
+    server.phone.problem = PhoneFileProblem.refused;
+    await add('Take a photo');
+    expect(find.textContaining('could not be opened. Look in the settings'), findsOneWidget);
+    server.phone.problem = null;
+    await add('Take a photo');
+    await add('Choose a PDF');
+    final sent = server.requests.where((request) => request.method == 'POST').toList();
+    expect([for (final request in sent) request.url.queryParameters['name']], ['receipt.png', 'warranty.pdf']);
+    expect(sent.first.bodyBytes, server.phone.photo!.bytes);
+    await _shoot(tester, 'files');
+
+    await _tap(tester, 'warranty.pdf');
+    await _tap(tester, 'HDFC December 2026.pdf');
+    expect([for (final file in server.phone.opened) file.name], ['warranty.pdf', 'HDFC December 2026.pdf']);
+    await tester.tap(find.byTooltip('Delete receipt.png'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Delete')));
+    await tester.pumpAndSettle();
+    expect(server.log, contains('DELETE /api/files/f1'));
+    expect(find.byTooltip('Delete receipt.png'), findsNothing);
+  });
+
+  testWidgets('lists the kept statements, and saves the passwords that open them', (tester) async {
+    final server = FakeServer()..files.kept();
+    await _home(tester, server);
+    await _openSection(tester, 'Statements');
+    await _shoot(tester, 'statements');
+    await _tap(tester, 'Card.csv');
+    expect(server.phone.opened.single.name, 'Card.csv');
+    await _tap(tester, 'All accounts');
+    await _tap(tester, 'HDFC Savings');
+    expect(find.text('Card.csv'), findsNothing);
+    await tester.tap(find.byTooltip('Delete HDFC December 2026.pdf'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Delete')));
+    await tester.pumpAndSettle();
+    expect(server.log, contains('DELETE /api/statements/s1'));
+    expect(find.text('Card.csv'), findsOneWidget);
+
+    await _scrollTo(tester, find.text('CAS'));
+    expect(find.text('made-up 12'), findsNothing);
+    await _tap(tester, 'Show');
+    expect(find.text('made-up 12'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 31));
+    expect(find.text('made-up 12'), findsNothing);
+    await _toTop(tester);
+    await _scrollTo(tester, find.widgetWithText(TextButton, 'Add'));
+    await tester.tap(find.widgetWithText(TextButton, 'Add'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_field('label'), 'Axis card');
+    await tester.enterText(_field('hint'), 'Date of birth');
+    await _shoot(tester, 'file-password');
+    await _tap(tester, 'Save');
+    expect(server.sent('POST', '/api/file-passwords'), {
+      'label': 'Axis card',
+      'password': null,
+      'hint': 'Date of birth',
+    });
+    await _scrollTo(tester, find.text('Axis card'));
+  });
+
   for (final (language, scale) in [('hi', 1.5), ('de', 3.1), ('es', 1.5), ('fr', 1.5)]) {
     testWidgets('fits accounts and cards on a small phone with large text in $language', (tester) async {
       tester.platformDispatcher.localesTestValue = [Locale(language)];
@@ -2113,6 +2233,30 @@ void main() {
     });
   }
 
+  for (final (language, scale) in [('hi', 1.5), ('de', 2.0), ('es', 3.1), ('fr', 1.5)]) {
+    testWidgets('fits what is to check, files and statements with large text in $language', (tester) async {
+      tester.platformDispatcher.localesTestValue = [Locale(language)];
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      final server = FakeServer();
+      server.files
+        ..waiting()
+        ..kept();
+      await _home(tester, server, size: const Size(320, 568));
+      for (final (name, page) in [('review', const ReviewPage()), ('statements', const StatementsPage())]) {
+        tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: (_) => page));
+        await tester.pumpAndSettle();
+        expect(find.byType(Problem), findsNothing);
+        await _shoot(tester, 'small-$name-$language');
+        for (var i = 0; i < 12; i++) {
+          await tester.drag(find.byType(ListView).hitTestable().last, const Offset(0, -400));
+          await tester.pumpAndSettle();
+          if (i == 1) await _shoot(tester, 'small-$name-$language-2');
+        }
+      }
+    });
+  }
+
   for (final language in ['en', 'hi', 'de']) {
     testWidgets('fits the largest text of an iPhone in $language', (tester) async {
       tester.platformDispatcher.localesTestValue = [Locale(language)];
@@ -2148,7 +2292,10 @@ Future<void> _open(WidgetTester tester, FakeServer server, {Size size = const Si
   await tester.pumpWidget(
     RepaintBoundary(
       key: _picture,
-      child: richeButler(look: look, overrides: [httpProvider.overrideWithValue(server.client)]),
+      child: richeButler(
+        look: look,
+        overrides: [httpProvider.overrideWithValue(server.client), phoneFilesProvider.overrideWithValue(server.phone)],
+      ),
     ),
   );
   await tester.pumpAndSettle();

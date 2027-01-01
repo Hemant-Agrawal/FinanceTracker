@@ -8,9 +8,11 @@ import 'package:richebutler/pages/asset_page.dart';
 import 'package:richebutler/pages/card_bill.dart';
 import 'package:richebutler/pages/entry_page.dart';
 import 'package:richebutler/pages/loan_page.dart';
+import 'package:richebutler/pages/statements_page.dart';
 import 'package:richebutler/pages/transactions_page.dart';
 import 'package:richebutler/pages/vault_form.dart';
 import 'package:richebutler/pages/vault_page.dart';
+import 'package:richebutler/providers/files_provider.dart';
 import 'package:richebutler/providers/money_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/providers/vault_provider.dart';
@@ -26,7 +28,8 @@ import 'package:richebutler/widgets/filter_pill.dart';
 import 'package:richebutler/widgets/form_page.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler/widgets/wealth_parts.dart';
-import 'package:richebutler_api/api.dart' show Account, AccountHolds, AccountKind, AssetKind, ForeignAmount, VaultKind;
+import 'package:richebutler_api/api.dart'
+    show Account, AccountHolds, AccountKind, AssetKind, ForeignAmount, StatementFile, VaultKind;
 
 /// One account: what is in it, what can be done with it, and its transactions.
 class AccountPage extends ConsumerWidget {
@@ -137,6 +140,13 @@ class _Head extends ConsumerWidget {
                 label: texts.checkBank,
                 form: CheckForm(account),
               ),
+            if (ref.watch(statementsProvider(account.id)).value?.isNotEmpty ?? false)
+              FilterPill(
+                icon: LucideIcons.fileText,
+                label: texts.statements,
+                isOn: false,
+                onTap: () => openSheet(context, _Statements(account.id)),
+              ),
             if (hasMessages && isBankOrCard && account.canEdit && account.foreign == null)
               _Action(icon: LucideIcons.messageSquareText, label: texts.bankMessages, form: EndingsForm(account)),
           ],
@@ -168,6 +178,43 @@ class _Head extends ConsumerWidget {
         ),
       ],
     ];
+  }
+}
+
+/// The newest statements of an account.
+class _Statements extends ConsumerWidget {
+  const _Statements(this.accountId);
+
+  final String accountId;
+
+  static const _shown = 5;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final texts = Texts.of(context);
+    final files = ref.watch(statementsProvider(accountId)).value ?? const <StatementFile>[];
+    return SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Sizes.side, 0, 8, 8),
+            child: Row(
+              children: [
+                Expanded(child: Heading(texts.statements, style: context.styles.titleMedium)),
+                TextButton(
+                  onPressed: () => (Navigator.of(
+                    context,
+                  )..pop()).push(MaterialPageRoute<void>(builder: (_) => const StatementsPage())),
+                  child: Text(texts.seeAll),
+                ),
+              ],
+            ),
+          ),
+          for (final file in files.take(_shown)) StatementRow(file, isShort: true, key: ValueKey(file.id)),
+        ],
+      ),
+    );
   }
 }
 

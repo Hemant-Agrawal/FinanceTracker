@@ -1,0 +1,118 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart' show immutable;
+import 'package:flutter/services.dart' show PlatformException;
+import 'package:image_picker/image_picker.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:richebutler/services/photo_details.dart';
+
+/// A file that was chosen on the phone.
+@immutable
+class PhoneFile {
+  const PhoneFile(this.name, this.bytes);
+
+  final String name;
+  final Uint8List bytes;
+}
+
+enum PhoneFileProblem {
+  /// The phone said no, such as to the use of the camera.
+  refused,
+
+  /// A kind of picture that cannot be used.
+  notReadable,
+
+  /// Nothing on the phone opens this kind of file.
+  noApp,
+}
+
+class PhoneFileFailure implements Exception {
+  const PhoneFileFailure(this.problem);
+
+  final PhoneFileProblem problem;
+}
+
+/// The camera, the photos and the files of the phone. All of it is asked for through the phone's own pages, so the app
+/// only ever sees what someone chose.
+class PhoneFiles {
+  const PhoneFiles();
+
+  /// Small print stays readable, and a photo of 8 MB becomes one of about 400 KB. The same as in the browser.
+  static const _longest = 2000.0;
+  static const _quality = 82;
+
+  /// Empty when nothing was chosen.
+  Future<PhoneFile?> takePhoto() => _photo(ImageSource.camera);
+
+  Future<PhoneFile?> choosePhoto() => _photo(ImageSource.gallery);
+
+  Future<PhoneFile?> _photo(ImageSource source) async {
+    final XFile? photo;
+    try {
+      photo = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: _longest,
+        maxHeight: _longest,
+        imageQuality: _quality,
+        // Or the phone would ask for all photos.
+        requestFullMetadata: false,
+      );
+    } on PlatformException {
+      throw const PhoneFileFailure(PhoneFileProblem.refused);
+    }
+    if (photo == null) return null;
+    final bytes = withoutDetails(await photo.readAsBytes());
+    if (bytes == null) throw const PhoneFileFailure(PhoneFileProblem.notReadable);
+    await _forget(photo);
+    return PhoneFile(photo.name, bytes);
+  }
+
+  Future<PhoneFile?> choosePdf() => _choose(
+    const XTypeGroup(
+      label: 'PDF',
+      extensions: ['pdf'],
+      mimeTypes: ['application/pdf'],
+      uniformTypeIdentifiers: ['com.adobe.pdf'],
+    ),
+  );
+
+  Future<PhoneFile?> _choose(XTypeGroup kind) async {
+    final file = await openFile(acceptedTypeGroups: [kind]);
+    if (file == null) return null;
+    final chosen = PhoneFile(file.name, await file.readAsBytes());
+    await _forget(file);
+    return chosen;
+  }
+
+  /// The phone hands over a copy. It is not needed once it was read.
+  static Future<void> _forget(XFile file) async {
+    try {
+      final own = (await getTemporaryDirectory()).parent.path;
+      if (file.path.startsWith(own)) await File(file.path).delete();
+    } on FileSystemException {
+      // The phone clears its own copies later.
+      return;
+    }
+  }
+
+  static Future<Directory> _opened() async => Directory('${(await getTemporaryDirectory()).path}/opened');
+
+  /// Shows a file in another app. That needs a copy, which stays only until the next one, or the next start.
+  Future<void> open(PhoneFile file) async {
+    await forgetOpened();
+    final folder = await (await _opened()).create(recursive: true);
+    final copy = File('${folder.path}/${file.name.replaceAll(RegExp(r'[/\\\x00-\x1f]'), ' ')}');
+    await copy.writeAsBytes(file.bytes, flush: true);
+    final result = await OpenFilex.open(copy.path);
+    if (result.type != ResultType.done) throw const PhoneFileFailure(PhoneFileProblem.noApp);
+  }
+
+  Future<void> forgetOpened() async {
+    final folder = await _opened();
+    // Statements are private, so none may stay on the phone.
+    if (folder.existsSync()) await folder.delete(recursive: true);
+  }
+}

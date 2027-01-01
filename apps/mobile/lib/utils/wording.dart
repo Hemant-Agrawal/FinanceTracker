@@ -1,3 +1,4 @@
+import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler_api/api.dart';
 
@@ -68,6 +69,20 @@ String fixedName(Texts texts, String name) => switch (name) {
   'Another space' => texts.anotherSpace,
   _ => name.startsWith(_place) ? name.substring(_place.length) : name,
 };
+
+/// Words in the middle of a sentence that stand out.
+List<TextSpan> strongIn(String Function(String strong) sentence, String strong) {
+  const place = '\u0000';
+  final [before, after] = sentence(place).split(place);
+  return [
+    TextSpan(text: before),
+    TextSpan(
+      text: strong,
+      style: const TextStyle(fontWeight: FontWeight.w700),
+    ),
+    TextSpan(text: after),
+  ];
+}
 
 String spaceTitle(Texts texts, String name) => name == 'Private' ? texts.private : name;
 

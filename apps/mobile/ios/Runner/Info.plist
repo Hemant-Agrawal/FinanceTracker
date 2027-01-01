@@ -40,6 +40,10 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>RicheButler takes a photo of a receipt when you ask it to.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>RicheButler only gets the photos you choose.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>RicheButler connects to your own server, which may stand in your home network.</string>
 	<key>UIApplicationSceneManifest</key>

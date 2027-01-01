@@ -25,11 +25,17 @@ class SessionClient extends http.BaseClient {
   final Future<void> Function(Map<String, String> cookies) onCookies;
 
   @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+  Future<http.StreamedResponse> send(http.BaseRequest original) async {
     // The session must never reach another computer.
-    if (request is! http.Request || request.url.origin != route.main.origin) {
-      throw const RequestFailure(FailureKind.notUnderstood);
-    }
+    if (original.url.origin != route.main.origin) throw const RequestFailure(FailureKind.notUnderstood);
+    final request = switch (original) {
+      http.Request() => original,
+      // A file. It is small enough to hold, and then it can be sent like everything else.
+      _ =>
+        http.Request(original.method, original.url)
+          ..headers.addAll(original.headers)
+          ..bodyBytes = await original.finalize().toBytes(),
+    };
     final way = await route.pick();
     try {
       return await _sendBy(way, request);
@@ -44,6 +50,12 @@ class SessionClient extends http.BaseClient {
       return _sendBy(other, request);
     }
   }
+
+  /// Bytes in a second on a bad connection.
+  static const _slowest = 30 * 1024;
+
+  /// Files take longer, in both directions.
+  Duration _patience(int? bytes) => timeout + Duration(seconds: (bytes ?? 0) ~/ _slowest);
 
   Future<http.StreamedResponse> _sendBy(Way way, http.Request original) async {
     final to = way.address.uri;
@@ -61,7 +73,8 @@ class SessionClient extends http.BaseClient {
 
     final http.Response response;
     try {
-      response = await inner.send(request).then(http.Response.fromStream).timeout(timeout);
+      final started = await inner.send(request).timeout(_patience(original.bodyBytes.length));
+      response = await http.Response.fromStream(started).timeout(_patience(started.contentLength));
     } on HandshakeException catch (error) {
       final isUntrusted = '$error'.contains('CERTIFICATE_VERIFY_FAILED');
       throw RequestFailure(isUntrusted ? FailureKind.certificate : FailureKind.unreachable);

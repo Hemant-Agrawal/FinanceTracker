@@ -56,6 +56,12 @@
     },
     {
       "name": "Insights"
+    },
+    {
+      "name": "Review"
+    },
+    {
+      "name": "Files"
     }
   ],
   "paths": {
@@ -6659,6 +6665,803 @@
           }
         }
       }
+    },
+    "/api/review/count": {
+      "get": {
+        "operationId": "countReview",
+        "tags": ["Review"],
+        "summary": "How much came in by itself and waits for a look",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Counted"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/review/all": {
+      "post": {
+        "operationId": "confirmAll",
+        "tags": ["Review"],
+        "summary": "All transactions that wait are right",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpaceQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Counted"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/review/{id}": {
+      "post": {
+        "operationId": "confirmReview",
+        "tags": ["Review"],
+        "summary": "A transaction is right, with the category that was chosen",
+        "description": "`always` is the text from which a rule is made for the ones to come.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/messages": {
+      "get": {
+        "operationId": "listWaitingMessages",
+        "tags": ["Review"],
+        "summary": "Payments from bank messages and mail that are not added yet",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WaitingMessage"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/messages/{id}/account": {
+      "post": {
+        "operationId": "placeMessage",
+        "tags": ["Review"],
+        "summary": "Add one to an account, and the later ones of the same account or card",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Counted"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/messages/{id}": {
+      "delete": {
+        "operationId": "ignoreMessage",
+        "tags": ["Review"],
+        "summary": "Leave one out",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/transactions/{id}/files": {
+      "get": {
+        "operationId": "listFiles",
+        "tags": ["Files"],
+        "summary": "Photos and PDFs kept with a transaction",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Attachment"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "post": {
+        "operationId": "addFile",
+        "tags": ["Files"],
+        "summary": "Keep a photo or PDF with a transaction, up to 5 MB",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "description": "What the file is called.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Added"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/files/{id}": {
+      "get": {
+        "operationId": "readFile",
+        "tags": ["Files"],
+        "summary": "One of them",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeFile",
+        "tags": ["Files"],
+        "summary": "Delete one",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/statements": {
+      "get": {
+        "operationId": "listStatements",
+        "tags": ["Files"],
+        "summary": "The original files this person imported",
+        "parameters": [
+          {
+            "name": "account",
+            "in": "query",
+            "description": "Only these accounts by their ids, on either side.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StatementFile"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "post": {
+        "operationId": "keepStatement",
+        "tags": ["Files"],
+        "summary": "Keep the original after an import, up to 15 MB",
+        "description": "Needs one of `import`, `holdings` and `account`.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "description": "What the file is called.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "import",
+            "in": "query",
+            "description": "The import it belongs to, by its id.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "holdings",
+            "in": "query",
+            "description": "The import of holdings it belongs to, by its id.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "account",
+            "in": "query",
+            "description": "Only these accounts by their ids, on either side.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Added"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/statements/{id}": {
+      "get": {
+        "operationId": "readStatement",
+        "tags": ["Files"],
+        "summary": "One of them, exactly as it came",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeStatement",
+        "tags": ["Files"],
+        "summary": "Delete one. What was imported from it stays",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/transactions/{id}/statement": {
+      "get": {
+        "operationId": "getStatementOf",
+        "tags": ["Files"],
+        "summary": "The statement a transaction came from",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementOfEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/file-passwords": {
+      "get": {
+        "operationId": "listFilePasswords",
+        "tags": ["Files"],
+        "summary": "Names and hints of the saved passwords of files",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FilePassword"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      },
+      "post": {
+        "operationId": "saveFilePassword",
+        "tags": ["Files"],
+        "summary": "Save a password or a hint. One with the same name is replaced",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FilePasswordInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Added"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/file-passwords/open": {
+      "post": {
+        "operationId": "openFilePasswords",
+        "tags": ["Files"],
+        "summary": "The passwords themselves, to open a file with",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OpenedPassword"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/file-passwords/{id}": {
+      "delete": {
+        "operationId": "removeFilePassword",
+        "tags": ["Files"],
+        "summary": "Forget one",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7236,6 +8039,30 @@
           }
         },
         "required": ["date", "value", "invested"]
+      },
+      "Attachment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "description": "In bytes.",
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          }
+        },
+        "required": ["id", "name", "type", "size", "createdAt"]
       },
       "BankCheck": {
         "type": "object",
@@ -8368,6 +9195,16 @@
         },
         "required": ["spaceId", "role", "userId"]
       },
+      "Counted": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": ["count"]
+      },
       "CreatedAsset": {
         "type": "object",
         "properties": {
@@ -9070,6 +9907,50 @@
           }
         },
         "required": ["familyId"]
+      },
+      "FilePassword": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "hint": {
+            "nullable": true,
+            "type": "string"
+          },
+          "hasPassword": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          }
+        },
+        "required": ["id", "label", "hint", "hasPassword", "savedAt"]
+      },
+      "FilePasswordInput": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "password": {
+            "nullable": true,
+            "type": "string",
+            "maxLength": 200
+          },
+          "hint": {
+            "nullable": true,
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": ["label", "password", "hint"]
       },
       "FindingInput": {
         "type": "object",
@@ -10572,6 +11453,10 @@
         },
         "required": ["userId", "name", "email", "role"]
       },
+      "MessageDoubt": {
+        "type": "string",
+        "enum": ["sender", "repeat", "large"]
+      },
       "Milestone": {
         "type": "object",
         "properties": {
@@ -10639,6 +11524,21 @@
           }
         },
         "required": ["name"]
+      },
+      "NamedStatement": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isLocked": {
+            "type": "boolean"
+          }
+        },
+        "required": ["id", "name", "isLocked"]
       },
       "NetWorth": {
         "type": "object",
@@ -10940,6 +11840,18 @@
         "type": "string",
         "enum": ["security", "people", "backup", "bills", "approvals", "updates"]
       },
+      "OpenedPassword": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "password"]
+      },
       "OwnMoneyInput": {
         "type": "object",
         "properties": {
@@ -11008,6 +11920,16 @@
           }
         },
         "required": ["toAccountId", "amount"]
+      },
+      "PlaceInput": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["accountId"]
       },
       "PointsBalance": {
         "type": "object",
@@ -11427,6 +12349,25 @@
           }
         },
         "required": ["name", "amount", "before"]
+      },
+      "ReviewInput": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "always": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          }
+        }
       },
       "RewardCard": {
         "type": "object",
@@ -12257,6 +13198,15 @@
         "type": "string",
         "enum": ["private", "family", "group"]
       },
+      "SpaceQuery": {
+        "type": "object",
+        "properties": {
+          "space": {
+            "default": "all",
+            "type": "string"
+          }
+        }
+      },
       "SpaceRole": {
         "type": "string",
         "enum": ["owner", "editor", "viewer"]
@@ -12477,6 +13427,78 @@
           }
         },
         "required": ["id", "name", "userId", "isMember", "invited", "balance"]
+      },
+      "StatementAccount": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "name"]
+      },
+      "StatementFile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "description": "In bytes.",
+            "format": "int64"
+          },
+          "isLocked": {
+            "type": "boolean",
+            "description": "Needs the password of the bank to be opened."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementAccount"
+            }
+          },
+          "from": {
+            "nullable": true,
+            "description": "First day of what was imported from it.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "to": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          }
+        },
+        "required": ["id", "name", "type", "size", "isLocked", "createdAt", "accounts", "from", "to"]
+      },
+      "StatementOfEntry": {
+        "type": "object",
+        "properties": {
+          "statement": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NamedStatement"
+              }
+            ]
+          }
+        },
+        "required": ["statement"]
       },
       "Tag": {
         "type": "object",
@@ -13308,6 +14330,47 @@
           }
         },
         "required": ["shares"]
+      },
+      "WaitingMessage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Below zero for money out.",
+            "format": "int64"
+          },
+          "payee": {
+            "type": "string"
+          },
+          "ending": {
+            "nullable": true,
+            "description": "Last digits of the account or card.",
+            "type": "string"
+          },
+          "doubt": {
+            "nullable": true,
+            "description": "sender: nobody can say that it is from the bank. repeat: looks like one that is there. large: unusually much.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MessageDoubt"
+              }
+            ]
+          },
+          "accountId": {
+            "nullable": true,
+            "description": "The account its last digits belong to, when that is known.",
+            "type": "string"
+          }
+        },
+        "required": ["id", "date", "amount", "payee", "ending", "doubt", "accountId"]
       },
       "WorthOf": {
         "type": "string",

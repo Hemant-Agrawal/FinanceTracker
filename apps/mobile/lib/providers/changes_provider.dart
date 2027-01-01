@@ -1,20 +1,24 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:richebutler/api/request_failure.dart';
+import 'package:richebutler/providers/files_provider.dart';
 import 'package:richebutler/providers/handover_provider.dart';
 import 'package:richebutler/providers/insights_provider.dart';
 import 'package:richebutler/providers/money_provider.dart';
 import 'package:richebutler/providers/people_provider.dart';
 import 'package:richebutler/providers/planning_provider.dart';
+import 'package:richebutler/providers/review_provider.dart';
 import 'package:richebutler/providers/rewards_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/providers/splitting_provider.dart';
 import 'package:richebutler/providers/vault_provider.dart';
 import 'package:richebutler/providers/wealth_provider.dart';
+import 'package:richebutler/services/files_service.dart';
 import 'package:richebutler/services/handover_service.dart';
 import 'package:richebutler/services/insights_service.dart';
 import 'package:richebutler/services/money_service.dart';
 import 'package:richebutler/services/people_service.dart';
 import 'package:richebutler/services/planning_service.dart';
+import 'package:richebutler/services/review_service.dart';
 import 'package:richebutler/services/rewards_service.dart';
 import 'package:richebutler/services/splitting_service.dart';
 import 'package:richebutler/services/vault_service.dart';
@@ -51,6 +55,12 @@ class Changes {
 
   Future<void> insights(Future<void> Function(InsightsService service) change) =>
       _run(change(_ref.read(insightsServiceProvider)));
+
+  Future<void> review(Future<void> Function(ReviewService service) change) =>
+      _run(change(_ref.read(reviewServiceProvider)));
+
+  Future<void> files(Future<void> Function(FilesService service) change) =>
+      _run(change(_ref.read(filesServiceProvider)));
 
   /// Who is in a space also decides which spaces someone has.
   Future<void> people(Future<void> Function(PeopleService service) change) async {
@@ -111,6 +121,13 @@ class Changes {
       reportProvider,
       cardDataProvider,
       bankCheckProvider,
+      reviewCountProvider,
+      unsureProvider,
+      waitingMessagesProvider,
+      attachmentsProvider,
+      statementsProvider,
+      statementOfProvider,
+      filePasswordsProvider,
     ]) {
       _ref.invalidate(provider);
     }
