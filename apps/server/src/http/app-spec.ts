@@ -46,6 +46,7 @@ inputNames
   .add(input.goalEntryInput, { id: 'GoalEntryInput' })
   // These become single parameters, not classes.
   .add(input.spaceQuery, { id: 'SpaceQuery' })
+  .add(input.homeProofQuery, { id: 'HomeProofQuery' })
   .add(input.todayQuery, { id: 'TodayQuery' })
   .add(input.usualQuery, { id: 'UsualQuery' })
   .add(input.calendarQuery, { id: 'CalendarQuery' })
@@ -67,6 +68,8 @@ const FIELD_NOTES: Record<string, string> = {
 };
 const QUERY_NOTES: Record<string, string> = {
   space: '`all`, or the id of a space.',
+  user: 'The id of the person whose key is used.',
+  nonce: 'Random, and new for every question. 16 to 64 letters and digits.',
   today: 'The day it is where the person is, as YYYY-MM-DD.',
   from: 'First day to include, as YYYY-MM-DD.',
   to: 'Last day to include, as YYYY-MM-DD.',
@@ -206,6 +209,29 @@ export const OPERATIONS: Operation[] = [
     status: 200,
     answer: answer.serverStatus,
     errors: [],
+  },
+  {
+    id: 'getHomeProof',
+    method: 'get',
+    path: '/api/home-proof',
+    tag: 'Server',
+    summary: 'Shows a phone in the home network that this is its server, before it sends the login',
+    description: 'Only answers requests that stayed inside a private network.',
+    isPublic: true,
+    query: input.homeProofQuery,
+    status: 200,
+    answer: answer.homeProof,
+    errors: [400, 403],
+  },
+  {
+    id: 'getHomeKey',
+    method: 'get',
+    path: '/api/home-key',
+    tag: 'Server',
+    summary: 'The key with which a phone recognises this server in the home network',
+    status: 200,
+    answer: answer.homeKey,
+    errors: [401, 403],
   },
   {
     id: 'signIn',

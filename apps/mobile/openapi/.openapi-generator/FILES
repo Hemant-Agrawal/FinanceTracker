@@ -57,6 +57,8 @@ lib/model/goal_entry.dart
 lib/model/goal_entry_input.dart
 lib/model/goal_input.dart
 lib/model/goal_share.dart
+lib/model/home_key.dart
+lib/model/home_proof.dart
 lib/model/last_payment.dart
 lib/model/loan_payment_kind.dart
 lib/model/me.dart

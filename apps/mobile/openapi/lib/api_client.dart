@@ -266,6 +266,10 @@ class ApiClient {
           return GoalInput.fromJson(value);
         case 'GoalShare':
           return GoalShare.fromJson(value);
+        case 'HomeKey':
+          return HomeKey.fromJson(value);
+        case 'HomeProof':
+          return HomeProof.fromJson(value);
         case 'LastPayment':
           return LastPayment.fromJson(value);
         case 'LoanPaymentKind':

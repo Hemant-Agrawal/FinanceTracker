@@ -73,6 +73,8 @@ part 'model/goal_entry.dart';
 part 'model/goal_entry_input.dart';
 part 'model/goal_input.dart';
 part 'model/goal_share.dart';
+part 'model/home_key.dart';
+part 'model/home_proof.dart';
 part 'model/last_payment.dart';
 part 'model/loan_payment_kind.dart';
 part 'model/me.dart';

@@ -1,10 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:richebutler/api/home_address.dart';
 import 'package:richebutler/api/server_address.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-typedef SavedServer = ({ServerAddress address, Map<String, String> cookies});
+typedef SavedServer = ({ServerAddress address, Map<String, String> cookies, HomeAddress? home});
 
 /// What stays on the device: the server with its session, and how the app looks. The session is as good as a password,
 /// so all of it is in the Keychain of iOS or encrypted with the Keystore of Android, and in no backup.
@@ -37,11 +38,15 @@ class StorageService {
     final address = ServerAddress.parse('${saved?['address']}');
     final cookies = saved?['cookies'];
     if (address == null || cookies is! Map) return null;
-    return (address: address, cookies: {for (final MapEntry(:key, :value) in cookies.entries) '$key': '$value'});
+    return (
+      address: address,
+      cookies: {for (final MapEntry(:key, :value) in cookies.entries) '$key': '$value'},
+      home: HomeAddress.fromJson(saved?['home']),
+    );
   }
 
-  Future<void> writeServer(ServerAddress address, Map<String, String> cookies) =>
-      _storage.write(key: _server, value: jsonEncode({'address': address.origin, 'cookies': cookies}));
+  Future<void> writeServer(ServerAddress address, Map<String, String> cookies, {HomeAddress? home}) =>
+      _storage.write(key: _server, value: jsonEncode({'address': address.origin, 'cookies': cookies, 'home': ?home}));
 
   Future<void> forgetServer() => _storage.delete(key: _server);
 
