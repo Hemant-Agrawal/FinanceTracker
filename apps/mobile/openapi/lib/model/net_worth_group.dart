@@ -40,8 +40,11 @@ class NetWorthGroup {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'key'] = this.key;
+
     json[r'total'] = this.total;
+
     json[r'items'] = this.items;
     return json;
   }

@@ -35,6 +35,7 @@ class TransactionLoanPayment {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'accountId'] = this.accountId;
     if (this.kind != null) {
       json[r'kind'] = this.kind;

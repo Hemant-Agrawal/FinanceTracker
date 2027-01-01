@@ -86,19 +86,28 @@ class Budget {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'id'] = this.id;
+
     json[r'spaceId'] = this.spaceId;
+
     json[r'spaceName'] = this.spaceName;
+
     json[r'isShared'] = this.isShared;
+
     json[r'canEdit'] = this.canEdit;
     if (this.category != null) {
       json[r'category'] = this.category;
     } else {
       json[r'category'] = null;
     }
+
     json[r'amount'] = this.amount;
+
     json[r'spent'] = this.spent;
+
     json[r'carry'] = this.carry;
+
     json[r'carried'] = this.carried;
     return json;
   }

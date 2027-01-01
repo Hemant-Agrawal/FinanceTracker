@@ -57,12 +57,14 @@ class BudgetInput {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'spaceId'] = this.spaceId;
     if (this.category != null) {
       json[r'category'] = this.category;
     } else {
       json[r'category'] = null;
     }
+
     json[r'amount'] = this.amount;
     if (this.carry != null) {
       json[r'carry'] = this.carry;

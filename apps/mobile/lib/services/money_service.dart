@@ -20,6 +20,8 @@ class MoneyService {
 
   Future<List<Category>> categoryDetails(String spaceId) => _api.read(() => _api.spaces.listCategories(spaceId));
 
+  Future<List<Member>> members(String spaceId) => _api.read(() => _api.spaces.listMembers(spaceId));
+
   Future<List<Tag>> tags() => _api.read(_api.transactions.listTags);
 
   /// Newest first. Pages are counted from 1.

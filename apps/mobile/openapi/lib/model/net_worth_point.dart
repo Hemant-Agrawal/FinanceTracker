@@ -42,8 +42,11 @@ class NetWorthPoint {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'date'] = this.date;
+
     json[r'owned'] = this.owned;
+
     json[r'owed'] = this.owed;
     return json;
   }

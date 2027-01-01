@@ -72,25 +72,30 @@ class NetWorthItem {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'accountId'] = this.accountId;
     if (this.groupId != null) {
       json[r'groupId'] = this.groupId;
     } else {
       json[r'groupId'] = null;
     }
+
     json[r'name'] = this.name;
     if (this.holder != null) {
       json[r'holder'] = this.holder;
     } else {
       json[r'holder'] = null;
     }
+
     json[r'spaceName'] = this.spaceName;
+
     json[r'kind'] = this.kind;
     if (this.holds != null) {
       json[r'holds'] = this.holds;
     } else {
       json[r'holds'] = null;
     }
+
     json[r'value'] = this.value;
     return json;
   }

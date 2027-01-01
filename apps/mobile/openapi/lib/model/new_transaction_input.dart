@@ -163,15 +163,19 @@ class NewTransactionInput {
     if (this.id != null) {
       json[r'id'] = this.id;
     }
+
     json[r'type'] = this.type;
+
     json[r'accountId'] = this.accountId;
     if (this.category != null) {
       json[r'category'] = this.category;
     }
-    json[r'parts'] = this.parts;
+
+    if (this.parts.isNotEmpty) json[r'parts'] = this.parts;
     if (this.toAccountId != null) {
       json[r'toAccountId'] = this.toAccountId;
     }
+
     json[r'amount'] = this.amount;
     if (this.toAmount != null) {
       json[r'toAmount'] = this.toAmount;
@@ -179,9 +183,12 @@ class NewTransactionInput {
     if (this.worth != null) {
       json[r'worth'] = this.worth;
     }
+
     json[r'date'] = this.date;
+
     json[r'description'] = this.description;
-    json[r'tags'] = this.tags;
+
+    if (this.tags.isNotEmpty) json[r'tags'] = this.tags;
     if (this.loanPayment != null) {
       json[r'loanPayment'] = this.loanPayment;
     }

@@ -135,7 +135,7 @@ class AccountPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final account = ref.watch(accountsProvider).value?.where((account) => account.id == accountId).firstOrNull;
     return Scaffold(
-      appBar: AppBar(title: Text(account?.name ?? name)),
+      appBar: AppBar(title: BarTitle(account?.name ?? name)),
       body: SafeArea(
         top: false,
         child: TransactionList(

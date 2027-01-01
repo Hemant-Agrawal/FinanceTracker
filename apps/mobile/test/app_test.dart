@@ -505,8 +505,178 @@ void main() {
     expect(find.text('Groceries'), findsNothing);
   });
 
+  testWidgets('adds, pays, skips and removes bills, each with a way back', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _openSection(tester, 'Bills and SIPs');
+    for (final text in ['₹3,200', '2 days late', 'Due in 3 days', 'Late', 'In the next 7 days']) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+    await _shoot(tester, 'bills');
+
+    await tester.tap(find.byTooltip('Mark House rent as paid'));
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'pay');
+    await _tap(tester, 'Mark as paid');
+    final paid = server.sent('POST', '/api/bills/rent/pay');
+    expect(paid, containsPair('dueDate', server.bills.first['nextDue']));
+    expect(paid, containsPair('amount', 2800000));
+    expect(paid, containsPair('accountId', FakeServer.bank));
+    expect(paid, isNot(contains('transactionId')));
+    await _shoot(tester, 'bills-paid');
+    await _tap(tester, 'Undo');
+    expect(server.sent('POST', '/api/bills/rent/undo'), {'dueDate': server.bills.first['nextDue']});
+
+    await tester.tap(find.byTooltip('Mark House rent as paid'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Use this');
+    expect(server.sent('POST', '/api/bills/rent/pay').keys, unorderedEquals(['dueDate', 'transactionId']));
+
+    await _tap(tester, 'House rent');
+    await _shoot(tester, 'bill');
+    await _tap(tester, 'Remove');
+    expect(find.text('House rent'), findsNothing);
+    await _tap(tester, 'Undo');
+    expect(find.text('House rent'), findsOneWidget);
+    await _tap(tester, 'House rent');
+    await _tap(tester, 'Skip next');
+    expect(server.log, contains('POST /api/bills/rent/skip'));
+
+    await tester.tap(find.byTooltip('Add bill, SIP or income'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Add');
+    expect(find.textContaining('Enter an amount above zero'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('amount')), '649');
+    await _tap(tester, 'Add');
+    expect(find.text('Enter a name.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('name')), 'Netflix');
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'bill-form');
+    await _tap(tester, 'What is it?');
+    await _tap(tester, 'SIP');
+    expect(find.text('A SIP goes into an investment account.'), findsOneWidget);
+    await _tap(tester, 'What is it?');
+    await _tap(tester, 'Card payment');
+    await _tap(tester, 'Add');
+    final card = server.sent('POST', '/api/bills');
+    expect(card, containsPair('toAccountId', FakeServer.card));
+    expect(card, containsPair('responsibleId', 'u1'));
+    expect(find.text('Netflix'), findsOneWidget);
+  });
+
+  testWidgets('pays what is due from the first page', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await tester.scrollUntilVisible(find.text('Broadband'), 200, scrollable: find.byType(Scrollable).first);
+    await _tap(tester, 'Broadband');
+    await _tap(tester, 'Mark as paid');
+    expect(server.log, contains('POST /api/bills/broadband/pay'));
+  });
+
+  testWidgets('shows what is coming, and leads to what was spent on a day', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _openSection(tester, 'Calendar');
+    expect(find.text('₹58,800'), findsOneWidget);
+    expect(find.textContaining('HDFC Savings would be ₹500 short'), findsOneWidget);
+    await _shoot(tester, 'calendar');
+    await _tap(tester, 'Can I afford it?');
+    await tester.enterText(find.byKey(const Key('amount')), '50000');
+    await _tap(tester, 'Check');
+    expect(find.textContaining('Not yet. It fits from'), findsOneWidget);
+    expect(server.sent('POST', '/api/calendar/purchase'), containsPair('months', 1));
+    await _shoot(tester, 'afford');
+    await tester.tapAt(const Offset(20, 60));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+
+    await _tap(tester, 'Count everyday spending too');
+    expect(server.asked('/api/calendar'), containsPair('everyday', 'false'));
+    final page = find.byType(Scrollable).last;
+    await tester.scrollUntilVisible(find.text('₹450.50 spent'), 200, scrollable: page);
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'calendar-days');
+    await _tap(tester, '₹450.50 spent');
+    await _shoot(tester, 'calendar-day');
+    await _tap(tester, 'Paid');
+    expect(find.text('Pay House rent'), findsOneWidget);
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('Week'), -200, scrollable: page);
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Week');
+    expect(server.asked('/api/calendar'), contains('week'));
+    await tester.tap(find.byTooltip('Later'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Today'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('₹450.50 spent'), 200, scrollable: page);
+    await tester.pumpAndSettle();
+    await _tap(tester, '₹450.50 spent');
+    await _tap(tester, 'See what was spent and received');
+    final asked = server.asked('/api/transactions');
+    expect(asked['from'], asked['to']);
+    expect(find.byType(FilterPill).hitTestable(), findsWidgets);
+  });
+
+  testWidgets('saves for goals', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _openSection(tester, 'Goals');
+    expect(find.text('41%'), findsOneWidget);
+    expect(find.text('Reached'), findsOneWidget);
+    await _shoot(tester, 'goals');
+    await tester.tap(find.byTooltip('Add goal'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Car');
+    await tester.enterText(find.byKey(const Key('amount')), '500000');
+    await _tap(tester, 'In a year');
+    await _shoot(tester, 'goal-form');
+    await _tap(tester, 'Start saving');
+    final sent = server.sent('POST', '/api/goals');
+    expect(sent, containsPair('name', 'Car'));
+    expect(sent, containsPair('target', 50000000));
+    expect(sent, containsPair('accountIds', <Object>[]));
+    expect(sent, contains('targetDate'));
+
+    await _tap(tester, 'Ladakh trip');
+    await _shoot(tester, 'goal');
+    await _tap(tester, 'Put aside');
+    await _tap(tester, 'Took out');
+    await tester.enterText(find.byKey(const Key('amount')), '2000');
+    await _tap(tester, 'Whose money?');
+    await _tap(tester, 'Someone else');
+    await _tap(tester, 'Save');
+    expect(find.text('Enter whose money it is.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('person')), 'Grandma');
+    await _shoot(tester, 'goal-entry');
+    await _tap(tester, 'Save');
+    final entry = server.sent('POST', '/api/goals/trip/entries');
+    expect([entry['person'], entry['amount']], ['Grandma', -200000]);
+
+    await tester.scrollUntilVisible(find.byTooltip('Remove'), 200, scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.byTooltip('Remove'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Remove');
+    expect(server.log, contains('DELETE /api/goals/trip/entries/e1'));
+    await tester.fling(find.byType(Scrollable).last, const Offset(0, 600), 3000);
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Mark as finished');
+    expect(server.sent('PUT', '/api/goals/trip/finished'), {'finished': true});
+    await _tap(tester, 'Open again');
+    await _tap(tester, 'Change');
+    await tester.scrollUntilVisible(find.text('Delete goal'), 200, scrollable: find.byType(Scrollable).last);
+    await _tap(tester, 'Delete goal');
+    await _tap(tester, 'Delete');
+    expect(server.log, contains('DELETE /api/goals/trip'));
+    expect(find.text('Goals'), findsOneWidget);
+    expect(find.text('Ladakh trip'), findsNothing);
+  });
+
   testWidgets('leaves out what is turned off on the server', (tester) async {
-    await _home(tester, FakeServer()..hasBudgets = false);
+    await _home(tester, FakeServer()..hasPlans = false);
     await tester.tap(find.byType(OwnAvatar));
     await tester.pumpAndSettle();
     expect(find.text('Budgets'), findsNothing);
@@ -602,7 +772,13 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = language == 'de' ? 3.1 : 1.5;
       addTearDown(tester.platformDispatcher.clearAllTestValues);
       await _home(tester, FakeServer(), size: const Size(320, 568));
-      for (final icon in [LucideIcons.scale, LucideIcons.gauge]) {
+      for (final (icon, name) in [
+        (LucideIcons.scale, 'net-worth'),
+        (LucideIcons.gauge, 'budgets'),
+        (LucideIcons.receiptText, 'bills'),
+        (LucideIcons.calendarDays, 'calendar'),
+        (LucideIcons.goal, 'goals'),
+      ]) {
         await tester.tap(find.byType(OwnAvatar));
         await tester.pumpAndSettle();
         final sheet = find.byType(BottomSheet);
@@ -615,15 +791,21 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(row);
         await tester.pumpAndSettle();
-        await _shoot(tester, 'small-${icon == LucideIcons.scale ? 'net-worth' : 'budgets'}-$language');
+        await _shoot(tester, 'small-$name-$language');
         for (var i = 0; i < 4; i++) {
           await tester.fling(find.byType(Scrollable).last, const Offset(0, -500), 2000);
           await tester.pumpAndSettle();
         }
-        if (icon == LucideIcons.gauge) {
-          await tester.tap(find.byIcon(LucideIcons.plus));
+        await _shoot(tester, 'small-$name-end-$language');
+        final add = find.descendant(of: find.byType(AppBar), matching: find.byIcon(LucideIcons.plus));
+        if (add.evaluate().isNotEmpty) {
+          await tester.tap(add);
           await tester.pumpAndSettle();
-          await _shoot(tester, 'small-budget-form-$language');
+          await _shoot(tester, 'small-$name-form-$language');
+          for (var i = 0; i < 2; i++) {
+            await tester.fling(find.byType(Scrollable).hitTestable().first, const Offset(0, -500), 2000);
+            await tester.pumpAndSettle();
+          }
           await tester.tap(find.byType(CloseButton));
           await tester.pumpAndSettle();
         }

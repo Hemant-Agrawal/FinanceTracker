@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/services/planning_service.dart';
 import 'package:richebutler/utils/day.dart';
-import 'package:richebutler_api/api.dart';
 
 final planningServiceProvider = Provider.autoDispose((ref) => PlanningService(ref.watch(signedInProvider).api));
 
@@ -13,20 +12,29 @@ final usualSpendingProvider = FutureProvider.autoDispose.family(
   (ref, String spaceId) => ref.watch(planningServiceProvider).usualSpending(spaceId, Day.today()),
 );
 
-/// Changes budgets, then has them asked for again.
-class BudgetChanges {
-  const BudgetChanges(this._ref);
+final billsProvider = FutureProvider.autoDispose((ref) => ref.watch(planningServiceProvider).bills());
 
-  final Ref _ref;
+/// Transactions that look like the next payment of a bill.
+final billMatchesProvider = FutureProvider.autoDispose.family(
+  (ref, String billId) => ref.watch(planningServiceProvider).billMatches(billId),
+);
 
-  Future<void> set(BudgetInput budget) => _change((service) => service.setBudget(budget));
+/// The days that are asked for: the month or the week a day is in.
+typedef CalendarQuery = ({Day day, bool isWeek, bool countsEveryday});
 
-  Future<void> remove(String id) => _change((service) => service.removeBudget(id));
+final calendarProvider = FutureProvider.autoDispose.family(
+  (ref, CalendarQuery asked) => ref
+      .watch(planningServiceProvider)
+      .calendar(asked.day, isWeek: asked.isWeek, countsEveryday: asked.countsEveryday),
+);
 
-  Future<void> _change(Future<void> Function(PlanningService service) change) async {
-    await change(_ref.read(planningServiceProvider));
-    _ref.invalidate(budgetsProvider);
-  }
-}
+final milestonesProvider = FutureProvider.autoDispose.family(
+  (ref, (Day, Day) days) => ref.watch(planningServiceProvider).milestones(days.$1, days.$2),
+);
 
-final budgetChangesProvider = Provider(BudgetChanges.new);
+final goalsProvider = FutureProvider.autoDispose((ref) => ref.watch(planningServiceProvider).goals());
+
+/// What was put aside by hand.
+final goalEntriesProvider = FutureProvider.autoDispose.family(
+  (ref, String goalId) => ref.watch(planningServiceProvider).goalEntries(goalId),
+);

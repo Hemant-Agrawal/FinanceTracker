@@ -48,9 +48,13 @@ class ReminderSettings {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'timezone'] = this.timezone;
+
     json[r'hour'] = this.hour;
+
     json[r'email'] = this.email;
+
     json[r'showAmounts'] = this.showAmounts;
     return json;
   }

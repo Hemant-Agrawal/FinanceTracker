@@ -15,7 +15,7 @@ class FakeServer {
   String version = '0.3.9';
   bool isOff = false;
   bool isSessionOver = false;
-  bool hasBudgets = true;
+  bool hasPlans = true;
 
   /// Where it answers in the home network, and whether the phone is there. Elsewhere nothing answers at that address.
   String homeOrigin = 'http://192.168.1.20:7227';
@@ -37,6 +37,15 @@ class FakeServer {
   final requests = <http.Request>[];
   List<String> get log => [for (final request in requests) '${request.method} ${request.url.path}'];
   Map<String, Object?> get lastBody => jsonDecode(requests.last.body) as Map<String, Object?>;
+
+  /// What was sent last with a method to a path.
+  Map<String, Object?> sent(String method, String path) =>
+      jsonDecode(requests.lastWhere((request) => request.method == method && request.url.path == path).body)
+          as Map<String, Object?>;
+
+  /// What was asked for last from a path.
+  Map<String, String> asked(String path) =>
+      requests.lastWhere((request) => request.url.path == path).url.queryParameters;
 
   static const space = '01890000-0000-7000-8000-000000000001';
   static const bank = '01890000-0000-7000-8000-00000000000a';
@@ -211,6 +220,25 @@ class FakeServer {
         ])
           {'date': '2026-$month-28', 'owned': owned, 'owed': 845000},
       ]),
+      _ when path.startsWith('/api/bills') => _bill(request.method, path.substring('/api/bills'.length), body),
+      _ when path.startsWith('/api/goals') => _goal(request.method, path.substring('/api/goals'.length), body),
+      ('GET', '/api/calendar') => json(_calendar(request.url.queryParameters)),
+      ('GET', '/api/calendar/milestones') => json([
+        {'kind': 'goal', 'date': _in(0), 'name': 'Scooter', 'detail': null, 'amount': null},
+        {'kind': 'worth', 'date': _in(-1), 'name': '', 'detail': null, 'amount': 150000000},
+      ]),
+      ('POST', '/api/calendar/purchase') => json({
+        'account': 'HDFC Savings',
+        'fits': false,
+        'before': {'date': _in(9), 'balance': 4000000},
+        'after': {'date': _in(9), 'balance': -1000000},
+        'fitsFrom': _in(30),
+        'until': _in(90),
+      }),
+      ('GET', '/api/spaces/$space/members') => json([
+        for (final (id, name) in [('u1', 'Asha Rao'), ('u2', 'Ravi Rao')])
+          {'userId': id, 'name': name, 'email': '${name.split(' ').first.toLowerCase()}@example.test', 'role': 'owner'},
+      ]),
       ('PUT', _) => _update(path.split('/').last, body!),
       ('DELETE', _) => _delete(path.split('/').last),
       ('GET', '/api/spaces/$space/categories') => json({
@@ -289,6 +317,193 @@ class FakeServer {
       budget('new', body['category'] as String?, body['amount']! as int, 0),
     ];
     return json({'id': 'new'});
+  }
+
+  /// A day from today on, because the app goes by the clock.
+  static String _in(int days) {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day + days, 12).toIso8601String().substring(0, 10);
+  }
+
+  static const fund = '01890000-0000-7000-8000-00000000000d';
+
+  late List<Map<String, Object?>> bills = [
+    bill('rent', 'House rent', 'bill', 2800000, _in(-2), 'Home'),
+    bill('broadband', 'Broadband', 'bill', 117900, _in(3), 'Bills'),
+    bill('sip', 'Index fund', 'sip', 1000000, _in(20), 'Groww', targetId: fund),
+    bill('pay', 'Salary', 'income', 14500000, _in(26), 'Salary'),
+    bill('gym', 'Gym', 'subscription', 150000, null, 'Health'),
+  ];
+
+  static Map<String, Object?> bill(
+    String id,
+    String name,
+    String kind,
+    int amount,
+    String? nextDue,
+    String target, {
+    String targetId = 'category',
+  }) => {
+    'id': id,
+    'spaceId': space,
+    'spaceName': 'Private',
+    'canEdit': true,
+    'name': name,
+    'kind': kind,
+    'amount': amount,
+    'accountId': bank,
+    'account': 'HDFC Savings',
+    'targetId': targetId,
+    'target': target,
+    'frequency': 'monthly',
+    'nextDue': nextDue,
+    'endDate': null,
+    'remindDaysBefore': 3,
+    'responsibleId': 'u1',
+    'responsible': 'Asha Rao',
+    'last': nextDue == null ? null : {'dueDate': _in(-30), 'status': 'paid'},
+  };
+
+  final removedBills = <String>[];
+
+  http.Response _bill(String method, String path, Map<String, Object?>? body) {
+    final [_, ...parts] = path.split('/');
+    switch ((method, parts)) {
+      case ('GET', []):
+        return json(bills.where((row) => !removedBills.contains(row['id'])).toList());
+      case ('GET', [_, 'matches']):
+        return json([
+          {'id': 't9', 'date': _in(-1), 'description': 'NEFT Landlord', 'amount': -2800000},
+        ]);
+      case ('POST', []):
+        final hasTarget = body!['kind'] == 'sip' || body['kind'] == 'card';
+        if (body.containsKey('toAccountId') != hasTarget || body.containsKey('category') == hasTarget) {
+          return refuse(400, 'Choose one of the two.');
+        }
+        bills = [
+          ...bills,
+          bill('new', '${body['name']}', '${body['kind']}', body['amount']! as int, '${body['nextDue']}', 'Bills'),
+        ];
+        return json({'id': 'new'}, 201);
+      case ('DELETE', [final id]):
+        removedBills.add(id);
+      case ('POST', [final id, 'restore']):
+        removedBills.remove(id);
+      case ('POST', [_, 'pay' || 'skip' || 'undo']) || ('PUT', [_]):
+        break;
+      default:
+        return refuse(404, 'Not found');
+    }
+    return http.Response('', 204);
+  }
+
+  Map<String, Object?> _calendar(Map<String, String> asked) {
+    final now = DateTime.now();
+    Map<String, Object?> item(int days, String name, int amount, String? billId) => {
+      'date': _in(days),
+      'spaceId': space,
+      'name': name,
+      'kind': 'bill',
+      'amount': amount,
+      'account': 'HDFC Savings',
+      'billId': billId,
+      'isLate': name == 'House rent',
+      'isCounted': true,
+    };
+    final first = asked['week'] == null
+        ? DateTime(int.parse(asked['month']!.substring(0, 4)), int.parse(asked['month']!.substring(5)), 1, 12)
+        : DateTime.parse('${asked['week']} 12:00:00');
+    final count = asked['week'] == null ? DateTime(first.year, first.month + 1, 0).day : 7;
+    final days = [
+      for (var i = 0; i < count; i++)
+        DateTime(first.year, first.month, first.day + i, 12).toIso8601String().substring(0, 10),
+    ];
+    return {
+      'month': asked['month'],
+      'days': [
+        for (final day in days)
+          {
+            'date': day,
+            'spent': day == _in(0) ? 45050 : 0,
+            'received': 0,
+            'balance': day.compareTo(_in(0)) >= 0 ? 9000000 - now.day : null,
+          },
+      ],
+      'items': [
+        for (final row in [item(0, 'House rent', -2800000, 'rent'), item(3, 'Broadband', -117900, 'broadband')])
+          if (days.contains(row['date'])) row,
+      ],
+      'ahead': [
+        for (var i = 0; i <= 60; i++) {'date': _in(i), 'balance': 9000000 - i * 120000 + (i > 26 ? 8000000 : 0)},
+      ],
+      'everyday': asked['everyday'] == 'false' ? 0 : 120000,
+      'lowest': {'date': _in(26), 'balance': 5880000},
+      'short': [
+        {'accountId': bank, 'name': 'HDFC Savings', 'date': _in(3), 'by': 50000, 'because': 'Broadband'},
+      ],
+    };
+  }
+
+  late List<Map<String, Object?>> goals = [
+    goal('trip', 'Ladakh trip', 15000000, 6200000, monthly: 1100000, targetDate: _in(240)),
+    goal('rainy', 'Rainy day', 30000000, 30000000),
+    goal('scooter', 'Scooter', 9000000, 9000000, isFinished: true),
+  ];
+
+  static Map<String, Object?> goal(
+    String id,
+    String name,
+    int target,
+    int saved, {
+    int? monthly,
+    String? targetDate,
+    bool isFinished = false,
+  }) => {
+    'id': id,
+    'spaceId': space,
+    'spaceName': 'Private',
+    'canEdit': true,
+    'name': name,
+    'target': target,
+    'targetDate': targetDate,
+    'saved': saved,
+    'monthly': monthly,
+    'shares': [
+      {'person': 'Asha Rao', 'amount': saved - 1000000},
+      {'person': 'Ravi Rao', 'amount': 700000},
+      {'person': 'Shared money', 'amount': 300000},
+    ],
+    'accounts': <Object>[],
+    'finished': isFinished,
+  };
+
+  http.Response _goal(String method, String path, Map<String, Object?>? body) {
+    final [_, ...parts] = path.split('/');
+    switch ((method, parts)) {
+      case ('GET', []):
+        return json(goals);
+      case ('GET', [_, 'entries']):
+        return json([
+          {'id': 'e1', 'date': _in(-5), 'person': 'Ravi Rao', 'amount': 700000},
+        ]);
+      case ('POST', []):
+        if (body!['accountIds'] is! List) return refuse(400, 'accountIds is missing');
+        goals = [...goals, goal('new', '${body['name']}', body['target']! as int, 0)];
+        return json({'id': 'new'}, 201);
+      case ('POST', [_, 'entries']):
+        return json({'id': 'e2'}, 201);
+      case ('DELETE', [final id]):
+        goals = goals.where((row) => row['id'] != id).toList();
+      case ('PUT', [final id, 'finished']):
+        goals = [
+          for (final row in goals) row['id'] == id ? {...row, 'finished': body!['finished']} : row,
+        ];
+      case ('PUT', [_]) || ('DELETE', [_, 'entries', _]):
+        break;
+      default:
+        return refuse(404, 'Not found');
+    }
+    return http.Response('', 204);
   }
 
   http.Response _removeBudget(String id) {
@@ -374,7 +589,7 @@ class FakeServer {
     'spaces': [
       {'id': space, 'name': 'Private', 'kind': 'private', 'role': 'owner'},
     ],
-    'features': {'bills': true, 'budgets': hasBudgets},
+    'features': {'bills': hasPlans, 'budgets': hasPlans, 'goals': hasPlans},
     'muted': <String>[],
     'reminders': {'timezone': 'Asia/Kolkata', 'hour': 8, 'email': false, 'showAmounts': false},
     'country': 'IN',
@@ -389,7 +604,7 @@ class FakeServer {
     'left': 8461950,
     'dues': [
       {
-        'billId': 'b1',
+        'billId': 'broadband',
         'spaceId': space,
         'name': 'Broadband',
         'kind': 'bill',

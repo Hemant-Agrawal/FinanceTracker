@@ -34,11 +34,23 @@ inputNames
   .add(input.budgetInput, { id: 'BudgetInput' })
   .add(input.historyQuery.shape.range.unwrap(), { id: 'ChartRange' })
   .add(input.historyQuery.shape.of.unwrap(), { id: 'WorthOf' })
+  .add(input.billInput, { id: 'BillInput' })
+  .add(input.billInput.shape.kind, { id: 'BillKind' })
+  .add(input.billInput.shape.frequency, { id: 'Frequency' })
+  .add(input.paymentInput, { id: 'PaymentInput' })
+  .add(input.dueDateInput, { id: 'DueDateInput' })
+  .add(input.purchaseInput, { id: 'PurchaseInput' })
+  .add(input.newGoalInput, { id: 'NewGoalInput' })
+  .add(input.goalInput, { id: 'GoalInput' })
+  .add(input.finishedInput, { id: 'FinishedInput' })
+  .add(input.goalEntryInput, { id: 'GoalEntryInput' })
   // These become single parameters, not classes.
   .add(input.spaceQuery, { id: 'SpaceQuery' })
   .add(input.homeProofQuery, { id: 'HomeProofQuery' })
   .add(input.todayQuery, { id: 'TodayQuery' })
   .add(input.usualQuery, { id: 'UsualQuery' })
+  .add(input.calendarQuery, { id: 'CalendarQuery' })
+  .add(input.milestonesQuery, { id: 'MilestonesQuery' })
   .add(input.historyQuery, { id: 'HistoryQuery' })
   .add(transactionQuery, { id: 'TransactionQuery' });
 
@@ -70,6 +82,9 @@ const QUERY_NOTES: Record<string, string> = {
   review: 'Only what still waits for a look.',
   searchCategories: 'Categories that fit the search too, separated by commas.',
   page: 'Counted from 1.',
+  month: 'As YYYY-MM.',
+  week: 'Any day of a week, to see that week instead of the month.',
+  everyday: 'Counts usual spending without bills too.',
   months: 'How many months back, when no `range` is given.',
   range: 'Days spread evenly over this time, instead of whole months.',
   of: 'Everything, or only investments or loans.',
@@ -78,6 +93,7 @@ const QUERY_NOTES: Record<string, string> = {
 
 /** Leaves out what clients trip over, without saying anything that is not true. */
 function tidy({ zodSchema, jsonSchema }: { zodSchema: z.core.$ZodTypes; jsonSchema: Json }): void {
+  oneObject(jsonSchema);
   const description = (zodSchema as unknown as z.ZodType).description;
   if (description) jsonSchema.description = description;
   // An app that is older than its server has to accept fields it does not know.
@@ -97,6 +113,19 @@ function tidy({ zodSchema, jsonSchema }: { zodSchema: z.core.$ZodTypes; jsonSche
     if (jsonSchema.minimum === Number.MIN_SAFE_INTEGER) delete jsonSchema.minimum;
     if (jsonSchema.maximum === Number.MAX_SAFE_INTEGER) delete jsonSchema.maximum;
   }
+}
+
+/**
+ * Either one kind of object or another, as one object with the fields of both. Only what both need is required.
+ * Generators for Dart do not understand a choice between two.
+ */
+function oneObject(jsonSchema: Json): void {
+  const choices = jsonSchema.anyOf as Schema[] | undefined;
+  if (!choices?.every(choice => choice.type === 'object' && choice.properties)) return;
+  delete jsonSchema.anyOf;
+  jsonSchema.type = 'object';
+  jsonSchema.properties = Object.assign({}, ...choices.map(choice => choice.properties));
+  jsonSchema.required = choices[0]!.required!.filter(name => choices.every(choice => choice.required!.includes(name)));
 }
 
 const refTo = (id: string) => `#/components/schemas/${id}`;
@@ -411,6 +440,220 @@ export const OPERATIONS: Operation[] = [
     errors: [400, 401, 403, 404],
   },
   {
+    id: 'listMembers',
+    method: 'get',
+    path: '/api/spaces/{id}/members',
+    tag: 'Spaces',
+    summary: 'Who is in a space',
+    status: 200,
+    answer: answer.members,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listBills',
+    method: 'get',
+    path: '/api/bills',
+    tag: 'Planning',
+    summary: 'Bills, SIPs and expected income',
+    query: input.spaceQuery,
+    status: 200,
+    answer: answer.bills,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'addBill',
+    method: 'post',
+    path: '/api/bills',
+    tag: 'Planning',
+    summary: 'Add a bill, SIP or expected income',
+    description: 'A SIP or card payment needs `toAccountId`, and everything else a `category`.',
+    body: input.billInput,
+    status: 201,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'updateBill',
+    method: 'put',
+    path: '/api/bills/{id}',
+    tag: 'Planning',
+    summary: 'Replace a bill',
+    body: input.billInput,
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'removeBill',
+    method: 'delete',
+    path: '/api/bills/{id}',
+    tag: 'Planning',
+    summary: 'Remove a bill',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'restoreBill',
+    method: 'post',
+    path: '/api/bills/{id}/restore',
+    tag: 'Planning',
+    summary: 'Bring back a bill that was removed',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listBillMatches',
+    method: 'get',
+    path: '/api/bills/{id}/matches',
+    tag: 'Planning',
+    summary: 'Transactions that look like the next payment',
+    status: 200,
+    answer: answer.billMatches,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'payBill',
+    method: 'post',
+    path: '/api/bills/{id}/pay',
+    tag: 'Planning',
+    summary: 'Mark the payment of a day as done',
+    description:
+      'Either with `transactionId` for one that is there already, or with `amount`, `date` and `accountId` to add one.',
+    body: input.paymentInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'skipPayment',
+    method: 'post',
+    path: '/api/bills/{id}/skip',
+    tag: 'Planning',
+    summary: 'Skip the payment of a day',
+    body: input.dueDateInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'undoPayment',
+    method: 'post',
+    path: '/api/bills/{id}/undo',
+    tag: 'Planning',
+    summary: 'Take back the last payment or skip',
+    body: input.dueDateInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'getCalendar',
+    method: 'get',
+    path: '/api/calendar',
+    tag: 'Planning',
+    summary: 'What came, what is planned, and whether it is enough',
+    query: input.calendarQuery,
+    status: 200,
+    answer: answer.calendar,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listMilestones',
+    method: 'get',
+    path: '/api/calendar/milestones',
+    tag: 'Planning',
+    summary: 'What was achieved, such as a loan that is paid off',
+    query: input.milestonesQuery,
+    status: 200,
+    answer: answer.milestones,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'checkPurchase',
+    method: 'post',
+    path: '/api/calendar/purchase',
+    tag: 'Planning',
+    summary: 'Try out a purchase next to everything that is planned. Changes nothing',
+    body: input.purchaseInput,
+    status: 200,
+    answer: answer.purchaseCheck,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listGoals',
+    method: 'get',
+    path: '/api/goals',
+    tag: 'Planning',
+    summary: 'Goals and what is saved for them',
+    query: input.todayQuery,
+    status: 200,
+    answer: answer.goals,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'addGoal',
+    method: 'post',
+    path: '/api/goals',
+    tag: 'Planning',
+    summary: 'Add a goal',
+    body: input.newGoalInput,
+    status: 201,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'updateGoal',
+    method: 'put',
+    path: '/api/goals/{id}',
+    tag: 'Planning',
+    summary: 'Replace a goal',
+    body: input.goalInput,
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'finishGoal',
+    method: 'put',
+    path: '/api/goals/{id}/finished',
+    tag: 'Planning',
+    summary: 'Mark a goal as finished, or open it again',
+    body: input.finishedInput,
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'removeGoal',
+    method: 'delete',
+    path: '/api/goals/{id}',
+    tag: 'Planning',
+    summary: 'Delete a goal and what was put aside by hand',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listGoalEntries',
+    method: 'get',
+    path: '/api/goals/{id}/entries',
+    tag: 'Planning',
+    summary: 'What was put aside by hand',
+    status: 200,
+    answer: answer.goalEntries,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'addGoalEntry',
+    method: 'post',
+    path: '/api/goals/{id}/entries',
+    tag: 'Planning',
+    summary: 'Write down what was put aside or taken out',
+    body: input.goalEntryInput,
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'removeGoalEntry',
+    method: 'delete',
+    path: '/api/goals/{id}/entries/{entryId}',
+    tag: 'Planning',
+    summary: 'Remove what was put aside by hand',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
     id: 'getNetWorth',
     method: 'get',
     path: '/api/net-worth',
@@ -453,13 +696,13 @@ function describeOperation(operation: Operation, sent: Record<string, Schema>): 
     description,
     ...(isPublic && { security: [] }),
     parameters: [
-      ...(path.includes('{id}')
-        ? [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }]
-        : []),
-      // The login library makes the ids of people, and they are no UUIDs.
-      ...(path.includes('{userId}')
-        ? [{ name: 'userId', in: 'path', required: true, schema: { type: 'string' } }]
-        : []),
+      ...[...path.matchAll(/\{(\w+)\}/g)].map(([, name]) => ({
+        name,
+        in: 'path',
+        required: true,
+        // The login library makes the ids of people, and they are no UUIDs.
+        schema: { type: 'string', ...(name !== 'userId' && { format: 'uuid' }) },
+      })),
       ...Object.entries(fields?.properties ?? {}).map(([name, schema]) =>
         parameterOf(name, query!.shape[name] as z.ZodType, schema, fields?.required?.includes(name) ?? false)
       ),

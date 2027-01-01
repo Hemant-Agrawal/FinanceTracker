@@ -53,10 +53,15 @@ class NetWorth {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'owned'] = this.owned;
+
     json[r'owed'] = this.owed;
+
     json[r'totalOwned'] = this.totalOwned;
+
     json[r'totalOwed'] = this.totalOwed;
+
     json[r'net'] = this.net;
     return json;
   }

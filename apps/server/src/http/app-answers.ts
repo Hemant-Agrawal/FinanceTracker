@@ -4,23 +4,33 @@ import type {
   AccountKind,
   AddedBy,
   ApiError,
+  Bill,
   BillKind,
   Budget,
+  CalendarDay,
+  CalendarMonth,
   Category,
   DueItem,
   EntryPart,
   EntryType,
+  ExpectedItem,
   FeatureKey,
   ForeignAmount,
+  Frequency,
+  Goal,
+  GoalEntry,
   HomeKey,
   HomeProof,
   LoanPaymentKind,
   Me,
+  Member,
+  Milestone,
   NetWorth,
   NetWorthGroup,
   NetWorthPoint,
   NotificationCategory,
   Page,
+  PurchaseCheck,
   ReminderSettings,
   RewardKind,
   ServerRole,
@@ -433,3 +443,153 @@ export const netWorth = named<NetWorth>()(
 );
 const netWorthPoint = named<NetWorthPoint>()('NetWorthPoint', z.object({ date: day, owned: paise, owed: paise }));
 export const netWorthPoints = z.array(netWorthPoint);
+
+const member = named<Member>()('Member', z.object({ userId: text, name: text, email: text, role: spaceRole }));
+export const members = z.array(member);
+
+const frequency = named<Frequency>()(
+  'Frequency',
+  z.enum(['once', 'weekly', 'monthly', 'quarterly', 'half_yearly', 'yearly'])
+);
+const bill = named<Bill>()(
+  'Bill',
+  z.object({
+    id: text,
+    spaceId: text,
+    spaceName: text,
+    name: text,
+    kind: billKind,
+    amount: paise.describe('Whole paise that are usually paid. The real amount is entered when paying.'),
+    accountId: text,
+    account: text,
+    target: text.describe('Category of the spending, or the account a SIP or card payment goes to.'),
+    targetId: text,
+    frequency,
+    nextDue: day.nullable().describe('The oldest payment that is not done yet. Empty once the bill has ended.'),
+    endDate: day.nullable(),
+    remindDaysBefore: count,
+    responsibleId: text.nullable().describe('Who gets the reminders. Empty means every owner of the space.'),
+    responsible: text.nullable(),
+    canEdit: flag,
+    last: named<NonNullable<Bill['last']>>()(
+      'LastPayment',
+      z.object({
+        dueDate: day,
+        status: named<NonNullable<Bill['last']>['status']>()('PaymentStatus', z.enum(['paid', 'skipped'])),
+      })
+    )
+      .nullable()
+      .describe('The last payment or skip, which can be undone.'),
+  })
+);
+export const bills = z.array(bill);
+const billMatch = named<Pick<Transaction, 'id' | 'date' | 'description' | 'amount'>>()(
+  'BillMatch',
+  z.object({ id: text, date: day, description: text, amount: paise })
+);
+export const billMatches = z.array(billMatch);
+
+const expectedItem = named<ExpectedItem>()(
+  'ExpectedItem',
+  z.object({
+    date: day,
+    spaceId: text,
+    name: text,
+    kind: named<ExpectedItem['kind']>()('ExpectedKind', z.enum([...billKind.options, 'deposit'])),
+    amount: paise.describe('Whole paise. Above zero for money that comes in.'),
+    account: text.nullable(),
+    billId: text.nullable(),
+    isLate: flag.describe('Was due before today. Counted today.'),
+    isCounted: flag.describe('A deposit that matures is only shown, because it is not known where the money goes.'),
+  })
+);
+const dayBalance = named<CalendarMonth['ahead'][number]>()('DayBalance', z.object({ date: day, balance: paise }));
+export const calendar = named<CalendarMonth>()(
+  'CalendarMonth',
+  z.object({
+    month: text,
+    days: z.array(
+      named<CalendarDay>()(
+        'CalendarDay',
+        z.object({
+          date: day,
+          spent: paise.describe('Whole paise, up to today. Negative when more came back than went out.'),
+          received: paise,
+          balance: paise.nullable().describe('Whole paise at the end of the day, from today on.'),
+        })
+      )
+    ),
+    items: z.array(expectedItem),
+    ahead: z.array(dayBalance).describe('Every day from today to the end of the look ahead.'),
+    everyday: paise.describe('Usual spending a day that no bill covers, in whole paise. Zero when it was left out.'),
+    lowest: dayBalance.nullable(),
+    short: z
+      .array(
+        named<CalendarMonth['short'][number]>()(
+          'ShortAccount',
+          z.object({ accountId: text, name: text, date: day, by: paise, because: text.nullable() })
+        )
+      )
+      .describe('Accounts that would go below zero.'),
+  })
+);
+const milestone = named<Milestone>()(
+  'Milestone',
+  z.object({
+    kind: named<Milestone['kind']>()(
+      'MilestoneKind',
+      z.enum(['home', 'vehicle', 'loan', 'prepayment', 'goal', 'worth', 'card_fee', 'lounge', 'card_goal'])
+    ),
+    date: day,
+    name: text.describe('Of the home, loan, goal or card. Empty for net worth.'),
+    detail: text.optional().describe('What the card gives.'),
+    amount: paise.nullable(),
+  })
+);
+export const milestones = z.array(milestone);
+export const purchaseCheck = named<PurchaseCheck>()(
+  'PurchaseCheck',
+  z.object({
+    account: text,
+    fits: flag.describe('Whether the account stays above zero. False too when it runs dry anyway.'),
+    before: dayBalance,
+    after: dayBalance,
+    fitsFrom: day.nullable().describe('The first day on which it would fit. Empty when it fits now, or not at all.'),
+    until: day.describe('Last day that was looked at.'),
+  })
+);
+
+const goal = named<Goal>()(
+  'Goal',
+  z.object({
+    id: text,
+    spaceId: text,
+    spaceName: text,
+    canEdit: flag,
+    name: text,
+    target: paise,
+    targetDate: day.nullable(),
+    saved: paise.describe('Whole paise: balances of its accounts, plus what was put aside by hand.'),
+    monthly: paise
+      .nullable()
+      .describe('Whole paise to put aside each month. Empty without a date, when it has passed, or when done.'),
+    shares: z
+      .array(named<Goal['shares'][number]>()('GoalShare', z.object({ person: text, amount: paise })))
+      .describe('Who put in how much. Adds up to `saved`.'),
+    accounts: z.array(
+      named<Goal['accounts'][number]>()('GoalAccount', z.object({ id: text, name: text, balance: paise }))
+    ),
+    finished: flag,
+  })
+);
+export const goals = z.array(goal);
+const goalEntry = named<GoalEntry>()(
+  'GoalEntry',
+  z.object({
+    id: text,
+    date: day,
+    person: text,
+    amount: paise.describe('Whole paise. Below zero when it was taken out again.'),
+  })
+);
+export const goalEntries = z.array(goalEntry);
