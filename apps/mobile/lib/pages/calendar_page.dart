@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
-import 'package:richebutler/pages/accounts_page.dart';
+import 'package:richebutler/pages/account_page.dart';
 import 'package:richebutler/pages/afford_page.dart';
 import 'package:richebutler/pages/calendar_days.dart';
 import 'package:richebutler/pages/pay_page.dart';

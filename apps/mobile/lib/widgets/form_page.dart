@@ -4,6 +4,7 @@ import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/failure_text.dart';
+import 'package:richebutler/utils/money.dart';
 import 'package:richebutler/widgets/money_input.dart';
 import 'package:richebutler/widgets/parts.dart';
 
@@ -151,20 +152,35 @@ class FormPage extends StatelessWidget {
   }
 }
 
-/// The one big number of a form, in rupees.
+/// The one big number of a form, in rupees unless it says another currency.
 class BigAmount extends StatelessWidget {
-  const BigAmount({required this.label, required this.text, required this.onChanged, super.key});
+  const BigAmount({
+    required this.label,
+    required this.text,
+    required this.onChanged,
+    this.currency = rupee,
+    this.decimals = 2,
+    super.key,
+  });
 
   final String label;
   final String text;
   final ValueChanged<String> onChanged;
+  final String currency;
+  final int decimals;
 
   @override
   Widget build(BuildContext context) => MoneyInput(
     key: const Key('amount'),
     text: text,
+    currency: currency,
+    decimals: decimals,
     style: context.styles.headlineMedium,
-    decoration: InputDecoration(labelText: label, prefixText: '₹', floatingLabelBehavior: FloatingLabelBehavior.always),
+    decoration: InputDecoration(
+      labelText: label,
+      prefixText: symbolOf(currency),
+      floatingLabelBehavior: FloatingLabelBehavior.always,
+    ),
     onChanged: onChanged,
   );
 }

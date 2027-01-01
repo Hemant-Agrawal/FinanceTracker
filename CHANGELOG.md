@@ -14,6 +14,8 @@ What people notice in each version. The release takes its notes from here, and t
   - **Net worth**, with what you own and owe and a line over time. The net worth on Home leads there too.
   - **Investments**, with what was gained and what it is made of. Add deposits, property, gold and more, enter trades and prices of stocks, and see the tax of a sale.
   - **Loans**, with the EMIs to come and what paying extra saves. The details of a transaction can say that it paid a loan.
+  - **Accounts**, to add them, also in another currency, count your cash, and check a balance against the bank.
+  - **Cards and bank details**, kept encrypted on your server. They show for half a minute when you ask, and you can share them and see who looked.
 
 ## 0.3.10
 

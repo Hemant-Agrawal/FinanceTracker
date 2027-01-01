@@ -2,7 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
-import 'package:richebutler/pages/accounts_page.dart';
+import 'package:richebutler/pages/account_form.dart';
+import 'package:richebutler/pages/account_page.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/providers/wealth_provider.dart';
 import 'package:richebutler/theme/colors.dart';
@@ -61,11 +62,7 @@ class _NetWorthPageState extends ConsumerState<NetWorthPage> {
         ...switch (worth) {
           AsyncValue(:final value?) when value.owned.isEmpty && value.owed.isEmpty => [
             Panel(
-              child: Message(
-                icon: LucideIcons.scale,
-                title: texts.worthEmpty,
-                text: texts.addAccountText(ref.watch(signedInProvider).address.origin),
-              ),
+              child: StartWithAccount(icon: LucideIcons.scale, title: texts.worthEmpty),
             ),
           ],
           AsyncValue(:final value?) => [

@@ -152,7 +152,9 @@ class FakeServer {
     final given = {...?body}
       ..removeWhere((key, _) => path == '/api/budgets' && key == 'category')
       ..removeWhere((key, _) => path.startsWith('/api/assets') && _mayBeEmpty.contains(key))
-      ..removeWhere((key, _) => path.endsWith('/loan-payment') && key == 'kind');
+      ..removeWhere((key, _) => path.endsWith('/loan-payment') && key == 'kind')
+      // A card does not have to belong to an account.
+      ..removeWhere((key, _) => path.startsWith('/api/vault') && key == 'accountId');
     if (given.values.contains(null)) return refuse(400, 'null is not allowed');
 
     switch (path) {
@@ -180,6 +182,24 @@ class FakeServer {
     if (path == '/api/pictures/u1' && picture != null) return http.Response.bytes(picture!, 200);
     return switch ((request.method, path)) {
       ('GET', '/api/accounts') => json(accounts),
+      ('POST', '/api/accounts') => _addAccount(body!),
+      ('GET', '/api/currencies') => json([
+        {
+          'code': 'USD',
+          'decimals': 2,
+          'daily': {'rate': 92900000, 'date': '2026-12-29'},
+        },
+        {'code': 'JPY', 'decimals': 0, 'daily': null},
+      ]),
+      ('GET', _) when path.endsWith('/balance') => json({
+        'date': request.url.queryParameters['date'],
+        'balance': accounts.firstWhere((account) => path.contains('${account['id']}'))['balance'],
+      }),
+      (_, _) when path.startsWith('/api/accounts/') => http.Response('', 204),
+      ('GET', '/api/contacts') => json([
+        {'id': 'u2', 'name': 'Ravi Rao', 'email': 'ravi@example.test', 'connected': true},
+      ]),
+      _ when path.startsWith('/api/vault') => _vault(request.method, path.substring('/api/vault'.length), body),
       ('GET', '/api/today') => json(_today),
       ('GET', '/api/transactions') => _page(request.url),
       ('GET', '/api/tags') => json([
@@ -281,6 +301,89 @@ class FakeServer {
       'page': page,
       'pageCount': (found.length + size - 1) ~/ size,
     });
+  }
+
+  http.Response _addAccount(Map<String, Object?> body) {
+    accounts.add(
+      account('new${accounts.length}', '${body['name']}', '${body['kind']}', body['openingBalance']! as int),
+    );
+    return json({'id': accounts.last['id']}, 201);
+  }
+
+  late List<Map<String, Object?>> vault = [
+    saved('v1', 'Travel card', 'card', cardType: 'prepaid', ending: '1111'),
+    saved('v2', 'HDFC Savings', 'account', accountId: bank, ending: '6789'),
+    {...saved('v3', 'Millennia', 'card', cardType: 'debit', ending: '4242'), 'isMine': false, 'ownerName': 'Ravi Rao'},
+  ];
+
+  static Map<String, Object?> saved(
+    String id,
+    String label,
+    String kind, {
+    String? cardType,
+    String? accountId,
+    String? ending,
+  }) => {
+    'id': id,
+    'kind': kind,
+    'label': label,
+    'cardType': cardType,
+    'accountId': accountId,
+    'isMine': true,
+    'ownerName': 'Asha Rao',
+    'ending': ending,
+    'network': kind == 'card' ? 'Visa' : null,
+    'ifsc': kind == 'card' ? null : 'HDFC0001234',
+    'branch': null,
+    'shares': <Object>[],
+    'problem': null,
+  };
+
+  http.Response _vault(String method, String rest, Map<String, Object?>? body) {
+    final parts = rest.split('/').where((part) => part.isNotEmpty).toList();
+    switch ((method, parts)) {
+      case ('GET', []):
+        return json(vault);
+      case ('POST', []):
+        final fields = body!['fields']! as Map<String, Object?>;
+        final number = '${fields['number'] ?? fields['accountNumber']}';
+        vault.add(
+          saved(
+            'new',
+            '${body['label']}',
+            '${body['kind']}',
+            cardType: body['cardType'] as String?,
+            accountId: body['accountId'] as String?,
+            ending: number.substring(number.length - 4),
+          ),
+        );
+        return json({'id': 'new'}, 201);
+      case ('POST', [final id, 'reveal']):
+        return json(
+          vault.firstWhere((item) => item['id'] == id)['kind'] == 'card'
+              ? {'number': '4111111111111111', 'expiry': '08/29', 'note': 'In the blue wallet'}
+              : {'accountNumber': '50100123456789', 'ifsc': 'HDFC0001234'},
+        );
+      case ('PUT', [final id, 'shares']):
+        final shares = [
+          for (final share in body!['shares']! as List) {...share as Map<String, Object?>, 'name': 'Ravi Rao'},
+        ];
+        vault = [
+          for (final item in vault) item['id'] == id ? {...item, 'shares': shares} : item,
+        ];
+        return http.Response('', 204);
+      case ('PUT', [_]):
+        return http.Response('', 204);
+      case ('DELETE', [final id]):
+        vault = [...vault.where((item) => item['id'] != id)];
+        return http.Response('', 204);
+      case ('GET', [_, 'access']):
+        return json([
+          {'at': '2026-12-30T09:15:00.000Z', 'who': 'Ravi Rao', 'isMe': false, 'what': 'reveal', 'person': null},
+          {'at': '2026-12-29T09:15:00.000Z', 'who': 'Asha Rao', 'isMe': true, 'what': 'share', 'person': 'Ravi Rao'},
+        ]);
+    }
+    return refuse(404, 'Not found');
   }
 
   late List<Map<String, Object?>> budgets = [
@@ -797,7 +900,14 @@ class FakeServer {
     'spaces': [
       {'id': space, 'name': 'Private', 'kind': 'private', 'role': 'owner'},
     ],
-    'features': {'bills': hasPlans, 'budgets': hasPlans, 'goals': hasPlans, 'investments': hasPlans},
+    'features': {
+      'bills': hasPlans,
+      'budgets': hasPlans,
+      'goals': hasPlans,
+      'investments': hasPlans,
+      'vault': hasPlans,
+      'messages': hasPlans,
+    },
     'muted': <String>[],
     'reminders': {'timezone': 'Asia/Kolkata', 'hour': 8, 'email': false, 'showAmounts': false},
     'country': 'IN',

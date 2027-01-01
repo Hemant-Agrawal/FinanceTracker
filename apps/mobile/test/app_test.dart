@@ -14,6 +14,7 @@ import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/services/storage_service.dart';
 import 'package:richebutler/utils/day.dart';
 import 'package:richebutler/widgets/avatar.dart';
+import 'package:richebutler/widgets/card_face.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
 import 'package:richebutler/widgets/filter_pill.dart';
 import 'package:richebutler/widgets/line_chart.dart';
@@ -821,6 +822,176 @@ void main() {
     expect(find.text('It paid a loan'), findsNothing);
   });
 
+  testWidgets('adds accounts, also in another currency, and checks one against the bank', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _tap(tester, 'Accounts');
+    expect(find.text('In all accounts'), findsOneWidget);
+    // Investments are one row until someone opens it.
+    expect(find.text('Zerodha'), findsNothing);
+    await _tap(tester, 'Others');
+    expect(find.text('Zerodha'), findsOneWidget);
+    await _toTop(tester);
+
+    Future<void> add(String kind, String name, String amount) async {
+      await _toTop(tester);
+      await _tap(tester, 'Add account');
+      await _tap(tester, kind);
+      await tester.enterText(find.byKey(const Key('name')), name);
+      await tester.enterText(find.byKey(const Key('amount')), amount);
+      await tester.pumpAndSettle();
+    }
+
+    await add('Credit card', 'SBI card', '2500');
+    await _shoot(tester, 'account-add');
+    await tester.tap(find.widgetWithText(FilledButton, 'Add account'));
+    await tester.pumpAndSettle();
+    expect(server.sent('POST', '/api/accounts'), {
+      'spaceId': FakeServer.space,
+      'name': 'SBI card',
+      'kind': 'card',
+      'currency': 'INR',
+      'openingBalance': -250000,
+      'date': Day.today(),
+    });
+    expect(find.text('SBI card'), findsOneWidget);
+
+    await add('Bank account', 'Yen', '1500');
+    await tester.tap(find.text('Currency'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Japanese Yen (JPY)');
+    await tester.tap(find.widgetWithText(FilledButton, 'Add account'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('how many rupees 1 Japanese Yen is'), findsOneWidget);
+    final rate = find.descendant(of: find.byKey(const Key('rate')), matching: find.byType(TextField));
+    await tester.ensureVisible(rate);
+    await tester.enterText(rate, '0.5925');
+    await tester.tap(find.widgetWithText(FilledButton, 'Add account'));
+    await tester.pumpAndSettle();
+    // Yen have no decimals.
+    expect(
+      server.sent('POST', '/api/accounts'),
+      allOf(containsPair('openingBalance', 1500), containsPair('currency', 'JPY'), containsPair('rate', 592500)),
+    );
+
+    await _scrollTo(tester, find.text('HDFC Savings'));
+    await _tap(tester, 'HDFC Savings');
+    await _shoot(tester, 'account');
+    await _tap(tester, 'Check against your bank');
+    final lock = find.widgetWithText(FilledButton, 'Lock up to this day');
+    await tester.enterText(find.byKey(const Key('amount')), '125100');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('so ₹99.50 too little'), findsOneWidget);
+    expect(tester.widget<FilledButton>(lock).onPressed, isNull);
+    await _shoot(tester, 'account-check');
+    await tester.enterText(find.byKey(const Key('amount')), '125000.50');
+    await tester.pumpAndSettle();
+    await tester.tap(lock);
+    await tester.pumpAndSettle();
+    expect(server.sent('PUT', '/api/accounts/${FakeServer.bank}/lock'), {
+      'date': Day.today().plus(-1),
+      'balance': 12500050,
+    });
+
+    await _tap(tester, 'Bank messages');
+    final endings = find.descendant(of: find.byKey(const Key('endings')), matching: find.byType(TextField));
+    await tester.enterText(endings, '12345');
+    await _tap(tester, 'Save');
+    expect(find.textContaining('only the last 3 or 4 digits'), findsOneWidget);
+    await tester.enterText(endings, '1234, 567');
+    await _tap(tester, 'Save');
+    expect(server.sent('PUT', '/api/accounts/${FakeServer.bank}/endings'), {
+      'endings': ['1234', '567'],
+    });
+    await tester.tap(find.byTooltip('Add to HDFC Savings'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ChoiceTile, 'HDFC Savings'), findsOneWidget);
+  });
+
+  testWidgets('shows saved cards only when asked, hides them again, and shares them', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _tap(tester, 'Accounts');
+    await _scrollTo(tester, find.text('All cards'));
+    await _shoot(tester, 'accounts-cards');
+    await _tap(tester, 'All cards');
+    expect(find.text('Ravi Rao shares this with you'), findsOneWidget);
+    await _shoot(tester, 'cards');
+    await _tap(tester, 'Travel card');
+    expect(find.textContaining('4111'), findsNothing);
+    String? copied;
+    await _tap(tester, 'Show all details');
+    expect(find.text('4111\u00a01111\u00a01111\u00a01111'), findsOneWidget);
+    await _shoot(tester, 'card');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
+      return null;
+    });
+    await tester.tap(find.byTooltip('Copy Card number'));
+    await tester.pumpAndSettle();
+    expect(copied, '4111111111111111');
+    expect(find.text('Card number copied'), findsOneWidget);
+    // Hidden after a while, and as soon as the app is left.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('4111'), findsNothing);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+
+    await _tap(tester, 'Only you can see this');
+    await _tap(tester, 'For a week');
+    await _tap(tester, 'Ravi Rao');
+    await _shoot(tester, 'card-share');
+    await _tap(tester, 'Save');
+    final [share] = server.sent('PUT', '/api/vault/v1/shares')['shares']! as List;
+    final until = DateTime.parse((share as Map)['expiresAt'] as String);
+    expect(until.difference(DateTime.now()).inHours, inInclusiveRange(166, 168));
+    expect(find.text('Shared with Ravi Rao'), findsOneWidget);
+    await _tap(tester, 'Who looked');
+    expect(find.text('Ravi Rao looked at it'), findsOneWidget);
+    expect(find.text('You shared it with Ravi Rao'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await _tap(tester, 'Change');
+    expect(find.text('In the blue wallet'), findsOneWidget);
+    await _tap(tester, 'Save');
+    expect(server.sent('PUT', '/api/vault/v1'), {
+      'kind': 'card',
+      'label': 'Travel card',
+      'accountId': null,
+      'cardType': 'prepaid',
+      'fields': {'number': '4111111111111111', 'expiry': '08/29', 'note': 'In the blue wallet'},
+    });
+    await _scrollTo(tester, find.widgetWithText(OutlinedButton, 'Delete'));
+    await _tap(tester, 'Delete');
+    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Travel card'), findsNothing);
+  });
+
+  testWidgets('keeps the bank details of an account', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _tap(tester, 'Accounts');
+    await _scrollTo(tester, find.text('ICICI Credit Card'));
+    await _tap(tester, 'ICICI Credit Card');
+    await _tap(tester, 'Bank details');
+    Future<void> type(String key, String text) =>
+        tester.enterText(find.descendant(of: find.byKey(Key(key)), matching: find.byType(TextField)), text);
+    await type('accountNumber', '50100987654321');
+    await type('ifsc', 'icic0001234');
+    await _shoot(tester, 'bank-details-add');
+    await _tap(tester, 'Save');
+    expect(server.sent('POST', '/api/vault'), {
+      'kind': 'account',
+      'label': 'ICICI Credit Card',
+      'accountId': FakeServer.card,
+      'fields': {'accountNumber': '50100987654321', 'ifsc': 'icic0001234'},
+    });
+    await _tap(tester, 'Bank details');
+    expect(find.text('•••• 4321'), findsOneWidget);
+  });
+
   testWidgets('leaves out what is turned off on the server', (tester) async {
     await _home(tester, FakeServer()..hasPlans = false);
     await tester.tap(find.byType(OwnAvatar));
@@ -914,6 +1085,52 @@ void main() {
     });
   }
 
+  for (final (language, scale) in [('hi', 1.5), ('de', 3.1), ('es', 1.5), ('fr', 1.5)]) {
+    testWidgets('fits accounts and cards on a small phone with large text in $language', (tester) async {
+      tester.platformDispatcher.localesTestValue = [Locale(language)];
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await _home(tester, FakeServer(), size: const Size(320, 568));
+      Future<void> look(String name) async {
+        await _shoot(tester, 'small-$name-$language');
+        for (var i = 0; i < 4; i++) {
+          await tester.fling(find.byType(Scrollable).hitTestable().last, const Offset(0, -500), 2000);
+          await tester.pumpAndSettle();
+        }
+        await _shoot(tester, 'small-$name-end-$language');
+      }
+
+      Future<void> close() async {
+        tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+        await tester.pumpAndSettle();
+      }
+
+      await tester.tap(find.byIcon(LucideIcons.landmark).last);
+      await tester.pumpAndSettle();
+      final addButton = find.byWidgetPredicate((widget) => widget is FilledButton);
+      await _scrollTo(tester, addButton);
+      await tester.tap(addButton);
+      await tester.pumpAndSettle();
+      await look('account-form');
+      await close();
+      await _scrollTo(tester, find.text('Travel dollars'));
+      await _tap(tester, 'Travel dollars');
+      await look('dollars');
+      await close();
+      await _scrollTo(tester, find.byType(TextButton));
+      await tester.tap(find.byType(TextButton));
+      await tester.pumpAndSettle();
+      await look('cards');
+      await tester.tap(find.byType(CardFace).hitTestable().last);
+      await tester.pumpAndSettle();
+      await look('card');
+      await close();
+      await tester.tap(find.descendant(of: find.byType(AppBar), matching: find.byIcon(LucideIcons.plus)));
+      await tester.pumpAndSettle();
+      await look('card-form');
+    });
+  }
+
   for (final language in ['en', 'hi', 'de']) {
     testWidgets('fits the largest text of an iPhone in $language', (tester) async {
       tester.platformDispatcher.localesTestValue = [Locale(language)];
@@ -927,7 +1144,7 @@ void main() {
       await tester.tap(find.byIcon(LucideIcons.landmark).last);
       await tester.pumpAndSettle();
       await _shoot(tester, 'largest-accounts-$language');
-      await tester.tap(find.byIcon(LucideIcons.plus));
+      await tester.tap(find.byIcon(LucideIcons.plus).last);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(MoneyInput).first, '1234567.89');
       await tester.pumpAndSettle();

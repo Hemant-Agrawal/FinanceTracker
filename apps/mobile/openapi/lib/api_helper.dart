@@ -79,11 +79,17 @@ String parameterToString(dynamic value) {
   if (value is BillKind) {
     return BillKindTypeTransformer().encode(value).toString();
   }
+  if (value is CardType) {
+    return CardTypeTypeTransformer().encode(value).toString();
+  }
   if (value is CategoryKind) {
     return CategoryKindTypeTransformer().encode(value).toString();
   }
   if (value is ChartRange) {
     return ChartRangeTypeTransformer().encode(value).toString();
+  }
+  if (value is CurrencyCode) {
+    return CurrencyCodeTypeTransformer().encode(value).toString();
   }
   if (value is EntryType) {
     return EntryTypeTypeTransformer().encode(value).toString();
@@ -111,6 +117,9 @@ String parameterToString(dynamic value) {
   }
   if (value is NetWorthKey) {
     return NetWorthKeyTypeTransformer().encode(value).toString();
+  }
+  if (value is NewAccountKind) {
+    return NewAccountKindTypeTransformer().encode(value).toString();
   }
   if (value is NotificationCategory) {
     return NotificationCategoryTypeTransformer().encode(value).toString();
@@ -147,6 +156,12 @@ String parameterToString(dynamic value) {
   }
   if (value is TransactionType) {
     return TransactionTypeTypeTransformer().encode(value).toString();
+  }
+  if (value is VaultAction) {
+    return VaultActionTypeTransformer().encode(value).toString();
+  }
+  if (value is VaultKind) {
+    return VaultKindTypeTransformer().encode(value).toString();
   }
   if (value is WorthOf) {
     return WorthOfTypeTransformer().encode(value).toString();

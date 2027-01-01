@@ -16,6 +16,28 @@ class MoneyService {
 
   Future<List<Account>> accounts() => _api.read(_api.accounts.listAccounts);
 
+  Future<void> addAccount(AccountInput account) => _api.read(() => _api.accounts.addAccount(account));
+
+  /// What an account can be in, next to rupees.
+  Future<List<Currency>> currencies() => _api.read(_api.accounts.listCurrencies);
+
+  Future<void> setRate(String id, RateInput rate) => _api.call(() => _api.accounts.setAccountRate(id, rate));
+
+  /// At the end of a day, in the currency of the account.
+  Future<int> balanceOn(String id, Day day) async =>
+      (await _api.read(() => _api.accounts.getAccountBalance(id, day))).balance;
+
+  Future<void> lock(String id, LockInput lock) => _api.call(() => _api.accounts.lockAccount(id, lock));
+
+  Future<void> unlock(String id) => _api.call(() => _api.accounts.unlockAccount(id));
+
+  Future<void> setCash(String id, int balance) =>
+      _api.call(() => _api.accounts.setCash(id, CashInput(balance: balance)));
+
+  /// By which last digits the bank names it in its messages.
+  Future<void> setEndings(String id, List<String> endings) =>
+      _api.call(() => _api.accounts.setAccountEndings(id, EndingsInput(endings: endings)));
+
   Future<CategoryNames> categories(String spaceId) => _api.read(() => _api.spaces.listCategoryNames(spaceId));
 
   Future<List<Category>> categoryDetails(String spaceId) => _api.read(() => _api.spaces.listCategories(spaceId));

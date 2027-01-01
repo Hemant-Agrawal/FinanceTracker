@@ -41,6 +41,9 @@
     },
     {
       "name": "Wealth"
+    },
+    {
+      "name": "Vault"
     }
   ],
   "paths": {
@@ -380,6 +383,47 @@
                   "items": {
                     "$ref": "#/components/schemas/Account"
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "post": {
+        "operationId": "addAccount",
+        "tags": ["Accounts"],
+        "summary": "Add an account with what is in it",
+        "description": "A balance below zero is what someone owes, such as on a card.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Added"
                 }
               }
             }
@@ -3145,6 +3189,627 @@
           }
         }
       }
+    },
+    "/api/currencies": {
+      "get": {
+        "operationId": "listCurrencies",
+        "tags": ["Accounts"],
+        "summary": "Currencies an account can have, and their newest daily rates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Currency"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/accounts/{id}/rate": {
+      "put": {
+        "operationId": "setAccountRate",
+        "tags": ["Accounts"],
+        "summary": "Change what one unit of the currency of an account is worth",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/accounts/{id}/balance": {
+      "get": {
+        "operationId": "getAccountBalance",
+        "tags": ["Accounts"],
+        "summary": "What the app has at the end of a day, to compare with the bank",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reconciliation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/accounts/{id}/lock": {
+      "put": {
+        "operationId": "lockAccount",
+        "tags": ["Accounts"],
+        "summary": "Lock everything up to a day on which the app and the bank agree",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LockInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "unlockAccount",
+        "tags": ["Accounts"],
+        "summary": "Let older transactions of an account be changed again",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/accounts/{id}/cash": {
+      "put": {
+        "operationId": "setCash",
+        "tags": ["Accounts"],
+        "summary": "Set what is in a wallet now",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CashInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/accounts/{id}/endings": {
+      "put": {
+        "operationId": "setAccountEndings",
+        "tags": ["Accounts"],
+        "summary": "Say by which last digits bank messages name an account",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndingsInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/contacts": {
+      "get": {
+        "operationId": "listContacts",
+        "tags": ["Spaces"],
+        "summary": "Everyone this person knows here",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Contact"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/vault": {
+      "get": {
+        "operationId": "listVault",
+        "tags": ["Vault"],
+        "summary": "Saved cards and bank details, without anything secret",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VaultItem"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "post": {
+        "operationId": "addVaultItem",
+        "tags": ["Vault"],
+        "summary": "Save a card, or the bank details of an account",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VaultInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Added"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/vault/{id}": {
+      "put": {
+        "operationId": "updateVaultItem",
+        "tags": ["Vault"],
+        "summary": "Change a saved card or bank details",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VaultInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeVaultItem",
+        "tags": ["Vault"],
+        "summary": "Delete a saved card or bank details for good",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/vault/{id}/reveal": {
+      "post": {
+        "operationId": "revealVaultItem",
+        "tags": ["Vault"],
+        "summary": "Everything that is saved in one of them",
+        "description": "Every look is written down, and the owner is told when someone else looks.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultFields"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/vault/{id}/shares": {
+      "put": {
+        "operationId": "shareVaultItem",
+        "tags": ["Vault"],
+        "summary": "Say who else may look, and until when",
+        "description": "Whoever is left out can no longer see it.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VaultSharesInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/vault/{id}/access": {
+      "get": {
+        "operationId": "listVaultAccess",
+        "tags": ["Vault"],
+        "summary": "Who saved, changed, shared and looked at it",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VaultAccess"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3325,9 +3990,67 @@
           "split"
         ]
       },
+      "AccountInput": {
+        "type": "object",
+        "properties": {
+          "spaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NewAccountKind"
+          },
+          "holder": {
+            "nullable": true,
+            "type": "string",
+            "maxLength": 80
+          },
+          "currency": {
+            "default": "INR",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CurrencyCode"
+              }
+            ]
+          },
+          "rate": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 100000000000,
+            "format": "int64"
+          },
+          "openingBalance": {
+            "default": 0,
+            "type": "integer",
+            "minimum": -1000000000000,
+            "maximum": 1000000000000,
+            "format": "int64"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": ["spaceId", "name", "kind", "date"]
+      },
       "AccountKind": {
         "type": "string",
         "enum": ["bank", "cash", "card", "investment", "loan", "other"]
+      },
+      "Added": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": ["id"]
       },
       "AddedBy": {
         "type": "string",
@@ -3997,6 +4720,22 @@
         },
         "required": ["month", "days", "items", "ahead", "everyday", "lowest", "short"]
       },
+      "CardType": {
+        "type": "string",
+        "enum": ["debit", "credit", "prepaid"]
+      },
+      "CashInput": {
+        "type": "object",
+        "properties": {
+          "balance": {
+            "type": "integer",
+            "minimum": -1000000000000,
+            "maximum": 1000000000000,
+            "format": "int64"
+          }
+        },
+        "required": ["balance"]
+      },
       "Category": {
         "type": "object",
         "properties": {
@@ -4074,6 +4813,25 @@
         },
         "required": ["date", "payout"]
       },
+      "Contact": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "connected": {
+            "type": "boolean",
+            "description": "Without it, they only share a space or group."
+          }
+        },
+        "required": ["id", "name", "email", "connected"]
+      },
       "CreatedAsset": {
         "type": "object",
         "properties": {
@@ -4091,6 +4849,76 @@
           }
         },
         "required": ["id"]
+      },
+      "Currency": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "decimals": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "daily": {
+            "nullable": true,
+            "description": "The newest daily rate. Empty when daily rates are off or do not cover it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DailyRate"
+              }
+            ]
+          }
+        },
+        "required": ["code", "decimals", "daily"]
+      },
+      "CurrencyCode": {
+        "type": "string",
+        "enum": [
+          "INR",
+          "USD",
+          "EUR",
+          "GBP",
+          "AED",
+          "SGD",
+          "AUD",
+          "BHD",
+          "CAD",
+          "CHF",
+          "CNY",
+          "HKD",
+          "IDR",
+          "JPY",
+          "KRW",
+          "KWD",
+          "LKR",
+          "MYR",
+          "NPR",
+          "NZD",
+          "OMR",
+          "QAR",
+          "SAR",
+          "SEK",
+          "THB",
+          "VND",
+          "ZAR"
+        ]
+      },
+      "DailyRate": {
+        "type": "object",
+        "properties": {
+          "rate": {
+            "type": "integer",
+            "description": "Rupees for one unit, times a million. ₹92.9 for a dollar is 92900000.",
+            "format": "int64"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          }
+        },
+        "required": ["rate", "date"]
       },
       "DayBalance": {
         "type": "object",
@@ -4171,6 +4999,20 @@
           "isNext",
           "canEdit"
         ]
+      },
+      "EndingsInput": {
+        "type": "object",
+        "properties": {
+          "endings": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^\\d{3,4}$"
+            }
+          }
+        },
+        "required": ["endings"]
       },
       "EntryPart": {
         "type": "object",
@@ -4981,6 +5823,22 @@
         },
         "required": ["loans", "spare"]
       },
+      "LockInput": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "balance": {
+            "type": "integer",
+            "minimum": -1000000000000,
+            "maximum": 1000000000000,
+            "format": "int64"
+          }
+        },
+        "required": ["date", "balance"]
+      },
       "Me": {
         "type": "object",
         "properties": {
@@ -5239,6 +6097,10 @@
           }
         },
         "required": ["date", "owned", "owed"]
+      },
+      "NewAccountKind": {
+        "type": "string",
+        "enum": ["bank", "cash", "card", "investment", "other"]
       },
       "NewGoalInput": {
         "type": "object",
@@ -5642,6 +6504,39 @@
           }
         },
         "required": ["accountId", "amount", "date", "today"]
+      },
+      "RateInput": {
+        "type": "object",
+        "properties": {
+          "rate": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 100000000000,
+            "format": "int64"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": ["rate", "date"]
+      },
+      "Reconciliation": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "balance": {
+            "type": "integer",
+            "description": "In the smallest coin of the account, at the end of that day.",
+            "format": "int64"
+          }
+        },
+        "required": ["date", "balance"]
       },
       "RefundedExpense": {
         "type": "object",
@@ -6361,6 +7256,273 @@
           }
         },
         "required": ["category", "amount"]
+      },
+      "VaultAccess": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          },
+          "who": {
+            "type": "string"
+          },
+          "isMe": {
+            "type": "boolean"
+          },
+          "what": {
+            "$ref": "#/components/schemas/VaultAction"
+          },
+          "person": {
+            "nullable": true,
+            "description": "Whom it was shared with.",
+            "type": "string"
+          }
+        },
+        "required": ["at", "who", "isMe", "what", "person"]
+      },
+      "VaultAction": {
+        "type": "string",
+        "enum": ["add", "change", "reveal", "share", "unshare"]
+      },
+      "VaultFields": {
+        "type": "object",
+        "properties": {
+          "accountNumber": {
+            "type": "string"
+          },
+          "ifsc": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "customerId": {
+            "type": "string"
+          },
+          "upiId": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "nominee": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "expiry": {
+            "type": "string"
+          },
+          "holderName": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "VaultFieldsInput": {
+        "type": "object",
+        "properties": {
+          "accountNumber": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "ifsc": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "branch": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "customerId": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "upiId": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "holderName": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "nominee": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "number": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "expiry": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "VaultInput": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "accountId": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/VaultFieldsInput"
+          },
+          "kind": {
+            "type": "string",
+            "description": "One of account, card."
+          },
+          "cardType": {
+            "$ref": "#/components/schemas/CardType"
+          }
+        },
+        "required": ["label", "accountId", "fields", "kind"]
+      },
+      "VaultItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/VaultKind"
+          },
+          "label": {
+            "type": "string"
+          },
+          "cardType": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CardType"
+              }
+            ]
+          },
+          "accountId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "isMine": {
+            "type": "boolean"
+          },
+          "ownerName": {
+            "type": "string"
+          },
+          "ending": {
+            "nullable": true,
+            "description": "The last four digits.",
+            "type": "string"
+          },
+          "network": {
+            "nullable": true,
+            "type": "string"
+          },
+          "ifsc": {
+            "nullable": true,
+            "type": "string"
+          },
+          "branch": {
+            "nullable": true,
+            "type": "string"
+          },
+          "shares": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VaultShare"
+            },
+            "description": "Only for what is your own."
+          },
+          "problem": {
+            "nullable": true,
+            "description": "Why it cannot be read, such as after the secret of the server changed.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "cardType",
+          "accountId",
+          "isMine",
+          "ownerName",
+          "ending",
+          "network",
+          "ifsc",
+          "branch",
+          "shares",
+          "problem"
+        ]
+      },
+      "VaultKind": {
+        "type": "string",
+        "enum": ["account", "card"]
+      },
+      "VaultShare": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "nullable": true,
+            "description": "Empty when it does not end by itself.",
+            "type": "string"
+          }
+        },
+        "required": ["userId", "name", "expiresAt"]
+      },
+      "VaultShareInput": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "expiresAt": {
+            "nullable": true,
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          }
+        },
+        "required": ["userId", "expiresAt"]
+      },
+      "VaultSharesInput": {
+        "type": "object",
+        "properties": {
+          "shares": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VaultShareInput"
+            }
+          }
+        },
+        "required": ["shares"]
       },
       "WorthOf": {
         "type": "string",

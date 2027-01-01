@@ -160,14 +160,6 @@
   "noTransactions": "No transactions yet",
   "noTransactionsText": "What you spend, receive and move appears here.",
   "startWithAccount": "Start with an account",
-  "addAccountText": "Open {address} in a browser to add a bank account, card or cash.",
-  "@addAccountText": {
-    "placeholders": {
-      "address": {
-        "type": "String"
-      }
-    }
-  },
   "kindBank": "Bank account",
   "kindCash": "Cash",
   "kindCard": "Credit card",
@@ -1693,6 +1685,379 @@
   "@filesInBrowser": {
     "placeholders": {
       "address": {
+        "type": "String"
+      }
+    }
+  },
+  "inAllAccounts": "In all accounts",
+  "haveAndOwe": "You have {amount}, and owe {amount2}",
+  "@haveAndOwe": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "amount2": {
+        "type": "String"
+      }
+    }
+  },
+  "addAccount": "Add account",
+  "whereMoney": "Where is your money?",
+  "whereMoneyText": "Start with the bank account you use most, and what is in it today.",
+  "accountsViewer": "An owner or editor can add accounts to this space.",
+  "allCards": "All cards",
+  "noCardYet": "No card saved yet.",
+  "emiNote": " · EMI {amount}",
+  "@emiNote": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "othersRow": "Others",
+  "othersText": "Investments and property",
+  "nameBank": "Which bank? Such as HDFC Savings",
+  "nameCash": "What do you call it? Such as Wallet",
+  "nameCard": "Which card? Such as ICICI card",
+  "nameInvestment": "What is in it? Such as Mutual funds",
+  "nameOther": "What is it?",
+  "balanceInvalid": "Enter the balance as a number, such as 25,000 or 1,250.50.",
+  "rateInvalid": "Enter how many rupees 1 {currencyName} is, such as 92.85.",
+  "@rateInvalid": {
+    "placeholders": {
+      "currencyName": {
+        "type": "String"
+      }
+    }
+  },
+  "owedToday": "What do you owe on it today?",
+  "inItToday": "What is in it today?",
+  "rateUse": "Used to show what this account is worth. You can change it at any time.",
+  "currencyLabel": "Currency",
+  "indianRupees": "Indian rupees",
+  "spaceShared": "Everyone in a shared space sees the whole account.",
+  "holderAccount": "Whose money it is, such as Self or Papa.",
+  "rupeesFor": "Rupees for 1 {currencyName}",
+  "@rupeesFor": {
+    "placeholders": {
+      "currencyName": {
+        "type": "String"
+      }
+    }
+  },
+  "worthRate": "Worth {amount}. {one} is {word}, {word2} on {rateDate}.",
+  "@worthRate": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "one": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      },
+      "word2": {
+        "type": "String"
+      },
+      "rateDate": {
+        "type": "String"
+      }
+    }
+  },
+  "rateTyped": "typed",
+  "rateDaily": "daily rate",
+  "changeRate": "Change rate",
+  "rateAboveZero": "Enter the rate as a number above zero, such as 92.85.",
+  "rateHint": "Changes what the balance is worth from today. Older transactions keep what they were worth.",
+  "saveRate": "Save rate",
+  "checkBank": "Check against your bank",
+  "agreedOn": "Agreed with your bank on {lockedUntil}. The balance of that day cannot change by accident.",
+  "@agreedOn": {
+    "placeholders": {
+      "lockedUntil": {
+        "type": "String"
+      }
+    }
+  },
+  "compareText": "Compare with a statement now and then. When both agree, the balance up to that day is locked.",
+  "unlock": "Unlock",
+  "unlockAsk": "Unlock {name}? Its older transactions can then be changed again.",
+  "@unlockAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lastDayStatement": "Last day of the statement",
+  "thenIn": "{word} then, in {currencyName}",
+  "@thenIn": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      },
+      "currencyName": {
+        "type": "String"
+      }
+    }
+  },
+  "owedOnIt": "Owed on it",
+  "balance": "Balance",
+  "bothAgree": "Both agree.",
+  "appHas": "The app has {amount}",
+  "@appHas": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "soDiffers": ", so {amount} {word}. Something may be missing or twice there. {link}",
+  "@soDiffers": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "tooLittle": "too little",
+  "tooMuch": "too much",
+  "lookThrough": "Look through them",
+  "lockUpTo": "Lock up to this day",
+  "countCash": "Count your cash",
+  "walletNow": "In your wallet now, in ₹",
+  "cashInvalid": "Enter an amount of zero or more.",
+  "cashHint": "Sets the balance. It counts as neither income nor spending.",
+  "savedDot": "Saved.",
+  "bankMessages": "Bank messages",
+  "lastDigits": "Last digits",
+  "endingsInvalid": "Enter only the last 3 or 4 digits, such as 1234.",
+  "endingsHint": "So that a message about “A/c XX1234” lands here. Use a comma between several, for example for its debit card.",
+  "bankDetails": "Bank details",
+  "bankDetailsOf": "Bank details of {name}",
+  "@bankDetailsOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addDetails": "Add details",
+  "bankDetailsText": "Keep the account number, IFSC, branch and customer ID here. Encrypted, and only you see them.",
+  "cards": "Cards",
+  "saveCard": "Save a card",
+  "addCard": "Add card",
+  "savedCards": "Saved cards",
+  "storedEncrypted": "Stored encrypted, and shown only when you ask.",
+  "vaultEmpty": "Never search for a card number again",
+  "vaultEmptyText": "Save your cards here, and bank details such as IFSC under each account. Share one with family when they need it, and see every time someone looks.",
+  "sharedWithYou": "Shared with you",
+  "fromOwner": "From {ownerName}",
+  "@fromOwner": {
+    "placeholders": {
+      "ownerName": {
+        "type": "String"
+      }
+    }
+  },
+  "sharesWithYou": "{ownerName} shares this with you",
+  "@sharesWithYou": {
+    "placeholders": {
+      "ownerName": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedCount": "Shared with {count}",
+  "@sharedCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "linkedTo": "Linked to {linkedTo}",
+  "@linkedTo": {
+    "placeholders": {
+      "linkedTo": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDebit": "Debit card",
+  "cardPrepaid": "Prepaid or forex",
+  "cardWord": "Card",
+  "cardNumber": "Card number",
+  "validUntil": "Valid until",
+  "accountNumber": "Account number",
+  "branch": "Branch",
+  "customerId": "Customer ID",
+  "upiId": "UPI ID",
+  "nameOnIt": "Name on it",
+  "registeredMobile": "Registered mobile",
+  "nominee": "Nominee",
+  "note": "Note",
+  "nameOnCard": "Name on the card",
+  "nameOnAccount": "Name on the account",
+  "ownerTold": "{ownerName} shares this with you, and is told each time you look.",
+  "@ownerTold": {
+    "placeholders": {
+      "ownerName": {
+        "type": "String"
+      }
+    }
+  },
+  "whoLooked": "Who looked",
+  "whenLooked": "When you looked",
+  "lookWritten": "Every look is written down for good",
+  "sameRecord": "{ownerName} sees the same record",
+  "@sameRecord": {
+    "placeholders": {
+      "ownerName": {
+        "type": "String"
+      }
+    }
+  },
+  "onlyYouSee": "Only you can see this",
+  "sharedWith": "Shared with {join}",
+  "@sharedWith": {
+    "placeholders": {
+      "join": {
+        "type": "String"
+      }
+    }
+  },
+  "shareIt": "Share it with family or a friend",
+  "changeShares": "Change who can see it, or stop",
+  "deleteVault": "Delete the saved details of {label}? This cannot be undone.",
+  "@deleteVault": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "showDetails": "Show all details",
+  "hideIn": "Hide, or wait {left} seconds",
+  "@hideIn": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "copyOf": "Copy {label}",
+  "@copyOf": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "copiedOf": "{label} copied",
+  "@copiedOf": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "whichKind": "Which kind?",
+  "nameItCard": "Name it, such as HDFC Millennia",
+  "nameItAccount": "Name it, such as HDFC Savings",
+  "whichCardAccount": "Which card account is it?",
+  "whichAccountUses": "Which account does it use?",
+  "notLinked": "Not linked",
+  "noCvv": "There is no place for the CVV or PIN, and please do not put them in the note. With them, one look would be enough to spend your money.",
+  "noPins": "Everything is stored encrypted. Please leave out passwords and PINs.",
+  "forADay": "For a day",
+  "forAWeek": "For a week",
+  "untilStop": "Until I stop it",
+  "howLong": "How long?",
+  "withWhomAsk": "With whom?",
+  "connectFirst": "Connect with someone under Family and friends first.",
+  "untilMoment": "Until {until}",
+  "@untilMoment": {
+    "placeholders": {
+      "until": {
+        "type": "String"
+      }
+    }
+  },
+  "untilYouStop": "Until you stop it",
+  "shareNote": "They see all of it when they tap “Show all details”. You are told each time, and it is written down. Stopping does not take back what they already saw.",
+  "youSaved": "You saved this",
+  "whoSaved": "{who} saved this",
+  "@whoSaved": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "youChanged": "You changed it",
+  "whoChanged": "{who} changed it",
+  "@whoChanged": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "youLooked": "You looked at it",
+  "whoLookedAt": "{who} looked at it",
+  "@whoLookedAt": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "youShared": "You shared it with {person}",
+  "@youShared": {
+    "placeholders": {
+      "person": {
+        "type": "String"
+      }
+    }
+  },
+  "whoShared": "{who} shared it with you",
+  "@whoShared": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "youStopped": "You stopped sharing with {person}",
+  "@youStopped": {
+    "placeholders": {
+      "person": {
+        "type": "String"
+      }
+    }
+  },
+  "whoStopped": "{who} stopped sharing with you",
+  "@whoStopped": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "checkAgain": "Check again",
+  "addTo": "Add to {name}",
+  "@addTo": {
+    "placeholders": {
+      "name": {
         "type": "String"
       }
     }

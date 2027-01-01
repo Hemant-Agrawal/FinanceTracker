@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
-import 'package:richebutler/pages/accounts_page.dart';
+import 'package:richebutler/pages/account_page.dart';
 import 'package:richebutler/pages/asset_forms.dart';
 import 'package:richebutler/pages/upcoming.dart';
 import 'package:richebutler/providers/changes_provider.dart';
@@ -64,10 +64,11 @@ class AssetPage extends ConsumerWidget {
             ),
             Projection(value: item.value, rate: item.rate, monthly: item.monthly),
           ],
+          BankDetails(accountId: accountId, name: item.name, isRow: true),
           LinkPanel(
             icon: LucideIcons.list,
             label: texts.transactions,
-            onTap: () => openPage(context, AccountPage(accountId: accountId, name: item.name)),
+            onTap: () => openPage(context, AccountPage(accountId: accountId, name: item.name, isPlain: true)),
           ),
         ],
       ],

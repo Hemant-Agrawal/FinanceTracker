@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
+import 'package:richebutler/pages/account_form.dart';
 import 'package:richebutler/providers/changes_provider.dart';
 import 'package:richebutler/providers/money_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
@@ -163,12 +164,7 @@ class _BillFormState extends ConsumerState<BillForm> with Sending {
       failure: failure ?? (accounts.hasValue ? members?.error : accounts.error),
       onSave: isReady ? () => _save(texts, account, target, people) : null,
       children: [
-        if (accounts.hasValue && payable.isEmpty)
-          Message(
-            icon: LucideIcons.landmark,
-            title: texts.startWithAccount,
-            text: texts.addAccountText(ref.watch(signedInProvider).address.origin),
-          ),
+        if (accounts.hasValue && payable.isEmpty) const StartWithAccount(),
         ChoiceTile(
           icon: IconTile(icon: look.icon, tint: look.tint),
           label: texts.whatIsIt,

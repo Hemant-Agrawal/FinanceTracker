@@ -40,6 +40,7 @@ class Api {
   late final transactions = TransactionsApi(_client);
   late final planning = PlanningApi(_client);
   late final wealth = WealthApi(_client);
+  late final vault = VaultApi(_client);
 
   /// Runs a request of the generated client. Whatever goes wrong comes out as a [RequestFailure].
   Future<T> call<T>(Future<T> Function() request) async {

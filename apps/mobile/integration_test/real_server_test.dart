@@ -257,6 +257,47 @@ void main() {
     await remove('Add loan');
   });
 
+  testWidgets('adds an account, checks it against the bank, and saves its card', (tester) async {
+    final name = _newName();
+    Finder field(String key) => find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText));
+    await _connect(tester);
+    await _signIn(tester, _asha);
+    await _tap(tester, find.text('Accounts').last);
+    await _until(tester, find.text('In all accounts'));
+    await _tap(tester, find.text('Add account'));
+    await _until(tester, field('name'));
+    await tester.enterText(field('name'), name);
+    await tester.enterText(field('amount'), '2500.50');
+    await _tap(tester, find.widgetWithText(FilledButton, 'Add account').hitTestable().last);
+    await _until(tester, find.text('In all accounts'));
+    await _bring(tester, find.text(name));
+    await _tap(tester, find.text(name));
+    await _until(tester, find.text('Check against your bank'));
+
+    await _tap(tester, find.text('Check against your bank'));
+    await _until(tester, field('amount'));
+    await tester.enterText(field('amount'), '100');
+    await _until(tester, find.textContaining('The app has'));
+    await _tap(tester, find.byType(CloseButton));
+
+    await _tap(tester, find.text('Add card'));
+    await _until(tester, field('number'));
+    await tester.enterText(find.byKey(const Key('label')), '$name card');
+    // No bank gives this number to anyone.
+    await tester.enterText(field('number'), '4111 1111 1111 1111');
+    await _tap(tester, find.widgetWithText(FilledButton, 'Save').hitTestable());
+    await _until(tester, find.textContaining('$name card'));
+    await _tap(tester, find.textContaining('$name card'));
+    await _until(tester, find.text('Show all details'));
+    await _tap(tester, find.text('Show all details'));
+    await _until(tester, find.text('4111\u00a01111\u00a01111\u00a01111'));
+    await _bring(tester, find.text('Delete'));
+    await _tap(tester, find.text('Delete'));
+    await _tap(tester, find.widgetWithText(TextButton, 'Delete'));
+    await _until(tester, find.text('Add card'));
+    expect(find.textContaining('$name card'), findsNothing);
+  });
+
   testWidgets('says what is wrong with an address or login', (tester) async {
     await tester.pumpWidget(richeButler());
     await _until(tester, find.text('Connect to your server'));

@@ -2,9 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
+import 'package:richebutler/pages/account_form.dart';
 import 'package:richebutler/providers/changes_provider.dart';
 import 'package:richebutler/providers/money_provider.dart';
-import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/services/entry_draft.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
@@ -24,10 +24,13 @@ Future<void> showAdd(BuildContext context, {EntryType type = EntryType.expense})
 
 /// Adds a transaction, or changes one.
 class EntryPage extends ConsumerStatefulWidget {
-  const EntryPage({this.row, this.type = EntryType.expense, super.key});
+  const EntryPage({this.row, this.type = EntryType.expense, this.accountId, super.key});
 
   final Transaction? row;
   final EntryType type;
+
+  /// Where a new one starts.
+  final String? accountId;
 
   @override
   ConsumerState<EntryPage> createState() => _EntryPageState();
@@ -35,7 +38,7 @@ class EntryPage extends ConsumerStatefulWidget {
 
 class _EntryPageState extends ConsumerState<EntryPage> {
   late EntryDraft _draft = widget.row == null
-      ? EntryDraft(type: widget.type, day: Day.today())
+      ? EntryDraft(type: widget.type, day: Day.today(), fromId: widget.accountId)
       : EntryDraft.of(widget.row!);
 
   /// Made once, so pressing Save again after a lost connection does not add it twice.
@@ -142,11 +145,7 @@ class _EntryPageState extends ConsumerState<EntryPage> {
     final accounts = _draft.among(all);
     final main = accounts.main;
     if (main == null) {
-      return Message(
-        icon: LucideIcons.landmark,
-        title: texts.startWithAccount,
-        text: texts.addAccountText(ref.watch(signedInProvider).address.origin),
-      );
+      return const StartWithAccount();
     }
     final isFixed = _draft.isFromBank || _draft.isDivided;
     final error = _errorText(texts, accounts);
