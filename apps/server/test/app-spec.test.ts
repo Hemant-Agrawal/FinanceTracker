@@ -436,6 +436,61 @@ describe('the app routes', () => {
     check('takeBackFromFamily', await call('DELETE', `/api/transactions/${shopId}/family`));
   });
 
+  it('connect people and share a family space as described', async () => {
+    const { call } = server.admin;
+    check('disconnect', await call('DELETE', `/api/contacts/${friend.id}`));
+    check('askToConnect', await call('POST', '/api/connections', { email: friend.email }));
+    const mine = check<Json[]>('listConnectionRequests', await call('GET', '/api/connections'));
+    expect(mine).toMatchObject([{ isMine: true, name: null }]);
+    check('takeBackConnection', await call('DELETE', `/api/connections/${mine[0]!.id as string}`));
+    await call('POST', '/api/connections', { email: friend.email });
+    const [asked] = check<Json[]>('listConnectionRequests', await friend.call('GET', '/api/connections'));
+    check('answerConnection', await friend.call('POST', `/api/connections/${asked!.id as string}`, { accept: true }));
+
+    const members = [{ userId: friend.id, role: 'viewer' }];
+    const { id: family } = check<{ id: string }>(
+      'addSpace',
+      await call('POST', '/api/spaces', { name: 'Us', members })
+    );
+    const [invited] = check<Json[]>('listInvitations', await friend.call('GET', '/api/invitations'));
+    expect(invited).toMatchObject({ spaceName: 'Us', kind: 'family' });
+    check('answerInvitation', await friend.call('POST', `/api/invitations/${invited!.id as string}`, { accept: true }));
+    const member = `/api/spaces/${family}/members/${friend.id}`;
+    check('changeMemberRole', await call('PATCH', member, { role: 'editor' }));
+    await call('DELETE', member);
+
+    const link = (await call('POST', '/api/invites', { target: { spaceId: family, role: 'viewer' } })).body as Json;
+    const token = (link.url as string).split('#')[1];
+    expect(check('checkLink', await friend.call('POST', '/api/links/check', { token }))).toMatchObject({
+      kind: 'invite',
+    });
+    check('acceptInvite', await friend.call('POST', '/api/links/accept', { token }));
+  });
+
+  it('hand over to family as described', async () => {
+    const { call } = server.admin;
+    const fields = { nominee: 'Ravi', papers: 'Blue folder' };
+    const note = { id: null, accountId: null, title: 'Locker', fields };
+    const { id } = check<{ id: string }>('saveHandoverNote', await call('PUT', '/api/handover/notes', note));
+    check('saveHandoverPlan', await call('PUT', '/api/handover/plan', { letter: 'Call Ravi.', showAmounts: true }));
+    const trustee = `/api/handover/trustees/${friend.id}`;
+    check('saveTrustee', await call('PUT', trustee, { waitDays: 7 }));
+    const mine = `/api/handover/from/${server.admin.id}`;
+    check('askForHandover', await friend.call('POST', `${mine}/ask`));
+    check('takeBackHandover', await friend.call('DELETE', `${mine}/ask`));
+    await friend.call('POST', `${mine}/ask`);
+    expect(check('getHandover', await call('GET', '/api/handover'))).toMatchObject({
+      trustees: [{ state: 'waiting' }],
+    });
+    check('answerHandover', await call('POST', `${trustee}/answer`, { allow: true }));
+    check('getHandover', await friend.call('GET', '/api/handover'));
+    const content = check<{ items: Json[] }>('readHandover', await friend.call('POST', `${mine}/read`));
+    expect(content.items).toContainEqual(expect.objectContaining({ noteId: id, name: 'Locker' }));
+    check('previewHandover', await call('POST', '/api/handover/preview'));
+    check('removeTrustee', await call('DELETE', trustee));
+    check('removeHandoverNote', await call('DELETE', `/api/handover/notes/${id}`));
+  });
+
   it('sign in and out as described, also with a code', async () => {
     const withCookies = async (cookie: string, path: string, body?: Json) => {
       const response = await fetch(server.base + path, {

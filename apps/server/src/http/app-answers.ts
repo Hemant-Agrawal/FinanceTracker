@@ -1,4 +1,12 @@
 import type {
+  ConnectionRequest,
+  Handover,
+  HandoverContent,
+  HandoverFrom,
+  HandoverItem,
+  HandoverTrustee,
+  Invitation,
+  LinkInfo,
   CreatedLink,
   Debt,
   Friend,
@@ -141,7 +149,7 @@ export const signInAnswer = named<{ twoFactorRedirect?: boolean }>()(
 const serverRole = named<ServerRole>()('ServerRole', z.enum(['admin', 'member']));
 const spaceRole = named<SpaceRole>()('SpaceRole', z.enum(['owner', 'editor', 'viewer']));
 const spaceKind = named<SpaceKind>()('SpaceKind', z.enum(['private', 'family', 'group']));
-const space = named<Space>()('Space', z.object({ id: text, name: text, kind: spaceKind, role: spaceRole }));
+export const space = named<Space>()('Space', z.object({ id: text, name: text, kind: spaceKind, role: spaceRole }));
 
 const notificationCategory = named<NotificationCategory>()(
   'NotificationCategory',
@@ -1164,5 +1172,135 @@ export const createdLink = named<CreatedLink>()(
     url: text,
     expiresAt: moment,
     emailed: flag.optional().describe('Whether it was sent by email. Missing when that was not asked for.'),
+  })
+);
+
+export const invitations = z.array(
+  named<Invitation>()(
+    'Invitation',
+    z.object({ id: text, spaceName: text, kind: groupKind, role: spaceRole, invitedBy: text })
+  )
+);
+export const linkInfo = named<LinkInfo>()(
+  'LinkInfo',
+  z.object({
+    kind: named<LinkInfo['kind']>()('LinkKind', z.enum(['invite', 'reset'])),
+    spaceName: text.nullable().describe('Empty when it only lets someone new make a login.'),
+    allowsSignup: flag.describe('Without it, only someone who has a login here can use it.'),
+  })
+);
+export const connectionRequests = z.array(
+  named<ConnectionRequest>()(
+    'ConnectionRequest',
+    z.object({
+      id: text,
+      isMine: flag.describe('This person asked. Otherwise it waits for their answer.'),
+      name: text.nullable().describe('Who asks. Empty for own requests, because nobody learns who has a login here.'),
+      email: text,
+    })
+  )
+);
+
+const handoverItem = named<HandoverItem>()(
+  'HandoverItem',
+  z.object({
+    noteId: text.nullable(),
+    accountId: text.nullable().describe('Empty for something that is not in the app, such as a locker.'),
+    name: text,
+    kind: accountKind.nullable(),
+    assetKind: assetKind.nullable(),
+    holder: text.nullable(),
+    spaceName: text.nullable().describe('Set for an account in a family space.'),
+    amount: paise.nullable().describe('Below zero for what is owed. Empty when it is not shown.'),
+    provider: text.nullable(),
+    maturesOn: day.nullable(),
+    parts: z
+      .array(named<HandoverItem['parts'][number]>()('HandoverPart', z.object({ name: text, amount: paise.nullable() })))
+      .describe('Funds and stocks in it.'),
+    fields: named<HandoverItem['fields']>()(
+      'HandoverFields',
+      z.object({
+        nominee: text.optional(),
+        papers: text.optional(),
+        contact: text.optional(),
+        note: text.optional(),
+      })
+    ),
+    nominee: text.nullable().describe('From the note, or else from the saved bank details.'),
+    needsNominee: flag,
+    bank: named<NonNullable<HandoverItem['bank']>>()(
+      'HandoverBank',
+      z.object({
+        accountNumber: text.optional(),
+        ifsc: text.optional(),
+        branch: text.optional(),
+        customerId: text.optional(),
+        phone: text.optional(),
+      })
+    )
+      .nullable()
+      .describe('Only when it is read, and only what was saved.'),
+  })
+);
+const handoverState = named<HandoverTrustee['state']>()('HandoverState', z.enum(['idle', 'waiting', 'open']));
+export const handover = named<Handover>()(
+  'Handover',
+  z.object({
+    letter: text,
+    showAmounts: flag,
+    checkedAt: moment.nullable().describe('Empty until something was saved.'),
+    items: z.array(handoverItem),
+    trustees: z.array(
+      named<HandoverTrustee>()(
+        'HandoverTrustee',
+        z.object({
+          userId: text,
+          name: text,
+          waitDays: count,
+          state: handoverState,
+          askedAt: moment.nullable(),
+          opensAt: moment.nullable(),
+        })
+      )
+    ),
+    from: z
+      .array(
+        named<HandoverFrom>()(
+          'HandoverFrom',
+          z.object({
+            ownerId: text,
+            ownerName: text,
+            waitDays: count,
+            state: handoverState,
+            opensAt: moment.nullable(),
+            askAgainAt: moment.nullable().describe('After a no, when asking is possible again.'),
+          })
+        )
+      )
+      .describe('Who trusts this person with theirs.'),
+  })
+);
+export const handoverContent = named<HandoverContent>()(
+  'HandoverContent',
+  z.object({
+    ownerName: text,
+    letter: text,
+    items: z.array(handoverItem),
+    cards: z
+      .array(
+        named<HandoverContent['cards'][number]>()(
+          'HandoverCard',
+          z.object({ label: text, ending: text.nullable(), network: text.nullable() })
+        )
+      )
+      .describe('Cards to cancel. Never the whole number.'),
+    payments: z
+      .array(
+        named<HandoverContent['payments'][number]>()(
+          'HandoverPayment',
+          z.object({ name: text, kind: billKind, amount: paise.nullable(), nextDue: day, account: text })
+        )
+      )
+      .describe('What goes on by itself, such as premiums and EMIs.'),
   })
 );
