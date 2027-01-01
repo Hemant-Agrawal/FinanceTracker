@@ -4020,4 +4020,9 @@ export default {
   'If {names} stands for the same money, choose it, so that nothing counts twice.':
     'Wenn {names} für dasselbe Geld steht, wähle das, damit nichts doppelt zählt.',
   'New: {name} ({space})': 'Neu: {name} ({space})',
+  'Absolute return': 'Absolute Rendite',
+  '{count} held': '{count} im Bestand',
+  Provider: 'Anbieter',
+  'Broker or account': 'Broker oder Konto',
+  'Hide what was sold or closed': 'Verkauftes und Geschlossenes ausblenden',
 } satisfies Texts;

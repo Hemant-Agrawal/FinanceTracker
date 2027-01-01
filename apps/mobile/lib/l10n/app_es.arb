@@ -2116,5 +2116,8 @@
   "sameMoney": "Si {names} representa el mismo dinero, elígela, para que nada cuente dos veces.",
   "sipMakes": "Cuenta en Fondos. Importa más tarde tu CAS para ver cada fondo.",
   "noBrokerText": "Conecta uno y sus acciones aparecerán en Inversiones.",
-  "investmentsNoAccount": "Los fondos, las acciones, los depósitos y los inmuebles no necesitan una cuenta. Añádelos en Inversiones."
+  "investmentsNoAccount": "Los fondos, las acciones, los depósitos y los inmuebles no necesitan una cuenta. Añádelos en Inversiones.",
+  "heldCount": "{count} en cartera",
+  "provider": "Proveedor",
+  "brokerName": "Bróker"
 }

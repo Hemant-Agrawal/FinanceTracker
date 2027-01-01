@@ -2116,5 +2116,8 @@
   "sameMoney": "Wenn {names} für dasselbe Geld steht, wähle das, damit nichts doppelt zählt.",
   "sipMakes": "Er zählt unter Fonds. Importiere später deinen CAS, um jeden Fonds zu sehen.",
   "noBrokerText": "Verbinde einen, dann stehen seine Aktien unter Anlagen.",
-  "investmentsNoAccount": "Fonds, Aktien, Einlagen und Immobilien brauchen kein Konto. Füge sie unter Anlagen hinzu."
+  "investmentsNoAccount": "Fonds, Aktien, Einlagen und Immobilien brauchen kein Konto. Füge sie unter Anlagen hinzu.",
+  "heldCount": "{count} im Bestand",
+  "provider": "Anbieter",
+  "brokerName": "Broker"
 }

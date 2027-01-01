@@ -5405,5 +5405,15 @@
   },
   "sipMakes": "It counts under Mutual funds. Import your CAS later to see each fund.",
   "noBrokerText": "Connect one, and its shares show under Investments.",
-  "investmentsNoAccount": "Mutual funds, stocks, deposits and property need no account. Add them under Investments."
+  "investmentsNoAccount": "Mutual funds, stocks, deposits and property need no account. Add them under Investments.",
+  "heldCount": "{count} held",
+  "provider": "Provider",
+  "@heldCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "brokerName": "Broker"
 }

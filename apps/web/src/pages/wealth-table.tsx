@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router';
 import { usePeopleOf } from '@/data/api';
 import { PHONE, useMedia } from '@/lib/media';
 import { t } from '@/lib/i18n';
-import { Amount, formatRate } from '@/ui/amount';
+import { Amount } from '@/ui/amount';
 import { AvatarStack } from '@/ui/avatar';
 import { Button } from '@/ui/button';
 import { DataTable, DEFAULT_PAGE_SIZE, type Column } from '@/ui/data-table';
@@ -28,7 +28,7 @@ export interface WealthRow {
   start: Paise | null;
   startNote?: ReactNode;
   /** In percent a year. */
-  rate: { value: number; label: string; isGain?: boolean } | null;
+  rate: { value: number; label: string } | null;
   value: Paise;
   valueNote?: ReactNode;
   isClosed: boolean;
@@ -44,8 +44,6 @@ interface WealthTableProps {
   valueLabel: string;
   closedLabel: string;
   placeholder: string;
-  /** The category that is chosen at first. */
-  startWith?: string;
 }
 
 function CategoryBadge({ category: { label, icon: Icon, tint } }: Pick<WealthRow, 'category'>) {
@@ -63,9 +61,7 @@ function Rate({ rate }: Pick<WealthRow, 'rate'>) {
   if (!rate) return <span className="text-muted">–</span>;
   return (
     <>
-      <span className={`block font-semibold ${rate.isGain ? (rate.value < 0 ? 'text-loss' : 'text-gain') : ''}`}>
-        {rate.isGain ? formatRate(rate.value) : `${rate.value}%`}
-      </span>
+      <span className="block font-semibold">{rate.value}%</span>
       <span className="block text-small text-muted">{rate.label}</span>
     </>
   );
@@ -73,12 +69,12 @@ function Rate({ rate }: Pick<WealthRow, 'rate'>) {
 
 /** Everything of one kind of wealth in one list. All of it is here already, so it sorts and searches at once. */
 export function WealthTable(props: WealthTableProps) {
-  const { label, rows, startLabel, rateLabel, valueLabel, closedLabel, placeholder, startWith } = props;
+  const { label, rows, startLabel, rateLabel, valueLabel, closedLabel, placeholder } = props;
   const navigate = useNavigate();
   const peopleOf = usePeopleOf();
   const isPhone = useMedia(PHONE);
   const [search, setSearch] = useState('');
-  const [chosen, setChosen] = useState<string[]>(startWith ? [startWith] : []);
+  const [chosen, setChosen] = useState<string[]>([]);
   const [showsClosed, setShowsClosed] = useState(false);
   const [sort, setSort] = useState<{ key: SortKey; direction: 'asc' | 'desc' }>({ key: 'value', direction: 'desc' });
   const [page, setPage] = useState(1);
@@ -290,9 +286,7 @@ export function WealthTable(props: WealthTableProps) {
           </span>
           <span className="shrink-0 text-right">
             <Amount value={row.value} className="block font-semibold" />
-            <span className="block text-small text-muted">
-              {row.rate ? (row.rate.isGain ? formatRate(row.rate.value) : `${row.rate.value}%`) : row.valueNote}
-            </span>
+            <span className="block text-small text-muted">{row.rate ? `${row.rate.value}%` : row.valueNote}</span>
           </span>
         </Link>
       )}

@@ -3867,4 +3867,9 @@ export default {
   'If {names} stands for the same money, choose it, so that nothing counts twice.':
     'अगर {names} में यही पैसा है, तो उसे चुनें, ताकि कुछ भी दो बार न गिना जाए।',
   'New: {name} ({space})': 'नया: {name} ({space})',
+  'Absolute return': 'कुल रिटर्न',
+  '{count} held': '{count} मौजूद',
+  Provider: 'प्रदाता',
+  'Broker or account': 'ब्रोकर या खाता',
+  'Hide what was sold or closed': 'बिका या बंद छिपाएँ',
 } satisfies Texts;

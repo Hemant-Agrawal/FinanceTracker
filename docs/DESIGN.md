@@ -129,7 +129,7 @@ Sign in, first setup, invites, password reset and "no connection" share one look
 - A payment for several categories shows up to three pictures on top of each other. The mouse shows the first three names, a click all of them.
 - Every field for an amount puts in commas while someone types (`MoneyInput`): 1,25,000 for rupees, 125,000 for other currencies. The mobile app puts them in when someone leaves the field, because changing the text under the keyboard of a phone can lose a digit.
 - A line of what something was worth has seven choices below it, from 1D to All. Lines about the future have none.
-- Investments and loans share one table (`wealth-table.tsx`) under an overview with the total, a ring and a line. Each one has a page of its own with what comes next and what can be worked out. Whose it is shows as faces, also in the filters.
+- Investments (`category-table.tsx`) and loans (`wealth-table.tsx`) have a table under an overview with the total, a ring and a line. Investments have one row for each category, which opens to a table of its own. Each one has a page of its own with what comes next and what can be worked out. Whose it is shows as faces, also in the filters.
 - An expense that is already there can be split or given to a family from its own details, and turned back.
 
 - A receipt fills in the same sheet, and a suggested category is chosen already. A short line says so, and one tap changes it.

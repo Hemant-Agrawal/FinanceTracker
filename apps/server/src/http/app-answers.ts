@@ -97,6 +97,7 @@ import type {
   Goal,
   GoalEntry,
   Holding,
+  InvestmentCategory,
   HoldingEntry,
   HoldingEntryType,
   HoldingKind,
@@ -750,6 +751,7 @@ const assetKind = named<AssetKind>()(
     'other_loan',
   ])
 );
+const yearlyReturn = z.number().nullable().describe('In percent a year (XIRR). Empty when it is not known.');
 const asset = named<Asset>()(
   'Asset',
   z.object({
@@ -765,6 +767,7 @@ const asset = named<Asset>()(
     moved: paise.describe('Moved in after the last typed value, less what was taken out.'),
     invested: paise.nullable(),
     gain: paise.nullable(),
+    yearlyReturn,
     maturesOn: day.nullable(),
     maturityValue: paise.nullable(),
     closedOn: day.nullable(),
@@ -780,7 +783,7 @@ const assetValue = named<AssetValue>()('AssetValue', z.object({ date: day, value
 export const assetValues = z.array(assetValue);
 
 const holdingKind = named<HoldingKind>()('HoldingKind', z.enum(['fund', 'stock']));
-const yearlyReturn = z.number().nullable().describe('In percent a year (XIRR). Empty when it is not known.');
+const broker = named<BrokerConnection['broker']>()('Broker', z.enum(['zerodha', 'upstox', 'groww', 'indmoney']));
 const holding = named<Holding>()(
   'Holding',
   z.object({
@@ -793,6 +796,8 @@ const holding = named<Holding>()(
     account: text,
     holder: text.nullable(),
     name: text,
+    provider: text.nullable().describe('The fund house. Empty for stocks, and when it is not known.'),
+    broker: broker.nullable().describe('The broker this person connected for the account.'),
     isin: text.describe('An empty text when it is not known.'),
     folio: text.describe('Last digits only. An empty text for stocks.'),
     units,
@@ -809,6 +814,21 @@ export const portfolio = named<Portfolio>()(
   'Portfolio',
   z.object({
     holdings: z.array(holding),
+    categories: z
+      .array(
+        named<InvestmentCategory>()(
+          'InvestmentCategory',
+          z.object({
+            kind: accountHolds.describe('Never a loan or a split.'),
+            count: z.number().int().describe('How many are held now.'),
+            value: paise,
+            invested: paise.nullable().describe('Empty when the cost of at least one is not known.'),
+            gain: paise.nullable(),
+            yearlyReturn,
+          })
+        )
+      )
+      .describe('The largest first.'),
     value: paise.describe('Everything, with what is typed in by hand.'),
     invested: paise.nullable(),
     gain: paise.nullable(),
@@ -1858,7 +1878,7 @@ export const brokerConnections = z.array(
     'BrokerConnection',
     z.object({
       id: text,
-      broker: named<BrokerConnection['broker']>()('Broker', z.enum(['zerodha', 'upstox', 'groww', 'indmoney'])),
+      broker,
       accountId: text,
       account: text,
       lastReadAt: moment.nullable(),

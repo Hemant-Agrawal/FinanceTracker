@@ -25,6 +25,7 @@ class Asset {
     required this.moved,
     required this.invested,
     required this.gain,
+    required this.yearlyReturn,
     required this.maturesOn,
     required this.maturityValue,
     required this.closedOn,
@@ -64,6 +65,9 @@ class Asset {
   /// Whole paise, so 12550 is ₹125.50.
   int? gain;
 
+  /// In percent a year (XIRR). Empty when it is not known.
+  num? yearlyReturn;
+
   /// Calendar day as YYYY-MM-DD, without a time or timezone.
   String? maturesOn;
 
@@ -100,6 +104,7 @@ class Asset {
           other.moved == moved &&
           other.invested == invested &&
           other.gain == gain &&
+          other.yearlyReturn == yearlyReturn &&
           other.maturesOn == maturesOn &&
           other.maturityValue == maturityValue &&
           other.closedOn == closedOn &&
@@ -123,6 +128,7 @@ class Asset {
       (moved.hashCode) +
       (invested == null ? 0 : invested!.hashCode) +
       (gain == null ? 0 : gain!.hashCode) +
+      (yearlyReturn == null ? 0 : yearlyReturn!.hashCode) +
       (maturesOn == null ? 0 : maturesOn!.hashCode) +
       (maturityValue == null ? 0 : maturityValue!.hashCode) +
       (closedOn == null ? 0 : closedOn!.hashCode) +
@@ -133,7 +139,7 @@ class Asset {
 
   @override
   String toString() =>
-      'Asset[accountId=$accountId, spaceId=$spaceId, spaceName=$spaceName, name=$name, holder=$holder, canEdit=$canEdit, kind=$kind, value=$value, valueDate=$valueDate, moved=$moved, invested=$invested, gain=$gain, maturesOn=$maturesOn, maturityValue=$maturityValue, closedOn=$closedOn, provider=$provider, rate=$rate, monthly=$monthly, monthsLeft=$monthsLeft]';
+      'Asset[accountId=$accountId, spaceId=$spaceId, spaceName=$spaceName, name=$name, holder=$holder, canEdit=$canEdit, kind=$kind, value=$value, valueDate=$valueDate, moved=$moved, invested=$invested, gain=$gain, yearlyReturn=$yearlyReturn, maturesOn=$maturesOn, maturityValue=$maturityValue, closedOn=$closedOn, provider=$provider, rate=$rate, monthly=$monthly, monthsLeft=$monthsLeft]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -169,6 +175,11 @@ class Asset {
       json[r'gain'] = this.gain;
     } else {
       json[r'gain'] = null;
+    }
+    if (this.yearlyReturn != null) {
+      json[r'yearlyReturn'] = this.yearlyReturn;
+    } else {
+      json[r'yearlyReturn'] = null;
     }
     if (this.maturesOn != null) {
       json[r'maturesOn'] = this.maturesOn;
@@ -240,6 +251,7 @@ class Asset {
         assert(json[r'moved'] != null, 'Required key "Asset[moved]" has a null value in JSON.');
         assert(json.containsKey(r'invested'), 'Required key "Asset[invested]" is missing from JSON.');
         assert(json.containsKey(r'gain'), 'Required key "Asset[gain]" is missing from JSON.');
+        assert(json.containsKey(r'yearlyReturn'), 'Required key "Asset[yearlyReturn]" is missing from JSON.');
         assert(json.containsKey(r'maturesOn'), 'Required key "Asset[maturesOn]" is missing from JSON.');
         assert(json.containsKey(r'maturityValue'), 'Required key "Asset[maturityValue]" is missing from JSON.');
         assert(json.containsKey(r'closedOn'), 'Required key "Asset[closedOn]" is missing from JSON.');
@@ -263,6 +275,7 @@ class Asset {
         moved: mapValueOfType<int>(json, r'moved')!,
         invested: mapValueOfType<int>(json, r'invested'),
         gain: mapValueOfType<int>(json, r'gain'),
+        yearlyReturn: json[r'yearlyReturn'] == null ? null : num.parse('${json[r'yearlyReturn']}'),
         maturesOn: mapValueOfType<String>(json, r'maturesOn'),
         maturityValue: mapValueOfType<int>(json, r'maturityValue'),
         closedOn: mapValueOfType<String>(json, r'closedOn'),
@@ -338,6 +351,7 @@ class Asset {
     'moved',
     'invested',
     'gain',
+    'yearlyReturn',
     'maturesOn',
     'maturityValue',
     'closedOn',

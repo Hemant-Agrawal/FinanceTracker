@@ -2116,5 +2116,8 @@
   "sameMoney": "Si {names} correspond au même argent, choisissez-le, pour que rien ne compte deux fois.",
   "sipMakes": "Il compte sous Fonds. Importez votre CAS plus tard pour voir chaque fonds.",
   "noBrokerText": "Connectez-en un, et ses actions apparaissent sous Placements.",
-  "investmentsNoAccount": "Les fonds, les actions, les dépôts et l’immobilier n’ont pas besoin de compte. Ajoutez-les sous Placements."
+  "investmentsNoAccount": "Les fonds, les actions, les dépôts et l’immobilier n’ont pas besoin de compte. Ajoutez-les sous Placements.",
+  "heldCount": "{count} détenus",
+  "provider": "Prestataire",
+  "brokerName": "Courtier"
 }

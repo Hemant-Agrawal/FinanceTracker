@@ -7,6 +7,7 @@ What people notice in each version of the app for Android and iOS. It has its ow
 Needs a RicheButler server newer than 0.3.11.
 
 - Mutual funds and stocks need no account any more. Import them, connect a broker or add a SIP, and the app makes what it needs.
+- Investments are grouped by category, each with what you put in, its yearly and absolute return, and what it is worth. Open one to see every investment in it.
 - The row Others under Accounts shows your investments by category, each with its total.
 
 ## 0.2.0

@@ -98,6 +98,7 @@ class _Head extends StatelessWidget {
           const SizedBox(height: 8),
           Facts([
             if (item.invested case final invested?) (texts.putIn, Facts.amount(context, invested)),
+            if (item.yearlyReturn case final rate?) (texts.yearlyXirr, YearlyReturn(rate)),
             if (item.rate case final rate?) (texts.interestYear, Facts.words(context, rateText(rate))),
             if (item.provider case final provider?) (texts.withWhom, Facts.words(context, provider)),
             if (item.maturesOn case final day?) (texts.maturesOn, Facts.words(context, dayText(texts, day))),
