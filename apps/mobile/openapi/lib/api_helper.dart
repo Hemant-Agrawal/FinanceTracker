@@ -157,6 +157,9 @@ String parameterToString(dynamic value) {
   if (value is LoanPaymentKind) {
     return LoanPaymentKindTypeTransformer().encode(value).toString();
   }
+  if (value is MessageDoubt) {
+    return MessageDoubtTypeTransformer().encode(value).toString();
+  }
   if (value is MilestoneKind) {
     return MilestoneKindTypeTransformer().encode(value).toString();
   }

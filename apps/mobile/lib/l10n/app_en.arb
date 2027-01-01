@@ -3669,5 +3669,151 @@
       }
     }
   },
-  "dayTitle": "Day"
+  "dayTitle": "Day",
+  "newPayment": "1 new payment",
+  "newPayments": "{count} new payments",
+  "@newPayments": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "strongToCheck": "{strong} to check",
+  "@strongToCheck": {
+    "placeholders": {
+      "strong": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingToCheck": "Nothing to check",
+  "nothingToCheckText": "Payments from statements and bank messages that the app was not sure about wait here.",
+  "shouldAdd": "Should these be added?",
+  "isRight": "Is this right?",
+  "areRight": "Are these {total} right?",
+  "@areRight": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "allRight": "All are right",
+  "allRightAsk": "Are all {total} right as they are?",
+  "@allRightAsk": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "right": "Right",
+  "rightNamed": "{description} is right",
+  "@rightNamed": {
+    "placeholders": {
+      "description": {
+        "type": "String"
+      }
+    }
+  },
+  "alwaysPut": "Always put “{description}” into {category}",
+  "@alwaysPut": {
+    "placeholders": {
+      "description": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "doubtSender": "It could not be confirmed that this mail is from your bank. Look in the app of your bank first.",
+  "doubtRepeat": "Another mail named the same amount on this day. It may be the same payment.",
+  "doubtLarge": "This is far more than you usually pay from this account.",
+  "endingIs": "account or card ending {ending}",
+  "@endingIs": {
+    "placeholders": {
+      "ending": {
+        "type": "String"
+      }
+    }
+  },
+  "noAccountNamed": "the message named no account",
+  "chooseTheAccount": "Choose the account",
+  "addIt": "Add it",
+  "goThere": "Messages about {ending} go there by themselves from now on.",
+  "@goThere": {
+    "placeholders": {
+      "ending": {
+        "type": "String"
+      }
+    }
+  },
+  "files": "Files",
+  "addPhotoPdf": "Add a photo or PDF",
+  "fromStatement": "From this statement",
+  "statements": "Statements",
+  "statementsText": "The original files you imported, exactly as they came. They are encrypted on your server, and only you see them, also when an account is shared.",
+  "noStatements": "No statements yet",
+  "noStatementsText": "From now on, each file you import is kept here. Older imports only kept their rows.",
+  "allAccounts": "All accounts",
+  "keptAt": "Kept {createdAt}",
+  "@keptAt": {
+    "placeholders": {
+      "createdAt": {
+        "type": "String"
+      }
+    }
+  },
+  "opensWithPassword": "Opens with its password.",
+  "deleteFileAsk": "Delete the file {name}? The transactions that came from it stay.",
+  "@deleteFileAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteNamed": "Delete {name}",
+  "@deleteNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filePasswords": "Passwords of files",
+  "filePasswordsText": "Saved passwords are tried by themselves when you choose a protected file. If you would rather not save one, write down a hint. Both are encrypted, and only you see them.",
+  "filePassword": "Password of a file",
+  "passwordLost": "This cannot be read any more. Enter it again.",
+  "hidePasswordOf": "Hide the password of {name}",
+  "@hidePasswordOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "showPasswordOf": "Show the password of {name}",
+  "@showPasswordOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "hide": "Hide",
+  "passwordForExample": "HDFC card",
+  "samePasswordName": "With a name that is already there, the new password takes the place of the old one.",
+  "onlyHint": "Leave it empty to save only a hint.",
+  "hint": "Hint",
+  "hintExample": "First four letters of my name, then day and month of birth",
+  "takePhoto": "Take a photo",
+  "choosePhoto": "Choose a photo",
+  "choosePdf": "Choose a PDF",
+  "photoRefused": "The camera or the photos could not be opened. Look in the settings of your phone whether RicheButler may use them.",
+  "photoUnreadable": "This picture cannot be opened here. Save it as JPG or PNG, or take a screenshot of it.",
+  "noAppOpens": "No app on this phone opens this kind of file.",
+  "whichAccountPaid": "Which account was it?"
 }

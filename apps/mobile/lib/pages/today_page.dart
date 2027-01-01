@@ -13,6 +13,7 @@ import 'package:richebutler/providers/handover_provider.dart';
 import 'package:richebutler/providers/look_provider.dart';
 import 'package:richebutler/providers/money_provider.dart';
 import 'package:richebutler/providers/people_provider.dart';
+import 'package:richebutler/providers/review_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
@@ -23,6 +24,7 @@ import 'package:richebutler/widgets/amount.dart';
 import 'package:richebutler/widgets/form_page.dart';
 import 'package:richebutler/widgets/page_list.dart';
 import 'package:richebutler/widgets/parts.dart';
+import 'package:richebutler/widgets/to_check.dart';
 import 'package:richebutler/widgets/transaction_row.dart';
 import 'package:richebutler/widgets/waiting_cards.dart';
 import 'package:richebutler_api/api.dart' show DueItem, EntryType, SpaceRole, TodaySummary;
@@ -43,6 +45,7 @@ class TodayPage extends ConsumerWidget {
     return PageList(
       onRefresh: () => Future.wait([
         ref.refresh(todayProvider.future),
+        ref.refresh(reviewCountProvider.future),
         ref.refresh(invitationsProvider.future),
         ref.refresh(handoverProvider.future),
       ]),
@@ -68,6 +71,7 @@ class TodayPage extends ConsumerWidget {
                 ),
             ],
           ),
+        if (ref.watch(reviewCountProvider).value case final count? when count > 0) ToCheck(count),
         // Someone is waiting for an answer.
         ...invitationCards(ref),
         ...handoverRequests(ref),

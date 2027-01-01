@@ -1,4 +1,8 @@
 import type {
+  Attachment,
+  FilePassword,
+  StatementFile,
+  WaitingMessage,
   BankCheck,
   BankFinding,
   CardData,
@@ -1466,4 +1470,67 @@ export const bankCheck = named<BankCheck>()(
     ),
     looked: count.describe('How many payments were looked at.'),
   })
+);
+
+export const counted = named<{ count: number }>()('Counted', z.object({ count }));
+
+export const waitingMessages = z.array(
+  named<WaitingMessage>()(
+    'WaitingMessage',
+    z.object({
+      id: text,
+      date: day,
+      amount: paise.describe('Below zero for money out.'),
+      payee: text,
+      ending: text.nullable().describe('Last digits of the account or card.'),
+      doubt: named<NonNullable<WaitingMessage['doubt']>>()('MessageDoubt', z.enum(['sender', 'repeat', 'large']))
+        .nullable()
+        .describe(
+          'sender: nobody can say that it is from the bank. repeat: looks like one that is there. large: unusually much.'
+        ),
+      accountId: text.nullable().describe('The account its last digits belong to, when that is known.'),
+    })
+  )
+);
+
+export const attachments = z.array(
+  named<Attachment>()(
+    'Attachment',
+    z.object({ id: text, name: text, type: text, size: count.describe('In bytes.'), createdAt: moment })
+  )
+);
+
+const statementFile = named<StatementFile>()(
+  'StatementFile',
+  z.object({
+    id: text,
+    name: text,
+    type: text,
+    size: count.describe('In bytes.'),
+    isLocked: flag.describe('Needs the password of the bank to be opened.'),
+    createdAt: moment,
+    accounts: z.array(
+      named<StatementFile['accounts'][number]>()('StatementAccount', z.object({ id: text, name: text }))
+    ),
+    from: day.nullable().describe('First day of what was imported from it.'),
+    to: day.nullable(),
+  })
+);
+export const statementFiles = z.array(statementFile);
+type NamedStatement = Pick<StatementFile, 'id' | 'name' | 'isLocked'>;
+export const statementOfEntry = named<{ statement: NamedStatement | null }>()(
+  'StatementOfEntry',
+  z.object({
+    statement: named<NamedStatement>()('NamedStatement', z.object({ id: text, name: text, isLocked: flag })).nullable(),
+  })
+);
+
+export const filePasswords = z.array(
+  named<FilePassword>()(
+    'FilePassword',
+    z.object({ id: text, label: text, hint: text.nullable(), hasPassword: flag, savedAt: moment })
+  )
+);
+export const openedPasswords = z.array(
+  named<{ id: string; password: string }>()('OpenedPassword', z.object({ id: text, password: text }))
 );

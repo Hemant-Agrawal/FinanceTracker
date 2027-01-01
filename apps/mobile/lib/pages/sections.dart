@@ -14,6 +14,7 @@ import 'package:richebutler/pages/net_worth_page.dart';
 import 'package:richebutler/pages/people_page.dart';
 import 'package:richebutler/pages/reports_page.dart';
 import 'package:richebutler/pages/splitting_page.dart';
+import 'package:richebutler/pages/statements_page.dart';
 import 'package:richebutler_api/api.dart' show Me;
 
 /// A page that is opened from the menu.
@@ -27,6 +28,7 @@ List<(String, List<AppSection>)> sectionsOf(Texts texts, Me me) {
     (
       texts.money,
       <AppSection>[
+        (label: texts.statements, icon: LucideIcons.fileText, tint: 0, page: (_) => const StatementsPage()),
         if (isOn('splitting'))
           (label: texts.splitting, icon: LucideIcons.split, tint: 1, page: (_) => const SplittingPage()),
       ],

@@ -121,7 +121,13 @@ inputNames
   .add(boards.card.shape.group.unwrap(), { id: 'CardGroup' })
   .add(boards.card.shape.split.unwrap().unwrap(), { id: 'CardSplit' })
   .add(boards.card.shape.look.unwrap(), { id: 'CardLook' })
+  .add(input.reviewInput, { id: 'ReviewInput' })
+  .add(input.placeInput, { id: 'PlaceInput' })
+  .add(input.filePasswordInput, { id: 'FilePasswordInput' })
   // These become single parameters, not classes.
+  .add(input.fileQuery, { id: 'FileQuery' })
+  .add(input.statementQuery, { id: 'StatementQuery' })
+  .add(input.statementsQuery, { id: 'StatementsQuery' })
   .add(input.reportQuery, { id: 'ReportQuery' })
   .add(input.pageQuery, { id: 'PageQuery' })
   .add(input.betweenQuery, { id: 'BetweenQuery' })
@@ -178,6 +184,9 @@ const QUERY_NOTES: Record<string, string> = {
   used: 'Long-term gains already taken this financial year, in whole paise.',
   amount: 'In whole paise.',
   friend: 'The `key` of a friend.',
+  name: 'What the file is called.',
+  import: 'The import it belongs to, by its id.',
+  holdings: 'The import of holdings it belongs to, by its id.',
 };
 
 /** Leaves out what clients trip over, without saying anything that is not true. */
@@ -298,6 +307,8 @@ const TAGS = [
   'Splitting',
   'Handover',
   'Insights',
+  'Review',
+  'Files',
 ] as const;
 
 export interface Operation {
@@ -311,6 +322,8 @@ export interface Operation {
   isPublic?: boolean;
   query?: z.ZodObject;
   body?: z.ZodType;
+  /** The file itself is the body, as plain bytes. */
+  sendsFile?: boolean;
   status: 200 | 201 | 204;
   /** Left out when there is nothing in the answer the app should use. */
   answer?: z.ZodType;
@@ -1819,6 +1832,202 @@ export const OPERATIONS: Operation[] = [
     status: 204,
     errors: [400, 401, 403, 404],
   },
+  {
+    id: 'countReview',
+    method: 'get',
+    path: '/api/review/count',
+    tag: 'Review',
+    summary: 'How much came in by itself and waits for a look',
+    answer: answer.counted,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'confirmAll',
+    method: 'post',
+    path: '/api/review/all',
+    tag: 'Review',
+    summary: 'All transactions that wait are right',
+    body: input.spaceQuery,
+    answer: answer.counted,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'confirmReview',
+    method: 'post',
+    path: '/api/review/{id}',
+    tag: 'Review',
+    summary: 'A transaction is right, with the category that was chosen',
+    description: '`always` is the text from which a rule is made for the ones to come.',
+    body: input.reviewInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'listWaitingMessages',
+    method: 'get',
+    path: '/api/messages',
+    tag: 'Review',
+    summary: 'Payments from bank messages and mail that are not added yet',
+    answer: answer.waitingMessages,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'placeMessage',
+    method: 'post',
+    path: '/api/messages/{id}/account',
+    tag: 'Review',
+    summary: 'Add one to an account, and the later ones of the same account or card',
+    body: input.placeInput,
+    answer: answer.counted,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'ignoreMessage',
+    method: 'delete',
+    path: '/api/messages/{id}',
+    tag: 'Review',
+    summary: 'Leave one out',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listFiles',
+    method: 'get',
+    path: '/api/transactions/{id}/files',
+    tag: 'Files',
+    summary: 'Photos and PDFs kept with a transaction',
+    answer: answer.attachments,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'addFile',
+    method: 'post',
+    path: '/api/transactions/{id}/files',
+    tag: 'Files',
+    summary: 'Keep a photo or PDF with a transaction, up to 5 MB',
+    query: input.fileQuery,
+    sendsFile: true,
+    answer: answer.added,
+    status: 201,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'readFile',
+    method: 'get',
+    path: '/api/files/{id}',
+    tag: 'Files',
+    summary: 'One of them',
+    status: 200,
+    file: 'application/octet-stream',
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'removeFile',
+    method: 'delete',
+    path: '/api/files/{id}',
+    tag: 'Files',
+    summary: 'Delete one',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listStatements',
+    method: 'get',
+    path: '/api/statements',
+    tag: 'Files',
+    summary: 'The original files this person imported',
+    query: input.statementsQuery,
+    answer: answer.statementFiles,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'keepStatement',
+    method: 'post',
+    path: '/api/statements',
+    tag: 'Files',
+    summary: 'Keep the original after an import, up to 15 MB',
+    description: 'Needs one of `import`, `holdings` and `account`.',
+    query: input.statementQuery,
+    sendsFile: true,
+    answer: answer.added,
+    status: 201,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'readStatement',
+    method: 'get',
+    path: '/api/statements/{id}',
+    tag: 'Files',
+    summary: 'One of them, exactly as it came',
+    status: 200,
+    file: 'application/octet-stream',
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'removeStatement',
+    method: 'delete',
+    path: '/api/statements/{id}',
+    tag: 'Files',
+    summary: 'Delete one. What was imported from it stays',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'getStatementOf',
+    method: 'get',
+    path: '/api/transactions/{id}/statement',
+    tag: 'Files',
+    summary: 'The statement a transaction came from',
+    answer: answer.statementOfEntry,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listFilePasswords',
+    method: 'get',
+    path: '/api/file-passwords',
+    tag: 'Files',
+    summary: 'Names and hints of the saved passwords of files',
+    answer: answer.filePasswords,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'openFilePasswords',
+    method: 'post',
+    path: '/api/file-passwords/open',
+    tag: 'Files',
+    summary: 'The passwords themselves, to open a file with',
+    answer: answer.openedPasswords,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'saveFilePassword',
+    method: 'post',
+    path: '/api/file-passwords',
+    tag: 'Files',
+    summary: 'Save a password or a hint. One with the same name is replaced',
+    body: input.filePasswordInput,
+    answer: answer.added,
+    status: 201,
+    errors: [400, 401, 403],
+  },
+  {
+    id: 'removeFilePassword',
+    method: 'delete',
+    path: '/api/file-passwords/{id}',
+    tag: 'Files',
+    summary: 'Forget one',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
 ];
 
 const ERRORS: Record<number, [name: string, description: string]> = {
@@ -1830,8 +2039,10 @@ const ERRORS: Record<number, [name: string, description: string]> = {
   429: ['TooManyTries', 'Too many tries. Wait a minute.'],
 };
 
+const FILE = { type: 'string', format: 'binary' };
+
 function describeOperation(operation: Operation, sent: Record<string, Schema>): Json {
-  const { id, tag, summary, description, isPublic, path, query, body, status, file, errors } = operation;
+  const { id, tag, summary, description, isPublic, path, query, body, sendsFile, status, file, errors } = operation;
   const fields = query && sent[nameOf(query)];
   return {
     operationId: id,
@@ -1855,11 +2066,12 @@ function describeOperation(operation: Operation, sent: Record<string, Schema>): 
       ),
     ],
     ...(body && { requestBody: { required: true, content: contentOf(body) } }),
+    ...(sendsFile && { requestBody: { required: true, content: { 'application/octet-stream': { schema: FILE } } } }),
     responses: {
       [status]: {
         description: 'Done.',
         ...(operation.answer && { content: contentOf(operation.answer) }),
-        ...(file && { content: { [file]: { schema: { type: 'string', format: 'binary' } } } }),
+        ...(file && { content: { [file]: { schema: FILE } } }),
       },
       ...Object.fromEntries(errors.map(code => [code, { $ref: `#/components/responses/${ERRORS[code]![0]}` }])),
     },
@@ -1880,7 +2092,8 @@ function allSchemas(sent: Record<string, Schema>): Record<string, Schema> {
       throw new Error(`${id} is not the same when it is sent and when it is answered.`);
     }
   }
-  const queries = OPERATIONS.flatMap(({ query }) => (query ? [nameOf(query)] : []));
+  const bodies = OPERATIONS.flatMap(({ body }) => (body && !(body instanceof z.ZodArray) ? [nameOf(body)] : []));
+  const queries = OPERATIONS.flatMap(({ query }) => (query ? [nameOf(query)] : [])).filter(id => !bodies.includes(id));
   return Object.fromEntries(
     Object.entries({ ...sent, ...answered })
       .filter(([id]) => !queries.includes(id))

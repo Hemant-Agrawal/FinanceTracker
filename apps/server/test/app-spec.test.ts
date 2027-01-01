@@ -534,6 +534,72 @@ describe('the app routes', () => {
     check('getBankCheck', await call('GET', `/api/checks?space=all&today=${today}`));
   });
 
+  it('answer as described for what waits for a look, files, statements and their passwords', async () => {
+    const { spaceId, call } = server.admin;
+    const today = new Date().toISOString().slice(0, 10);
+    const bank = { spaceId, name: 'Account to check', kind: 'bank', openingBalance: 0, date: today };
+    const account = (await call('POST', '/api/accounts', bank)).body as { id: string };
+    const text = `Date,Narration,Debit,Credit\n${today},EXAMPLE SHOP,100.00,\n${today},EXAMPLE CAFE,50.00,`;
+    const seen = (await call('POST', '/api/imports/preview', { accountId: account.id, text })).body as {
+      mapping: Json;
+      rows: { line: number; suggestion: Json }[];
+    };
+    const choices = seen.rows.map(({ line, suggestion }) => ({
+      line,
+      action: 'add',
+      target: suggestion,
+      unsure: true,
+    }));
+    const sent = { accountId: account.id, text, mapping: seen.mapping, fileName: 'made-up.csv', keepBalance: true };
+    const run = (await call('POST', '/api/imports', { ...sent, choices })).body as { batchId: string };
+    const list = (await call('GET', `/api/transactions?account=${account.id}&review=true`)).body as {
+      rows: { id: string }[];
+    };
+    expect(list.rows).toHaveLength(2);
+    const [first] = list.rows;
+
+    expect(check('countReview', await call('GET', '/api/review/count'))).toEqual({ count: 2 });
+    check('confirmReview', await call('POST', `/api/review/${first!.id}`, { always: 'Example' }));
+    check('confirmAll', await call('POST', '/api/review/all', { space: 'all' }));
+    const key = (await call('POST', '/api/message-keys', { name: 'Phone' })).body as { token: string };
+    for (const amount of ['70.00', '80.00']) {
+      const message = await fetch(`${server.base}/bank-messages`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${key.token}`, 'content-type': 'text/plain' },
+        body: `Rs.${amount} debited from A/c XX9999 on 26-12-26 to VPA tea@upi`,
+      });
+      expect(message.status).toBe(200);
+    }
+    const waiting = check<{ id: string }[]>('listWaitingMessages', await call('GET', '/api/messages'));
+    expect(waiting).toHaveLength(2);
+    check('ignoreMessage', await call('DELETE', `/api/messages/${waiting[0]!.id}`));
+    const place = { accountId: account.id };
+    check('placeMessage', await call('POST', `/api/messages/${waiting[1]!.id}/account`, place));
+
+    const picture = Buffer.from('iVBORw0KGgoAAAANSUhEUg==', 'base64');
+    const files = `/api/transactions/${first!.id}/files`;
+    const file = check<{ id: string }>('addFile', await call('POST', `${files}?name=bill.png`, picture));
+    expect(check<Json[]>('listFiles', await call('GET', files))).toHaveLength(1);
+    check('readFile', await call('GET', `/api/files/${file.id}`));
+    check('removeFile', await call('DELETE', `/api/files/${file.id}`));
+
+    check('getStatementOf', await call('GET', `/api/transactions/${first!.id}/statement`));
+    const where = `/api/statements?name=made-up.csv&import=${run.batchId}`;
+    const kept = check<{ id: string }>('keepStatement', await call('POST', where, Buffer.from(text)));
+    const from = check<Json>('getStatementOf', await call('GET', `/api/transactions/${first!.id}/statement`));
+    expect(from.statement).toMatchObject({ id: kept.id, name: 'made-up.csv' });
+    expect(check<Json[]>('listStatements', await call('GET', `/api/statements?account=${account.id}`))).toHaveLength(1);
+    check('readStatement', await call('GET', `/api/statements/${kept.id}`));
+    check('removeStatement', await call('DELETE', `/api/statements/${kept.id}`));
+
+    const password = { label: 'Example card', password: 'made up', hint: null };
+    const saved = check<{ id: string }>('saveFilePassword', await call('POST', '/api/file-passwords', password));
+    check('listFilePasswords', await call('GET', '/api/file-passwords'));
+    const opened = check<Json[]>('openFilePasswords', await call('POST', '/api/file-passwords/open'));
+    expect(opened).toEqual([{ id: saved.id, password: 'made up' }]);
+    check('removeFilePassword', await call('DELETE', `/api/file-passwords/${saved.id}`));
+  });
+
   it('sign in and out as described, also with a code', async () => {
     const withCookies = async (cookie: string, path: string, body?: Json) => {
       const response = await fetch(server.base + path, {
