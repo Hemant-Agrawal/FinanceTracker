@@ -26,6 +26,8 @@ What people notice in each version. The release takes its notes from here, and t
   - **Bank check**, for fees, double payments, dearer subscriptions and interest that is too low.
   - **To check**, for payments from statements and bank messages that the app was not sure about. Home and the list of transactions say how many there are.
   - **Statements**, with the original files you imported and the passwords that open them.
+  - **Import a statement** of your bank or card, as PDF, CSV or Excel, or as a photo when your server can read those. Files are read on the phone, and you check every row before it is saved. An import can be undone.
+  - **Scan a bill** while you add an expense, and amount, day and shop are filled in.
   - **Photos and PDFs** of a transaction, from the camera, your photos or your files. Where a photo was taken is not sent along.
 - **A second address for home:** the app for Android and iOS can go straight to your server in your home network, and use its usual address everywhere else. It switches by itself, and needs neither your location nor the name of your Wi-Fi. Set it under **Home network** in the menu of the app. See [HTTPS and a domain](https://hemant-agrawal.github.io/RicheButler/docs/server/https/).
 - **Get the app** under **Settings** downloads the app for Android, and shows how to add the website to the home screen of an iPhone. The app has its own version, apart from that of the server.

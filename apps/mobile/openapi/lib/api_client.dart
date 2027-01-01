@@ -204,6 +204,8 @@ class ApiClient {
           return Added.fromJson(value);
         case 'AddedBy':
           return AddedByTypeTransformer().decode(value);
+        case 'AiReader':
+          return AiReader.fromJson(value);
         case 'AnswerInput':
           return AnswerInput.fromJson(value);
         case 'ApiError':
@@ -346,6 +348,8 @@ class ApiClient {
           return DashboardVersion.fromJson(value);
         case 'DashboardWidth':
           return DashboardWidthTypeTransformer().decode(value);
+        case 'DateOrder':
+          return DateOrderTypeTransformer().decode(value);
         case 'DayBalance':
           return DayBalance.fromJson(value);
         case 'Debt':
@@ -460,6 +464,30 @@ class ApiClient {
           return HomeKey.fromJson(value);
         case 'HomeProof':
           return HomeProof.fromJson(value);
+        case 'ImportAction':
+          return ImportActionTypeTransformer().decode(value);
+        case 'ImportBatch':
+          return ImportBatch.fromJson(value);
+        case 'ImportCheck':
+          return ImportCheck.fromJson(value);
+        case 'ImportChoiceInput':
+          return ImportChoiceInput.fromJson(value);
+        case 'ImportCurrency':
+          return ImportCurrency.fromJson(value);
+        case 'ImportInput':
+          return ImportInput.fromJson(value);
+        case 'ImportPreview':
+          return ImportPreview.fromJson(value);
+        case 'ImportResult':
+          return ImportResult.fromJson(value);
+        case 'ImportRow':
+          return ImportRow.fromJson(value);
+        case 'ImportStatus':
+          return ImportStatusTypeTransformer().decode(value);
+        case 'ImportTarget':
+          return ImportTarget.fromJson(value);
+        case 'ImportTargetInput':
+          return ImportTargetInput.fromJson(value);
         case 'Invitation':
           return Invitation.fromJson(value);
         case 'InviteInput':
@@ -502,6 +530,8 @@ class ApiClient {
           return Milestone.fromJson(value);
         case 'MilestoneKind':
           return MilestoneKindTypeTransformer().decode(value);
+        case 'MoneyDirection':
+          return MoneyDirectionTypeTransformer().decode(value);
         case 'MoneyMatch':
           return MoneyMatch.fromJson(value);
         case 'NameInput':
@@ -542,6 +572,8 @@ class ApiClient {
           return PaymentStatusTypeTransformer().decode(value);
         case 'PayoutInput':
           return PayoutInput.fromJson(value);
+        case 'PictureInput':
+          return PictureInput.fromJson(value);
         case 'PlaceInput':
           return PlaceInput.fromJson(value);
         case 'PointsBalance':
@@ -556,6 +588,8 @@ class ApiClient {
           return PrepaymentKeepTypeTransformer().decode(value);
         case 'PrepaymentResult':
           return PrepaymentResult.fromJson(value);
+        case 'PreviewInput':
+          return PreviewInput.fromJson(value);
         case 'PriceInput':
           return PriceInput.fromJson(value);
         case 'PricesInput':
@@ -566,6 +600,14 @@ class ApiClient {
           return PurchaseInput.fromJson(value);
         case 'RateInput':
           return RateInput.fromJson(value);
+        case 'ReadPartInput':
+          return ReadPartInput.fromJson(value);
+        case 'ReadResult':
+          return ReadResult.fromJson(value);
+        case 'ReadRow':
+          return ReadRow.fromJson(value);
+        case 'Readers':
+          return Readers.fromJson(value);
         case 'Reconciliation':
           return Reconciliation.fromJson(value);
         case 'RefundedExpense':
@@ -642,6 +684,8 @@ class ApiClient {
           return SignIn.fromJson(value);
         case 'SignInAnswer':
           return SignInAnswer.fromJson(value);
+        case 'SimilarEntry':
+          return SimilarEntry.fromJson(value);
         case 'SortDirection':
           return SortDirectionTypeTransformer().decode(value);
         case 'SortKey':
@@ -672,8 +716,14 @@ class ApiClient {
           return StatementAccount.fromJson(value);
         case 'StatementFile':
           return StatementFile.fromJson(value);
+        case 'StatementMapping':
+          return StatementMapping.fromJson(value);
         case 'StatementOfEntry':
           return StatementOfEntry.fromJson(value);
+        case 'SuggestInput':
+          return SuggestInput.fromJson(value);
+        case 'SuggestedCategory':
+          return SuggestedCategory.fromJson(value);
         case 'Tag':
           return Tag.fromJson(value);
         case 'TaxEstimate':

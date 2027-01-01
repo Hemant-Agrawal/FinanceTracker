@@ -8,6 +8,7 @@ import { readConfig } from '@/config';
 import { loadMail as loadSavedMail, type ConnectMail } from '@/core/email-settings';
 import { FieldCipher } from '@/core/secrets';
 import type { SendEmail } from '@/email';
+import type { AskModel } from '@/core/file-reader';
 import { createJobs } from '@/jobs';
 import { APP_URL, createDatabase, mailBy, newUser, tokenOf } from './helpers';
 
@@ -20,11 +21,22 @@ export interface Answer {
 }
 export type Call = (method: string, path: string, body?: unknown) => Promise<Answer>;
 
+interface Around {
+  /** Where text recognition answers. */
+  ML_URL?: string;
+  askModel?: AskModel;
+  /** With it, email goes the way an admin sets it up in the app. */
+  connectMail?: ConnectMail;
+}
+
 /** The real server on a free port, with a first admin who is logged in. */
-/** With `connectMail`, email goes the way an admin sets it up in the app. */
-export async function startServer(sendEmail: SendEmail | null = null, connectMail?: ConnectMail) {
+export async function startServer(
+  sendEmail: SendEmail | null = null,
+  { askModel, connectMail, ...around }: Around = {}
+) {
   const { url, db } = await createDatabase();
-  const config = readConfig({ DATABASE_URL: url, APP_SECRET: 'x'.repeat(32), APP_URL, REQUESTS_PER_MINUTE: '0' });
+  const own = { DATABASE_URL: url, APP_SECRET: 'x'.repeat(32), APP_URL, REQUESTS_PER_MINUTE: '0' };
+  const config = readConfig({ ...own, ...around });
   const cipher = new FieldCipher(config.APP_SECRET);
   const loadMail = connectMail ? () => loadSavedMail(db, cipher, connectMail, config) : mailBy(sendEmail);
   const backups = new BackupService(config, db, loadMail);
@@ -44,6 +56,7 @@ export async function startServer(sendEmail: SendEmail | null = null, connectMai
     db,
     backups,
     jobs,
+    askModel,
     loadMail,
     connectMail,
     askBroker,

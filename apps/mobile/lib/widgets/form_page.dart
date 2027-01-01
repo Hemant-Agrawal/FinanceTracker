@@ -81,6 +81,7 @@ class FormPage extends StatelessWidget {
     required this.onSave,
     this.failure,
     this.isBusy = false,
+    this.busyText,
     super.key,
   });
 
@@ -94,6 +95,9 @@ class FormPage extends StatelessWidget {
   final VoidCallback? onSave;
   final Object? failure;
   final bool isBusy;
+
+  /// What the button says meanwhile. Empty for saving.
+  final String? busyText;
 
   @override
   Widget build(BuildContext context) {
@@ -139,7 +143,7 @@ class FormPage extends StatelessWidget {
                     FailureLine(failure),
                     FilledButton(
                       onPressed: isBusy ? null : onSave,
-                      child: Text(isBusy ? Texts.of(context).saving : action),
+                      child: Text(isBusy ? busyText ?? Texts.of(context).saving : action),
                     ),
                   ],
                 ),

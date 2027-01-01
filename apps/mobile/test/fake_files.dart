@@ -187,6 +187,7 @@ class FakeFiles {
 class FakePhone implements PhoneFiles {
   PhoneFile? photo = PhoneFile('receipt.png', FakeFiles.picture);
   PhoneFile? pdf = PhoneFile('warranty.pdf', Uint8List.fromList(utf8.encode('%PDF-made up')));
+  PhoneFile? statement;
   PhoneFileProblem? problem;
 
   /// What was shown in other apps.
@@ -205,6 +206,9 @@ class FakePhone implements PhoneFiles {
 
   @override
   Future<PhoneFile?> choosePdf() => _give(pdf);
+
+  @override
+  Future<PhoneFile?> chooseStatement() => _give(statement);
 
   @override
   Future<void> open(PhoneFile file) async => opened.add((await _give(file))!);

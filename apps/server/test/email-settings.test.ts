@@ -232,7 +232,7 @@ describe('own words for emails', () => {
 
 describe('through the app', () => {
   let server: Server;
-  beforeAll(async () => void (server = await startServer(null, connect)));
+  beforeAll(async () => void (server = await startServer(null, { connectMail: connect })));
   afterAll(() => server.app.close());
 
   it('counts at once, without a restart', async () => {

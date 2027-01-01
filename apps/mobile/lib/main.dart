@@ -10,6 +10,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(const ['Anek'], await rootBundle.loadString('assets/fonts/OFL.txt'));
+    yield LicenseEntryWithLineBreaks(const ['PDF.js'], await rootBundle.loadString('assets/reader/LICENSE-pdfjs.txt'));
   });
   final container = ProviderContainer();
   final storage = container.read(storageProvider);

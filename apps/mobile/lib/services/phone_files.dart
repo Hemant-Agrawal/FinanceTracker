@@ -16,6 +16,19 @@ class PhoneFile {
 
   final String name;
   final Uint8List bytes;
+
+  /// A picture is told by how it starts, because a name can say anything. Empty for everything else.
+  String get type {
+    bool has(int at, String letters) =>
+        bytes.length >= at + letters.length && String.fromCharCodes(bytes, at, at + letters.length) == letters;
+    if (has(0, '\u00ff\u00d8\u00ff')) return 'image/jpeg';
+    if (has(1, 'PNG')) return 'image/png';
+    if (has(8, 'WEBP')) return 'image/webp';
+    if (has(4, 'ftyphei') || has(4, 'ftypmif1') || has(4, 'ftyphev')) return 'image/heic';
+    return '';
+  }
+
+  bool get isPicture => type.isNotEmpty;
 }
 
 enum PhoneFileProblem {
@@ -76,6 +89,31 @@ class PhoneFiles {
       extensions: ['pdf'],
       mimeTypes: ['application/pdf'],
       uniformTypeIdentifiers: ['com.adobe.pdf'],
+    ),
+  );
+
+  /// What banks offer: a PDF, or a table as CSV or Excel. And a picture of one.
+  Future<PhoneFile?> chooseStatement() => _choose(
+    const XTypeGroup(
+      label: 'PDF, CSV, Excel',
+      extensions: ['pdf', 'csv', 'txt', 'tsv', 'xls', 'xlsx', 'jpg', 'jpeg', 'png', 'webp'],
+      mimeTypes: [
+        'application/pdf',
+        'text/*',
+        'application/csv',
+        'application/vnd.ms-excel',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        // What some apps call every file.
+        'application/octet-stream',
+        'image/*',
+      ],
+      uniformTypeIdentifiers: [
+        'com.adobe.pdf',
+        'public.text',
+        'com.microsoft.excel.xls',
+        'org.openxmlformats.spreadsheetml.sheet',
+        'public.image',
+      ],
     ),
   );
 

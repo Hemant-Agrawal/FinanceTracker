@@ -57,6 +57,10 @@ class SessionClient extends http.BaseClient {
   /// Files take longer, in both directions.
   Duration _patience(int? bytes) => timeout + Duration(seconds: (bytes ?? 0) ~/ _slowest);
 
+  /// Finding text in a picture and asking an AI model take a small computer minutes. The server gives up after this.
+  static const _slow = {'/api/imports/scan', '/api/imports/read'};
+  static const _longest = Duration(minutes: 5);
+
   Future<http.StreamedResponse> _sendBy(Way way, http.Request original) async {
     final to = way.address.uri;
     final url = original.url.replace(scheme: to.scheme, host: to.host, port: to.port);
@@ -73,7 +77,8 @@ class SessionClient extends http.BaseClient {
 
     final http.Response response;
     try {
-      final started = await inner.send(request).timeout(_patience(original.bodyBytes.length));
+      final patience = _slow.contains(url.path) ? _longest : _patience(original.bodyBytes.length);
+      final started = await inner.send(request).timeout(patience);
       response = await http.Response.fromStream(started).timeout(_patience(started.contentLength));
     } on HandshakeException catch (error) {
       final isUntrusted = '$error'.contains('CERTIFICATE_VERIFY_FAILED');

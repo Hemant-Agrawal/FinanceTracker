@@ -6,6 +6,7 @@ What people notice in each version of the app for Android and iOS. It has its ow
 
 - Reports, your own dashboards with charts, and a check of what your bank charges and pays.
 - Check payments that came in by themselves, open the statements you imported, and keep photos and PDFs with a transaction.
+- Import statements of your bank or card from PDF, CSV or Excel files and photos, and scan a bill while you add an expense.
 
 ## 0.1.0
 

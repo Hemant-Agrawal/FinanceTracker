@@ -25,6 +25,7 @@ import 'package:richebutler/widgets/wealth_parts.dart';
 import 'package:richebutler_api/api.dart' show EntryType;
 
 import 'dev_server.dart';
+import 'locked_statement.dart';
 
 /// The way through the app with a real server and nothing replaced. Start one first, with its made-up data:
 ///
@@ -515,6 +516,32 @@ void main() {
     await _until(tester, find.text(name), isGone: true);
   });
 
+  testWidgets('reads a PDF statement with a password, imports it, and takes it back', (tester) async {
+    const account = 'HDFC Savings';
+    final before = await asha.balanceOf(account);
+    await _connect(tester, overrides: [phoneFilesProvider.overrideWithValue(const _PhoneWithPdf())]);
+    await _signIn(tester, _asha);
+    await _openSection(tester, 'Import a statement');
+    await _tap(tester, find.text('Choose file'));
+    final password = find.descendant(of: find.byKey(const Key('password')), matching: find.byType(EditableText));
+    await _until(tester, password);
+    await tester.enterText(password, 'made up');
+    await _tap(tester, find.widgetWithText(FilledButton, 'Open file'));
+    await _until(tester, find.text('Choose the account'));
+    await _tap(tester, find.text('Choose the account'));
+    await _tap(tester, find.text(account));
+    await _tap(tester, find.text('Continue'));
+    await _until(tester, find.text('4 rows to check.'));
+    await _tap(tester, find.text('Import 4 rows'));
+    await _until(tester, find.textContaining('Added 4 rows.'));
+    await _until(tester, find.text('The original file is kept for you.'));
+    // The rows are older than the account, so it starts with less and still has what it had.
+    expect(await asha.balanceOf(account), before);
+    await _tap(tester, find.text('Undo import'));
+    await _until(tester, find.textContaining('Added 4 rows.'), isGone: true);
+    expect(await asha.balanceOf(account), before);
+  });
+
   testWidgets('says what is wrong with an address or login', (tester) async {
     await tester.pumpWidget(richeButler());
     await _until(tester, find.text('Connect to your server'));
@@ -619,6 +646,9 @@ class _PhoneWithPdf extends PhoneFiles {
 
   @override
   Future<PhoneFile?> choosePdf() async => PhoneFile(_pdfName, utf8.encode('%PDF-1.4 made up'));
+
+  @override
+  Future<PhoneFile?> chooseStatement() async => PhoneFile('made-up-statement.pdf', lockedStatement());
 
   /// Another app would cover this one for the rest of the test.
   @override

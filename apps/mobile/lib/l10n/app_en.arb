@@ -3815,5 +3815,422 @@
   "photoRefused": "The camera or the photos could not be opened. Look in the settings of your phone whether RicheButler may use them.",
   "photoUnreadable": "This picture cannot be opened here. Save it as JPG or PNG, or take a screenshot of it.",
   "noAppOpens": "No app on this phone opens this kind of file.",
-  "whichAccountPaid": "Which account was it?"
+  "whichAccountPaid": "Which account was it?",
+  "oneRow": "1 row",
+  "manyRows": "{count} rows",
+  "@manyRows": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "upstoxFunds": "This looks like the weekly statement of funds from Upstox, which cannot be read yet. For your shares, import the trades file from Upstox under Investments.",
+  "upstoxDemat": "This looks like the monthly demat statement from Upstox, which cannot be read yet. Import the statement of NSDL or CDSL instead, which has the same shares.",
+  "noPictures": "This server cannot read pictures. An admin can add text recognition or AI for that.",
+  "importStatement": "Import a statement",
+  "importText": "Download the statement from your bank or card as CSV, Excel or PDF, and check it here before anything is saved.",
+  "originalIsKept": "After the import, the original file is kept on your server, encrypted and only for you.",
+  "scanByServer": "A scan or photo is read by your server.",
+  "addAccountFirst": "Add an account first",
+  "statementNeedsAccount": "Every statement belongs to one account.",
+  "chooseTheFile": "Choose the file",
+  "findFromFile": "Find it from the file",
+  "chooseFile": "Choose file",
+  "csvIsBetter": "If your bank offers several kinds, take CSV or Excel. A PDF is made for reading, so check its rows with more care.",
+  "findingText": "Finding the text. This can take a minute.",
+  "findingTextOn": "Finding the text on page {done} of {all}. This can take a few minutes.",
+  "@findingTextOn": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "all": {
+        "type": "String"
+      }
+    }
+  },
+  "addAsExpense": "Add it as an expense",
+  "readWithAi": "Read it with AI",
+  "readWithAiInstead": "Read it with AI instead",
+  "anotherAccount": "Another account",
+  "byAiText": "Read by AI, which can miss or misread a line. Compare the number of rows and some amounts with the file.",
+  "madeNoSense": " {rowsText} made no sense and were left out.",
+  "@madeNoSense": {
+    "placeholders": {
+      "rowsText": {
+        "type": "String"
+      }
+    }
+  },
+  "lookTwice": " Look twice at {doubts}: an amount there is not in the text.",
+  "@lookTwice": {
+    "placeholders": {
+      "doubts": {
+        "type": "String"
+      }
+    }
+  },
+  "fromPicture": "Read from a picture, so names can be misspelled. {word}",
+  "@fromPicture": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "pictureDiffers": "The amounts and the printed balance do not fit on {doubts}. Compare those days first: a row may be missing or misread.",
+  "@pictureDiffers": {
+    "placeholders": {
+      "doubts": {
+        "type": "String"
+      }
+    }
+  },
+  "pictureFits": "The amounts fit the printed balance. Compare the number of rows with the paper.",
+  "pictureNoBalance": "There is no balance to check it against, so compare every amount.",
+  "pdfDiffers": "The amounts and the printed balance do not fit on {doubts}. A row may be missing, or money in and out may be mixed up. Compare those days with the PDF first.",
+  "@pdfDiffers": {
+    "placeholders": {
+      "doubts": {
+        "type": "String"
+      }
+    }
+  },
+  "readingFile": "Reading the file",
+  "whichAccountFor": "Which account is it for?",
+  "looksLikeCard": "looks like a card, {what}.",
+  "@looksLikeCard": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "looksLike": "looks like {what}.",
+  "@looksLike": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "findNextTime": "To have it found next time, put the name of the bank into the name of the account, or add its last digits on the page of the account.",
+  "moreDays": "{shown} and {count} more days",
+  "@moreDays": {
+    "placeholders": {
+      "shown": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "addedRows": "Added {rowsText}",
+  "@addedRows": {
+    "placeholders": {
+      "rowsText": {
+        "type": "String"
+      }
+    }
+  },
+  "seeTransactions": "See transactions",
+  "undoImport": "Undo import",
+  "rowsMatched": "{rowsText} matched transactions you already had, so they were not added again.",
+  "@rowsMatched": {
+    "placeholders": {
+      "rowsText": {
+        "type": "String"
+      }
+    }
+  },
+  "undoBelow": "You can undo the whole import at any time below.",
+  "pastImports": "Past imports",
+  "severalAccounts": "several accounts",
+  "importedInto": "{rowsText} into {account}, {createdAt}, by {by}",
+  "@importedInto": {
+    "placeholders": {
+      "rowsText": {
+        "type": "String"
+      },
+      "account": {
+        "type": "String"
+      },
+      "createdAt": {
+        "type": "String"
+      },
+      "by": {
+        "type": "String"
+      }
+    }
+  },
+  "undoImportOf": "Undo import of {fileName}",
+  "@undoImportOf": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "removeImportAsk": "Remove the {rowsText} added from {fileName}?",
+  "@removeImportAsk": {
+    "placeholders": {
+      "rowsText": {
+        "type": "String"
+      },
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "dayFirst": "Day first, 25/12/2026",
+  "monthFirst": "Month first, 12/25/2026",
+  "yearFirst": "Year first, 2026-12-25",
+  "columnNumber": "Column {index}",
+  "@columnNumber": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      }
+    }
+  },
+  "columnsText": "Open this if dates, names or amounts look wrong.",
+  "howDates": "How dates are written",
+  "descriptionWord": "Description",
+  "amountsAreIn": "Amounts are in",
+  "twoColumns": "Two columns, out and in",
+  "oneColumn": "One column",
+  "moneyOut": "Money out",
+  "moneyIn": "Money in",
+  "drOrCr": "Dr or Cr",
+  "spendingIsWritten": "Spending is written",
+  "withMinus": "With a minus or Dr",
+  "withoutSign": "Without a sign",
+  "noRowsFound": "No transactions found",
+  "noRowsText": "Check the columns above. Each row needs a date and an amount.",
+  "rowsToCheck": "{rowsText} to check.",
+  "@rowsToCheck": {
+    "placeholders": {
+      "rowsText": {
+        "type": "String"
+      }
+    }
+  },
+  "rowsCameBefore": "{rowsText} came in before and will not be added again. ",
+  "@rowsCameBefore": {
+    "placeholders": {
+      "rowsText": {
+        "type": "String"
+      }
+    }
+  },
+  "linesLeftOut": "{format} {word} without a date or amount left out.",
+  "@linesLeftOut": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "lineWord": "line",
+  "linesWord": "lines",
+  "keepBalance": "Keep the balance as it is",
+  "keepBalanceText": "You entered the balance of {name} on {balanceDate}. {rowsText} up to that day {word} already part of it.",
+  "@keepBalanceText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "balanceDate": {
+        "type": "String"
+      },
+      "rowsText": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "isWord": "is",
+  "areWord": "are",
+  "everythingThere": "You already have everything in this file.",
+  "keepOriginal": "Keep the original file",
+  "cameBefore": "Came in before",
+  "allRows": "All rows",
+  "importing": "Importing",
+  "importRows": "Import {rowsText}",
+  "@importRows": {
+    "placeholders": {
+      "rowsText": {
+        "type": "String"
+      }
+    }
+  },
+  "matchesBank": "Matches your bank: ",
+  "differsFromBank": "Differs from your bank: ",
+  "statementSays": "on {date} the statement says {amount}",
+  "@statementSays": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "appWouldHave": "and the app would have {amount}. Some transactions may be missing, or the balance you started with was different",
+  "@appWouldHave": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "importNamed": "Import {description}, {date}",
+  "@importNamed": {
+    "placeholders": {
+      "description": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "movedFrom": "Moved from",
+  "movedTo": "Moved to",
+  "goesToReview": "Not sure. Goes to your review list",
+  "reading": "Reading…",
+  "rememberPassword": "Remember the password for the next file. It is saved encrypted on your server.",
+  "yourHints": "Your hints",
+  "passwordOf": "Password of {name}",
+  "@passwordOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "passwordOfText": "The email with the file usually says what it is. The file is opened on this device.",
+  "openFile": "Open file",
+  "nothingToRead": "There is nothing to read.",
+  "noneInFile": "No transactions were found in this file.",
+  "readNamedWithAi": "Read {name} with AI",
+  "@readNamedWithAi": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "openingFile": "Opening the file",
+  "textIsSent": "This text is sent",
+  "textIsSentHint": "PAN, email addresses and long numbers are already hidden. Delete what else should stay here, such as your name and address at the top.",
+  "pictureIsSent": "This picture is sent",
+  "picturesAreSent": "These pictures are sent",
+  "pageNumber": "Page {index}",
+  "@pageNumber": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      }
+    }
+  },
+  "picturesHint": "With everything on it, also a name or account number. Cover those before taking the photo.",
+  "readingMinute": "Reading. This can take a minute.",
+  "readParts": "Read {done} of {all} parts. This can take a few minutes.",
+  "@readParts": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "all": {
+        "type": "String"
+      }
+    }
+  },
+  "sendAndRead": "Send and read",
+  "aiNearby": "This goes to the model {strong} on {strong2}, in your server’s own network.",
+  "@aiNearby": {
+    "placeholders": {
+      "strong": {
+        "type": "String"
+      },
+      "strong2": {
+        "type": "String"
+      }
+    }
+  },
+  "aiOutside": "This goes to {strong}, a company outside your server. What it does with it is not in this app’s hands. The model is {strong2}.",
+  "@aiOutside": {
+    "placeholders": {
+      "strong": {
+        "type": "String"
+      },
+      "strong2": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingBefore": "{word} Nothing is added before you have checked the rows.",
+  "@nothingBefore": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "theShop": "the shop",
+  "theDay": "the day",
+  "receiptMissing": "Read from the receipt, but {missing} could not be found. Fill that in, and check the amount.",
+  "@receiptMissing": {
+    "placeholders": {
+      "missing": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptRead": "Read from the receipt. Check the amount, the shop and the day.",
+  "readingBill": "Reading the bill…",
+  "scanBill": "Scan a bill",
+  "uploadBill": "Upload a bill",
+  "uploadAnotherBill": "Upload another bill",
+  "originalNotKept": "The rows were imported, but the original file could not be kept.",
+  "originalKept": "The original file is kept for you.",
+  "keepingOriginal": "Keeping the original file…",
+  "openOriginalOf": "Open the original file of {name}",
+  "@openOriginalOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "readerBroken": "Files cannot be read on this phone. Update Android System WebView or iOS, and try again.",
+  "categoryOrPlace": "Where it belongs",
+  "sameEntry": "Same as {description}, {date}",
+  "@sameEntry": {
+    "placeholders": {
+      "description": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "savedNotFiles": "It was saved, but not its files. {message}",
+  "@savedNotFiles": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  }
 }

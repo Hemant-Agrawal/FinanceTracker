@@ -83,6 +83,7 @@ class Api {
   late final insights = InsightsApi(_client);
   late final review = ReviewApi(_client);
   late final files = FilesApi(_client);
+  late final imports = ImportsApi(_client);
 
   /// Runs a request of the generated client. Whatever goes wrong comes out as a [RequestFailure].
   Future<T> call<T>(Future<T> Function() request) async {

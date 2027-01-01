@@ -29,6 +29,10 @@ class FilesService {
 
   Future<Uint8List> readStatement(String id) => _api.bytes(() => _api.files.readStatementWithHttpInfo(id));
 
+  /// Keeps the original of an import, or of an account when everything in it was there already.
+  Future<void> keepStatement(PhoneFile file, {String? import, String? accountId}) =>
+      _api.call(() => _api.files.keepStatement(file.name, _body(file.bytes), import_: import, account: accountId));
+
   Future<void> removeStatement(String id) => _api.call(() => _api.files.removeStatement(id));
 
   /// The one a transaction came from.

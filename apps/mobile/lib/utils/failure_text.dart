@@ -1,6 +1,7 @@
 import 'package:richebutler/api/request_failure.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/services/auth_service.dart';
+import 'package:richebutler/services/file_reader.dart';
 import 'package:richebutler/services/phone_files.dart';
 import 'package:richebutler/version.dart';
 
@@ -13,5 +14,7 @@ String failureText(Texts texts, Object error) => switch (error) {
   PhoneFileFailure(problem: PhoneFileProblem.refused) => texts.photoRefused,
   PhoneFileFailure(problem: PhoneFileProblem.notReadable) => texts.photoUnreadable,
   PhoneFileFailure(problem: PhoneFileProblem.noApp) => texts.noAppOpens,
+  ReaderFailure(:final message) => message,
+  ReaderBroken() => texts.readerBroken,
   _ => texts.notResponding,
 };

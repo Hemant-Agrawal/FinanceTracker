@@ -16,6 +16,7 @@ import 'package:richebutler/pages/handover_forms.dart';
 import 'package:richebutler/pages/handover_page.dart';
 import 'package:richebutler/pages/handover_reader.dart';
 import 'package:richebutler/pages/home_page.dart';
+import 'package:richebutler/pages/import_page.dart';
 import 'package:richebutler/pages/menu_sheet.dart';
 import 'package:richebutler/pages/people_forms.dart';
 import 'package:richebutler/pages/people_page.dart';
@@ -28,10 +29,12 @@ import 'package:richebutler/pages/split_group_page.dart';
 import 'package:richebutler/pages/split_people_page.dart';
 import 'package:richebutler/pages/splitting_page.dart';
 import 'package:richebutler/pages/statements_page.dart';
+import 'package:richebutler/providers/import_provider.dart';
 import 'package:richebutler/providers/look_provider.dart';
 import 'package:richebutler/providers/phone_files_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/services/dashboard_layout.dart';
+import 'package:richebutler/services/file_reader.dart';
 import 'package:richebutler/services/phone_files.dart';
 import 'package:richebutler/services/splitting_service.dart';
 import 'package:richebutler/services/storage_service.dart';
@@ -2023,6 +2026,169 @@ void main() {
     await _scrollTo(tester, find.text('Axis card'));
   });
 
+  PhoneFile fileNamed(String name) => PhoneFile(name, Uint8List.fromList(utf8.encode('made up')));
+
+  testWidgets('imports a statement after a look at its rows, keeps the original, and takes it back', (tester) async {
+    final server = FakeServer()..phone.statement = fileNamed('December.csv');
+    await _home(tester, server);
+    await _openSection(tester, 'Import a statement');
+    await _shoot(tester, 'import');
+    await _tap(tester, 'Choose file');
+    expect(server.imports.reader.asked, ['recognise', 'open']);
+    expect(find.text('5 rows to check.'), findsOneWidget);
+    await _shoot(tester, 'import-rows');
+    // 50,370 is there already, and 49,630 comes with the rows that are new.
+    expect(find.textContaining('Matches your bank:'), findsOneWidget);
+    expect(find.text('Import 5 rows'), findsOneWidget);
+
+    await _scrollTo(tester, find.text('Not sure. Goes to your review list').first);
+    await tester.tap(find.text('Other spending').first);
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'import-target');
+    await _tap(tester, 'Groceries');
+    expect(find.text('Groceries'), findsNWidgets(2), reason: 'one choice counts for all rows of a shop');
+    await _scrollTo(tester, find.textContaining('Same as Lunch'));
+    await _shoot(tester, 'import-rows-2');
+    await _scrollTo(tester, find.text('Old Bookshop'));
+    await _tap(tester, 'Old Bookshop');
+    await _tap(tester, 'Import 4 rows');
+
+    final sent = server.sent('POST', '/api/imports');
+    expect(sent, allOf(containsPair('accountId', FakeServer.bank), containsPair('keepBalance', true)));
+    expect(sent['choices'], [
+      {
+        'line': 2,
+        'action': 'add',
+        'target': {'category': 'Groceries'},
+        'unsure': false,
+      },
+      {
+        'line': 3,
+        'action': 'add',
+        'target': {'category': 'Groceries'},
+        'unsure': true,
+      },
+      {'line': 4, 'action': 'same', 'transactionId': 't1'},
+      {
+        'line': 5,
+        'action': 'add',
+        'target': {'category': 'Salary'},
+        'unsure': false,
+      },
+    ]);
+    expect(find.textContaining('Added 3 rows.'), findsOneWidget);
+    expect(find.text('The original file is kept for you.'), findsOneWidget);
+    final kept = server.requests.lastWhere((request) => request.url.path == '/api/statements');
+    expect(kept.url.queryParameters, {'name': 'December.csv', 'import': 'b1'});
+    await _shoot(tester, 'import-done');
+    await _tap(tester, 'Undo import');
+    expect(server.log, contains('DELETE /api/imports/b1'));
+    expect(find.textContaining('Added 3 rows.'), findsNothing);
+  });
+
+  testWidgets('asks for the password and the account of a statement, and lets its columns be changed', (tester) async {
+    final server = FakeServer()
+      ..phone.statement = fileNamed('locked.pdf')
+      ..imports.isKnown = true;
+    server.imports.reader
+      ..password = 'made up'
+      ..accountId = null
+      ..doubts = ['2026-12-30'];
+    await _home(tester, server);
+    await _openSection(tester, 'Import a statement');
+    await _tap(tester, 'Choose file');
+    expect(find.text('Password of locked.pdf'), findsOneWidget);
+    await tester.enterText(_field('password'), 'wrong');
+    await tester.tap(find.widgetWithText(FilledButton, 'Open file'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('That password does not open'), findsOneWidget);
+    await _shoot(tester, 'import-password');
+    await tester.enterText(_field('password'), 'made up');
+    await _tap(tester, 'Remember the password for the next file. It is saved encrypted on your server.');
+    await tester.tap(find.widgetWithText(FilledButton, 'Open file'));
+    await tester.pumpAndSettle();
+    expect(server.sent('POST', '/api/file-passwords'), containsPair('label', 'HDFC Bank 1234'));
+
+    expect(find.textContaining('looks like HDFC Bank 1234.'), findsOneWidget);
+    await _tap(tester, 'Choose the account');
+    await _tap(tester, 'HDFC Savings');
+    await _shoot(tester, 'import-account');
+    await _tap(tester, 'Continue');
+    expect(find.textContaining('do not fit on 30 Dec 2026'), findsOneWidget);
+    expect(find.text('You already have everything in this file.'), findsOneWidget);
+
+    await _tap(tester, 'Open this if dates, names or amounts look wrong.');
+    await _tap(tester, 'Two columns, out and in');
+    await _tap(tester, 'One column');
+    await _shoot(tester, 'import-columns');
+    await _tap(tester, 'Continue');
+    final mapping = server.sent('POST', '/api/imports/preview')['mapping'];
+    expect(mapping, allOf(containsPair('amount', 2), containsPair('moneyOut', null), containsPair('moneyIn', null)));
+    await _tap(tester, 'Keep the original file');
+    final kept = server.requests.lastWhere((request) => request.url.path == '/api/statements');
+    expect(kept.url.queryParameters, {'name': 'locked.pdf', 'account': FakeServer.bank});
+  });
+
+  testWidgets('sends a statement to AI only after showing what goes where', (tester) async {
+    final server = FakeServer()..phone.statement = fileNamed('unusual.pdf');
+    server.imports.model = {'model': 'made-up', 'host': 'ai.example.test', 'isLocal': false};
+    server.imports.reader.failure = const ReaderFailure(ReaderTrouble.other, 'This file could not be read.');
+    await _home(tester, server);
+    await _openSection(tester, 'Import a statement');
+    await _tap(tester, 'Choose file');
+    expect(find.text('This file could not be read.'), findsOneWidget);
+    await _tap(tester, 'Read it with AI');
+    expect(find.textContaining('This goes to ai.example.test, a company outside your server.'), findsOneWidget);
+    expect(server.log, isNot(contains('POST /api/imports/read')));
+    await _shoot(tester, 'import-ai');
+    await tester.enterText(_field('text'), '30/12/2026 CORNER SHOP 250.00');
+    await _tap(tester, 'Send and read');
+    expect(server.sent('POST', '/api/imports/read'), {
+      'accountId': FakeServer.bank,
+      'text': '30/12/2026 CORNER SHOP 250.00',
+    });
+    expect(find.textContaining('1 row made no sense and were left out. Look twice at 30 Dec 2026'), findsOneWidget);
+    expect(find.text('Import 5 rows'), findsOneWidget);
+  });
+
+  testWidgets('has a scan read by the server, and makes an expense of a receipt', (tester) async {
+    final server = FakeServer()..phone.statement = fileNamed('scan.pdf');
+    server.imports
+      ..canScan = true
+      ..category = 'Groceries';
+    server.imports.reader
+      ..failure = const ReaderFailure(ReaderTrouble.noTransactions, 'No transactions were found.')
+      ..pictures = ['aGVsbG8='];
+    await _home(tester, server);
+    await _openSection(tester, 'Import a statement');
+    await _tap(tester, 'Choose file');
+    expect(server.sent('POST', '/api/imports/scan'), {'picture': 'aGVsbG8='});
+    expect(find.textContaining('The amounts fit the printed balance.'), findsOneWidget);
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Add'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Scan a bill');
+    expect(find.textContaining('but the day could not be found'), findsOneWidget);
+    await _pause(tester);
+    expect(find.text('249.50'), findsOneWidget);
+    await _shoot(tester, 'receipt');
+    await _tap(tester, 'Save');
+    expect(
+      server.sent('POST', '/api/transactions'),
+      allOf(
+        containsPair('amount', 24950),
+        containsPair('description', 'Corner Shop'),
+        containsPair('category', 'Groceries'),
+      ),
+    );
+    final bill = server.requests.lastWhere((request) => request.url.path.endsWith('/files'));
+    expect(bill.url.queryParameters, {'name': 'receipt.png'});
+  });
+
   for (final (language, scale) in [('hi', 1.5), ('de', 3.1), ('es', 1.5), ('fr', 1.5)]) {
     testWidgets('fits accounts and cards on a small phone with large text in $language', (tester) async {
       tester.platformDispatcher.localesTestValue = [Locale(language)];
@@ -2243,7 +2409,11 @@ void main() {
         ..waiting()
         ..kept();
       await _home(tester, server, size: const Size(320, 568));
-      for (final (name, page) in [('review', const ReviewPage()), ('statements', const StatementsPage())]) {
+      for (final (name, page) in [
+        ('review', const ReviewPage()),
+        ('statements', const StatementsPage()),
+        ('import', const ImportPage()),
+      ]) {
         tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: (_) => page));
         await tester.pumpAndSettle();
         expect(find.byType(Problem), findsNothing);
@@ -2294,7 +2464,11 @@ Future<void> _open(WidgetTester tester, FakeServer server, {Size size = const Si
       key: _picture,
       child: richeButler(
         look: look,
-        overrides: [httpProvider.overrideWithValue(server.client), phoneFilesProvider.overrideWithValue(server.phone)],
+        overrides: [
+          httpProvider.overrideWithValue(server.client),
+          phoneFilesProvider.overrideWithValue(server.phone),
+          fileReaderProvider.overrideWith((_, _) => server.imports.reader),
+        ],
       ),
     ),
   );

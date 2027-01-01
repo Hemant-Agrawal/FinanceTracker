@@ -1,4 +1,6 @@
 import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { createOTP } from '@better-auth/utils/otp';
 import { base32 } from '@better-auth/utils/base32';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -48,14 +50,25 @@ describe('the description of the app routes', () => {
 describe('the app routes', () => {
   let server: Server;
   let friend: Person;
+  /** Stands in for the text recognition, which is a program of its own. */
+  const recognition = createServer((request, response) => {
+    const page = { width: 100, height: 20, words: [] };
+    response.end(JSON.stringify(request.url === '/ping' ? { name: 'richebutler-ml' } : page));
+  });
+  const line = { date: '2026-11-05', description: 'TEA STALL', direction: 'out', amount: '40.00', balance: null };
   beforeAll(async () => {
-    server = await startServer();
+    await new Promise<void>(done => recognition.listen(0, '127.0.0.1', done));
+    const ML_URL = `http://127.0.0.1:${(recognition.address() as AddressInfo).port}`;
+    server = await startServer(null, { ML_URL, askModel: async () => ({ transactions: [line] }) });
     friend = await server.join('friend');
     await server.admin.call('POST', '/api/connections', { email: friend.email });
     const [asked] = (await friend.call('GET', '/api/connections')).body as { id: string }[];
     await friend.call('POST', `/api/connections/${asked!.id}`, { accept: true });
   });
-  afterAll(() => server.app.close());
+  afterAll(async () => {
+    recognition.close();
+    await server.app.close();
+  });
 
   const tried = new Set<string>();
   /** Checks an answer against the description, also for what it does not mention. */
@@ -598,6 +611,62 @@ describe('the app routes', () => {
     const opened = check<Json[]>('openFilePasswords', await call('POST', '/api/file-passwords/open'));
     expect(opened).toEqual([{ id: saved.id, password: 'made up' }]);
     check('removeFilePassword', await call('DELETE', `/api/file-passwords/${saved.id}`));
+  });
+
+  it('read and import statements as described', async () => {
+    const { spaceId, call } = server.admin;
+    expect(check('getFileReader', await call('GET', '/api/imports/reader'))).toEqual({ reader: null, canScan: true });
+    const picture = Buffer.alloc(120).toString('base64');
+    expect(check('scanPicture', await call('POST', '/api/imports/scan', { picture }))).toMatchObject({ words: [] });
+    const model = { provider: 'compatible', address: 'http://localhost:11434/v1', model: 'made-up' };
+    expect((await call('PUT', '/api/admin/reader', model)).status).toBe(204);
+    const { reader } = check<{ reader: Json }>('getFileReader', await call('GET', '/api/imports/reader'));
+    expect(reader).toMatchObject({ model: 'made-up', isLocal: true });
+
+    const bank = { spaceId, name: 'Account to import', kind: 'bank', openingBalance: 100000, date: '2026-12-10' };
+    const { id: accountId } = (await call('POST', '/api/accounts', bank)).body as { id: string };
+    const read = await call('POST', '/api/imports/read', { accountId, text: '05/11/2026 TEA STALL 40.00' });
+    expect(check<{ rows: Json[] }>('readPart', read).rows).toEqual([line]);
+
+    await call('POST', '/api/transactions', {
+      id: crypto.randomUUID(),
+      type: 'expense',
+      date: '2026-12-12',
+      description: 'Cafe',
+      amount: 5000,
+      accountId,
+      category: 'Eating out',
+    });
+    const text = [
+      'Date,Narration,Debit,Credit,Balance',
+      '05/12/2026,UPI TEA STALL,40.00,,1000.00',
+      '12/12/2026,UPI CAFE,50.00,,950.00',
+    ].join('\n');
+    type Seen = { mapping: Json; rows: { line: number; status: string; similar: { transactionId: string } | null }[] };
+    const seen = check<Seen>('previewImport', await call('POST', '/api/imports/preview', { accountId, text }));
+    expect(seen).toMatchObject({ mapping: { dateOrder: 'dmy' }, check: { bank: 95000 }, balanceDate: '2026-12-10' });
+    expect(seen.rows.map(({ status }) => status)).toEqual(['new', 'similar']);
+    const [fresh, known] = seen.rows;
+    const run = await call('POST', '/api/imports', {
+      accountId,
+      text,
+      mapping: seen.mapping,
+      fileName: 'made-up.csv',
+      keepBalance: true,
+      choices: [
+        { line: fresh!.line, action: 'add', target: { category: 'Eating out' } },
+        { line: known!.line, action: 'same', transactionId: known!.similar!.transactionId },
+      ],
+    });
+    const done = check<{ batchId: string }>('runImport', run);
+    expect(done).toMatchObject({ added: 1, linked: 1 });
+    expect(check<Json[]>('listImports', await call('GET', '/api/imports'))[0]).toMatchObject({
+      added: 1,
+      canUndo: true,
+    });
+    const typed = { spaceId, kind: 'expense', text: 'UPI TEA STALL' };
+    check('suggestCategory', await call('POST', '/api/imports/suggest', typed));
+    check('undoImport', await call('DELETE', `/api/imports/${done.batchId}`));
   });
 
   it('sign in and out as described, also with a code', async () => {

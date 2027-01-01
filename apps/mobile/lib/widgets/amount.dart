@@ -43,15 +43,23 @@ class Amount extends ConsumerWidget {
 
 /// A sentence with amounts in it. The one who writes it gets a way to show an amount that is hidden when it should be.
 class AmountText extends ConsumerWidget {
-  const AmountText(this.write, {this.style, super.key});
+  const AmountText(this.write, {this.style, this.foreign, super.key});
 
   final String Function(String Function(int value) show) write;
   final TextStyle? style;
 
+  /// Makes an amount of the currency it is in. Empty for rupees.
+  final ForeignAmount? Function(int value)? foreign;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isHidden = ref.watch(lookProvider.select((look) => look.hidesAmounts));
-    return Text(write((value) => isHidden ? '₹••••' : Amount.textOf(value, format: AmountFormat.total)), style: style);
+    return Text(
+      write(
+        (value) => isHidden ? '₹••••' : Amount.textOf(value, foreign: foreign?.call(value), format: AmountFormat.total),
+      ),
+      style: style,
+    );
   }
 }
 
