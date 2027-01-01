@@ -29,6 +29,7 @@ import { Field, Problem } from '@/ui/field';
 import { Section } from '@/ui/section';
 import { SwitchRow } from '@/ui/switch-row';
 import { rich, t } from '@/lib/i18n';
+import { Skeleton } from '@/ui/skeleton';
 
 interface AdminLayoutProps {
   title: string;
@@ -189,6 +190,7 @@ function PeopleSection() {
   return (
     <Section title={t('People')}>
       <ErrorRow error={error} />
+      {!data && !error && <Skeleton inset count={3} />}
       {data?.map(person => (
         <PersonRow key={person.id} person={person} />
       ))}
@@ -339,12 +341,14 @@ function FeaturesSection() {
     <>
       <Section title={t('Ready to use')} columns>
         <ErrorRow error={error ?? setFeature.error} />
+        {!data && !error && <Skeleton inset count={6} />}
         {data?.filter(feature => feature.built).map(row)}
       </Section>
       <Section title={t('Not built yet')}>
         <p className="px-4 py-3 text-muted">
           {t('Turning one on only shows its place in the app, with a note that it is coming.')}
         </p>
+        {!data && !error && <Skeleton inset count={2} />}
         {data?.filter(feature => !feature.built).map(row)}
       </Section>
     </>
@@ -361,6 +365,7 @@ function ServerSection() {
       </Column>
       <Section title={t('Background work')}>
         <ErrorRow error={error} />
+        {!data && !error && <Skeleton inset count={5} />}
         {data?.jobs.map(job => (
           <div key={job.name} className="px-4 py-2">
             <p className="font-semibold">
