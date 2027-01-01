@@ -1,0 +1,66 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:richebutler/providers/money_provider.dart';
+import 'package:richebutler/providers/planning_provider.dart';
+import 'package:richebutler/providers/vault_provider.dart';
+import 'package:richebutler/providers/wealth_provider.dart';
+import 'package:richebutler/services/money_service.dart';
+import 'package:richebutler/services/planning_service.dart';
+import 'package:richebutler/services/vault_service.dart';
+import 'package:richebutler/services/wealth_service.dart';
+
+/// Changes something on the server, then has everything that could show it asked for again. One payment moves
+/// balances, budgets, bills, goals and net worth, so there is one list for all of them. What no page shows is not
+/// asked for.
+class Changes {
+  const Changes(this._ref);
+
+  final Ref _ref;
+
+  Future<void> money(Future<void> Function(MoneyService service) change) =>
+      _run(change(_ref.read(moneyServiceProvider)));
+
+  Future<void> planning(Future<void> Function(PlanningService service) change) =>
+      _run(change(_ref.read(planningServiceProvider)));
+
+  Future<void> wealth(Future<void> Function(WealthService service) change) =>
+      _run(change(_ref.read(wealthServiceProvider)));
+
+  Future<void> vault(Future<void> Function(VaultService service) change) =>
+      _run(change(_ref.read(vaultServiceProvider)));
+
+  Future<void> _run(Future<void> change) async {
+    await change;
+    for (final provider in [
+      todayProvider,
+      accountsProvider,
+      balanceOnProvider,
+      transactionsProvider,
+      tagsProvider,
+      budgetsProvider,
+      usualSpendingProvider,
+      billsProvider,
+      billMatchesProvider,
+      calendarProvider,
+      milestonesProvider,
+      goalsProvider,
+      goalEntriesProvider,
+      netWorthProvider,
+      worthHistoryProvider,
+      assetsProvider,
+      assetValuesProvider,
+      portfolioProvider,
+      holdingEntriesProvider,
+      taxProvider,
+      loansProvider,
+      loanStepsProvider,
+      loanPaymentsProvider,
+      prepaymentProvider,
+      vaultProvider,
+      vaultAccessProvider,
+    ]) {
+      _ref.invalidate(provider);
+    }
+  }
+}
+
+final changesProvider = Provider(Changes.new);

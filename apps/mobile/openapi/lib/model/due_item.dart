@@ -84,15 +84,25 @@ class DueItem {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'billId'] = this.billId;
+
     json[r'spaceId'] = this.spaceId;
+
     json[r'name'] = this.name;
+
     json[r'kind'] = this.kind;
+
     json[r'amount'] = this.amount;
+
     json[r'dueDate'] = this.dueDate;
+
     json[r'account'] = this.account;
+
     json[r'shortBy'] = this.shortBy;
+
     json[r'isNext'] = this.isNext;
+
     json[r'canEdit'] = this.canEdit;
     return json;
   }

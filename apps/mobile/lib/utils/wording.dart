@@ -89,3 +89,8 @@ extension CanChange on Transaction {
     _ => null,
   };
 }
+
+/// What the server calls money in a goal that nobody put in alone.
+const sharedMoney = 'Shared money';
+
+String personTitle(Texts texts, String name) => name == sharedMoney ? texts.sharedMoney : name;

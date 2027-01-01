@@ -43,11 +43,10 @@ class TwoFactorCode {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'code'] = this.code;
     if (this.trustDevice != null) {
       json[r'trustDevice'] = this.trustDevice;
-    } else {
-      json[r'trustDevice'] = null;
     }
     return json;
   }

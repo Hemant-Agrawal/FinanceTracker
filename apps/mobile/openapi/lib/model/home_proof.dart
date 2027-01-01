@@ -37,7 +37,9 @@ class HomeProof {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'origin'] = this.origin;
+
     json[r'proof'] = this.proof;
     return json;
   }

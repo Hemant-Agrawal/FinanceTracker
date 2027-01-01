@@ -1,0 +1,43 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:richebutler/l10n/generated/texts.dart';
+import 'package:richebutler/pages/bills_page.dart';
+import 'package:richebutler/pages/budgets_page.dart';
+import 'package:richebutler/pages/calendar_page.dart';
+import 'package:richebutler/pages/goals_page.dart';
+import 'package:richebutler/pages/investments_page.dart';
+import 'package:richebutler/pages/loans_page.dart';
+import 'package:richebutler/pages/net_worth_page.dart';
+import 'package:richebutler_api/api.dart' show Me;
+
+/// A page that is opened from the menu.
+typedef AppSection = ({String label, IconData icon, int tint, WidgetBuilder page});
+
+/// The pages beyond the bar at the bottom, in the groups the browser has in apps/web/src/layout/navigation.ts.
+/// Without features that are off, and without groups that end up empty.
+List<(String, List<AppSection>)> sectionsOf(Texts texts, Me me) {
+  bool isOn(String feature) => me.features[feature] ?? false;
+  return [
+    (
+      texts.plan,
+      <AppSection>[
+        if (isOn('budgets')) (label: texts.budgets, icon: LucideIcons.gauge, tint: 0, page: (_) => const BudgetsPage()),
+        if (isOn('bills')) ...[
+          (label: texts.billsTitle, icon: LucideIcons.receiptText, tint: 2, page: (_) => const BillsPage()),
+          (label: texts.calendarTitle, icon: LucideIcons.calendarDays, tint: 5, page: (_) => const CalendarPage()),
+        ],
+        if (isOn('goals')) (label: texts.goalsTitle, icon: LucideIcons.goal, tint: 3, page: (_) => const GoalsPage()),
+      ],
+    ),
+    (
+      texts.wealth,
+      <AppSection>[
+        (label: texts.netWorth, icon: LucideIcons.scale, tint: 1, page: (_) => const NetWorthPage()),
+        if (isOn('investments')) ...[
+          (label: texts.investments, icon: LucideIcons.trendingUp, tint: 3, page: (_) => const InvestmentsPage()),
+          (label: texts.worthLoans, icon: LucideIcons.handCoins, tint: 4, page: (_) => const LoansPage()),
+        ],
+      ],
+    ),
+  ].where((group) => group.$2.isNotEmpty).toList();
+}

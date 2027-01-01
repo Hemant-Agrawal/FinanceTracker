@@ -196,24 +196,80 @@ class ApiClient {
           return Account.fromJson(value);
         case 'AccountHolds':
           return AccountHoldsTypeTransformer().decode(value);
+        case 'AccountInput':
+          return AccountInput.fromJson(value);
         case 'AccountKind':
           return AccountKindTypeTransformer().decode(value);
+        case 'Added':
+          return Added.fromJson(value);
         case 'AddedBy':
           return AddedByTypeTransformer().decode(value);
         case 'ApiError':
           return ApiError.fromJson(value);
+        case 'Asset':
+          return Asset.fromJson(value);
+        case 'AssetDetailsInput':
+          return AssetDetailsInput.fromJson(value);
+        case 'AssetInput':
+          return AssetInput.fromJson(value);
+        case 'AssetKind':
+          return AssetKindTypeTransformer().decode(value);
+        case 'AssetTarget':
+          return AssetTarget.fromJson(value);
+        case 'AssetValue':
+          return AssetValue.fromJson(value);
+        case 'AssetValueInput':
+          return AssetValueInput.fromJson(value);
+        case 'Bill':
+          return Bill.fromJson(value);
+        case 'BillInput':
+          return BillInput.fromJson(value);
         case 'BillKind':
           return BillKindTypeTransformer().decode(value);
+        case 'BillMatch':
+          return BillMatch.fromJson(value);
+        case 'Budget':
+          return Budget.fromJson(value);
+        case 'BudgetInput':
+          return BudgetInput.fromJson(value);
+        case 'CalendarDay':
+          return CalendarDay.fromJson(value);
+        case 'CalendarMonth':
+          return CalendarMonth.fromJson(value);
+        case 'CardType':
+          return CardTypeTypeTransformer().decode(value);
+        case 'CashInput':
+          return CashInput.fromJson(value);
         case 'Category':
           return Category.fromJson(value);
         case 'CategoryKind':
           return CategoryKindTypeTransformer().decode(value);
         case 'CategoryNames':
           return CategoryNames.fromJson(value);
+        case 'ChartRange':
+          return ChartRangeTypeTransformer().decode(value);
+        case 'CloseInput':
+          return CloseInput.fromJson(value);
+        case 'Contact':
+          return Contact.fromJson(value);
+        case 'CreatedAsset':
+          return CreatedAsset.fromJson(value);
         case 'CreatedTransaction':
           return CreatedTransaction.fromJson(value);
+        case 'Currency':
+          return Currency.fromJson(value);
+        case 'CurrencyCode':
+          return CurrencyCodeTypeTransformer().decode(value);
+        case 'DailyRate':
+          return DailyRate.fromJson(value);
+        case 'DayBalance':
+          return DayBalance.fromJson(value);
+        case 'DueDateInput':
+          return DueDateInput.fromJson(value);
         case 'DueItem':
           return DueItem.fromJson(value);
+        case 'EndingsInput':
+          return EndingsInput.fromJson(value);
         case 'EntryPart':
           return EntryPart.fromJson(value);
         case 'EntryPartInput':
@@ -222,22 +278,124 @@ class ApiClient {
           return EntryTypeTypeTransformer().decode(value);
         case 'EntryTypeFilter':
           return EntryTypeFilterTypeTransformer().decode(value);
+        case 'ExpectedItem':
+          return ExpectedItem.fromJson(value);
+        case 'ExpectedKind':
+          return ExpectedKindTypeTransformer().decode(value);
+        case 'FinishedInput':
+          return FinishedInput.fromJson(value);
         case 'ForeignAmount':
           return ForeignAmount.fromJson(value);
         case 'ForeignBalance':
           return ForeignBalance.fromJson(value);
+        case 'Frequency':
+          return FrequencyTypeTransformer().decode(value);
+        case 'Goal':
+          return Goal.fromJson(value);
+        case 'GoalAccount':
+          return GoalAccount.fromJson(value);
+        case 'GoalEntry':
+          return GoalEntry.fromJson(value);
+        case 'GoalEntryInput':
+          return GoalEntryInput.fromJson(value);
+        case 'GoalInput':
+          return GoalInput.fromJson(value);
+        case 'GoalShare':
+          return GoalShare.fromJson(value);
+        case 'HandEntryInput':
+          return HandEntryInput.fromJson(value);
+        case 'HandInput':
+          return HandInput.fromJson(value);
+        case 'HandTarget':
+          return HandTarget.fromJson(value);
+        case 'Holding':
+          return Holding.fromJson(value);
+        case 'HoldingEntry':
+          return HoldingEntry.fromJson(value);
+        case 'HoldingEntryType':
+          return HoldingEntryTypeTypeTransformer().decode(value);
+        case 'HoldingKind':
+          return HoldingKindTypeTransformer().decode(value);
         case 'HomeKey':
           return HomeKey.fromJson(value);
         case 'HomeProof':
           return HomeProof.fromJson(value);
+        case 'LastPayment':
+          return LastPayment.fromJson(value);
+        case 'LaterPrepayment':
+          return LaterPrepayment.fromJson(value);
+        case 'LoanItem':
+          return LoanItem.fromJson(value);
+        case 'LoanPayment':
+          return LoanPayment.fromJson(value);
+        case 'LoanPaymentInput':
+          return LoanPaymentInput.fromJson(value);
         case 'LoanPaymentKind':
           return LoanPaymentKindTypeTransformer().decode(value);
+        case 'LoanPlan':
+          return LoanPlan.fromJson(value);
+        case 'LoanStart':
+          return LoanStart.fromJson(value);
+        case 'LoanStep':
+          return LoanStep.fromJson(value);
+        case 'LoansPage':
+          return LoansPage.fromJson(value);
+        case 'LockInput':
+          return LockInput.fromJson(value);
         case 'Me':
           return Me.fromJson(value);
+        case 'Member':
+          return Member.fromJson(value);
+        case 'Milestone':
+          return Milestone.fromJson(value);
+        case 'MilestoneKind':
+          return MilestoneKindTypeTransformer().decode(value);
+        case 'NetWorth':
+          return NetWorth.fromJson(value);
+        case 'NetWorthGroup':
+          return NetWorthGroup.fromJson(value);
+        case 'NetWorthItem':
+          return NetWorthItem.fromJson(value);
+        case 'NetWorthKey':
+          return NetWorthKeyTypeTransformer().decode(value);
+        case 'NetWorthPoint':
+          return NetWorthPoint.fromJson(value);
+        case 'NewAccountKind':
+          return NewAccountKindTypeTransformer().decode(value);
+        case 'NewGoalInput':
+          return NewGoalInput.fromJson(value);
         case 'NewTransactionInput':
           return NewTransactionInput.fromJson(value);
         case 'NotificationCategory':
           return NotificationCategoryTypeTransformer().decode(value);
+        case 'PaymentInput':
+          return PaymentInput.fromJson(value);
+        case 'PaymentStatus':
+          return PaymentStatusTypeTransformer().decode(value);
+        case 'PayoutInput':
+          return PayoutInput.fromJson(value);
+        case 'Portfolio':
+          return Portfolio.fromJson(value);
+        case 'PrepaymentAnswer':
+          return PrepaymentAnswer.fromJson(value);
+        case 'PrepaymentInput':
+          return PrepaymentInput.fromJson(value);
+        case 'PrepaymentKeep':
+          return PrepaymentKeepTypeTransformer().decode(value);
+        case 'PrepaymentResult':
+          return PrepaymentResult.fromJson(value);
+        case 'PriceInput':
+          return PriceInput.fromJson(value);
+        case 'PricesInput':
+          return PricesInput.fromJson(value);
+        case 'PurchaseCheck':
+          return PurchaseCheck.fromJson(value);
+        case 'PurchaseInput':
+          return PurchaseInput.fromJson(value);
+        case 'RateInput':
+          return RateInput.fromJson(value);
+        case 'Reconciliation':
+          return Reconciliation.fromJson(value);
         case 'RefundedExpense':
           return RefundedExpense.fromJson(value);
         case 'ReminderSettings':
@@ -248,6 +406,8 @@ class ApiClient {
           return ServerRoleTypeTransformer().decode(value);
         case 'ServerStatus':
           return ServerStatus.fromJson(value);
+        case 'ShortAccount':
+          return ShortAccount.fromJson(value);
         case 'SignIn':
           return SignIn.fromJson(value);
         case 'SignInAnswer':
@@ -262,8 +422,18 @@ class ApiClient {
           return SpaceKindTypeTransformer().decode(value);
         case 'SpaceRole':
           return SpaceRoleTypeTransformer().decode(value);
+        case 'SpareMoney':
+          return SpareMoney.fromJson(value);
         case 'Tag':
           return Tag.fromJson(value);
+        case 'TaxEstimate':
+          return TaxEstimate.fromJson(value);
+        case 'TaxKind':
+          return TaxKindTypeTransformer().decode(value);
+        case 'TaxPart':
+          return TaxPart.fromJson(value);
+        case 'TaxWait':
+          return TaxWait.fromJson(value);
         case 'TodaySummary':
           return TodaySummary.fromJson(value);
         case 'Transaction':
@@ -284,6 +454,30 @@ class ApiClient {
           return TransactionTypeTypeTransformer().decode(value);
         case 'TwoFactorCode':
           return TwoFactorCode.fromJson(value);
+        case 'UsualSpending':
+          return UsualSpending.fromJson(value);
+        case 'VaultAccess':
+          return VaultAccess.fromJson(value);
+        case 'VaultAction':
+          return VaultActionTypeTransformer().decode(value);
+        case 'VaultFields':
+          return VaultFields.fromJson(value);
+        case 'VaultFieldsInput':
+          return VaultFieldsInput.fromJson(value);
+        case 'VaultInput':
+          return VaultInput.fromJson(value);
+        case 'VaultItem':
+          return VaultItem.fromJson(value);
+        case 'VaultKind':
+          return VaultKindTypeTransformer().decode(value);
+        case 'VaultShare':
+          return VaultShare.fromJson(value);
+        case 'VaultShareInput':
+          return VaultShareInput.fromJson(value);
+        case 'VaultSharesInput':
+          return VaultSharesInput.fromJson(value);
+        case 'WorthOf':
+          return WorthOfTypeTransformer().decode(value);
         default:
           dynamic match;
           if (value is List && (match = _regList.firstMatch(targetType)?.group(1)) != null) {

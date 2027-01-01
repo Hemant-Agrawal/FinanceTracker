@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
@@ -31,7 +30,6 @@ class SessionClient extends http.BaseClient {
     if (request is! http.Request || request.url.origin != route.main.origin) {
       throw const RequestFailure(FailureKind.notUnderstood);
     }
-    if (request.body.isNotEmpty) request.body = _withoutEmpty(request.body);
     final way = await route.pick();
     try {
       return await _sendBy(way, request);
@@ -94,15 +92,6 @@ class SessionClient extends http.BaseClient {
       headers: response.headers,
       reasonPhrase: response.reasonPhrase,
     );
-  }
-
-  /// The generated code sends every field that was left out as null or as an empty list. For the server that is not the
-  /// same: it refuses null, and an empty list would take away what is there.
-  static String _withoutEmpty(String body) {
-    final json = jsonDecode(body);
-    if (json is! Map<String, Object?>) return body;
-    json.removeWhere((_, value) => value == null || (value is List && value.isEmpty));
-    return jsonEncode(json);
   }
 
   @override

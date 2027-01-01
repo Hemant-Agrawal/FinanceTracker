@@ -41,8 +41,11 @@ class TransactionReward {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'kind'] = this.kind;
+
     json[r'amount'] = this.amount;
+
     json[r'worth'] = this.worth;
     return json;
   }

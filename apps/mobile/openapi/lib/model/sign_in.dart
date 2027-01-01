@@ -35,7 +35,9 @@ class SignIn {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'email'] = this.email;
+
     json[r'password'] = this.password;
     return json;
   }

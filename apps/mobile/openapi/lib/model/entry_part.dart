@@ -36,7 +36,9 @@ class EntryPart {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'category'] = this.category;
+
     json[r'amount'] = this.amount;
     return json;
   }

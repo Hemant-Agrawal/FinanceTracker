@@ -2,17 +2,36 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
-import 'package:richebutler/pages/transactions_page.dart';
+import 'package:richebutler/pages/account_form.dart';
+import 'package:richebutler/pages/account_page.dart';
+import 'package:richebutler/pages/cards_page.dart';
+import 'package:richebutler/providers/look_provider.dart';
 import 'package:richebutler/providers/money_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
+import 'package:richebutler/providers/vault_provider.dart';
+import 'package:richebutler/providers/wealth_provider.dart';
+import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/account_look.dart';
 import 'package:richebutler/utils/failure_text.dart';
+import 'package:richebutler/utils/vault_look.dart';
 import 'package:richebutler/utils/wording.dart';
 import 'package:richebutler/widgets/amount.dart';
+import 'package:richebutler/widgets/balance.dart';
+import 'package:richebutler/widgets/form_page.dart';
+import 'package:richebutler/widgets/form_tiles.dart';
 import 'package:richebutler/widgets/page_list.dart';
 import 'package:richebutler/widgets/parts.dart';
-import 'package:richebutler_api/api.dart' show Account, AccountKind, SpaceKind;
+import 'package:richebutler/widgets/wealth_parts.dart';
+import 'package:richebutler_api/api.dart' show Account, AccountKind, SpaceKind, VaultItem, VaultKind;
+
+/// What is owed to a bank: cards first, then loans.
+bool _isOwed(Account account) => account.kind == AccountKind.card || account.kind == AccountKind.loan;
+
+int _sum(Iterable<Account> accounts) => accounts.fold(0, (sum, account) => sum + account.balance);
+
+/// How many saved cards without an account of their own show here. The rest is one tap away.
+const _savedShown = 4;
 
 /// Own accounts, what is owed, and what belongs to families.
 class AccountsPage extends ConsumerWidget {
@@ -21,62 +40,153 @@ class AccountsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = Texts.of(context);
-    final session = ref.watch(signedInProvider);
     final accounts = ref.watch(accountsProvider);
-    final own = session.me.spaces.where((space) => space.kind == SpaceKind.private).firstOrNull?.id;
-    bool isOwed(Account account) => account.kind == AccountKind.card || account.kind == AccountKind.loan;
     return PageList(
       title: texts.accounts,
       error: accounts.hasValue ? accounts.error : null,
-      onRefresh: () => ref.refresh(accountsProvider.future),
+      onRefresh: () {
+        ref.invalidate(vaultProvider);
+        return ref.refresh(accountsProvider.future);
+      },
       children: switch (accounts) {
-        AsyncValue(value: []) => [
-          Panel(
-            child: Message(
-              icon: LucideIcons.landmark,
-              title: texts.startWithAccount,
-              text: texts.addAccountText(session.address.origin),
-            ),
-          ),
-        ],
-        AsyncValue(:final value?) => [
-          for (final (title, rows) in [
-            (texts.accounts, value.where((account) => account.spaceId == own && !isOwed(account))),
-            (texts.cardsAndLoans, value.where((account) => account.spaceId == own && isOwed(account))),
-            (texts.otherSpaces, value.where((account) => account.spaceId != own)),
-          ])
-            if (rows.isNotEmpty)
-              Section(
-                title: title,
-                children: [for (final account in rows) _AccountRow(account, isOwn: account.spaceId == own)],
-              ),
-        ],
+        AsyncValue(:final value?) => _sections(context, ref, value),
         AsyncError(:final error) => [
           Problem(text: failureText(texts, error), onRetry: () => ref.invalidate(accountsProvider)),
         ],
-        _ => const [Skeleton(height: 200), Skeleton(height: 120)],
+        _ => const [Skeleton(height: 120), Skeleton(height: 200), Skeleton(height: 120)],
       },
     );
   }
+
+  List<Widget> _sections(BuildContext context, WidgetRef ref, List<Account> all) {
+    final texts = Texts.of(context);
+    final me = ref.watch(signedInProvider).me;
+    final own = me.spaces.where((space) => space.kind == SpaceKind.private).firstOrNull?.id;
+    final mine = all.where((account) => account.spaceId == own);
+    final owed = mine.where(_isOwed).toList()
+      ..sort((a, b) => (a.kind == AccountKind.loan ? 1 : 0) - (b.kind == AccountKind.loan ? 1 : 0));
+    // Investments have pages of their own under Wealth, so here they are a single row.
+    final others = mine.where((account) => account.kind == AccountKind.investment).toList();
+    final everyday = mine.where((account) => !_isOwed(account) && account.kind != AccountKind.investment).toList();
+    final elsewhere = all.where((account) => account.spaceId != own).toList()
+      ..sort((a, b) {
+        final bySpace = a.spaceName.compareTo(b.spaceName);
+        return bySpace != 0 ? bySpace : (_isOwed(a) ? 1 : 0) - (_isOwed(b) ? 1 : 0);
+      });
+    final hasVault = ref.watch(hasVaultProvider);
+    final cards = (ref.watch(vaultProvider).value ?? const []).where((item) => item.kind == VaultKind.card);
+    final loose = cards.where((card) => card.isMine && owed.every((account) => account.id != card.accountId));
+    final shared = cards.where((card) => !card.isMine).toList();
+    String? endingOf(Account account) => cards.where((card) => card.accountId == account.id).firstOrNull?.ending;
+    return [
+      _Overall(all, canAdd: editableSpaces(ref).isNotEmpty),
+      // Everyone has an empty wallet from the start.
+      if (all.every((account) => account.kind == AccountKind.cash && account.balance == 0))
+        Panel(child: StartWithAccount(title: texts.whereMoney)),
+      if (everyday.isNotEmpty || others.isNotEmpty)
+        Section(
+          title: texts.accounts,
+          action: _Total(_sum(everyday) + _sum(others)),
+          children: [for (final account in everyday) _AccountRow(account), if (others.isNotEmpty) _OthersRow(others)],
+        ),
+      if (hasVault || owed.isNotEmpty)
+        Section(
+          title: texts.cardsAndLoans,
+          action: hasVault
+              ? TextButton(onPressed: () => openPage(context, const CardsPage()), child: Text(texts.allCards))
+              : _Total(_sum(owed)),
+          children: [
+            if (owed.isEmpty && loose.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(Sizes.side),
+                child: Text(texts.noCardYet, style: context.styles.bodyMedium!.copyWith(color: context.colors.muted)),
+              ),
+            for (final account in owed) _AccountRow(account, ending: endingOf(account)),
+            for (final card in loose.take(_savedShown)) _SavedCardRow(card),
+          ],
+        ),
+      if (elsewhere.isNotEmpty || shared.isNotEmpty)
+        Section(
+          title: texts.otherSpaces,
+          action: _Total(_sum(elsewhere)),
+          children: [
+            for (final account in elsewhere) _AccountRow(account, isOwn: false),
+            for (final card in shared) _SavedCardRow(card),
+          ],
+        ),
+    ];
+  }
 }
 
-class _AccountRow extends StatelessWidget {
-  const _AccountRow(this.account, {required this.isOwn});
+class _Total extends StatelessWidget {
+  const _Total(this.value);
 
-  final Account account;
-  final bool isOwn;
+  final int value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(right: 8, bottom: 4),
+    child: Amount(value, format: AmountFormat.total, style: context.styles.titleSmall),
+  );
+}
+
+/// Everything together, and the way to add more.
+class _Overall extends StatelessWidget {
+  const _Overall(this.accounts, {required this.canAdd});
+
+  final List<Account> accounts;
+  final bool canAdd;
 
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
-    final look = lookOf(texts, account);
-    final about = [look.label, ?account.holder, if (!isOwn) spaceTitle(texts, account.spaceName)];
-    return InkWell(
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => AccountPage(accountId: account.id, name: account.name),
-        ),
+    final total = _sum(accounts);
+    final owed = _sum(accounts.where((account) => account.balance < 0));
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          Text(texts.inAllAccounts, style: context.styles.bodyMedium!.copyWith(color: context.colors.muted)),
+          HeroAmount(total),
+          if (owed < 0)
+            AmountText((show) => texts.haveAndOwe(show(total - owed), show(-owed)), style: context.styles.bodySmall),
+          if (canAdd)
+            FilledButton.icon(
+              onPressed: () => openForm<void>(context, const AccountForm()),
+              icon: const Icon(LucideIcons.plus, size: 18),
+              label: Text(texts.addAccount),
+            ),
+        ],
       ),
+    );
+  }
+}
+
+class _AccountRow extends ConsumerWidget {
+  const _AccountRow(this.account, {this.isOwn = true, this.ending});
+
+  final Account account;
+  final bool isOwn;
+
+  /// Last digits of its saved card.
+  final String? ending;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final texts = Texts.of(context);
+    final look = lookOf(texts, account);
+    final isHidden = ref.watch(lookProvider.select((look) => look.hidesAmounts));
+    final emi = account.kind != AccountKind.loan
+        ? null
+        : ref.watch(assetsProvider).value?.where((asset) => asset.accountId == account.id).firstOrNull?.monthly;
+    final about = [
+      [look.label, ?account.holder, if (!isOwn) spaceTitle(texts, account.spaceName)].join(', '),
+      if (ending != null) ' •••• $ending',
+      if (emi != null) texts.emiNote(isHidden ? '₹••••' : Amount.textOf(emi)),
+    ];
+    return InkWell(
+      onTap: () => openPage(context, AccountPage(accountId: account.id, name: account.name)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Sizes.side, vertical: 10),
         child: Row(
@@ -94,7 +204,7 @@ class _AccountRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(account.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.styles.titleSmall),
-                    Text(about.join(', '), style: context.styles.bodySmall),
+                    Text(about.join(), style: context.styles.bodySmall),
                   ],
                 ),
               ),
@@ -106,49 +216,85 @@ class _AccountRow extends StatelessWidget {
   }
 }
 
-/// What is in an account, in its own currency first and then in rupees.
-class Balance extends StatelessWidget {
-  const Balance(this.account, {required this.style, this.alignment = CrossAxisAlignment.end, super.key});
+/// A saved card that is no account here, such as a debit card, or one that someone shares.
+class _SavedCardRow extends StatelessWidget {
+  const _SavedCardRow(this.item);
 
-  final Account account;
-  final TextStyle style;
-  final CrossAxisAlignment alignment;
+  final VaultItem item;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: alignment,
-    children: [
-      Amount(account.balance, foreign: account.foreign?.plain, format: AmountFormat.total, style: style),
-      if (account.foreign != null) Amount(account.balance, format: AmountFormat.total, style: context.styles.bodySmall),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: Sizes.side),
+      horizontalTitleGap: 12,
+      leading: const IconTile(icon: LucideIcons.creditCard, tint: 0),
+      title: Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.styles.titleSmall),
+      subtitle: Text(
+        item.isMine ? cardTypeLabel(texts, item.cardType) : texts.sharesWithYou(item.ownerName),
+        style: context.styles.bodySmall,
+      ),
+      trailing: item.ending == null ? null : Text('•••• ${item.ending}', style: context.styles.bodySmall),
+      onTap: () => openPage(context, const CardsPage()),
+    );
+  }
 }
 
-/// One account: what is in it, and its transactions.
-class AccountPage extends ConsumerWidget {
-  const AccountPage({required this.accountId, required this.name, super.key});
+/// Everything that is not for daily use, as one row that opens to show each of them.
+class _OthersRow extends StatefulWidget {
+  const _OthersRow(this.accounts);
 
-  final String accountId;
-  final String name;
+  final List<Account> accounts;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final account = ref.watch(accountsProvider).value?.where((account) => account.id == accountId).firstOrNull;
-    return Scaffold(
-      appBar: AppBar(title: Text(account?.name ?? name)),
-      body: SafeArea(
-        top: false,
-        child: TransactionList(
-          accountId: accountId,
-          header: account == null
-              ? null
-              : FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Balance(account, style: context.styles.headlineLarge!, alignment: CrossAxisAlignment.start),
-                ),
+  State<_OthersRow> createState() => _OthersRowState();
+}
+
+class _OthersRowState extends State<_OthersRow> {
+  bool _isOpen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          expanded: _isOpen,
+          child: InkWell(
+            onTap: () => setState(() => _isOpen = !_isOpen),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Sizes.side, vertical: 10),
+              child: Row(
+                children: [
+                  const IconTile(icon: LucideIcons.trendingUp, tint: 3),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: WithEnd(
+                      end: Amount(_sum(widget.accounts), format: AmountFormat.total, style: context.styles.titleSmall),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(texts.othersRow, style: context.styles.titleSmall),
+                          Text(texts.othersText, style: context.styles.bodySmall),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    _isOpen ? LucideIcons.chevronUp : LucideIcons.chevronDown,
+                    size: 16,
+                    color: context.colors.muted,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
-      ),
+        if (_isOpen)
+          for (final account in widget.accounts) ...[const Divider(), _AccountRow(account)],
+      ],
     );
   }
 }

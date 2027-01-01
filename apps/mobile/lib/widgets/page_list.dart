@@ -5,16 +5,10 @@ import 'package:richebutler/widgets/parts.dart';
 
 /// A page of areas under a title. Pulling it down asks the server again.
 class PageList extends StatelessWidget {
-  const PageList({
-    required this.title,
-    required this.children,
-    required this.onRefresh,
-    this.subtitle,
-    this.error,
-    super.key,
-  });
+  const PageList({required this.children, required this.onRefresh, this.title, this.subtitle, this.error, super.key});
 
-  final String title;
+  /// Empty when the bar above already has it.
+  final String? title;
   final String? subtitle;
   final List<Widget> children;
   final Future<void> Function() onRefresh;
@@ -29,7 +23,7 @@ class PageList extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(Sizes.side),
       children: [
-        Heading(title),
+        if (title != null) Heading(title!),
         if (subtitle != null) Text(subtitle!, style: context.styles.bodyMedium!.copyWith(color: context.colors.muted)),
         if (error != null) Outdated(error!),
         for (final child in children) ...[const SizedBox(height: Sizes.gap), child],

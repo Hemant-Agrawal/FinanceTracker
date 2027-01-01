@@ -31,6 +31,7 @@ class CreatedTransaction {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'id'] = this.id;
     return json;
   }

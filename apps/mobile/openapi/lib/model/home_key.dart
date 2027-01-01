@@ -32,6 +32,7 @@ class HomeKey {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'key'] = this.key;
     return json;
   }
