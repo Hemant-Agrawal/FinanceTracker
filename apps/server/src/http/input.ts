@@ -525,6 +525,8 @@ export const changesQuery = logQuery.extend({
   entries: z.stringbool().default(false),
 });
 export const serverLogQuery = logQuery;
+/** The nonce is made up by the app for each question, so an old answer is worth nothing. */
+export const homeProofQuery = z.object({ user: uuid, nonce: z.string().regex(/^[\w-]{16,64}$/) });
 export const todayQuery = z.object({ space: spaceFilter.default('all'), today: day });
 const amountLimit = z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 export const transactionQuery = z.object({

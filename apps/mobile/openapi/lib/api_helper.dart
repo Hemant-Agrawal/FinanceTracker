@@ -112,11 +112,17 @@ String parameterToString(dynamic value) {
   if (value is GroupKind) {
     return GroupKindTypeTransformer().encode(value).toString();
   }
+  if (value is HandoverState) {
+    return HandoverStateTypeTransformer().encode(value).toString();
+  }
   if (value is HoldingEntryType) {
     return HoldingEntryTypeTypeTransformer().encode(value).toString();
   }
   if (value is HoldingKind) {
     return HoldingKindTypeTransformer().encode(value).toString();
+  }
+  if (value is LinkKind) {
+    return LinkKindTypeTransformer().encode(value).toString();
   }
   if (value is LoanPaymentKind) {
     return LoanPaymentKindTypeTransformer().encode(value).toString();

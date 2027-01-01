@@ -67,6 +67,14 @@ server {
 Then `127.0.0.1` means the proxy's own container, and it cannot reach the app that way. Put both in one Docker network, and use `richebutler_server:3000` as the address.
 :::
 
+## Straight to the server at home
+
+The app for Android and iOS can use a second address in your home network, such as `192.168.1.20:7227`. It then works at home even when your internet connection is down. Open the menu of the app while you are at home, choose **Home network**, and type that address. The browser still needs the one in `APP_URL`.
+
+- The port has to be open in your home network. Leave `7227:3000` in `docker-compose.yml` as it is, instead of adding `127.0.0.1`. Never forward that port in your router.
+- Without HTTPS at that address, others in your home network could read your login and your money data.
+- The app checks that it really is your server before it sends your login there. In other networks it uses the usual address.
+
 ## Open to the internet?
 
 Then strangers can try it too. [Attacks](../../server/attacks/) says what the app does about that, and what only a service in front of it can.

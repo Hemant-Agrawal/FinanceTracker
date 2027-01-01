@@ -204,6 +204,8 @@ class ApiClient {
           return Added.fromJson(value);
         case 'AddedBy':
           return AddedByTypeTransformer().decode(value);
+        case 'AnswerInput':
+          return AnswerInput.fromJson(value);
         case 'ApiError':
           return ApiError.fromJson(value);
         case 'Asset':
@@ -274,6 +276,10 @@ class ApiClient {
           return CloseInput.fromJson(value);
         case 'CompanyInput':
           return CompanyInput.fromJson(value);
+        case 'ConnectInput':
+          return ConnectInput.fromJson(value);
+        case 'ConnectionRequest':
+          return ConnectionRequest.fromJson(value);
         case 'Contact':
           return Contact.fromJson(value);
         case 'ContactInviteInput':
@@ -354,6 +360,38 @@ class ApiClient {
           return HandInput.fromJson(value);
         case 'HandTarget':
           return HandTarget.fromJson(value);
+        case 'Handover':
+          return Handover.fromJson(value);
+        case 'HandoverAnswerInput':
+          return HandoverAnswerInput.fromJson(value);
+        case 'HandoverBank':
+          return HandoverBank.fromJson(value);
+        case 'HandoverCard':
+          return HandoverCard.fromJson(value);
+        case 'HandoverContent':
+          return HandoverContent.fromJson(value);
+        case 'HandoverFields':
+          return HandoverFields.fromJson(value);
+        case 'HandoverFieldsInput':
+          return HandoverFieldsInput.fromJson(value);
+        case 'HandoverFrom':
+          return HandoverFrom.fromJson(value);
+        case 'HandoverItem':
+          return HandoverItem.fromJson(value);
+        case 'HandoverNoteInput':
+          return HandoverNoteInput.fromJson(value);
+        case 'HandoverPart':
+          return HandoverPart.fromJson(value);
+        case 'HandoverPayment':
+          return HandoverPayment.fromJson(value);
+        case 'HandoverPlanInput':
+          return HandoverPlanInput.fromJson(value);
+        case 'HandoverState':
+          return HandoverStateTypeTransformer().decode(value);
+        case 'HandoverTrustee':
+          return HandoverTrustee.fromJson(value);
+        case 'HandoverTrusteeInput':
+          return HandoverTrusteeInput.fromJson(value);
         case 'Holding':
           return Holding.fromJson(value);
         case 'HoldingEntry':
@@ -362,6 +400,12 @@ class ApiClient {
           return HoldingEntryTypeTypeTransformer().decode(value);
         case 'HoldingKind':
           return HoldingKindTypeTransformer().decode(value);
+        case 'HomeKey':
+          return HomeKey.fromJson(value);
+        case 'HomeProof':
+          return HomeProof.fromJson(value);
+        case 'Invitation':
+          return Invitation.fromJson(value);
         case 'InviteInput':
           return InviteInput.fromJson(value);
         case 'InviteTarget':
@@ -370,6 +414,10 @@ class ApiClient {
           return LastPayment.fromJson(value);
         case 'LaterPrepayment':
           return LaterPrepayment.fromJson(value);
+        case 'LinkInfo':
+          return LinkInfo.fromJson(value);
+        case 'LinkKind':
+          return LinkKindTypeTransformer().decode(value);
         case 'LoanItem':
           return LoanItem.fromJson(value);
         case 'LoanPayment':
@@ -414,6 +462,10 @@ class ApiClient {
           return NewAccountKindTypeTransformer().decode(value);
         case 'NewGoalInput':
           return NewGoalInput.fromJson(value);
+        case 'NewMemberInput':
+          return NewMemberInput.fromJson(value);
+        case 'NewSpaceInput':
+          return NewSpaceInput.fromJson(value);
         case 'NewTransactionInput':
           return NewTransactionInput.fromJson(value);
         case 'NotificationCategory':
@@ -480,6 +532,8 @@ class ApiClient {
           return RewardRule.fromJson(value);
         case 'RewardRuleInput':
           return RewardRuleInput.fromJson(value);
+        case 'RoleInput':
+          return RoleInput.fromJson(value);
         case 'ServerRole':
           return ServerRoleTypeTransformer().decode(value);
         case 'ServerStatus':
@@ -536,6 +590,8 @@ class ApiClient {
           return TaxWait.fromJson(value);
         case 'TodaySummary':
           return TodaySummary.fromJson(value);
+        case 'TokenInput':
+          return TokenInput.fromJson(value);
         case 'Transaction':
           return Transaction.fromJson(value);
         case 'TransactionInput':
