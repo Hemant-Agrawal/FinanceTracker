@@ -121,13 +121,11 @@ void main() {
     await _connect(tester);
     await _signIn(tester, _asha);
     await _until(tester, find.text('Net worth'));
-    await _tap(tester, find.byType(OwnAvatar));
-    await _tap(tester, find.text('Net worth').hitTestable().last);
+    await _openSection(tester, 'Net worth');
     await _until(tester, find.text('You own'));
     await _until(tester, find.text('Over time'));
     await _tap(tester, find.byType(BackButton));
-    await _tap(tester, find.byType(OwnAvatar));
-    await _tap(tester, find.text('Budgets'));
+    await _openSection(tester, 'Budgets');
     await _until(tester, find.byTooltip('Add budget'));
     await _tap(tester, find.byTooltip('Add budget'));
     await tester.enterText(find.byType(MoneyInput), '123456');
@@ -140,8 +138,7 @@ void main() {
     await _tap(tester, find.byType(BackButton));
 
     final bill = '$name bill';
-    await _tap(tester, find.byType(OwnAvatar));
-    await _tap(tester, find.text('Bills and SIPs'));
+    await _openSection(tester, 'Bills and SIPs');
     await _until(tester, find.textContaining('Still to pay'));
     await _tap(tester, find.byTooltip('Add bill, SIP or income'));
     await _until(tester, find.text('Category'));
@@ -165,8 +162,7 @@ void main() {
     expect(find.text(bill), findsNothing);
     await _tap(tester, find.byType(BackButton));
 
-    await _tap(tester, find.byType(OwnAvatar));
-    await _tap(tester, find.text('Calendar'));
+    await _openSection(tester, 'Calendar');
     await _until(tester, find.text('Can I afford it?'));
     await _tap(tester, find.text('Can I afford it?'));
     await _until(tester, find.text('Paid from'));
@@ -179,8 +175,7 @@ void main() {
     await _tap(tester, find.byType(BackButton));
 
     final goal = '$name goal';
-    await _tap(tester, find.byType(OwnAvatar));
-    await _tap(tester, find.text('Goals'));
+    await _openSection(tester, 'Goals');
     await _until(tester, find.byTooltip('Add goal'));
     await _tap(tester, find.byTooltip('Add goal'));
     await tester.enterText(find.byKey(const Key('name')), goal);
@@ -352,8 +347,7 @@ void main() {
     Finder field(String key) => find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText));
     await _connect(tester);
     await _signIn(tester, _asha);
-    await _tap(tester, find.byType(OwnAvatar).hitTestable());
-    await _tap(tester, find.widgetWithText(ListTile, 'Splitting'));
+    await _openSection(tester, 'Splitting');
     await _until(tester, find.text('New group'));
     await _tap(tester, find.text('Split an expense'));
     await _until(tester, field('amount'));
@@ -762,7 +756,8 @@ Future<void> _delete(WidgetTester tester, String name) async {
 /// Opens a page from the menu, which can be longer than the screen.
 Future<void> _openSection(WidgetTester tester, String name) async {
   await _tap(tester, find.byType(OwnAvatar));
-  final row = find.widgetWithText(ListTile, name);
+  // The page below can show the same words.
+  final row = find.descendant(of: find.byType(MenuSheet), matching: find.widgetWithText(ListTile, name));
   await _until(tester, find.byType(MenuSheet));
   await _bring(tester, row);
   await _tap(tester, row);
