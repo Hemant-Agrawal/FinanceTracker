@@ -1,6 +1,7 @@
-import type { Asset, Holding } from '@richebutler/contract';
+import type { Asset, AssetKind, Holding, HoldingKind } from '@richebutler/contract';
 import { ChartCandlestick, FileUp, Plus, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { useAssets, useCurrentUser, usePortfolio } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
 import { formatFullDay } from '@/lib/date';
@@ -28,6 +29,10 @@ export const HOLDING_KINDS = {
   stock: { label: t('Stock or ETF'), icon: ChartCandlestick, tint: 3 },
 };
 
+/** The category that a link asks for, such as the one from Accounts. */
+const labelOf = (kind: string | null): string | undefined =>
+  (HOLDING_KINDS[kind as HoldingKind] ?? ASSET_KINDS[kind as AssetKind])?.label;
+
 /** Funds, stocks and everything typed in by hand, under one kind of name for the address. */
 export const namedInvestments = (holdings: Holding[], assets: Asset[]) => [
   ...holdings.map(({ id, name }) => ({ id, name })),
@@ -42,6 +47,7 @@ export function InvestmentsPage() {
   const chart = useWorthChart({ space, of: 'investments' });
   // Names are told apart over all spaces, also while only one is shown.
   const [everyHolding, everyAsset] = [usePortfolio('all').data?.holdings, useAssets('all').data];
+  const [params] = useSearchParams();
   const [pricing, setPricing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -201,6 +207,7 @@ export function InvestmentsPage() {
             valueLabel={t('Worth now')}
             closedLabel={t('Sold or closed')}
             placeholder={t('Search investments')}
+            startWith={labelOf(params.get('kind'))}
           />
           <p className="max-w-prose px-1 text-small text-muted">
             {data.holdings.some(item => item.kind === 'fund') &&

@@ -1,11 +1,11 @@
 import { createHash, createHmac } from 'node:crypto';
-import type { CasPreview, CasScheme, Day, Paise, Price, Units } from '@richebutler/contract';
+import type { CasPreview, CasScheme, Day, InvestmentPlace, Paise, Price, Units } from '@richebutler/contract';
 import { and, eq } from 'drizzle-orm';
 import { audit, type Actor } from '@/core/actor';
 import { parseCas, type CasEntry, type ParsedCas, type ParsedScheme } from '@/core/cas';
 import { foliosOf, isDematCas } from '@/core/demat';
 import { CoreError } from '@/core/errors';
-import { lockAccount } from '@/core/holding-imports';
+import { lockAccount, withoutSaving } from '@/core/holding-imports';
 import { addDays } from '@/core/schedule';
 import { StatementError } from '@/core/statement';
 import { valueOf } from '@/core/units';
@@ -38,8 +38,7 @@ export interface HoldingBefore {
   removedOpenings?: EntryRow[];
 }
 
-export interface CasInput {
-  accountId: string;
+export interface CasInput extends InvestmentPlace {
   /** Lines of the PDF, read in the browser. Used in memory and never stored. */
   rows: string[];
 }
@@ -159,8 +158,8 @@ async function plan(
 
 /** Shows what a statement would add. Nothing is saved. */
 export async function previewCas(db: Database, actor: Actor, secret: string, input: CasInput): Promise<CasPreview> {
-  return db.transaction(async tx => {
-    const account = await lockAccount(tx, actor, input.accountId, 'fund');
+  return withoutSaving(db, async tx => {
+    const account = await lockAccount(tx, actor, input, 'fund');
     const cas = read(input.rows);
     const schemes: CasScheme[] = [];
     for (const [index, scheme] of cas.schemes.entries()) {
@@ -205,7 +204,7 @@ export async function importCas(
   input: CasInput & { indexes: number[] }
 ): Promise<{ id: string; funds: number; entries: number }> {
   return db.transaction(async tx => {
-    const account = await lockAccount(tx, actor, input.accountId, 'fund');
+    const account = await lockAccount(tx, actor, input, 'fund');
     const cas = read(input.rows);
     const chosen = [...new Set(input.indexes)].map(index => cas.schemes[index]);
     if (chosen.length === 0) throw new CoreError('invalid', 'Choose at least one fund.');

@@ -2,15 +2,13 @@ import type { AssetKind } from '@richebutler/contract';
 import { ChartCandlestick, Landmark, Layers, Plug, TrendingUp, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { useAccounts, useCurrentUser } from '@/data/api';
+import { useCurrentUser } from '@/data/api';
 import { AddAssetForm, ASSET_KINDS, KIND_GROUPS, kindInText, LOAN_KINDS } from '@/pages/asset-parts';
-import { NoAccount } from '@/pages/demat';
+import { PlaceField, placeOf, useChosenPlace, usePlaces } from '@/pages/investment-place';
 import { NewStockForm } from '@/pages/stock-forms';
 import { Dialog } from '@/ui/dialog';
-import { Problem, SelectField } from '@/ui/field';
 import { IconTile } from '@/ui/icon-tile';
 import { t } from '@/lib/i18n';
-import { spaceTitle } from '@/lib/wording';
 
 const FILES = [
   {
@@ -167,38 +165,14 @@ function KindButton({ icon, tint, label, onClick }: KindButtonProps) {
 }
 
 function AddStock({ onDone }: { onDone: () => void }) {
-  const accounts = useAccounts('all');
-  const [chosen, setChosen] = useState('');
-  const usable = accounts.data?.filter(
-    item => item.canEdit && item.kind === 'investment' && (!item.holds || item.holds === 'stock')
-  );
-  const account = usable?.find(item => item.id === chosen) ?? usable?.[0];
-  if (usable && !account) {
-    return (
-      <NoAccount>
-        {t('Use one account for each demat account. Its balance then shows what the shares are worth.')}
-      </NoAccount>
-    );
-  }
+  const places = usePlaces('stock', t('Stocks|account'));
+  const { place, choose } = useChosenPlace(places);
+  if (!places || !place)
+    return <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />;
   return (
     <div className="flex flex-col gap-5">
-      <Problem error={accounts.error} />
-      {account && (
-        <>
-          <SelectField
-            label={t('Investment account')}
-            value={account.id}
-            onChange={event => setChosen(event.target.value)}
-          >
-            {usable!.map(item => (
-              <option key={item.id} value={item.id}>
-                {item.name} ({spaceTitle(item.spaceName)})
-              </option>
-            ))}
-          </SelectField>
-          <NewStockForm accountId={account.id} onDone={onDone} />
-        </>
-      )}
+      <PlaceField label={t('Investment account')} places={places} place={place} onChoose={choose} />
+      <NewStockForm place={placeOf(place)} onDone={onDone} />
     </div>
   );
 }

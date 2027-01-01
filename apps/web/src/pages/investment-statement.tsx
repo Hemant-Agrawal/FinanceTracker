@@ -1,5 +1,5 @@
-import type { Account, CasPreview, CasScheme } from '@richebutler/contract';
-import { CircleCheck, FileUp, TriangleAlert } from 'lucide-react';
+import type { CasPreview, CasScheme } from '@richebutler/contract';
+import { CircleCheck, TriangleAlert } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import {
@@ -19,24 +19,25 @@ import { isDemat } from '@/lib/demat-rows';
 import { readPdf } from '@/lib/open-pdf';
 import { usePassedFile } from '@/lib/passed-file';
 import { withoutPersonalDetails } from '@/lib/pdf-rows';
-import { changeOf, HoldingChanges, UnitsLine } from '@/pages/import-summary';
+import { changeOf, HoldingChanges, NewPlace, UnitsLine } from '@/pages/import-summary';
 import { PasswordHints, RememberPassword } from '@/pages/file-parts';
+import { PlaceField, placeOf, useChosenPlace, usePlaces, type PlaceChoice } from '@/pages/investment-place';
 import { KeepFile } from '@/pages/kept-files';
 import { NotFoundPage } from '@/pages/not-found';
 import { PastHoldingImports } from '@/pages/past-holding-imports';
 import { Amount } from '@/ui/amount';
 import { Button } from '@/ui/button';
-import { Field, Problem, SelectField } from '@/ui/field';
+import { Field, Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Section } from '@/ui/section';
 import { rich, t } from '@/lib/i18n';
-import { spaceTitle } from '@/lib/wording';
 
 const MAX_BYTES = 15_000_000;
 const LINK = 'font-semibold text-accent underline underline-offset-4';
 const plural = (number: number, one: string, many: string) => `${number} ${number === 1 ? one : many}`;
 
 interface Seen {
+  place: PlaceChoice;
   input: CasInput;
   preview: CasPreview;
   file: File;
@@ -51,6 +52,7 @@ interface Done {
 export function StatementPage() {
   const { features } = useCurrentUser();
   const accounts = useAccounts('all');
+  const places = usePlaces('fund', t('Mutual funds'));
   const past = usePastCas();
   const mailed = useMailedFile();
   const passed = usePassedFile();
@@ -59,10 +61,6 @@ export function StatementPage() {
   /** After its import, another file can be chosen. */
   const [isPassedDone, setPassedDone] = useState(false);
   if (!features.investments) return <NotFoundPage />;
-  const editable =
-    accounts.data?.filter(
-      item => item.canEdit && item.kind === 'investment' && (!item.holds || item.holds === 'fund')
-    ) ?? [];
 
   return (
     <div className="page-wide flex flex-col gap-4 pb-4">
@@ -75,31 +73,14 @@ export function StatementPage() {
         </p>
       </div>
       {result && <Result result={result} onUndone={() => setResult(undefined)} />}
-      {accounts.data && editable.length === 0 && (
-        <div className="rounded-card border border-line bg-surface">
-          <Message
-            icon={FileUp}
-            title={t('Add an investment account first')}
-            action={
-              <Link to="/accounts" className={LINK}>
-                {t('Go to Accounts')}
-              </Link>
-            }
-          >
-            {t(
-              'It must not be used for stocks or a deposit. Your funds are kept in it, and its balance then shows what they are worth.'
-            )}
-          </Message>
-        </div>
-      )}
       <Problem error={accounts.error ?? mailed.error} />
-      {editable.length > 0 && !seen && !mailed.isLoading && (
+      {places && !seen && !mailed.isLoading && (
         <OpenFile
           key={mailed.file ? 'mailed' : passed && !isPassedDone ? 'passed' : 'picked'}
           given={mailed.file ?? (isPassedDone ? undefined : passed?.file)}
           password={passed?.password}
           isMailed={mailed.file !== undefined}
-          accounts={editable}
+          places={places}
           onRead={next => {
             setResult(undefined);
             setSeen(next);
@@ -110,7 +91,7 @@ export function StatementPage() {
         <Review
           input={seen.input}
           preview={seen.preview}
-          account={editable.find(item => item.id === seen.input.accountId)}
+          place={seen.place}
           onClose={() => {
             setSeen(undefined);
             setPassedDone(true);
@@ -129,7 +110,7 @@ export function StatementPage() {
 }
 
 interface OpenFileProps {
-  accounts: Account[];
+  places: PlaceChoice[];
   /** From Gmail or the page for importing, so there is nothing to choose. */
   given: File | undefined;
   /** What already opened it. */
@@ -138,16 +119,17 @@ interface OpenFileProps {
   onRead: (seen: Seen) => void;
 }
 
-function OpenFile({ accounts, given, password, isMailed, onRead }: OpenFileProps) {
+function OpenFile({ places, given, password, isMailed, onRead }: OpenFileProps) {
   const rememberPassword = useRememberPassword();
   const preview = usePreviewCas();
+  const { place, choose } = useChosenPlace(places);
   const [reading, setReading] = useState(false);
   const [problem, setProblem] = useState<string>();
   const busy = reading || preview.isPending;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !place) return;
     const data = new FormData(event.currentTarget);
     const file = given ?? (data.get('file') as File);
     if (file.size > MAX_BYTES) return setProblem(t('This file is larger than 15 MB. Check that it is the CAS.'));
@@ -165,8 +147,8 @@ function OpenFile({ accounts, given, password, isMailed, onRead }: OpenFileProps
       if (rows.length === 0) {
         return setProblem(t('No funds were found in this PDF. It may be a scan, or saved again with "Print to PDF".'));
       }
-      const input = { accountId: String(data.get('account')), rows };
-      preview.mutate(input, { onSuccess: found => onRead({ input, preview: found, file }) });
+      const input = { ...placeOf(place), rows };
+      preview.mutate(input, { onSuccess: found => onRead({ place, input, preview: found, file }) });
     } catch (error) {
       setProblem((error as Error).message);
     } finally {
@@ -175,23 +157,18 @@ function OpenFile({ accounts, given, password, isMailed, onRead }: OpenFileProps
   };
 
   return (
-    <Section title={t('Choose the account and file')}>
+    <Section title={t('Choose the file')}>
       <form onSubmit={event => void submit(event)} className="flex max-w-104 flex-col items-start gap-4 px-4 py-4">
-        <div className="w-full">
-          <SelectField
+        <div className="w-full empty:hidden">
+          <PlaceField
             label={t('Investment account')}
-            name="account"
-            defaultValue={accounts[0]!.id}
             hint={t(
               'From now on, its balance shows what the funds in it are worth. Use an account that holds nothing else.'
             )}
-          >
-            {accounts.map(item => (
-              <option key={item.id} value={item.id}>
-                {item.name} ({spaceTitle(item.spaceName)})
-              </option>
-            ))}
-          </SelectField>
+            places={places}
+            place={place}
+            onChoose={choose}
+          />
         </div>
         {given && <p>{isMailed ? t('The file is from your mail.') : given.name}</p>}
         <label className="w-full font-semibold" hidden={given !== undefined}>
@@ -238,12 +215,12 @@ function OpenFile({ accounts, given, password, isMailed, onRead }: OpenFileProps
 interface ReviewProps {
   input: CasInput;
   preview: CasPreview;
-  account: Account | undefined;
+  place: PlaceChoice;
   onClose: () => void;
   onDone: (result: { id: string; funds: number; entries: number }) => void;
 }
 
-function Review({ input, preview, account, onClose, onDone }: ReviewProps) {
+function Review({ input, preview, place, onClose, onDone }: ReviewProps) {
   const run = useImportCas();
   const ready = preview.schemes.filter(item => !item.problem);
   const stuck = preview.schemes.filter(item => item.problem);
@@ -262,13 +239,14 @@ function Review({ input, preview, account, onClose, onDone }: ReviewProps) {
         {rich('{strong} to {strong2}, into {strong3}. Nothing is saved yet.', {
           strong: <strong>{formatFullDay(preview.from)}</strong>,
           strong2: <strong>{formatFullDay(preview.to)}</strong>,
-          strong3: <strong>{account?.name}</strong>,
+          strong3: <strong>{place.name}</strong>,
         })}
       </p>
-      {account && (
+      <NewPlace place={place} />
+      {place.account && (
         <p className="max-w-prose text-muted">
           {rich('The balance of this account is now {amount}. After the import it is the value of all funds in it.', {
-            amount: <Amount value={account.balance} format="total" />,
+            amount: <Amount value={place.account.balance} format="total" />,
           })}
         </p>
       )}

@@ -1,6 +1,7 @@
 import type { Units } from '@richebutler/contract';
 import type { ReactNode } from 'react';
 import { t } from '@/lib/i18n';
+import type { PlaceChoice } from '@/pages/investment-place';
 import { Section } from '@/ui/section';
 
 const number = new Intl.NumberFormat('en-IN');
@@ -36,6 +37,12 @@ export function unitsChange({ before, after }: Omit<Counted, 'added'>): string |
     after: unitsText(after),
     difference: signed.format((after - before) / 10_000),
   });
+}
+
+/** Says that an import also makes the account it goes into. */
+export function NewPlace({ place: { account, name } }: { place: PlaceChoice }) {
+  if (account) return null;
+  return <p>{t('This import also makes a new account, {name}.', { name })}</p>;
 }
 
 /** What is held before and after, or only after for what is new. */

@@ -1,19 +1,59 @@
-import type { HoldingKind, PastHoldingImport } from '@richebutler/contract';
-import { and, desc, eq, inArray, ne, notExists, sql } from 'drizzle-orm';
+import type { HoldingKind, InvestmentPlace, PastHoldingImport } from '@richebutler/contract';
+import { and, desc, eq, inArray, ne, notExists, sql, TransactionRollbackError } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { CoreError } from '@/core/errors';
 import { requireFeature } from '@/core/features';
-import { writableAccount } from '@/core/ledger';
+import { createAccount, writableAccount } from '@/core/ledger';
 import { canEdit, listSpaces, requireRole } from '@/core/spaces';
 import { replay } from '@/core/stocks';
 import { releaseFile } from '@/core/statement-files';
 import type { Database, Transaction } from '@/db/client';
 import { asset, holding, holdingEntry, holdingImport, ledgerAccount, statementFile } from '@/db/schema';
 
-/** Checks that someone may change this account, and holds back other changes to it until this one is done. */
-export async function lockAccount(tx: Transaction, actor: Actor, accountId: string, kind: HoldingKind) {
+/** Runs an import to see what it would do, and takes everything back, also an account that was made for it. */
+export async function withoutSaving<T>(db: Database, look: (tx: Transaction) => Promise<T>): Promise<T> {
+  let seen: { result: T } | undefined;
+  await db
+    .transaction(async tx => {
+      seen = { result: await look(tx) };
+      tx.rollback();
+    })
+    .catch((error: unknown) => {
+      if (!seen || !(error instanceof TransactionRollbackError)) throw error;
+    });
+  return seen!.result;
+}
+
+const LONGEST_NAME = 80;
+
+/** Makes an account for funds or stocks. Its name only tells it apart, so a taken one gets a number. */
+export async function makePlace(tx: Transaction, actor: Actor, place: NonNullable<InvestmentPlace['newAccount']>) {
+  const { spaceId, holder } = place;
+  // Before its names are read, so nobody learns them from a number.
+  await requireRole(tx, actor, spaceId, 'editor');
+  const rows = await tx
+    .select({ name: ledgerAccount.name })
+    .from(ledgerAccount)
+    .where(eq(ledgerAccount.spaceId, spaceId));
+  const taken = new Set(rows.map(row => row.name));
+  let name = place.name;
+  for (let number = 2; taken.has(name); number++) {
+    const end = ` ${number}`;
+    name = place.name.slice(0, LONGEST_NAME - end.length) + end;
+  }
+  const date = new Date().toISOString().slice(0, 10);
+  return createAccount(tx, actor, { spaceId, name, holder, kind: 'investment', openingBalance: 0, date });
+}
+
+/**
+ * Checks that someone may change this account, and holds back other changes to it until this one is done. Makes the
+ * account when there is none yet.
+ */
+export async function lockAccount(tx: Transaction, actor: Actor, place: InvestmentPlace, kind: HoldingKind) {
   refuseAi(actor);
   await requireFeature(tx, 'investments');
+  if (Boolean(place.accountId) === Boolean(place.newAccount)) throw new CoreError('invalid', 'Choose an account.');
+  const accountId = place.accountId ?? (await makePlace(tx, actor, place.newAccount!));
   const account = await writableAccount(tx, actor, accountId);
   if (account.kind !== 'investment') throw new CoreError('invalid', 'Choose an investment account.');
   await tx.select({ id: ledgerAccount.id }).from(ledgerAccount).where(eq(ledgerAccount.id, accountId)).for('update');

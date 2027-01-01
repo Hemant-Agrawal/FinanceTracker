@@ -87,6 +87,7 @@ export default {
   'Audit log': 'ऑडिट लॉग',
   'Back to the app': 'ऐप पर वापस जाएँ',
   'Back|calendar': 'पीछे',
+  'Balance on {date}, if you know it': '{date} का बैलेंस, अगर पता हो',
   'Bank|icon': 'बैंक',
   'Basket|icon': 'टोकरी',
   'Between spaces': 'स्पेस के बीच',
@@ -139,6 +140,7 @@ export default {
   'Count your cash': 'अपनी नकदी गिनें',
   'Counted the cash': 'नकदी गिनी',
   Country: 'देश',
+  'Create a new account': 'नया खाता बनाएँ',
   'Credit cards and loans': 'क्रेडिट कार्ड और लोन',
   'Custom dashboards': 'कस्टम डैशबोर्ड',
   'Database: Postgres {version}': 'डेटाबेस: Postgres {version}',
@@ -317,6 +319,7 @@ export default {
   'Other spaces': 'दूसरे स्पेस',
   Others: 'अन्य',
   'Other|icon': 'अन्य',
+  'Owed on {date}, if you know it': '{date} को बकाया, अगर पता हो',
   'Owed to you': 'आपको मिलने हैं',
   'Own dates': 'अपनी तारीख़ें',
   'Paid back': 'चुकाया',
@@ -423,9 +426,16 @@ export default {
   'The email could not be sent. Copy the link and send it yourself.': 'ईमेल नहीं भेजा जा सका। लिंक कॉपी करके खुद भेजें।',
   'The percentages come to {total}%, not 100%.': 'प्रतिशत का जोड़ {total}% है, 100% नहीं।',
   'The same as on {label}': '{label} जितना ही',
+  'The statement does not print it. Without it, the account starts at zero before the first row.':
+    'स्टेटमेंट में यह नहीं लिखा है। इसके बिना खाता पहली पंक्ति से पहले शून्य से शुरू होता है।',
   'The whole history of this one is needed to work out the tax.': 'टैक्स निकालने के लिए इसका पूरा इतिहास चाहिए।',
   'The yearly fee can only have one goal.': 'सालाना फ़ीस का सिर्फ़ एक लक्ष्य हो सकता है।',
   'This account is locked. Unlock it first.': 'यह खाता लॉक है। पहले इसे अनलॉक करें।',
+  'This account is not in the app yet. It is created together with the rows you import.':
+    'यह खाता अभी ऐप में नहीं है। यह आपकी इंपोर्ट की गई पंक्तियों के साथ बनेगा।',
+  'This import also makes a new account, {name}.': 'यह इंपोर्ट एक नया खाता भी बनाता है: {name}।',
+  'This import also makes a new account, {name}. Its balance will be {amount}.':
+    'यह इंपोर्ट एक नया खाता भी बनाता है: {name}। इसका बैलेंस {amount} होगा।',
   'This is no payment for that loan.': 'यह उस लोन का भुगतान नहीं है।',
   'This one': 'यही वाला',
   'This picture is too large.': 'यह तस्वीर बहुत बड़ी है।',
@@ -487,6 +497,8 @@ export default {
   With: 'कहाँ',
   'With files': 'फ़ाइलों वाले',
   'With tax, as it is charged.': 'टैक्स सहित, जितनी कटती है।',
+  'With the bank and the last digits in it, the next statement finds it by itself.':
+    'नाम में बैंक और आख़िरी अंक हों, तो अगला स्टेटमेंट इसे खुद ढूँढ लेता है।',
   'With the EMIs of today': 'आज की EMI के साथ',
   'Work|icon': 'काम',
   'Worth now': 'अभी की क़ीमत',
@@ -724,7 +736,6 @@ export default {
   'A sale you added by hand needs shares from this import. Remove that sale first.':
     'आपकी जोड़ी हुई एक बिक्री को इस इंपोर्ट के शेयर चाहिए। पहले वह बिक्री हटाएँ।',
   'A share cannot be below zero.': 'हिस्सा शून्य से कम नहीं हो सकता।',
-  'A SIP goes into an investment account.': 'SIP का पैसा निवेश खाते में जाता है।',
   'A smaller model costs less, and misses more.': 'छोटा मॉडल सस्ता पड़ता है, पर ज़्यादा चीज़ें छोड़ देता है।',
   'A split needs two different numbers.': 'स्प्लिट के लिए दो अलग-अलग संख्याएँ चाहिए।',
   'A text has no numbers.': 'टेक्स्ट में कोई आँकड़े नहीं होते।',
@@ -774,10 +785,8 @@ export default {
   'Add a photo or PDF': 'फ़ोटो या PDF जोड़ें',
   'Add a stock by hand': 'खुद शेयर जोड़ें',
   'Add account': 'खाता जोड़ें',
-  'Add an account first': 'पहले खाता जोड़ें',
   'Add an entry by hand with this key:': 'इस कुंजी से खुद एंट्री जोड़ें:',
   'Add an expense': 'खर्च जोड़ें',
-  'Add an investment account first': 'पहले निवेश खाता जोड़ें',
   'Add as new': 'नया जोड़ें',
   'Add asset or loan': 'संपत्ति या लोन जोड़ें',
   'Add bill, SIP or income': 'बिल, SIP या आमदनी जोड़ें',
@@ -1094,7 +1103,6 @@ export default {
   'Choose PDF': 'PDF चुनें',
   'Choose people of this group.': 'इसी ग्रुप के लोग चुनें।',
   'Choose the account': 'खाता चुनें',
-  'Choose the account and file': 'खाता और फ़ाइल चुनें',
   'Choose the account the money went to.': 'वह खाता चुनें जिसमें पैसा गया।',
   'Choose the account these details are for.': 'वह खाता चुनें जिसकी यह जानकारी है।',
   'Choose the column with the amount.': 'रकम वाला कॉलम चुनें।',
@@ -1342,7 +1350,6 @@ export default {
   'every minute': 'हर मिनट',
   'Every month': 'हर महीने',
   'Every owner of the space': 'स्पेस के सभी मालिक',
-  'Every statement belongs to one account.': 'हर स्टेटमेंट किसी एक खाते का होता है।',
   'Every week': 'हर हफ़्ते',
   'Every year': 'हर साल',
   'Everyone in a shared space sees everything that is imported.': 'शेयर किए गए स्पेस में इंपोर्ट की गई हर चीज़ सबको दिखती है।',
@@ -1432,7 +1439,6 @@ export default {
   'Fund prices come from your last statement. A server admin can turn on daily updates. ':
     'फ़ंड की कीमतें आपके पिछले स्टेटमेंट से हैं। सर्वर एडमिन रोज़ के अपडेट चालू कर सकता है। ',
   funds: 'फ़ंड',
-  'Funds need an account of their own, apart from shares.': 'फ़ंड के लिए शेयर से अलग, अपना खाता चाहिए।',
   'Give at least one person a part.': 'कम से कम एक व्यक्ति को हिस्सा दें।',
   'Give each rate a name.': 'हर दर को एक नाम दें।',
   'Give each rate its own name.': 'हर दर को अलग नाम दें।',
@@ -1572,8 +1578,6 @@ export default {
     'अब इससे लॉगिन नहीं हो सकता। अगर यह आपने नहीं किया, तो अभी अपना पासवर्ड बदलें।',
   'It is a refund': 'यह रिफ़ंड है',
   'It is hidden, so it is not offered for new transactions.': 'यह छिपी हुई है, इसलिए नए लेन-देन में नहीं दिखाई जाती।',
-  'It must not be used for stocks or a deposit. Your funds are kept in it, and its balance then shows what they are worth.':
-    'इसका इस्तेमाल शेयर या जमा के लिए नहीं होना चाहिए। आपके फ़ंड इसी में रखे जाते हैं, और इसका बैलेंस फिर उनकी कीमत दिखाता है।',
   'It was for {name}': 'यह {name} के लिए था',
   'It was saved, but not its files. {message}': 'यह सेव हो गया, लेकिन इसकी फ़ाइलें नहीं। {message}',
   'Its changes happen at once, without asking you first.': 'इसके बदलाव तुरंत हो जाते हैं, आपसे पहले पूछे बिना।',
@@ -2419,6 +2423,7 @@ export default {
   'That is more than this card had on that day. Enter the points you received first.':
     'उस दिन इस कार्ड पर इतने पॉइंट नहीं थे। पहले वे पॉइंट भरें जो आपको मिले।',
   'That is not a valid backup key.': 'यह बैकअप कुंजी सही नहीं है।',
+  'That is the balance on the statement, on {date}.': 'यह {date} को स्टेटमेंट में लिखा बैलेंस है।',
   'That is your own email.': 'यह आपका अपना ईमेल है।',
   'That password does not open this file. Try again.': 'इस पासवर्ड से यह फ़ाइल नहीं खुलती। फिर से कोशिश करें।',
   'That password is not right.': 'यह पासवर्ड सही नहीं है।',
@@ -2840,10 +2845,6 @@ export default {
   'Use at most 10 tags.': 'ज़्यादा से ज़्यादा 10 टैग लगाएँ।',
   'Use my authenticator app': 'मेरा ऑथेंटिकेटर ऐप इस्तेमाल करें',
   'Use new key': 'नई कुंजी इस्तेमाल करें',
-  'Use one account for each demat account. It must not hold mutual funds or a deposit.':
-    'हर डीमैट खाते के लिए एक अलग खाता रखें। उसमें म्यूचुअल फ़ंड या डिपॉज़िट नहीं होने चाहिए।',
-  'Use one account for each demat account. Its balance then shows what the shares are worth.':
-    'हर डीमैट खाते के लिए एक अलग खाता रखें। फिर उसका बैलेंस शेयरों की कीमत दिखाता है।',
   'Use points of': 'पॉइंट इस्तेमाल करें:',
   'Use the email and password you joined with.': 'वही ईमेल और पासवर्ड डालें जिनसे आप जुड़े थे।',
   'Use the same symbol as your broker, so later files match it.':
@@ -3534,7 +3535,6 @@ export default {
   'Disconnect {name}? The saved key is deleted. Your shares stay.':
     '{name} को डिस्कनेक्ट करें? सेव की गई की मिट जाएगी। आपके शेयर बने रहेंगे।',
   'Disconnected a broker': 'ब्रोकर डिस्कनेक्ट किया',
-  'Each broker goes into an investment account of its own.': 'हर ब्रोकर का अपना अलग निवेश खाता होता है।',
   'Enter it at the broker exactly like this. Always open this app at the same address.':
     'इसे ब्रोकर के यहाँ ठीक इसी तरह डालें। यह ऐप हमेशा इसी पते पर खोलें।',
   'Enter the key and the secret.': 'की और सीक्रेट डालें।',
@@ -3882,4 +3882,14 @@ export default {
     'यह यहाँ मौजूद चीज़ों से मेल खाता है। इसे खोलकर देखें कि क्या बदलेगा, फिर इंपोर्ट करें।',
   'From {name}': '{name} से',
   'New categories: {names}': 'नई श्रेणियाँ: {names}',
+  'Mutual funds, stocks, deposits and property need no account. Add them under {link}.':
+    'म्यूचुअल फ़ंड, शेयर, जमा और संपत्ति के लिए खाता नहीं चाहिए। उन्हें {link} में जोड़ें।',
+  'It counts under Mutual funds. Import your CAS later to see each fund.':
+    'यह म्यूचुअल फ़ंड में गिना जाता है। हर फ़ंड देखने के लिए बाद में अपना CAS इंपोर्ट करें।',
+  'Connect one, and its shares show under Investments.': 'एक ब्रोकर जोड़ें, और उसके शेयर निवेश में दिखेंगे।',
+  'Demat {ending}': 'डीमैट {ending}',
+  'Stocks|account': 'शेयर',
+  'If {names} stands for the same money, choose it instead, so that nothing counts twice.':
+    'अगर {names} में यही पैसा है, तो उसे चुनें, ताकि कुछ भी दो बार न गिना जाए।',
+  'New: {name} ({space})': 'नया: {name} ({space})',
 } satisfies Texts;

@@ -147,6 +147,9 @@ inputNames
   .add(input.importInput.shape.choices.element.shape.action, { id: 'ImportAction' })
   .add(input.importInput.shape.choices.element.shape.target.unwrap(), { id: 'ImportTargetInput' })
   .add(input.suggestInput, { id: 'SuggestInput' })
+  .add(input.newPlace, { id: 'NewPlaceInput' })
+  .add(input.newStatementAccount, { id: 'NewStatementAccount' })
+  .add(input.newStatementAccount.shape.kind, { id: 'StatementAccountKind' })
   .add(input.casInput, { id: 'CasInput' })
   .add(input.casImportInput, { id: 'CasImportInput' })
   .add(input.dematRows, { id: 'DematRowsInput' })
@@ -2155,7 +2158,8 @@ export const OPERATIONS: Operation[] = [
     path: '/api/imports/preview',
     tag: 'Imports',
     summary: 'What a statement holds, and what of it is new',
-    description: '`text` is the statement as CSV. Nothing is saved.',
+    description:
+      '`text` is the statement as CSV. Send either `accountId` or `newAccount`, for a bank account or card that is not here yet. Nothing is saved.',
     body: input.previewInput,
     answer: answer.importPreview,
     status: 200,
@@ -2167,6 +2171,8 @@ export const OPERATIONS: Operation[] = [
     path: '/api/imports',
     tag: 'Imports',
     summary: 'Import the rows that were chosen',
+    description:
+      'With `newAccount` the account is made together with its rows, and undoing the import removes it again.',
     body: input.importInput,
     answer: answer.importResult,
     status: 201,
@@ -2208,7 +2214,8 @@ export const OPERATIONS: Operation[] = [
     path: '/api/investments/statements/preview',
     tag: 'Imports',
     summary: 'The funds in a CAS, and what of it is new',
-    description: '`rows` are the lines of the PDF, without personal details. Nothing is saved.',
+    description:
+      '`rows` are the lines of the PDF, without personal details. Funds go into `accountId`, or into `newAccount`, which the import then makes. Nothing is saved.',
     body: input.casInput,
     answer: answer.casPreview,
     status: 200,

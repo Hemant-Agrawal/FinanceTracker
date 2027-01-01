@@ -194,6 +194,82 @@ describe('balances', () => {
   });
 });
 
+describe('a statement of an account that is not here yet', () => {
+  const importInto = async (
+    { actor, spaceId }: Awaited<ReturnType<typeof person>>,
+    text: string,
+    newAccount: { name: string; kind: 'bank' | 'card'; balance?: number },
+    leaveOut: number[] = []
+  ) => {
+    const place = { newAccount: { spaceId, ...newAccount } };
+    const seen = await previewImport(db, actor, { ...place, text });
+    const done = await runImport(db, actor, {
+      ...place,
+      text,
+      mapping: seen.mapping,
+      fileName: 'december.csv',
+      keepBalance: true,
+      choices: seen.rows
+        .filter(row => !leaveOut.includes(row.line))
+        .map(row => ({ line: row.line, action: 'add', target: row.suggestion })),
+    });
+    return { seen, done };
+  };
+  const named = async (actor: Actor, name: string) =>
+    (await listAccounts(db, actor, 'all')).find(item => item.name === name);
+
+  it('makes it with the printed balance, and undo removes it', async () => {
+    const one = await person('Nila', 0, '2026-12-31');
+    const { seen, done } = await importInto(one, DECEMBER, { name: 'SBI 4321', kind: 'bank' });
+    expect(seen.check).toEqual({ date: '2026-12-10', bank: 11_940_950, app: 11_940_950 });
+    expect(done.added).toBe(5);
+    expect(await named(one.actor, 'SBI 4321')).toMatchObject({ kind: 'bank', balance: 11_940_950 });
+    const opening = (await one.list()).find(row => row.type === 'opening')!;
+    expect(opening).toMatchObject({ date: '2026-12-01', amount: 5_000_000 });
+
+    await undoImport(db, one.actor, done.batchId);
+    expect(await named(one.actor, 'SBI 4321')).toBeUndefined();
+    expect(await one.list()).toEqual([]);
+    await importInto(one, DECEMBER, { name: 'SBI 4321', kind: 'bank' });
+  });
+
+  it('saves nothing for a preview', async () => {
+    const { actor, spaceId } = await person('Omar', 0, '2026-12-31');
+    await previewImport(db, actor, { newAccount: { spaceId, name: 'Axis', kind: 'bank' }, text: DECEMBER });
+    expect(await named(actor, 'Axis')).toBeUndefined();
+  });
+
+  it('keeps the printed balance when a row is left out', async () => {
+    const one = await person('Padma', 0, '2026-12-31');
+    const { seen } = await importInto(one, DECEMBER, { name: 'Axis', kind: 'bank' }, [3]);
+    expect(seen.rows).toHaveLength(5);
+    expect((await named(one.actor, 'Axis'))!.balance).toBe(11_940_950);
+  });
+
+  it('starts at zero or ends at the balance someone typed when the file prints none', async () => {
+    const one = await person('Qadir', 0, '2026-12-31');
+    const text = 'Date,Details,Amount\n03/12/2026,AMAZON,"2,000.00 Dr"\n05/12/2026,SWIGGY,500.00 Dr\n';
+    const { seen } = await importInto(one, text, { name: 'ICICI card', kind: 'card' });
+    expect(seen.check).toBeNull();
+    expect((await named(one.actor, 'ICICI card'))!.balance).toBe(-250_000);
+    await importInto(one, text, { name: 'Axis card', kind: 'card', balance: -900_000 });
+    expect((await named(one.actor, 'Axis card'))!.balance).toBe(-900_000);
+  });
+
+  it('refuses a taken name, another person’s space, and both or no account', async () => {
+    const one = await person('Rekha', 0, '2026-12-31');
+    const other = await person('Salim', 0, '2026-12-31');
+    const look = (place: Parameters<typeof previewImport>[2]) => previewImport(db, one.actor, place);
+    const newAccount = { spaceId: one.spaceId, name: 'HDFC', kind: 'bank' as const };
+    await expect(look({ newAccount, text: DECEMBER })).rejects.toThrow('already has an account called HDFC');
+    await expect(
+      look({ newAccount: { ...newAccount, spaceId: other.spaceId, name: 'Mine' }, text: DECEMBER })
+    ).rejects.toThrow('not found');
+    await expect(look({ text: DECEMBER })).rejects.toThrow('Choose an account.');
+    await expect(look({ newAccount, accountId: one.accountId, text: DECEMBER })).rejects.toThrow('Choose an account.');
+  });
+});
+
 describe('transactions that are already there', () => {
   it('are offered as the same, each only once', async () => {
     const { actor, accountId, run, preview, balanceOf } = await person('typed', 50_000_00, '2026-11-30');

@@ -127,8 +127,11 @@ export function accountFor(found: Recognised, accounts: Account[]): Account | nu
   // Digits that belong to none of them speak against an account that has others.
   const open = fits.filter(account => account.endings.length === 0 || found.endings.length === 0);
   if (bank) return only(open.filter(account => bank.words.test(account.name)));
-  return accounts.length === 1 ? accounts[0]! : null;
+  return accounts.length === 1 ? only(fits) : null;
 }
+
+/** A name for an account that is made for a file. It has what the next file is found by. */
+export const nameFor = (found: Recognised): string => (found.bank ? passwordLabel(found, '') : '');
 
 /** What a password that opens such files is called, as people would look for it. */
 export function passwordLabel(found: Recognised, fileName: string): string {

@@ -422,6 +422,24 @@ export interface ImportRow {
   beforeBalance: boolean;
 }
 
+/** A bank account or card that an import makes, for a statement of one that is not in the app yet. */
+export interface NewStatementAccount {
+  spaceId: string;
+  name: string;
+  kind: 'bank' | 'card';
+  /**
+   * What is on it after the last row, negative for money owed. Left out to take the balance that the statement prints.
+   * Without that one either, it starts at zero before the first row.
+   */
+  balance?: Paise;
+}
+
+/** Exactly one of them: an account that is there, or a new one. */
+export interface StatementPlace {
+  accountId?: string;
+  newAccount?: NewStatementAccount;
+}
+
 export interface ImportPreview {
   columns: string[];
   mapping: StatementMapping;
@@ -728,6 +746,13 @@ export interface LoanStep {
 }
 
 export type HoldingKind = 'fund' | 'stock';
+
+/** Where funds or stocks go. Nobody has to add an account first: a new one is made together with what goes into it. */
+export interface InvestmentPlace {
+  accountId?: string;
+  /** Instead of `accountId`. A number is added to the name when the space already has one like it. */
+  newAccount?: { spaceId: string; name: string; holder: string | null };
+}
 
 export interface Holding {
   id: string;
