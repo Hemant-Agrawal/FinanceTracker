@@ -659,9 +659,12 @@ void main() {
   });
 
   testWidgets('turns two-factor codes on and off', (tester) async {
+    // The server starts a new session when codes are turned on or off, so the one of the other tests is not used here.
+    final own = DevServer(_server);
+    await own.signIn(_ravi, _password);
     addTearDown(() => ravi.stopTwoFactor(_password).catchError((_) {}));
     Finder field(String key) => find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText));
-    await _openAs(tester, ravi);
+    await _openAs(tester, own);
     await _openSection(tester, 'Login and security');
     await _bring(tester, find.text('Turn on'));
     await _tap(tester, find.text('Turn on'));
@@ -688,6 +691,8 @@ void main() {
     final (secret, backupCodes) = await ravi.useTwoFactor(_password);
     addTearDown(() => ravi.stopTwoFactor(_password));
     Future<void> send(String code, Finder expected) async {
+      // The server allows three codes in ten seconds, also for tests.
+      await tester.pump(const Duration(seconds: 11));
       await tester.enterText(find.byType(TextField), code);
       await _tap(tester, _signInButton);
       await _until(tester, expected);
