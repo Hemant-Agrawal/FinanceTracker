@@ -1848,9 +1848,9 @@ void main() {
       expect(used, isAtHome ? server.homeOrigin : server.origin);
     }
 
-    server.isSessionOver = true;
     await tester.tap(find.byType(OwnAvatar).last);
     await tester.pumpAndSettle();
+    server.isSessionOver = true;
     await _scrollTo(tester, find.textContaining('Connected through https://money.example.com'));
     await _scrollTo(tester, find.text('Log out'));
     await _tap(tester, 'Log out');

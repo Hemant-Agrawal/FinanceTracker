@@ -8,6 +8,7 @@ export const COUNTRY_CODES =
 
 export function listCountries(): { code: string; name: string }[] {
   const names = new Intl.DisplayNames(LOCALE, { type: 'region' });
-  return COUNTRY_CODES.map(code => ({ code, name: names.of(code) ?? code }))
-    .sort((a, b) => a.name.localeCompare(b.name, LOCALE));
+  return COUNTRY_CODES.map(code => ({ code, name: names.of(code) ?? code })).sort((a, b) =>
+    a.name.localeCompare(b.name, LOCALE)
+  );
 }
