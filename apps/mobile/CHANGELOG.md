@@ -2,6 +2,10 @@
 
 What people notice in each version of the app for Android and iOS. It has its own version, apart from that of the server. The release takes its notes from here.
 
+## Unreleased
+
+- Reports, your own dashboards with charts, and a check of what your bank charges and pays.
+
 ## 0.1.0
 
 The first version. It needs a RicheButler server with version 0.3.9 or newer.
@@ -9,7 +13,6 @@ The first version. It needs a RicheButler server with version 0.3.9 or newer.
 - See what is left this month, what is due soon, your net worth and your accounts.
 - Search and filter your transactions, and add, change and delete them.
 - Budgets, bills, the calendar and goals, net worth, investments and loans, cards and rewards.
-- Reports, your own dashboards with charts, and a check of what your bank charges and pays.
 - Split expenses with friends, share a space with your family, and write down what they need to know if something happens to you.
 - Log in with your password and a two-factor or backup code.
 - Light and dark, in English, Hindi, German, Spanish and French.

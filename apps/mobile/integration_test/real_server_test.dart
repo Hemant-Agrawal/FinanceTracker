@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/api/server_address.dart';
 import 'package:richebutler/app.dart';
 import 'package:richebutler/pages/home_page.dart';
+import 'package:richebutler/pages/menu_sheet.dart';
 import 'package:richebutler/services/storage_service.dart';
 import 'package:richebutler/widgets/avatar.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
@@ -638,8 +639,8 @@ Future<void> _delete(WidgetTester tester, String name) async {
 Future<void> _openSection(WidgetTester tester, String name) async {
   await _tap(tester, find.byType(OwnAvatar));
   final row = find.widgetWithText(ListTile, name);
-  await tester.ensureVisible(row);
-  await tester.pumpAndSettle();
+  await _until(tester, find.byType(MenuSheet));
+  await _bring(tester, row);
   await _tap(tester, row);
 }
 
