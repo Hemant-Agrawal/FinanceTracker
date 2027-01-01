@@ -7679,6 +7679,7 @@
         "operationId": "runImport",
         "tags": ["Imports"],
         "summary": "Import the rows that were chosen",
+        "description": "With `newAccount` the account is made together with its rows, and undoing the import removes it again.",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -7724,7 +7725,7 @@
         "operationId": "previewImport",
         "tags": ["Imports"],
         "summary": "What a statement holds, and what of it is new",
-        "description": "`text` is the statement as CSV. Nothing is saved.",
+        "description": "`text` is the statement as CSV. Send either `accountId` or `newAccount`, for a bank account or card that is not here yet. Nothing is saved.",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -15375,6 +15376,13 @@
             "type": "string",
             "format": "uuid"
           },
+          "newAccount": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewStatementAccount"
+              }
+            ]
+          },
           "text": {
             "type": "string",
             "minLength": 1,
@@ -15399,7 +15407,7 @@
             }
           }
         },
-        "required": ["accountId", "text", "mapping", "fileName", "keepBalance", "choices"]
+        "required": ["text", "mapping", "fileName", "keepBalance", "choices"]
       },
       "ImportPreview": {
         "type": "object",
@@ -16437,6 +16445,30 @@
         },
         "required": ["name"]
       },
+      "NewStatementAccount": {
+        "type": "object",
+        "properties": {
+          "spaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "kind": {
+            "$ref": "#/components/schemas/StatementAccountKind"
+          },
+          "balance": {
+            "type": "integer",
+            "minimum": -1000000000000,
+            "maximum": 1000000000000,
+            "format": "int64"
+          }
+        },
+        "required": ["spaceId", "name", "kind"]
+      },
       "NewTransactionInput": {
         "type": "object",
         "properties": {
@@ -16980,6 +17012,13 @@
             "type": "string",
             "format": "uuid"
           },
+          "newAccount": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewStatementAccount"
+              }
+            ]
+          },
           "text": {
             "type": "string",
             "minLength": 1,
@@ -16993,7 +17032,7 @@
             ]
           }
         },
-        "required": ["accountId", "text"]
+        "required": ["text"]
       },
       "PriceInput": {
         "type": "object",
@@ -17145,6 +17184,13 @@
             "type": "string",
             "format": "uuid"
           },
+          "newAccount": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewStatementAccount"
+              }
+            ]
+          },
           "text": {
             "type": "string",
             "minLength": 1,
@@ -17156,8 +17202,7 @@
             "maxLength": 6000000,
             "format": "byte"
           }
-        },
-        "required": ["accountId"]
+        }
       },
       "ReadResult": {
         "type": "object",
@@ -18623,6 +18668,10 @@
           }
         },
         "required": ["id", "name"]
+      },
+      "StatementAccountKind": {
+        "type": "string",
+        "enum": ["bank", "card"]
       },
       "StatementDoubt": {
         "type": "string",

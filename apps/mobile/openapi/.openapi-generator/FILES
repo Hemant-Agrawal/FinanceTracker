@@ -269,7 +269,9 @@ lib/model/new_api_key.dart
 lib/model/new_goal_input.dart
 lib/model/new_member_input.dart
 lib/model/new_message_key.dart
+lib/model/new_place_input.dart
 lib/model/new_space_input.dart
+lib/model/new_statement_account.dart
 lib/model/new_transaction_input.dart
 lib/model/new_wallet_account_input.dart
 lib/model/new_wallet_kind.dart
@@ -367,6 +369,7 @@ lib/model/split_input.dart
 lib/model/split_part_input.dart
 lib/model/split_person.dart
 lib/model/statement_account.dart
+lib/model/statement_account_kind.dart
 lib/model/statement_doubt.dart
 lib/model/statement_file.dart
 lib/model/statement_mapping.dart

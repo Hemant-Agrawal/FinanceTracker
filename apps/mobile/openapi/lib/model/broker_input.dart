@@ -14,7 +14,8 @@ class BrokerInput {
   /// Returns a new [BrokerInput] instance.
   BrokerInput({
     required this.broker,
-    required this.accountId,
+    this.accountId,
+    this.newAccount,
     this.key,
     this.secret,
   });
@@ -22,7 +23,21 @@ class BrokerInput {
   /// One of zerodha, upstox, groww, indmoney.
   String broker;
 
-  String accountId;
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? accountId;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  NewPlaceInput? newAccount;
 
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
@@ -46,6 +61,7 @@ class BrokerInput {
       other is BrokerInput &&
           other.broker == broker &&
           other.accountId == accountId &&
+          other.newAccount == newAccount &&
           other.key == key &&
           other.secret == secret;
 
@@ -53,19 +69,25 @@ class BrokerInput {
   int get hashCode =>
       // ignore: unnecessary_parenthesis
       (broker.hashCode) +
-      (accountId.hashCode) +
+      (accountId == null ? 0 : accountId!.hashCode) +
+      (newAccount == null ? 0 : newAccount!.hashCode) +
       (key == null ? 0 : key!.hashCode) +
       (secret == null ? 0 : secret!.hashCode);
 
   @override
-  String toString() => 'BrokerInput[broker=$broker, accountId=$accountId, key=$key, secret=$secret]';
+  String toString() =>
+      'BrokerInput[broker=$broker, accountId=$accountId, newAccount=$newAccount, key=$key, secret=$secret]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
 
     json[r'broker'] = this.broker;
-
-    json[r'accountId'] = this.accountId;
+    if (this.accountId != null) {
+      json[r'accountId'] = this.accountId;
+    }
+    if (this.newAccount != null) {
+      json[r'newAccount'] = this.newAccount;
+    }
     if (this.key != null) {
       json[r'key'] = this.key;
     }
@@ -88,14 +110,13 @@ class BrokerInput {
       assert(() {
         assert(json.containsKey(r'broker'), 'Required key "BrokerInput[broker]" is missing from JSON.');
         assert(json[r'broker'] != null, 'Required key "BrokerInput[broker]" has a null value in JSON.');
-        assert(json.containsKey(r'accountId'), 'Required key "BrokerInput[accountId]" is missing from JSON.');
-        assert(json[r'accountId'] != null, 'Required key "BrokerInput[accountId]" has a null value in JSON.');
         return true;
       }());
 
       return BrokerInput(
         broker: mapValueOfType<String>(json, r'broker')!,
-        accountId: mapValueOfType<String>(json, r'accountId')!,
+        accountId: mapValueOfType<String>(json, r'accountId'),
+        newAccount: NewPlaceInput.fromJson(json[r'newAccount']),
         key: mapValueOfType<String>(json, r'key'),
         secret: mapValueOfType<String>(json, r'secret'),
       );
@@ -155,6 +176,5 @@ class BrokerInput {
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
     'broker',
-    'accountId',
   };
 }

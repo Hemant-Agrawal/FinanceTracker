@@ -15,6 +15,7 @@ class HandTarget {
   HandTarget({
     this.holdingId,
     this.accountId,
+    this.newAccount,
     this.symbol,
   });
 
@@ -40,22 +41,35 @@ class HandTarget {
   /// source code must fall back to having a nullable type.
   /// Consider adding a "default:" property in the specification file to hide this note.
   ///
+  NewPlaceInput? newAccount;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
   String? symbol;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is HandTarget && other.holdingId == holdingId && other.accountId == accountId && other.symbol == symbol;
+      other is HandTarget &&
+          other.holdingId == holdingId &&
+          other.accountId == accountId &&
+          other.newAccount == newAccount &&
+          other.symbol == symbol;
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
       (holdingId == null ? 0 : holdingId!.hashCode) +
       (accountId == null ? 0 : accountId!.hashCode) +
+      (newAccount == null ? 0 : newAccount!.hashCode) +
       (symbol == null ? 0 : symbol!.hashCode);
 
   @override
-  String toString() => 'HandTarget[holdingId=$holdingId, accountId=$accountId, symbol=$symbol]';
+  String toString() => 'HandTarget[holdingId=$holdingId, accountId=$accountId, newAccount=$newAccount, symbol=$symbol]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -64,6 +78,9 @@ class HandTarget {
     }
     if (this.accountId != null) {
       json[r'accountId'] = this.accountId;
+    }
+    if (this.newAccount != null) {
+      json[r'newAccount'] = this.newAccount;
     }
     if (this.symbol != null) {
       json[r'symbol'] = this.symbol;
@@ -88,6 +105,7 @@ class HandTarget {
       return HandTarget(
         holdingId: mapValueOfType<String>(json, r'holdingId'),
         accountId: mapValueOfType<String>(json, r'accountId'),
+        newAccount: NewPlaceInput.fromJson(json[r'newAccount']),
         symbol: mapValueOfType<String>(json, r'symbol'),
       );
     }
