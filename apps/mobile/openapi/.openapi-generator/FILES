@@ -97,6 +97,8 @@ lib/model/cas_result.dart
 lib/model/cas_scheme.dart
 lib/model/cash_input.dart
 lib/model/category.dart
+lib/model/category_change_input.dart
+lib/model/category_input.dart
 lib/model/category_kind.dart
 lib/model/category_names.dart
 lib/model/chart_range.dart
@@ -228,6 +230,8 @@ lib/model/mailed_status.dart
 lib/model/me.dart
 lib/model/member.dart
 lib/model/message_doubt.dart
+lib/model/message_key.dart
+lib/model/message_key_input.dart
 lib/model/milestone.dart
 lib/model/milestone_kind.dart
 lib/model/money_direction.dart
@@ -242,6 +246,7 @@ lib/model/net_worth_point.dart
 lib/model/new_account_kind.dart
 lib/model/new_goal_input.dart
 lib/model/new_member_input.dart
+lib/model/new_message_key.dart
 lib/model/new_space_input.dart
 lib/model/new_transaction_input.dart
 lib/model/new_wallet_account_input.dart
@@ -296,6 +301,8 @@ lib/model/reward_plan_input.dart
 lib/model/reward_rule.dart
 lib/model/reward_rule_input.dart
 lib/model/role_input.dart
+lib/model/rule.dart
+lib/model/rule_input.dart
 lib/model/saved_dashboard_input.dart
 lib/model/savings_check.dart
 lib/model/savings_paid.dart
@@ -337,6 +344,7 @@ lib/model/stock_extra_input.dart
 lib/model/suggest_input.dart
 lib/model/suggested_category.dart
 lib/model/tag.dart
+lib/model/tag_input.dart
 lib/model/tax_estimate.dart
 lib/model/tax_kind.dart
 lib/model/tax_part.dart
@@ -357,6 +365,7 @@ lib/model/transaction_page.dart
 lib/model/transaction_reward.dart
 lib/model/transaction_split.dart
 lib/model/transaction_type.dart
+lib/model/trial_input.dart
 lib/model/two_factor_code.dart
 lib/model/usual_spending.dart
 lib/model/vault_access.dart

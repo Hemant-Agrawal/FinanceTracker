@@ -4835,5 +4835,194 @@
   "otherApps": "Coming from another app?",
   "walletName": "Wallet by BudgetBakers",
   "walletBrings": "Brings in all accounts, categories and transfers from one file.",
-  "fromTheBroker": "Without a file, for Zerodha, Upstox, Groww and INDmoney"
+  "fromTheBroker": "Without a file, for Zerodha, Upstox, Groww and INDmoney",
+  "ruleOut": "Goes into {category}",
+  "@ruleOut": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleIn": "Money in goes into {category}",
+  "@ruleIn": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleRenames": ", and is called {rename}",
+  "@ruleRenames": {
+    "placeholders": {
+      "rename": {
+        "type": "String"
+      }
+    }
+  },
+  "pictureReceipt": "Bill",
+  "pictureUtensils": "Food",
+  "pictureCoffee": "Coffee",
+  "pictureBasket": "Basket",
+  "pictureBag": "Shopping",
+  "pictureShirt": "Clothes",
+  "pictureHouse": "House",
+  "pictureSofa": "Furniture",
+  "pictureWrench": "Repairs",
+  "pictureBulb": "Electricity",
+  "pictureDroplet": "Water",
+  "pictureFlame": "Gas",
+  "pictureWifi": "Internet",
+  "picturePhone": "Phone",
+  "pictureTv": "TV",
+  "pictureFuel": "Fuel",
+  "pictureCar": "Car",
+  "pictureBike": "Bike",
+  "pictureTrain": "Train",
+  "picturePlane": "Flight",
+  "pictureHotel": "Hotel",
+  "pictureHeart": "Health",
+  "picturePill": "Medicine",
+  "pictureDumbbell": "Fitness",
+  "pictureScissors": "Salon",
+  "pictureBaby": "Children",
+  "pictureSchool": "School",
+  "pictureBook": "Books",
+  "picturePaw": "Pets",
+  "picturePlant": "Garden",
+  "pictureGift": "Gifts",
+  "pictureParty": "Celebrations",
+  "pictureTicket": "Tickets",
+  "pictureMusic": "Music",
+  "pictureGame": "Games",
+  "pictureDonation": "Donations",
+  "picturePeople": "People",
+  "pictureShield": "Insurance",
+  "pictureBank": "Bank",
+  "picturePiggy": "Savings",
+  "picturePercent": "Interest",
+  "pictureCoins": "Money",
+  "pictureWork": "Work",
+  "pictureLaptop": "Computer",
+  "pictureOther": "Other",
+  "pictureTag": "Tag",
+  "addPhone": "Add phone",
+  "bankMessagesText": "Your bank sends a text message for each payment. Your phone can pass it on, and the payment is written down by itself. This server reads only the amount, shop, date and last digits, asks no outside service, and does not keep the message. Codes and offers are ignored.",
+  "phones": "Phones",
+  "noPhone": "No phone yet",
+  "noPhoneText": "Add your phone, then follow the steps for iPhone or Android. It takes about five minutes.",
+  "removePhoneAsk": "Remove {name}? Its messages are refused from now on.",
+  "@removePhoneAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lastMessage": "Last message {lastUsedAt}",
+  "@lastMessage": {
+    "placeholders": {
+      "lastUsedAt": {
+        "type": "String"
+      }
+    }
+  },
+  "noMessage": "No message yet",
+  "removeNamed": "Remove {name}",
+  "@removeNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "iphoneStep1": "Open Shortcuts, then Automation, and add a new one for Message.",
+  "iphoneStep2": "Choose “Message contains” and type “Rs”. Add a second one for “INR” later. Choose “Run immediately”.",
+  "iphoneStep3": "Add the action “Get contents of URL” and paste the address below.",
+  "iphoneStep4": "Open its details: method POST, a header named Authorization with the key below, and as request body a JSON field named text with the “Message” of the automation.",
+  "androidStep1": "Install an automation app that can react to text messages and send web requests, such as MacroDroid.",
+  "androidStep2": "As trigger, choose a received message that contains “Rs” or “INR”.",
+  "androidStep3": "As action, choose an HTTP request: method POST to the address below, content type text/plain, and the message text as body.",
+  "androidStep4": "Add a header named Authorization with the key below.",
+  "phoneKeyText": "The phone gets a key that can only add payments. It cannot see anything.",
+  "whichPhone": "Which phone?",
+  "addressWord": "Address",
+  "phoneReaches": "Your phone has to reach this address, also away from home.",
+  "phoneKey": "Key for the Authorization header",
+  "shownOnce": "Shown only once.",
+  "rules": "Rules",
+  "addRule": "Add rule",
+  "rulesText": "Statements and bank messages are sorted by these first. When several fit, the one with the longest text wins.",
+  "rulesEmpty": "Sort it once, never again",
+  "rulesEmptyText": "For example: whatever says “Kumar Stores” goes into Groceries. You can also tick “Always” while you check new payments.",
+  "ruleNothing": "Everything older is already sorted like this.",
+  "oneOlder": "1 older transaction",
+  "manyOlder": "{count} older transactions",
+  "@manyOlder": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleChangeAsk": "Change {many} to {category}?",
+  "@ruleChangeAsk": {
+    "placeholders": {
+      "many": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleChanged": "Changed {many}.",
+  "@ruleChanged": {
+    "placeholders": {
+      "many": {
+        "type": "String"
+      }
+    }
+  },
+  "sortOlder": "Sort older ones",
+  "deleteRuleFor": "Delete the rule for {text}",
+  "@deleteRuleFor": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "whenItSays": "When it says",
+  "kumarStores": "Kumar Stores",
+  "whenItSaysHint": "A part of what the bank writes is enough. Capital letters do not matter.",
+  "vegetables": "Vegetables",
+  "addCategory": "Add category",
+  "hiddenWord": "Hidden",
+  "changeNamed": "Change {name}",
+  "@changeNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "suchAsPets": "Such as Pets or School fees",
+  "suchAsRent": "Such as Rent or Freelance",
+  "newNameOlder": "A new name also shows on older transactions.",
+  "categoryHidden": "It is hidden, so it is not offered for new transactions.",
+  "categoryHide": "Hiding keeps it on older transactions and stops offering it. Only one that was never used can be deleted.",
+  "showAgain": "Show again",
+  "categoryStays": "Everything that fits nowhere else ends up here, so it always stays.",
+  "pictureWord": "Icon",
+  "tagsText": "Your own marks across categories, such as a trip or a project. Add them to a transaction from its details.",
+  "seeTagged": "See its transactions",
+  "tagMerge": "With the name of another tag, the two become one.",
+  "saveName": "Save name",
+  "deleteTag": "Delete tag",
+  "setUpMessages": "Set up bank messages",
+  "spendingWord": "Spending",
+  "myPhone": "My phone",
+  "messagesWait": "New payments wait under To check. The first time, it asks which account the last digits belong to.",
+  "ruleName": "Call it (optional)"
 }

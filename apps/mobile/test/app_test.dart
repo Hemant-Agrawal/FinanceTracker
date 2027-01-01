@@ -12,6 +12,8 @@ import 'package:richebutler/app.dart';
 import 'package:richebutler/pages/bank_check_page.dart';
 import 'package:richebutler/pages/broker_login_page.dart';
 import 'package:richebutler/pages/brokers_page.dart';
+import 'package:richebutler/pages/categories_page.dart';
+import 'package:richebutler/pages/category_form.dart';
 import 'package:richebutler/pages/dashboard_forms.dart';
 import 'package:richebutler/pages/dashboards_page.dart';
 import 'package:richebutler/pages/gmail_page.dart';
@@ -22,10 +24,12 @@ import 'package:richebutler/pages/home_page.dart';
 import 'package:richebutler/pages/import_page.dart';
 import 'package:richebutler/pages/investment_files_page.dart';
 import 'package:richebutler/pages/menu_sheet.dart';
+import 'package:richebutler/pages/messages_page.dart';
 import 'package:richebutler/pages/people_forms.dart';
 import 'package:richebutler/pages/people_page.dart';
 import 'package:richebutler/pages/reports_page.dart';
 import 'package:richebutler/pages/review_page.dart';
+import 'package:richebutler/pages/rules_page.dart';
 import 'package:richebutler/pages/settle_form.dart';
 import 'package:richebutler/pages/split_form.dart';
 import 'package:richebutler/pages/split_friend_page.dart';
@@ -56,11 +60,12 @@ import 'package:richebutler/widgets/person_row.dart';
 import 'package:richebutler/widgets/share_editor.dart';
 import 'package:richebutler/widgets/wealth_parts.dart';
 import 'package:richebutler_api/api.dart'
-    show CardGroup, CardLook, CardSplit, DashboardPeriod, Space, SpaceKind, SpaceRole;
+    show CategoryKind, CardGroup, CardLook, CardSplit, DashboardPeriod, Space, SpaceKind, SpaceRole;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_outside.dart';
 import 'fake_server.dart';
+import 'fake_sorting.dart';
 
 /// Where to put pictures of the screens: PICTURES=/tmp/pictures flutter test test/app_test.dart
 final _pictures = Platform.environment['PICTURES'];
@@ -2725,6 +2730,132 @@ void main() {
     });
   }
 
+  testWidgets('adds, changes, hides and deletes categories, and puts tags in order', (tester) async {
+    final server = FakeServer();
+    server.sorting.categories.add(FakeSorting.category('Other spending', 'expense', isFallback: true));
+    await _home(tester, server);
+    await _openSection(tester, 'Categories');
+    await _tap(tester, 'Add category');
+    await _press(tester, 'Add category');
+    expect(find.text('Enter a name.'), findsOneWidget);
+    await tester.enterText(_field('name'), 'Pets');
+    await tester.tap(find.bySemanticsLabel('Pets').last);
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'category-form');
+    await _press(tester, 'Add category');
+    expect(server.sent('POST', '/api/spaces/${FakeServer.space}/categories'), {
+      'kind': 'expense',
+      'name': 'Pets',
+      'icon': 'paw',
+    });
+
+    await _tap(tester, 'Pets');
+    await _scrollTo(tester, find.text('Hide'));
+    await _tap(tester, 'Hide');
+    expect(server.sent('PATCH', '/api/spaces/${FakeServer.space}/categories/Pets'), {'hidden': true});
+    expect(find.text('Hidden'), findsOneWidget);
+    await _shoot(tester, 'categories');
+    await _tap(tester, 'Pets');
+    await _scrollTo(tester, find.text('Show again'));
+    await _tap(tester, 'Delete');
+    expect(find.text('Pets'), findsNothing);
+
+    await _tap(tester, 'Other spending');
+    await _scrollTo(tester, find.textContaining('it always stays'));
+    expect(find.text('Hide'), findsNothing);
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+
+    await _scrollTo(tester, find.text('Party'));
+    await _tap(tester, 'Party');
+    await tester.enterText(_field('name'), 'Birthday');
+    await _tap(tester, 'Save name');
+    expect(server.sent('PATCH', '/api/tags/g1'), {'name': 'Birthday'});
+    await _tap(tester, 'Birthday');
+    await _shoot(tester, 'tag');
+    await _tap(tester, 'See its transactions');
+    expect(server.asked('/api/transactions'), containsPair('tag', 'Birthday'));
+    expect(find.byType(CategoriesPage), findsNothing);
+  });
+
+  testWidgets('saves a standard category by its English name in every language', (tester) async {
+    tester.platformDispatcher.localesTestValue = [const Locale('de')];
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    final server = FakeServer();
+    await _home(tester, server);
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .push(MaterialPageRoute<void>(builder: (_) => const CategoriesPage()));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Lebensmittel');
+    expect(tester.widget<EditableText>(_field('name')).controller.text, 'Lebensmittel');
+    await tester.enterText(_field('name'), 'lebensmittel ');
+    await _tap(tester, 'Speichern');
+    expect(server.sent('PATCH', '/api/spaces/${FakeServer.space}/categories/Groceries'), {
+      'name': 'Groceries',
+      'icon': 'basket',
+    });
+  });
+
+  testWidgets('adds a rule, and sorts older transactions by it once they agree', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _openSection(tester, 'Rules');
+    expect(find.text('Sort it once, never again'), findsOneWidget);
+    await _tap(tester, 'Add rule');
+    await tester.enterText(_field('text'), 'Kumar Stores');
+    await _press(tester, 'Add rule');
+    expect(find.text('Choose a category.'), findsOneWidget);
+    await _tap(tester, 'Choose a category');
+    await _tap(tester, 'Groceries');
+    await tester.enterText(_field('rename'), 'Vegetables');
+    await _shoot(tester, 'rule-form');
+    await _press(tester, 'Add rule');
+    expect(server.sent('POST', '/api/rules'), {
+      'spaceId': FakeServer.space,
+      'kind': 'expense',
+      'text': 'Kumar Stores',
+      'category': 'Groceries',
+      'rename': 'Vegetables',
+    });
+    expect(find.text('Goes into Groceries, and is called Vegetables'), findsOneWidget);
+
+    await _tap(tester, 'Sort older ones');
+    expect(find.text('Change 3 older transactions to Groceries?'), findsOneWidget);
+    await _tap(tester, 'Cancel');
+    expect(server.sent('POST', '/api/rules/Kumar%20Stores/apply'), {'trial': true});
+    await _tap(tester, 'Sort older ones');
+    await _tap(tester, 'Sort older ones');
+    expect(server.sent('POST', '/api/rules/Kumar%20Stores/apply'), {'trial': false});
+    expect(find.text('Changed 3 older transactions.'), findsOneWidget);
+    await _shoot(tester, 'rules');
+    await _tap(tester, 'Sort older ones');
+    expect(find.text('Everything older is already sorted like this.'), findsOneWidget);
+    await _tap(tester, 'Delete');
+    expect(find.text('Sort it once, never again'), findsOneWidget);
+  });
+
+  testWidgets('makes a key for a phone, and says how to use it', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _openSection(tester, 'Bank messages');
+    await _shoot(tester, 'messages');
+    await _tap(tester, 'Add phone');
+    await _tap(tester, 'Continue');
+    expect(server.sent('POST', '/api/message-keys'), {'name': 'My phone'});
+    expect(find.textContaining('MacroDroid'), findsOneWidget, reason: 'the tests run as Android');
+    expect(find.text('Bearer made-up-token'), findsOneWidget);
+    await _tap(tester, 'iPhone');
+    expect(find.textContaining('Open Shortcuts'), findsOneWidget);
+    await _shoot(tester, 'message-steps');
+    await _tap(tester, 'Done');
+    expect(find.text('No message yet'), findsOneWidget);
+    await _tap(tester, 'Remove');
+    await _tap(tester, 'Remove');
+    expect(server.sorting.phones, isEmpty);
+    expect(find.text('No phone yet'), findsOneWidget);
+  });
+
   for (final (language, scale) in [('hi', 1.5), ('de', 2.0), ('es', 3.1), ('fr', 1.5)]) {
     testWidgets('fits what is to check, files and statements with large text in $language', (tester) async {
       tester.platformDispatcher.localesTestValue = [Locale(language)];
@@ -2734,6 +2865,11 @@ void main() {
       server.files
         ..waiting()
         ..kept();
+      server.sorting
+        ..rules = [FakeSorting.rule('Kumar Stores', 'Groceries', rename: 'Vegetables')]
+        ..phones = [
+          {'id': 'k1', 'name': 'My phone', 'createdAt': '2026-12-31T06:30:00.000Z', 'lastUsedAt': null},
+        ];
       server.outside
         ..mailed = [
           FakeOutside.statement(status: 'held', doubts: ['account', 'differs']),
@@ -2747,6 +2883,10 @@ void main() {
         ('investment-files', const InvestmentFilesPage()),
         ('brokers', const BrokersPage()),
         ('gmail', const GmailPage()),
+        ('categories', const CategoriesPage()),
+        ('category-form', const CategoryForm(spaceId: FakeServer.space, kind: CategoryKind.expense)),
+        ('rules', const RulesPage()),
+        ('messages', const MessagesPage()),
       ]) {
         tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: (_) => page));
         await tester.pumpAndSettle();
@@ -2816,6 +2956,12 @@ Future<void> _open(WidgetTester tester, FakeServer server, {Size size = const Si
 
 Future<void> _tap(WidgetTester tester, String text) async {
   await tester.tap(find.text(text).hitTestable().last);
+  await tester.pumpAndSettle();
+}
+
+/// The button of a form, whose title can say the same.
+Future<void> _press(WidgetTester tester, String text) async {
+  await tester.tap(find.widgetWithText(FilledButton, text).hitTestable());
   await tester.pumpAndSettle();
 }
 

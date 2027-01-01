@@ -98,6 +98,7 @@ export const reminderInput = z.object({
   showAmounts: z.boolean(),
 });
 
+const categoryKind = z.enum(['expense', 'income']);
 const column = z.number().int().min(0).max(200);
 const dateOrder = z.enum(['dmy', 'mdy', 'ymd']);
 const mapping = z
@@ -120,7 +121,7 @@ const mapping = z
 const statementText = z.string().min(1, 'The file is empty.').max(5_000_000, 'The file is too large.');
 export const suggestInput = z.object({
   spaceId: z.uuid('Choose a space.'),
-  kind: z.enum(['expense', 'income']),
+  kind: categoryKind,
   text: z.string().trim().min(1).max(200),
 });
 export const readerInput = z.object({
@@ -440,7 +441,6 @@ export const connectionInput = z.object({
 export const decisionInput = z.object({ approve: z.boolean() });
 
 export const rateInput = z.object({ rate, date: day });
-const categoryKind = z.enum(['expense', 'income']);
 /** Only a name for a picture. One the app does not know shows the usual picture. */
 const categoryIcon = z
   .string()

@@ -6,6 +6,7 @@ import 'package:richebutler/pages/bills_page.dart';
 import 'package:richebutler/pages/brokers_page.dart';
 import 'package:richebutler/pages/budgets_page.dart';
 import 'package:richebutler/pages/calendar_page.dart';
+import 'package:richebutler/pages/categories_page.dart';
 import 'package:richebutler/pages/dashboards_page.dart';
 import 'package:richebutler/pages/gmail_page.dart';
 import 'package:richebutler/pages/goals_page.dart';
@@ -13,9 +14,11 @@ import 'package:richebutler/pages/handover_page.dart';
 import 'package:richebutler/pages/import_page.dart';
 import 'package:richebutler/pages/investments_page.dart';
 import 'package:richebutler/pages/loans_page.dart';
+import 'package:richebutler/pages/messages_page.dart';
 import 'package:richebutler/pages/net_worth_page.dart';
 import 'package:richebutler/pages/people_page.dart';
 import 'package:richebutler/pages/reports_page.dart';
+import 'package:richebutler/pages/rules_page.dart';
 import 'package:richebutler/pages/splitting_page.dart';
 import 'package:richebutler/pages/statements_page.dart';
 import 'package:richebutler_api/api.dart' show Me;
@@ -33,6 +36,10 @@ List<(String, List<AppSection>)> sectionsOf(Texts texts, Me me) {
       <AppSection>[
         (label: texts.importStatement, icon: LucideIcons.fileUp, tint: 3, page: (_) => const ImportPage()),
         (label: texts.statements, icon: LucideIcons.fileText, tint: 0, page: (_) => const StatementsPage()),
+        (label: texts.categoriesTitle, icon: LucideIcons.tags, tint: 4, page: (_) => const CategoriesPage()),
+        (label: texts.rules, icon: LucideIcons.wandSparkles, tint: 5, page: (_) => const RulesPage()),
+        if (isOn('messages'))
+          (label: texts.bankMessages, icon: LucideIcons.messageSquareText, tint: 1, page: (_) => const MessagesPage()),
         if (isOn('gmail')) (label: texts.bankMail, icon: LucideIcons.mail, tint: 2, page: (_) => const GmailPage()),
         if (isOn('splitting'))
           (label: texts.splitting, icon: LucideIcons.split, tint: 1, page: (_) => const SplittingPage()),
