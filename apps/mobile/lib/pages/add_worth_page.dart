@@ -1,10 +1,9 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/pages/asset_forms.dart';
+import 'package:richebutler/pages/investment_files_page.dart';
 import 'package:richebutler/pages/stock_forms.dart';
-import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/wealth_look.dart';
 import 'package:richebutler/widgets/form_page.dart';
@@ -12,14 +11,14 @@ import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler_api/api.dart' show AssetKind;
 
 /// Asks what it is first, and then only what fits that.
-class AddWorthPage extends ConsumerWidget {
+class AddWorthPage extends StatelessWidget {
   const AddWorthPage({this.isLoan = false, super.key});
 
   /// Loans come first then, and stocks are left out.
   final bool isLoan;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final texts = Texts.of(context);
     Widget row(IconData icon, int tint, String label, Widget form, [String? about]) => ListTile(
       leading: IconTile(icon: icon, tint: tint),
@@ -52,13 +51,11 @@ class AddWorthPage extends ConsumerWidget {
           title: texts.worthStocks,
           children: [
             row(LucideIcons.chartCandlestick, 3, texts.addStockByHand, const NewStockForm(), texts.kindStocks),
+            row(LucideIcons.fileUp, 0, texts.importInvestments, const InvestmentFilesPage(), texts.fromFiles),
           ],
         ),
       for (final (title, kinds) in ownedKinds(texts)) group(title, kinds),
-      if (!isLoan) ...[
-        loans,
-        Text(texts.filesInBrowser(ref.watch(signedInProvider).address.origin), style: context.styles.bodySmall),
-      ],
+      if (!isLoan) loans,
     ];
     return Scaffold(
       appBar: AppBar(leading: const CloseButton(), title: BarTitle(texts.whatToAdd)),

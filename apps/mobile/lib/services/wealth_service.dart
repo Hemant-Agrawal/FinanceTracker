@@ -62,7 +62,8 @@ class WealthService {
   /// Everything with a value that is typed in, loans too.
   Future<List<Asset>> assets() => _api.read(_api.wealth.listAssets);
 
-  Future<void> addAsset(AssetInput asset) => _api.read(() => _api.wealth.addAsset(asset));
+  /// Answers with the id of its account.
+  Future<String> addAsset(AssetInput asset) async => (await _api.read(() => _api.wealth.addAsset(asset))).accountId;
 
   Future<void> updateAsset(String id, AssetDetailsInput details) =>
       _api.call(() => _api.wealth.updateAsset(id, details));

@@ -294,6 +294,16 @@ class ApiClient {
           return CardUnitTypeTransformer().decode(value);
         case 'CardValue':
           return CardValue.fromJson(value);
+        case 'CasImportInput':
+          return CasImportInput.fromJson(value);
+        case 'CasInput':
+          return CasInput.fromJson(value);
+        case 'CasPreview':
+          return CasPreview.fromJson(value);
+        case 'CasResult':
+          return CasResult.fromJson(value);
+        case 'CasScheme':
+          return CasScheme.fromJson(value);
         case 'CashInput':
           return CashInput.fromJson(value);
         case 'Category':
@@ -354,6 +364,24 @@ class ApiClient {
           return DayBalance.fromJson(value);
         case 'Debt':
           return Debt.fromJson(value);
+        case 'DematAccount':
+          return DematAccount.fromJson(value);
+        case 'DematFolios':
+          return DematFolios.fromJson(value);
+        case 'DematInput':
+          return DematInput.fromJson(value);
+        case 'DematItem':
+          return DematItem.fromJson(value);
+        case 'DematPreview':
+          return DematPreview.fromJson(value);
+        case 'DematResult':
+          return DematResult.fromJson(value);
+        case 'DematRowsInput':
+          return DematRowsInput.fromJson(value);
+        case 'DematStatement':
+          return DematStatement.fromJson(value);
+        case 'DematStatus':
+          return DematStatusTypeTransformer().decode(value);
         case 'DueDateInput':
           return DueDateInput.fromJson(value);
         case 'DueItem':
@@ -566,6 +594,8 @@ class ApiClient {
           return OwnMoneyInput.fromJson(value);
         case 'OwnMoneyState':
           return OwnMoneyStateTypeTransformer().decode(value);
+        case 'PastHoldingImport':
+          return PastHoldingImport.fromJson(value);
         case 'PaymentInput':
           return PaymentInput.fromJson(value);
         case 'PaymentStatus':
@@ -720,6 +750,8 @@ class ApiClient {
           return StatementMapping.fromJson(value);
         case 'StatementOfEntry':
           return StatementOfEntry.fromJson(value);
+        case 'StockExtraInput':
+          return StockExtraInput.fromJson(value);
         case 'SuggestInput':
           return SuggestInput.fromJson(value);
         case 'SuggestedCategory':
@@ -738,6 +770,18 @@ class ApiClient {
           return TodaySummary.fromJson(value);
         case 'TokenInput':
           return TokenInput.fromJson(value);
+        case 'TradeMapping':
+          return TradeMapping.fromJson(value);
+        case 'TradePreview':
+          return TradePreview.fromJson(value);
+        case 'TradedStock':
+          return TradedStock.fromJson(value);
+        case 'TradesImportInput':
+          return TradesImportInput.fromJson(value);
+        case 'TradesInput':
+          return TradesInput.fromJson(value);
+        case 'TradesResult':
+          return TradesResult.fromJson(value);
         case 'Transaction':
           return Transaction.fromJson(value);
         case 'TransactionInput':

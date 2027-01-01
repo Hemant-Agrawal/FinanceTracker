@@ -4,7 +4,7 @@ import 'package:richebutler/services/files_service.dart';
 import 'package:richebutler/services/import_service.dart';
 import 'package:richebutler/services/phone_files.dart';
 import 'package:richebutler/utils/day.dart';
-import 'package:richebutler_api/api.dart' show Account, AiReader, ReadResult, Readers;
+import 'package:richebutler_api/api.dart' show Account, AiReader, AssetKind, ReadResult, Readers;
 
 /// What a file looks like, before someone says which account it is for.
 @immutable
@@ -68,6 +68,22 @@ class OpenedStatement {
 
   /// Lines AI could make no sense of.
   final int leftOut;
+}
+
+/// The kinds of files about investments, by the names the reader gives them.
+const holdingFiles = {'cas', 'demat'};
+const passbooks = {'epf': AssetKind.epf, 'nps': AssetKind.nps};
+
+/// What a provident fund or pension statement says it is worth.
+@immutable
+class PassbookValue {
+  const PassbookValue({required this.day, required this.value, required this.invested});
+
+  final Day day;
+  final int value;
+
+  /// Everything put in so far, when the statement says so.
+  final int? invested;
 }
 
 /// What was found on a receipt. Only what is sure.
@@ -187,6 +203,23 @@ class StatementOpener {
             as Map<String, Object?>;
     return AiContent(text: found['text'] as String?, pictures: List<String>.from(found['pictures']! as List));
   }
+
+  /// The lines of a CAS, without what is personal. [kind] is one of [holdingFiles].
+  Future<List<String>> holdingRows(PhoneFile file, {required String password, required String kind}) async =>
+      List<String>.from((await _reader.run('holdings', {'password': password, 'kind': kind}, file: file))! as List);
+
+  Future<PassbookValue> passbook(PhoneFile file, {required String password, required AssetKind kind}) async {
+    final read = await _reader.run('passbook', {'password': password, 'kind': '$kind'}, file: file);
+    final found = read! as Map<String, Object?>;
+    return PassbookValue(
+      day: Day('${found['day']}'),
+      value: found['value']! as int,
+      invested: found['invested'] as int?,
+    );
+  }
+
+  /// The trades of a broker as CSV.
+  Future<String> trades(PhoneFile file) async => '${await _reader.run('trades', {}, file: file)}';
 
   Future<Receipt> receipt(PhoneFile file) async {
     final pictures = (await contentOf(file, '', asPictures: true)).pictures;

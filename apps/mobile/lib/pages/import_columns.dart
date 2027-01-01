@@ -1,10 +1,11 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
+import 'package:richebutler/pages/trade_columns.dart';
 import 'package:richebutler/widgets/form_page.dart';
 import 'package:richebutler/widgets/form_tiles.dart';
 import 'package:richebutler/widgets/parts.dart';
-import 'package:richebutler_api/api.dart' show DateOrder, ImportPreview, StatementMapping;
+import 'package:richebutler_api/api.dart' show ImportPreview, StatementMapping;
 
 /// Says which column of a statement holds what, when the server found it out wrong. Closes with the new choice.
 class ImportColumnsPage extends StatefulWidget {
@@ -40,10 +41,7 @@ class _ImportColumnsPageState extends State<ImportColumnsPage> {
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
     const icon = IconTile(icon: LucideIcons.columns3, tint: 0);
-    final names = [
-      for (final (index, name) in widget.preview.columns.indexed)
-        (index, name.trim().isEmpty ? texts.columnNumber('${index + 1}') : name),
-    ];
+    final names = namesOfColumns(texts, widget.preview.columns);
     Widget column(String label, int chosen, ValueChanged<int> onChosen) => OptionTile<int>(
       icon: icon,
       label: label,
@@ -65,17 +63,7 @@ class _ImportColumnsPageState extends State<ImportColumnsPage> {
       onSave: () => Navigator.of(context).pop(_mapping),
       children: [
         column(texts.date, _mapping.date, (index) => _mapping.date = index),
-        OptionTile<DateOrder>(
-          icon: const IconTile(icon: LucideIcons.calendar, tint: 0),
-          label: texts.howDates,
-          chosen: _mapping.dateOrder,
-          options: [
-            (DateOrder.dmy, texts.dayFirst),
-            (DateOrder.mdy, texts.monthFirst),
-            (DateOrder.ymd, texts.yearFirst),
-          ],
-          onChosen: (order) => setState(() => _mapping.dateOrder = order),
-        ),
+        DateOrderTile(_mapping.dateOrder, onChosen: (order) => setState(() => _mapping.dateOrder = order)),
         column(texts.descriptionWord, _mapping.description, (index) => _mapping.description = index),
         OptionTile<bool>(
           icon: icon,

@@ -67,6 +67,255 @@ class ImportsApi {
     return null;
   }
 
+  /// Import the funds that were chosen
+  ///
+  /// `indexes` come from the preview.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [CasImportInput] casImportInput (required):
+  Future<Response> importCasWithHttpInfo(
+    CasImportInput casImportInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/investments/statements';
+
+    // ignore: prefer_final_locals
+    Object? postBody = casImportInput;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Import the funds that were chosen
+  ///
+  /// `indexes` come from the preview.
+  ///
+  /// Parameters:
+  ///
+  /// * [CasImportInput] casImportInput (required):
+  Future<CasResult?> importCas(
+    CasImportInput casImportInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await importCasWithHttpInfo(
+      casImportInput,
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'CasResult',
+      ) as CasResult;
+    }
+    return null;
+  }
+
+  /// Import one demat account of a CAS
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [DematInput] dematInput (required):
+  Future<Response> importDematWithHttpInfo(
+    DematInput dematInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/investments/statements/demat';
+
+    // ignore: prefer_final_locals
+    Object? postBody = dematInput;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Import one demat account of a CAS
+  ///
+  /// Parameters:
+  ///
+  /// * [DematInput] dematInput (required):
+  Future<DematResult?> importDemat(
+    DematInput dematInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await importDematWithHttpInfo(
+      dematInput,
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'DematResult',
+      ) as DematResult;
+    }
+    return null;
+  }
+
+  /// Import the stocks that were chosen
+  ///
+  /// `keys` come from the preview.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [TradesImportInput] tradesImportInput (required):
+  Future<Response> importTradesWithHttpInfo(
+    TradesImportInput tradesImportInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/investments/trades';
+
+    // ignore: prefer_final_locals
+    Object? postBody = tradesImportInput;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Import the stocks that were chosen
+  ///
+  /// `keys` come from the preview.
+  ///
+  /// Parameters:
+  ///
+  /// * [TradesImportInput] tradesImportInput (required):
+  Future<TradesResult?> importTrades(
+    TradesImportInput tradesImportInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await importTradesWithHttpInfo(
+      tradesImportInput,
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'TradesResult',
+      ) as TradesResult;
+    }
+    return null;
+  }
+
+  /// CAS statements of funds that were imported, newest first
+  ///
+  /// Note: This method returns the HTTP [Response].
+  Future<Response> listCasImportsWithHttpInfo({
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/investments/statements';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// CAS statements of funds that were imported, newest first
+  Future<List<PastHoldingImport>?> listCasImports({
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await listCasImportsWithHttpInfo(
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      final responseBody = await _decodeBodyBytes(response);
+      return (await apiClient.deserializeAsync(responseBody, 'List<PastHoldingImport>') as List)
+          .cast<PastHoldingImport>()
+          .toList(growable: false);
+    }
+    return null;
+  }
+
   /// What was imported so far, newest first
   ///
   /// Note: This method returns the HTTP [Response].
@@ -115,6 +364,192 @@ class ImportsApi {
       return (await apiClient.deserializeAsync(responseBody, 'List<ImportBatch>') as List)
           .cast<ImportBatch>()
           .toList(growable: false);
+    }
+    return null;
+  }
+
+  /// Trades and demat statements that were imported, newest first
+  ///
+  /// Note: This method returns the HTTP [Response].
+  Future<Response> listTradeImportsWithHttpInfo({
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/investments/trades';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Trades and demat statements that were imported, newest first
+  Future<List<PastHoldingImport>?> listTradeImports({
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await listTradeImportsWithHttpInfo(
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      final responseBody = await _decodeBodyBytes(response);
+      return (await apiClient.deserializeAsync(responseBody, 'List<PastHoldingImport>') as List)
+          .cast<PastHoldingImport>()
+          .toList(growable: false);
+    }
+    return null;
+  }
+
+  /// The funds in a CAS, and what of it is new
+  ///
+  /// `rows` are the lines of the PDF, without personal details. Nothing is saved.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [CasInput] casInput (required):
+  Future<Response> previewCasWithHttpInfo(
+    CasInput casInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/investments/statements/preview';
+
+    // ignore: prefer_final_locals
+    Object? postBody = casInput;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// The funds in a CAS, and what of it is new
+  ///
+  /// `rows` are the lines of the PDF, without personal details. Nothing is saved.
+  ///
+  /// Parameters:
+  ///
+  /// * [CasInput] casInput (required):
+  Future<CasPreview?> previewCas(
+    CasInput casInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await previewCasWithHttpInfo(
+      casInput,
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'CasPreview',
+      ) as CasPreview;
+    }
+    return null;
+  }
+
+  /// What importing one demat account of a CAS would change
+  ///
+  /// Nothing is saved.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [DematInput] dematInput (required):
+  Future<Response> previewDematWithHttpInfo(
+    DematInput dematInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/investments/statements/demat/preview';
+
+    // ignore: prefer_final_locals
+    Object? postBody = dematInput;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// What importing one demat account of a CAS would change
+  ///
+  /// Nothing is saved.
+  ///
+  /// Parameters:
+  ///
+  /// * [DematInput] dematInput (required):
+  Future<DematPreview?> previewDemat(
+    DematInput dematInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await previewDematWithHttpInfo(
+      dematInput,
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'DematPreview',
+      ) as DematPreview;
     }
     return null;
   }
@@ -182,6 +617,136 @@ class ImportsApi {
         await _decodeBodyBytes(response),
         'ImportPreview',
       ) as ImportPreview;
+    }
+    return null;
+  }
+
+  /// The stocks in the file of a broker, and what of it is new
+  ///
+  /// `text` is the file as CSV. `extras` are what the person added because it is missing there. Nothing is saved.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [TradesInput] tradesInput (required):
+  Future<Response> previewTradesWithHttpInfo(
+    TradesInput tradesInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/investments/trades/preview';
+
+    // ignore: prefer_final_locals
+    Object? postBody = tradesInput;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// The stocks in the file of a broker, and what of it is new
+  ///
+  /// `text` is the file as CSV. `extras` are what the person added because it is missing there. Nothing is saved.
+  ///
+  /// Parameters:
+  ///
+  /// * [TradesInput] tradesInput (required):
+  Future<TradePreview?> previewTrades(
+    TradesInput tradesInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await previewTradesWithHttpInfo(
+      tradesInput,
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'TradePreview',
+      ) as TradePreview;
+    }
+    return null;
+  }
+
+  /// The demat accounts and folios in a CAS from NSDL or CDSL
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [DematRowsInput] dematRowsInput (required):
+  Future<Response> readDematWithHttpInfo(
+    DematRowsInput dematRowsInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/investments/statements/demat/read';
+
+    // ignore: prefer_final_locals
+    Object? postBody = dematRowsInput;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// The demat accounts and folios in a CAS from NSDL or CDSL
+  ///
+  /// Parameters:
+  ///
+  /// * [DematRowsInput] dematRowsInput (required):
+  Future<DematStatement?> readDemat(
+    DematRowsInput dematRowsInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await readDematWithHttpInfo(
+      dematRowsInput,
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'DematStatement',
+      ) as DematStatement;
     }
     return null;
   }
@@ -444,6 +1009,59 @@ class ImportsApi {
       ) as SuggestedCategory;
     }
     return null;
+  }
+
+  /// Take everything back that an import of funds or stocks added
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  Future<Response> undoHoldingImportWithHttpInfo(
+    String id, {
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/investments/imports/{id}'.replaceAll('{id}', id);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'DELETE',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Take everything back that an import of funds or stocks added
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  Future<void> undoHoldingImport(
+    String id, {
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await undoHoldingImportWithHttpInfo(
+      id,
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
   }
 
   /// Take everything back that came in with an import

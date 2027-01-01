@@ -524,10 +524,10 @@ void main() {
     await _openSection(tester, 'Import a statement');
     await _tap(tester, find.text('Choose file'));
     final password = find.descendant(of: find.byKey(const Key('password')), matching: find.byType(EditableText));
-    await _until(tester, password);
+    await _until(tester, password, patience: _toRead);
     await tester.enterText(password, 'made up');
     await _tap(tester, find.widgetWithText(FilledButton, 'Open file'));
-    await _until(tester, find.text('Choose the account'));
+    await _until(tester, find.text('Choose the account'), patience: _toRead);
     await _tap(tester, find.text('Choose the account'));
     await _tap(tester, find.text(account));
     await _tap(tester, find.text('Continue'));
@@ -540,6 +540,27 @@ void main() {
     await _tap(tester, find.text('Undo import'));
     await _until(tester, find.textContaining('Added 4 rows.'), isGone: true);
     expect(await asha.balanceOf(account), before);
+  });
+
+  testWidgets('imports the trades of a broker, and takes them back', (tester) async {
+    final before = await asha.balanceOf('Mutual funds');
+    await _connect(tester, overrides: [phoneFilesProvider.overrideWithValue(const _PhoneWithTrades())]);
+    await _signIn(tester, _asha);
+    await _openSection(tester, 'Investments');
+    await _tap(tester, find.byTooltip('Add investment'));
+    await _tap(tester, find.text('Import investments'));
+    await _tap(tester, find.text('Choose file'));
+    await _until(tester, find.text('Choose the account'), patience: _toRead);
+    await _tap(tester, find.text('Choose the account'));
+    await _tap(tester, find.text('Mutual funds'));
+    await _until(tester, find.text('Import 1 stock'));
+    await _bring(tester, find.text('MADEUP'));
+    await _tap(tester, find.text('Import 1 stock'));
+    await _until(tester, find.textContaining('Imported 1 stock. 2 trades were added.'));
+    await _until(tester, find.text('The original file is kept for you.'));
+    await _tap(tester, find.text('Undo import'));
+    await _until(tester, find.textContaining('Imported 1 stock.'), isGone: true);
+    expect(await asha.balanceOf('Mutual funds'), before);
   });
 
   testWidgets('says what is wrong with an address or login', (tester) async {
@@ -658,6 +679,16 @@ class _PhoneWithPdf extends PhoneFiles {
   Future<void> forgetOpened() async {}
 }
 
+class _PhoneWithTrades extends _PhoneWithPdf {
+  const _PhoneWithTrades();
+
+  static const _trades =
+      'Symbol,Trade Date,Trade Type,Quantity,Price\nMADEUP,2026-10-01,buy,2,100\nMADEUP,2026-10-02,sell,1,110\n';
+
+  @override
+  Future<PhoneFile?> chooseStatement() async => PhoneFile('made-up-trades.csv', utf8.encode(_trades));
+}
+
 Future<void> _connect(WidgetTester tester, {List<Override> overrides = const []}) async {
   await tester.pumpWidget(richeButler(overrides: overrides));
   await _until(tester, find.text('Connect to your server'));
@@ -747,17 +778,27 @@ Future<void> _bring(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+/// Longer than the app gives its hidden page to start, so that what it says about a failure is seen.
+const _toRead = Duration(seconds: 45);
+
 /// A real server takes as long as it takes.
-Future<void> _until(WidgetTester tester, Finder finder, {bool isGone = false}) async {
-  for (var i = 0; i < 100; i++) {
+Future<void> _until(
+  WidgetTester tester,
+  Finder finder, {
+  bool isGone = false,
+  Duration patience = const Duration(seconds: 10),
+}) async {
+  final watch = Stopwatch()..start();
+  while (watch.elapsed < patience) {
     await tester.pump(const Duration(milliseconds: 100));
     if (finder.evaluate().isEmpty == isGone) {
+      if (patience == _toRead) debugPrint('Read after ${watch.elapsedMilliseconds} ms');
       await tester.pumpAndSettle();
       return;
     }
   }
   final shown = tester.allWidgets.whereType<Text>().map((text) => text.data).nonNulls.toSet();
-  fail('${isGone ? 'Still there' : 'Not found'} after 10 seconds: $finder\nOn the screen: $shown');
+  fail('${isGone ? 'Still there' : 'Not found'} after ${patience.inSeconds} seconds: $finder\nOn the screen: $shown');
 }
 
 /// It covers what is at the bottom of a real phone.

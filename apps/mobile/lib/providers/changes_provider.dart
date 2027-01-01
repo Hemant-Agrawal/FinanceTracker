@@ -134,6 +134,7 @@ class Changes {
       statementOfProvider,
       filePasswordsProvider,
       pastImportsProvider,
+      pastHoldingImportsProvider,
     ]) {
       _ref.invalidate(provider);
     }

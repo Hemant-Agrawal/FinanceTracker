@@ -134,6 +134,14 @@ inputNames
   .add(input.importInput.shape.choices.element.shape.action, { id: 'ImportAction' })
   .add(input.importInput.shape.choices.element.shape.target.unwrap(), { id: 'ImportTargetInput' })
   .add(input.suggestInput, { id: 'SuggestInput' })
+  .add(input.casInput, { id: 'CasInput' })
+  .add(input.casImportInput, { id: 'CasImportInput' })
+  .add(input.dematRows, { id: 'DematRowsInput' })
+  .add(input.dematInput, { id: 'DematInput' })
+  .add(input.tradesInput, { id: 'TradesInput' })
+  .add(input.tradesInput.shape.extras.element, { id: 'StockExtraInput' })
+  .add(input.tradesImportInput, { id: 'TradesImportInput' })
+  .add(input.tradesImportInput.shape.mapping, { id: 'TradeMapping' })
   .add(input.suggestInput.shape.kind, { id: 'CategoryKind' })
   // These become single parameters, not classes.
   .add(input.fileQuery, { id: 'FileQuery' })
@@ -2132,6 +2140,118 @@ export const OPERATIONS: Operation[] = [
     answer: answer.suggestedCategory,
     status: 200,
     errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listCasImports',
+    method: 'get',
+    path: '/api/investments/statements',
+    tag: 'Imports',
+    summary: 'CAS statements of funds that were imported, newest first',
+    answer: answer.pastHoldingImports,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'previewCas',
+    method: 'post',
+    path: '/api/investments/statements/preview',
+    tag: 'Imports',
+    summary: 'The funds in a CAS, and what of it is new',
+    description: '`rows` are the lines of the PDF, without personal details. Nothing is saved.',
+    body: input.casInput,
+    answer: answer.casPreview,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'importCas',
+    method: 'post',
+    path: '/api/investments/statements',
+    tag: 'Imports',
+    summary: 'Import the funds that were chosen',
+    description: '`indexes` come from the preview.',
+    body: input.casImportInput,
+    answer: answer.casResult,
+    status: 201,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'readDemat',
+    method: 'post',
+    path: '/api/investments/statements/demat/read',
+    tag: 'Imports',
+    summary: 'The demat accounts and folios in a CAS from NSDL or CDSL',
+    body: input.dematRows,
+    answer: answer.dematStatement,
+    status: 200,
+    errors: [400, 401, 403],
+  },
+  {
+    id: 'previewDemat',
+    method: 'post',
+    path: '/api/investments/statements/demat/preview',
+    tag: 'Imports',
+    summary: 'What importing one demat account of a CAS would change',
+    description: 'Nothing is saved.',
+    body: input.dematInput,
+    answer: answer.dematPreview,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'importDemat',
+    method: 'post',
+    path: '/api/investments/statements/demat',
+    tag: 'Imports',
+    summary: 'Import one demat account of a CAS',
+    body: input.dematInput,
+    answer: answer.dematResult,
+    status: 201,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'listTradeImports',
+    method: 'get',
+    path: '/api/investments/trades',
+    tag: 'Imports',
+    summary: 'Trades and demat statements that were imported, newest first',
+    answer: answer.pastHoldingImports,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'previewTrades',
+    method: 'post',
+    path: '/api/investments/trades/preview',
+    tag: 'Imports',
+    summary: 'The stocks in the file of a broker, and what of it is new',
+    description:
+      '`text` is the file as CSV. `extras` are what the person added because it is missing there. Nothing is saved.',
+    body: input.tradesInput,
+    answer: answer.tradePreview,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'importTrades',
+    method: 'post',
+    path: '/api/investments/trades',
+    tag: 'Imports',
+    summary: 'Import the stocks that were chosen',
+    description: '`keys` come from the preview.',
+    body: input.tradesImportInput,
+    answer: answer.tradesResult,
+    status: 201,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'undoHoldingImport',
+    method: 'delete',
+    path: '/api/investments/imports/{id}',
+    tag: 'Imports',
+    summary: 'Take everything back that an import of funds or stocks added',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
   },
 ];
 

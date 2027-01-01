@@ -18,6 +18,9 @@ class FakeImports {
   String? category;
   final reader = FakeReader();
 
+  /// Files of funds and stocks that came in.
+  List<Map<String, Object?>> pastHoldings = [];
+
   static const _mapping = {
     'headerLine': 0,
     'date': 0,
@@ -95,9 +98,124 @@ class FakeImports {
       past.removeWhere((item) => item['id'] == id);
       return http.Response('', 204);
     }(),
+    ('GET', ['investments', 'statements']) => FakeServer.json(pastHoldings),
+    ('GET', ['investments', 'trades']) => FakeServer.json(const <Object>[]),
+    ('POST', ['investments', 'statements', 'preview']) => FakeServer.json(_cas),
+    ('POST', ['investments', 'statements', 'demat', 'read']) => FakeServer.json({
+      'date': '2026-11-30',
+      'demats': [
+        {'ending': '5678', 'count': 3, 'value': 1256000},
+      ],
+      'folios': {'count': 1, 'value': 4421624},
+      'unread': ['SUSPENDED LIMITED'],
+    }),
+    ('POST', ['investments', 'statements', 'demat', 'preview']) => FakeServer.json(_demat),
+    ('POST', ['investments', 'statements', 'demat']) => _keep({'count': 2}),
+    ('POST', ['investments', 'statements']) => _keep({'funds': (body!['indexes']! as List).length, 'entries': 9}),
+    ('POST', ['investments', 'trades', 'preview']) => FakeServer.json(_trades(body!)),
+    ('POST', ['investments', 'trades']) => _keep({'stocks': (body!['keys']! as List).length, 'trades': 7}),
+    ('DELETE', ['investments', 'imports', final id]) => () {
+      pastHoldings.removeWhere((item) => item['id'] == id);
+      return http.Response('', 204);
+    }(),
     ('POST', ['statements']) => FakeServer.json({'id': 's9'}, 201),
     _ => null,
   };
+
+  http.Response _keep(Map<String, Object?> result) {
+    final id = 'h${pastHoldings.length + 1}';
+    pastHoldings.insert(0, {
+      'id': id,
+      'account': 'Zerodha',
+      'to': '2026-11-30',
+      'createdAt': '2026-12-31T06:30:00.000Z',
+      'canUndo': true,
+      'fileId': null,
+    });
+    return FakeServer.json({'id': id, ...result}, 201);
+  }
+
+  static Map<String, Object?> _scheme(int index, String name, int value, {int lines = 0, String? problem}) => {
+    'index': index,
+    'name': name,
+    'isin': 'INF000X01AA1',
+    'folio': '0001',
+    'units': value == 0 ? 0 : 7590770,
+    'price': 582500,
+    'value': value,
+    'newEntries': lines,
+    'problem': problem,
+  };
+
+  static final _cas = {
+    'from': '2024-04-01',
+    'to': '2026-12-24',
+    'schemes': [
+      _scheme(0, 'Example Flexi Cap Fund - Direct Plan - Growth', 4421624, lines: 8),
+      _scheme(1, 'Example Liquid Fund', 0, lines: 1),
+      _scheme(2, 'Example Small Cap Fund', 120000, problem: 'The units do not add up on 2026-09-10.'),
+    ],
+  };
+
+  static Map<String, Object?> _item(String name, int units, int before, int value, String status) => {
+    'isin': 'INE000X01AA1',
+    'name': name,
+    'units': units,
+    'before': before,
+    'value': value,
+    'status': status,
+  };
+
+  static final _demat = {
+    'date': '2026-11-30',
+    'items': [
+      _item('DEMO BANK LIMITED', 100000, 0, 410500, 'new'),
+      _item('EXAMPLE GOLD ETF', 155000, 105000, 96300, 'changed'),
+      _item('TRIAL TECHNOLOGIES', 30000, 20000, 300000, 'differs'),
+    ],
+  };
+
+  static Map<String, Object?> _trades(Map<String, Object?> body) {
+    final isFixed = (body['extras']! as List).isNotEmpty;
+    Map<String, Object?> stock(String symbol, int units, int trades, [String? problem]) => {
+      'key': symbol.toLowerCase(),
+      'symbol': symbol,
+      'isin': null,
+      'trades': 5,
+      'newTrades': trades,
+      'units': units,
+      'problem': problem,
+    };
+    return {
+      'mapping':
+          body['mapping'] ??
+          {
+            'headerLine': 0,
+            'date': 1,
+            'dateOrder': 'ymd',
+            'symbol': 0,
+            'isin': null,
+            'side': 2,
+            'quantity': 3,
+            'price': 4,
+            'amount': null,
+            'charges': null,
+            'tradeId': null,
+          },
+      'columns': ['Symbol', 'Trade Date', 'Trade Type', 'Quantity', 'Price'],
+      'leftOut': 3,
+      'stocks': [
+        stock('INFY', 120000, 5),
+        stock('TCS', 0, 0),
+        stock(
+          'DEMOBANK',
+          isFixed ? 100000 : 0,
+          2,
+          isFixed ? null : 'More was sold on 2026-10-05 than was there. A split or bonus may be missing.',
+        ),
+      ],
+    };
+  }
 
   http.Response _run(Map<String, Object?> body) {
     final choices = (body['choices']! as List).cast<Map<String, Object?>>();
@@ -146,6 +264,9 @@ class FakeReader implements FileReader {
       },
       'scan' => {'text': 'Date,Narration\n30/12/2026,Corner Shop', 'doubts': doubts, 'hasBalance': true},
       'receipt' => receipt,
+      'holdings' => ['MADE UP ${plain['kind']}'],
+      'passbook' => {'day': '2026-03-31', 'value': 18057500, 'invested': null},
+      'trades' => 'Symbol,Trade Date\nINFY,2026-12-01',
       'parts' => [plain['text']],
       'table' => 'Date,Narration\n2026-12-30,Corner Shop',
       _ => throw StateError('Unknown task $task'),

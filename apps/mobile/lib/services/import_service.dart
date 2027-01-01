@@ -34,6 +34,31 @@ class ImportService {
 
   Future<void> undo(String id) => _api.call(() => _api.imports.undoImport(id));
 
+  /// Files of funds and stocks, newest first.
+  Future<List<PastHoldingImport>> pastHoldings() async {
+    final both = await Future.wait([_api.read(_api.imports.listCasImports), _api.read(_api.imports.listTradeImports)]);
+    return both.expand((list) => list).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  }
+
+  Future<void> undoHoldings(String id) => _api.call(() => _api.imports.undoHoldingImport(id));
+
+  Future<CasPreview> previewCas(String accountId, List<String> rows) =>
+      _api.read(() => _api.imports.previewCas(CasInput(accountId: accountId, rows: rows)));
+
+  Future<CasResult> importCas(String accountId, List<String> rows, List<int> indexes) =>
+      _api.read(() => _api.imports.importCas(CasImportInput(accountId: accountId, rows: rows, indexes: indexes)));
+
+  Future<DematStatement> readDemat(List<String> rows) =>
+      _api.read(() => _api.imports.readDemat(DematRowsInput(rows: rows)));
+
+  Future<DematPreview> previewDemat(DematInput part) => _api.read(() => _api.imports.previewDemat(part));
+
+  Future<DematResult> importDemat(DematInput part) => _api.read(() => _api.imports.importDemat(part));
+
+  Future<TradePreview> previewTrades(TradesInput file) => _api.read(() => _api.imports.previewTrades(file));
+
+  Future<TradesResult> importTrades(TradesImportInput file) => _api.read(() => _api.imports.importTrades(file));
+
   /// From this person's own history and rules, and well-known shops.
   Future<String?> suggestCategory(String spaceId, CategoryKind kind, String text) async =>
       (await _api.read(() => _api.imports.suggestCategory(SuggestInput(spaceId: spaceId, kind: kind, text: text))))

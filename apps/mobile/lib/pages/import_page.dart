@@ -4,13 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/pages/ai_reading_page.dart';
 import 'package:richebutler/pages/entry_page.dart';
+import 'package:richebutler/pages/file_recognising.dart';
 import 'package:richebutler/pages/import_review_page.dart';
 import 'package:richebutler/providers/changes_provider.dart';
 import 'package:richebutler/providers/files_provider.dart';
 import 'package:richebutler/providers/import_provider.dart';
 import 'package:richebutler/providers/money_provider.dart';
 import 'package:richebutler/providers/phone_files_provider.dart';
-import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/services/file_reader.dart';
 import 'package:richebutler/services/phone_files.dart';
 import 'package:richebutler/services/statement_opener.dart';
@@ -22,7 +22,7 @@ import 'package:richebutler/widgets/form_tiles.dart';
 import 'package:richebutler/widgets/import_parts.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler/widgets/section_page.dart';
-import 'package:richebutler_api/api.dart' show Account, AccountKind, FilePasswordInput, ImportBatch, ImportResult;
+import 'package:richebutler_api/api.dart' show Account, AccountKind, ImportBatch, ImportResult;
 
 /// A file that was opened, and the account it is for.
 typedef _Picked = ({PhoneFile file, String password, Account account});
@@ -35,7 +35,7 @@ class ImportPage extends ConsumerStatefulWidget {
   ConsumerState<ImportPage> createState() => _ImportPageState();
 }
 
-class _ImportPageState extends ConsumerState<ImportPage> with Sending {
+class _ImportPageState extends ConsumerState<ImportPage> with Sending, Recognising {
   /// Empty to find it from the file.
   String? _accountId;
   (int, int)? _page;
@@ -47,7 +47,6 @@ class _ImportPageState extends ConsumerState<ImportPage> with Sending {
   /// A file the app could not read by itself. AI may.
   _Picked? _unread;
 
-  StatementOpener get _opener => ref.read(statementOpenerProvider(Texts.of(context).localeName));
   List<Account> get _editable => [
     for (final account in ref.read(accountsProvider).value ?? const <Account>[])
       if (account.canEdit) account,
@@ -76,9 +75,9 @@ class _ImportPageState extends ConsumerState<ImportPage> with Sending {
     if (file.isPicture) {
       if (!readers.canReadPictures) throw FormProblem(texts.noPictures);
     } else {
-      found = await _recognise(file, password);
+      found = await recognise(file, accounts: _editable, password: password);
       if (found == null || !mounted) return;
-      _refuseOthers(texts, found.kind);
+      if (await openInvestments(file, found) || !mounted) return;
     }
     final account =
         into ??
@@ -89,7 +88,7 @@ class _ImportPageState extends ConsumerState<ImportPage> with Sending {
     if (file.isPicture && !readers.canScan) return _readByAi(picked);
     final OpenedStatement statement;
     try {
-      statement = await _opener.open(
+      statement = await opener.open(
         file,
         password: picked.password,
         isCard: account.kind == AccountKind.card,
@@ -110,40 +109,6 @@ class _ImportPageState extends ConsumerState<ImportPage> with Sending {
       _page = null;
     }
     if (mounted) await _review(picked, statement);
-  }
-
-  /// Says what it is, after the password if it needs one. Empty when they gave up.
-  Future<Recognised?> _recognise(PhoneFile file, String password) async {
-    final accounts = _editable;
-    String? problem;
-    var typed = password;
-    var isRemembered = false;
-    while (true) {
-      try {
-        final found = await _opener.recognise(file, accounts: accounts, typed: typed);
-        if (isRemembered && mounted) {
-          final input = FilePasswordInput(label: found.label, password: found.password, hint: null);
-          await ref.read(changesProvider).files((service) => service.savePassword(input));
-        }
-        return found;
-      } on ReaderFailure catch (failure) {
-        if (failure.trouble != ReaderTrouble.password) rethrow;
-        // Asking for it the first time is no mistake.
-        if (typed.isNotEmpty) problem = failure.message;
-      }
-      if (!mounted) return null;
-      final given = await openForm<TypedPassword>(context, FilePasswordForm(name: file.name, problem: problem));
-      if (given == null || !mounted) return null;
-      typed = given.password;
-      isRemembered = given.isRemembered;
-    }
-  }
-
-  void _refuseOthers(Texts texts, String kind) {
-    if (kind == 'money') return;
-    if (kind == 'upstoxFunds') throw FormProblem(texts.upstoxFunds);
-    if (kind == 'upstoxDemat') throw FormProblem(texts.upstoxDemat);
-    throw FormProblem(texts.filesInBrowser(ref.read(signedInProvider).address.origin));
   }
 
   Future<void> _readByAi(_Picked picked) async {

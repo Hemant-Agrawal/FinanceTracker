@@ -130,6 +130,9 @@ String parameterToString(dynamic value) {
   if (value is DateOrder) {
     return DateOrderTypeTransformer().encode(value).toString();
   }
+  if (value is DematStatus) {
+    return DematStatusTypeTransformer().encode(value).toString();
+  }
   if (value is EntryType) {
     return EntryTypeTypeTransformer().encode(value).toString();
   }

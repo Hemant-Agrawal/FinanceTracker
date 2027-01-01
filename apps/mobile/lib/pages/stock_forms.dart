@@ -32,6 +32,13 @@ class _TradeDraft {
   String from = '1';
   String to = '';
 
+  /// The numbers of a split mean something else for a bonus.
+  void change(_Trade type) {
+    this.type = type;
+    from = '1';
+    to = '';
+  }
+
   HandEntryInput read(Texts texts) {
     switch (type) {
       case _Trade.buy || _Trade.sell:
@@ -112,6 +119,44 @@ class _TradeDraft {
   }
 }
 
+/// What is missing in the file of a broker for one stock. Closes with it, because it is saved with the import.
+class MissingTradeForm extends ConsumerStatefulWidget {
+  const MissingTradeForm(this.symbol, {super.key});
+
+  final String symbol;
+
+  @override
+  ConsumerState<MissingTradeForm> createState() => _MissingTradeFormState();
+}
+
+class _MissingTradeFormState extends ConsumerState<MissingTradeForm> with Sending {
+  final _draft = _TradeDraft()..type = _Trade.split;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    return FormPage(
+      title: texts.missingFor(widget.symbol),
+      action: texts.add,
+      failure: failure,
+      onSave: () => send(() async => Navigator.of(context).pop(_draft.read(texts))),
+      children: [
+        ChoicePills(
+          title: texts.whatHappened,
+          options: [
+            (_Trade.split, texts.tradeSplit),
+            (_Trade.bonus, texts.tradeBonus),
+            (_Trade.buy, texts.tradeBought),
+          ],
+          chosen: _draft.type,
+          onChosen: (type) => setState(() => _draft.change(type)),
+        ),
+        ..._draft.fields(context, setState),
+      ],
+    );
+  }
+}
+
 /// Something that no file has: an IPO allotment, a split, bonus shares or a dividend.
 class TradeForm extends ConsumerStatefulWidget {
   const TradeForm(this.stock, {super.key});
@@ -149,12 +194,7 @@ class _TradeFormState extends ConsumerState<TradeForm> with Sending {
             (_Trade.payout, texts.tradeDividend),
           ],
           chosen: _draft.type,
-          onChosen: (type) => setState(() {
-            _draft
-              ..type = type
-              ..from = '1'
-              ..to = '';
-          }),
+          onChosen: (type) => setState(() => _draft.change(type)),
         ),
         ..._draft.fields(context, setState),
       ],

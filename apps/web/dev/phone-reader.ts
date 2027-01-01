@@ -15,7 +15,8 @@ const texts: Plugin = {
   async load(id) {
     if (id !== '\0reader-texts') return;
     const files = readdirSync(at('../src/lib')).filter(name => name.endsWith('.ts') && !name.endsWith('.test.ts'));
-    const code = files.map(name => readFileSync(at(`../src/lib/${name}`), 'utf8')).join('\n');
+    const places = [...files.map(name => `../src/lib/${name}`), '../src/phone-reader/tasks.ts'];
+    const code = places.map(place => readFileSync(at(place), 'utf8')).join('\n');
     const all: Record<string, Texts> = {};
     for (const language of ['hi', 'de', 'es', 'fr']) {
       const { default: known } = (await import(`../src/lib/texts/${language}.ts`)) as { default: Texts };

@@ -1747,14 +1747,6 @@
   "sharesYouHeld": "shares you held",
   "newShares": "new shares",
   "investmentsEmptyText": "Mutual funds and stocks come from one file each. Deposits, PPF, property, gold and more take a few seconds by hand.",
-  "filesInBrowser": "Open {address} in a browser to bring in mutual funds and trades from a file.",
-  "@filesInBrowser": {
-    "placeholders": {
-      "address": {
-        "type": "String"
-      }
-    }
-  },
   "inAllAccounts": "In all accounts",
   "haveAndOwe": "You have {amount}, and owe {amount2}",
   "@haveAndOwe": {
@@ -4232,5 +4224,292 @@
         "type": "String"
       }
     }
-  }
+  },
+  "importInvestments": "Import investments",
+  "importInvestmentsText": "Choose a CAS of your funds or demat accounts, an EPF passbook, an NPS statement, or your trades as CSV or Excel. The app finds out which one it is.",
+  "casHow": "Ask CAMS or KFintech for a detailed Consolidated Account Statement, from before your first investment until today. It arrives by email as a PDF with a password.",
+  "dematHow": "NSDL or CDSL emails this PDF every month. It lists your shares, ETFs, bonds and funds on one day, but not what you paid. For gains, also import your trades or the detailed CAS from CAMS.",
+  "tradesHow": "Download your equity tradebook or order history from your broker as CSV or Excel, from your first trade until today. The original file is kept for you after the import.",
+  "seeInvestments": "See investments",
+  "importWord": "Import",
+  "fundWord": "fund",
+  "fundsWord": "funds",
+  "holdingWord": "holding",
+  "holdingsWord": "holdings",
+  "stockWord": "stock",
+  "stocksWord": "stocks",
+  "shareWord": "share",
+  "newLineWord": "new line",
+  "newLinesWord": "new lines",
+  "newTradeWord": "new trade",
+  "newTradesWord": "new trades",
+  "nothingNew": "nothing new",
+  "newThing": "new",
+  "newStatus": "New",
+  "alreadyHere": "already here",
+  "fundAccountHint": "From now on, its balance shows what the funds in it are worth. Use an account that holds nothing else.",
+  "stockAccountHint": "From now on, its balance shows what the shares in it are worth. Mutual funds need another account.",
+  "fundAccountText": "It must not be used for stocks or a deposit. Your funds are kept in it, and its balance then shows what they are worth.",
+  "dematAccountText": "Use one account for each demat account. It must not hold mutual funds or a deposit.",
+  "tradeAccountText": "Use one account for each demat account. Its balance then shows what the shares are worth.",
+  "folioAccountText": "Funds need an account of their own, apart from shares.",
+  "casPeriod": "{strong} to {strong2}, into {strong3}. Nothing is saved yet.",
+  "@casPeriod": {
+    "placeholders": {
+      "strong": {
+        "type": "String"
+      },
+      "strong2": {
+        "type": "String"
+      },
+      "strong3": {
+        "type": "String"
+      }
+    }
+  },
+  "casBalance": "The balance of this account is now {amount}. After the import it is the value of all funds in it.",
+  "@casBalance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cannotImport": "Cannot be imported",
+  "fundsInStatement": "Funds in this statement",
+  "importCount": "Import {plural}",
+  "@importCount": {
+    "placeholders": {
+      "plural": {
+        "type": "String"
+      }
+    }
+  },
+  "folioWith": "Folio ending {folio}, {word}",
+  "@folioWith": {
+    "placeholders": {
+      "folio": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "importedCount": "Imported {plural}",
+  "@importedCount": {
+    "placeholders": {
+      "plural": {
+        "type": "String"
+      }
+    }
+  },
+  "linesAdded": "{plural} added. Lines you already had were not added again.",
+  "@linesAdded": {
+    "placeholders": {
+      "plural": {
+        "type": "String"
+      }
+    }
+  },
+  "lineWas": "line was",
+  "linesWere": "lines were",
+  "everyLine": "You already had every line of this statement.",
+  "tradesAdded": "{plural} added. Trades you already had were not added again.",
+  "@tradesAdded": {
+    "placeholders": {
+      "plural": {
+        "type": "String"
+      }
+    }
+  },
+  "tradeWas": "trade was",
+  "tradesWere": "trades were",
+  "everyTrade": "You already had every trade in this file.",
+  "dematDay": "What you had on {strong}. Import each part into its own account.",
+  "@dematDay": {
+    "placeholders": {
+      "strong": {
+        "type": "String"
+      }
+    }
+  },
+  "dematUnread": "Without a price, or not readable, so left out: {join}. You can add them by hand.",
+  "@dematUnread": {
+    "placeholders": {
+      "join": {
+        "type": "String"
+      }
+    }
+  },
+  "dematEnding": "Demat account ending {ending}",
+  "@dematEnding": {
+    "placeholders": {
+      "ending": {
+        "type": "String"
+      }
+    }
+  },
+  "dematAccount": "Demat account",
+  "folios": "Mutual fund folios",
+  "intoInvestment": "Into this investment account",
+  "addedOrChanged": "{plural} added or changed.",
+  "@addedOrChanged": {
+    "placeholders": {
+      "plural": {
+        "type": "String"
+      }
+    }
+  },
+  "addedOrUpdated": "{plural} added or updated.",
+  "@addedOrUpdated": {
+    "placeholders": {
+      "plural": {
+        "type": "String"
+      }
+    }
+  },
+  "onlyPrices": "Only prices were updated.",
+  "unitsInStatement": "{unitsText} in the statement. {value}",
+  "@unitsInStatement": {
+    "placeholders": {
+      "unitsText": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "dematSame": "Same as here, updates the price",
+  "dematChanged": "Here {unitsText}, will be {unitsText2}",
+  "@dematChanged": {
+    "placeholders": {
+      "unitsText": {
+        "type": "String"
+      },
+      "unitsText2": {
+        "type": "String"
+      }
+    }
+  },
+  "dematDiffers": "Here {unitsText}. Not changed, because your trades say otherwise. Add what is missing there.",
+  "@dematDiffers": {
+    "placeholders": {
+      "unitsText": {
+        "type": "String"
+      }
+    }
+  },
+  "intoAccountOn": "Into {account}, {createdAt}",
+  "@intoAccountOn": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      },
+      "createdAt": {
+        "type": "String"
+      }
+    }
+  },
+  "undoUntil": "Undo import until {to}",
+  "@undoUntil": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "takeBackAsk": "Take back everything this import added?",
+  "tradesLeftOut": "{plural} left out: futures, options, cancelled orders, or rows that could not be read.",
+  "@tradesLeftOut": {
+    "placeholders": {
+      "plural": {
+        "type": "String"
+      }
+    }
+  },
+  "rowIs": "row is",
+  "rowsAre": "rows are",
+  "somethingMissing": "Something is missing",
+  "addMissing": "Add what is missing",
+  "missingFor": "What is missing for {fixing}?",
+  "@missingFor": {
+    "placeholders": {
+      "fixing": {
+        "type": "String"
+      }
+    }
+  },
+  "addedByYou": "Added by you",
+  "stocksInFile": "Stocks in this file",
+  "tradesNotSaved": "Nothing is saved yet. After the import, the balance of {name} is the value of its shares.",
+  "@tradesNotSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "splitBecame": "{from} became {to}",
+  "@splitBecame": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "bonusNew": "{to} new for every {from} held",
+  "@bonusNew": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "boughtWord": "bought",
+  "tradeColumnsText": "Open this if stocks, dates or prices look wrong.",
+  "stockColumn": "Stock",
+  "buyOrSell": "Buy or sell",
+  "salesNegative": "Sales are negative",
+  "quantity": "Quantity",
+  "priceOfOneColumn": "Price of one",
+  "charges": "Charges",
+  "tradeNumber": "Trade number",
+  "whichOneFor": "Which one is it for?",
+  "aNewOne": "A new one",
+  "readFromPdf": "Read from PDF",
+  "filledFor": "Filled in for {day}. Compare it with the PDF, then save.",
+  "@filledFor": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "epfFromPdf": "Have your EPF passbook as a PDF? It can fill this in. The pension part is not counted.",
+  "npsFromPdf": "Have your NPS transaction statement as a PDF? It can fill this in.",
+  "keptOnSave": "{word} The original file is kept for you when you save.",
+  "@keptOnSave": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "investmentsOff": "This is a statement of investments, and that part of the app is turned off on this server.",
+  "savedWithOriginal": "Saved, with the original file.",
+  "notInvestments": "This looks like the statement of a bank or card. Use Import a statement for it.",
+  "whereFromFiles": "Where to get the files",
+  "casTitle": "CAS of funds",
+  "dematTitle": "CAS of demat accounts",
+  "tradesTitle": "Trades of stocks",
+  "fromFiles": "CAS, passbook or trades from a file",
+  "notPassbook": "This is a CAS. Import it under Import investments."
 }

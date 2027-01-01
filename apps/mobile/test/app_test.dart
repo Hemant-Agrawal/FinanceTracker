@@ -17,6 +17,7 @@ import 'package:richebutler/pages/handover_page.dart';
 import 'package:richebutler/pages/handover_reader.dart';
 import 'package:richebutler/pages/home_page.dart';
 import 'package:richebutler/pages/import_page.dart';
+import 'package:richebutler/pages/investment_files_page.dart';
 import 'package:richebutler/pages/menu_sheet.dart';
 import 'package:richebutler/pages/people_forms.dart';
 import 'package:richebutler/pages/people_page.dart';
@@ -2189,6 +2190,140 @@ void main() {
     expect(bill.url.queryParameters, {'name': 'receipt.png'});
   });
 
+  testWidgets('imports the funds of a CAS, and takes them back', (tester) async {
+    final server = FakeServer()..phone.statement = fileNamed('cas.pdf');
+    server.accounts.add(FakeServer.account('funds', 'Parag Parikh', 'investment', 0));
+    server.imports.reader
+      ..kind = 'cas'
+      ..password = 'made up';
+    await _home(tester, server);
+    await _openSection(tester, 'Import a statement');
+    await _tap(tester, 'Choose file');
+    await tester.enterText(_field('password'), 'made up');
+    await tester.tap(find.widgetWithText(FilledButton, 'Open file'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Choose the account');
+    expect(find.text('Zerodha'), findsNothing, reason: 'it holds stocks');
+    await _tap(tester, 'Parag Parikh');
+    expect(find.textContaining('1 Apr 2024 to 24 Dec 2026, into Parag Parikh.'), findsOneWidget);
+    await _shoot(tester, 'cas');
+    await _scrollTo(tester, find.text('Example Liquid Fund'));
+    await _tap(tester, 'Example Liquid Fund');
+    await _shoot(tester, 'cas-2');
+    await _tap(tester, 'Import 1 fund');
+    expect(server.sent('POST', '/api/investments/statements'), {
+      'accountId': 'funds',
+      'rows': ['MADE UP cas'],
+      'indexes': [0],
+    });
+    expect(find.textContaining('Imported 1 fund. 9 lines were added.'), findsOneWidget);
+    final kept = server.requests.lastWhere((request) => request.url.path == '/api/statements');
+    expect(kept.url.queryParameters, {'name': 'cas.pdf', 'holdings': 'h1'});
+    await _shoot(tester, 'cas-done');
+    await _tap(tester, 'Undo import');
+    expect(server.log, contains('DELETE /api/investments/imports/h1'));
+    expect(find.text('Import a statement'), findsOneWidget);
+  });
+
+  testWidgets('imports each part of a demat CAS into its own account', (tester) async {
+    final server = FakeServer()..phone.statement = fileNamed('demat.pdf');
+    server.accounts.add(FakeServer.account('funds', 'Parag Parikh', 'investment', 0));
+    server.imports
+      ..reader.kind = 'demat'
+      ..pastHoldings = [
+        {
+          'id': 'h0',
+          'account': 'Zerodha',
+          'to': '2026-10-31',
+          'createdAt': '2026-11-02T06:30:00.000Z',
+          'canUndo': true,
+          'fileId': 's1',
+        },
+      ];
+    await _home(tester, server);
+    await _openSection(tester, 'Investments');
+    await tester.tap(find.byTooltip('Add investment'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Import investments');
+    expect(find.text('Until 31 Oct 2026'), findsOneWidget);
+    await _shoot(tester, 'investment-files');
+    await _tap(tester, 'Choose file');
+    expect(find.textContaining('left out: SUSPENDED LIMITED'), findsOneWidget);
+    await tester.tap(find.text('Choose the account').first);
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Zerodha');
+    expect(find.textContaining('15.5 in the statement. Here 10.5, will be 15.5'), findsOneWidget);
+    await _shoot(tester, 'demat');
+    await _scrollTo(tester, find.text('Import'));
+    await _tap(tester, 'Import');
+    expect(
+      server.sent('POST', '/api/investments/statements/demat'),
+      allOf(containsPair('ending', '5678'), containsPair('accountId', FakeServer.demat)),
+    );
+    expect(find.textContaining('2 holdings added or changed.'), findsOneWidget);
+    await _scrollTo(tester, find.text('Choose the account'));
+    await _tap(tester, 'Choose the account');
+    await _tap(tester, 'Parag Parikh');
+    await _scrollTo(tester, find.text('Import'));
+    await _shoot(tester, 'demat-2');
+    await _tap(tester, 'Import');
+    expect(server.sent('POST', '/api/investments/statements')['indexes'], [0, 1]);
+  });
+
+  testWidgets('imports trades, with a split that the file does not have', (tester) async {
+    final server = FakeServer()..phone.statement = fileNamed('trades.csv');
+    await _home(tester, server);
+    await _openSection(tester, 'Investments');
+    await tester.tap(find.byTooltip('Add investment'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Import investments');
+    await _tap(tester, 'Choose file');
+    await _tap(tester, 'Choose the account');
+    await _tap(tester, 'Zerodha');
+    expect(find.text('Import 2 stocks'), findsOneWidget);
+    await _shoot(tester, 'trades');
+    await _scrollTo(tester, find.text('Add what is missing'));
+    await _tap(tester, 'Add what is missing');
+    await tester.enterText(_field('to split'), '5');
+    await _shoot(tester, 'trades-missing');
+    await _tap(tester, 'Add');
+    expect(find.text('Import 3 stocks'), findsOneWidget);
+    await _scrollTo(tester, find.textContaining('1 became 5'));
+    await _shoot(tester, 'trades-2');
+    await _toTop(tester);
+    await _tap(tester, 'Open this if stocks, dates or prices look wrong.');
+    await _shoot(tester, 'trades-columns');
+    await _tap(tester, 'Trade Type');
+    await _tap(tester, 'Sales are negative');
+    await _tap(tester, 'Continue');
+    await _tap(tester, 'Import 3 stocks');
+    final sent = server.sent('POST', '/api/investments/trades');
+    expect(sent['keys'], ['infy', 'tcs', 'demobank']);
+    expect(sent['mapping'], containsPair('side', null));
+    expect((sent['extras'] as List).single, containsPair('key', 'demobank'));
+    expect(find.textContaining('Imported 3 stocks. 7 trades were added.'), findsOneWidget);
+  });
+
+  testWidgets('fills in an EPF passbook from its PDF, and keeps the file', (tester) async {
+    final server = FakeServer()..phone.statement = fileNamed('epf.pdf');
+    server.imports.reader.kind = 'epf';
+    await _home(tester, server);
+    await _openSection(tester, 'Import a statement');
+    await _tap(tester, 'Choose file');
+    expect(find.textContaining('Filled in for 31 Mar 2026.'), findsOneWidget);
+    expect(find.text('1,80,575'), findsOneWidget);
+    await _shoot(tester, 'passbook');
+    await tester.tap(find.byType(FilledButton).last);
+    await tester.pumpAndSettle();
+    expect(
+      server.sent('POST', '/api/assets'),
+      allOf(containsPair('kind', 'epf'), containsPair('value', 18057500), containsPair('date', '2026-03-31')),
+    );
+    final kept = server.requests.lastWhere((request) => request.url.path == '/api/statements');
+    expect(kept.url.queryParameters, {'name': 'epf.pdf', 'account': 'new'});
+    expect(find.text('Saved, with the original file.'), findsOneWidget);
+  });
+
   for (final (language, scale) in [('hi', 1.5), ('de', 3.1), ('es', 1.5), ('fr', 1.5)]) {
     testWidgets('fits accounts and cards on a small phone with large text in $language', (tester) async {
       tester.platformDispatcher.localesTestValue = [Locale(language)];
@@ -2413,6 +2548,7 @@ void main() {
         ('review', const ReviewPage()),
         ('statements', const StatementsPage()),
         ('import', const ImportPage()),
+        ('investment-files', const InvestmentFilesPage()),
       ]) {
         tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: (_) => page));
         await tester.pumpAndSettle();

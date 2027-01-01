@@ -1,9 +1,12 @@
 import type { Account, Day, ReadRow, ScanPage } from '@richebutler/contract';
 import { partsOf, tableOf } from '@/lib/ai-text';
+import { dematRows } from '@/lib/demat-rows';
 import { t } from '@/lib/i18n';
 import { openForAi } from '@/lib/open-for-ai';
 import { readPdf } from '@/lib/open-pdf';
 import { bytesOf, isPdf, openStatement, openTable, PasswordNeeded } from '@/lib/open-table';
+import { readPassbook, type PassbookKind } from '@/lib/passbook';
+import { withoutPersonalDetails } from '@/lib/pdf-rows';
 import { NoTransactions } from '@/lib/pdf-statement';
 import { IsReceipt, readReceiptScan, readScan } from '@/lib/read-scan';
 import { toCsv } from '@/lib/spreadsheet';
@@ -66,6 +69,20 @@ export const tasks = {
   receipt: async (_: File, { pages, today }: { pages: ScanPage[]; today: Day }) => readReceiptScan(pages, today),
 
   parts: async (_: File, { text }: { text: string }) => partsOf(text),
+
+  /** The lines of a CAS that the server needs, without the address, PAN and the like. */
+  async holdings(file: File, { password, kind }: { password: string; kind: 'cas' | 'demat' }) {
+    const all = await readPdf(file, password);
+    const rows = kind === 'demat' ? dematRows(all) : withoutPersonalDetails(all);
+    if (rows.length > 0) return rows;
+    throw new Error(t('No funds were found in this PDF. It may be a scan, or saved again with "Print to PDF".'));
+  },
+
+  passbook: async (file: File, { password, kind }: { password: string; kind: PassbookKind }) =>
+    readPassbook(await readPdf(file, password), kind),
+
+  /** The trades of a broker as CSV. */
+  trades: async (file: File) => (await openTable(file)).text,
 
   table: async (_: File, { rows }: { rows: ReadRow[] }) => tableOf(rows),
 };

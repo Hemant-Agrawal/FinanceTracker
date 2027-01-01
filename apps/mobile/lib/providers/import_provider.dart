@@ -28,6 +28,9 @@ final readersProvider = FutureProvider.autoDispose((ref) => ref.watch(importServ
 
 final pastImportsProvider = FutureProvider.autoDispose((ref) => ref.watch(importServiceProvider).past());
 
+/// Files of funds and stocks.
+final pastHoldingImportsProvider = FutureProvider.autoDispose((ref) => ref.watch(importServiceProvider).pastHoldings());
+
 typedef SuggestionFor = ({String spaceId, CategoryKind kind, String text});
 
 /// The category a new entry most likely has. Only a help, so it is asked once.
