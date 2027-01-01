@@ -1,0 +1,12 @@
+# Changelog of the mobile app
+
+What people notice in each version of the app for Android and iOS. It has its own version, apart from that of the server. The release takes its notes from here.
+
+## 0.1.0
+
+The first version. It needs a RicheButler server with version 0.3.9 or newer.
+
+- See what is left this month, what is due soon, your net worth and your accounts.
+- Search and filter your transactions, and add, change and delete them.
+- Log in with your password and a two-factor or backup code.
+- Light and dark, in English, Hindi, German, Spanish and French.

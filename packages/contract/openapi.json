@@ -65,6 +65,81 @@
         }
       }
     },
+    "/api/home-proof": {
+      "get": {
+        "operationId": "getHomeProof",
+        "tags": ["Server"],
+        "summary": "Shows a phone in the home network that this is its server, before it sends the login",
+        "description": "Only answers requests that stayed inside a private network.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "user",
+            "in": "query",
+            "description": "The id of the person whose key is used.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "nonce",
+            "in": "query",
+            "description": "Random, and new for every question. 16 to 64 letters and digits.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\w-]{16,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeProof"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/home-key": {
+      "get": {
+        "operationId": "getHomeKey",
+        "tags": ["Server"],
+        "summary": "The key with which a phone recognises this server in the home network",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeKey"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
     "/api/auth/sign-in/email": {
       "post": {
         "operationId": "signIn",
@@ -1705,6 +1780,30 @@
           }
         },
         "required": ["currency", "decimals", "amount", "rate", "rateDate", "byHand"]
+      },
+      "HomeKey": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Keep it as safe as the login. It is not the login, and opens nothing."
+          }
+        },
+        "required": ["key"]
+      },
+      "HomeProof": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "type": "string",
+            "description": "Send this as `Origin` with every change, also when the request goes to another address."
+          },
+          "proof": {
+            "type": "string",
+            "description": "HMAC-SHA256 of the nonce, a line break and `origin`, made with the key, as base64url."
+          }
+        },
+        "required": ["origin", "proof"]
       },
       "LoanPaymentKind": {
         "type": "string",

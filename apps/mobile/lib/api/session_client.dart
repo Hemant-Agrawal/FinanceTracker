@@ -5,19 +5,19 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:richebutler/api/cookie_jar.dart';
 import 'package:richebutler/api/request_failure.dart';
-import 'package:richebutler/api/server_address.dart';
+import 'package:richebutler/api/server_route.dart';
 
 /// Carries the session cookie and the Origin for the generated client, which knows neither.
 class SessionClient extends http.BaseClient {
   SessionClient({
-    required this.address,
+    required this.route,
     required this.cookies,
     required this.inner,
     required this.onCookies,
     this.timeout = const Duration(seconds: 20),
   });
 
-  final ServerAddress address;
+  final ServerRoute route;
   final CookieJar cookies;
   final http.Client inner;
   final Duration timeout;
@@ -28,16 +28,38 @@ class SessionClient extends http.BaseClient {
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     // The session must never reach another computer.
-    if (request.url.origin != address.origin) throw const RequestFailure(FailureKind.notUnderstood);
+    if (request is! http.Request || request.url.origin != route.main.origin) {
+      throw const RequestFailure(FailureKind.notUnderstood);
+    }
+    if (request.body.isNotEmpty) request.body = _withoutEmpty(request.body);
+    final way = await route.pick();
+    try {
+      return await _sendBy(way, request);
+    } on RequestFailure catch (failure) {
+      if (failure.kind != FailureKind.unreachable) rethrow;
+      // The phone may have left the home network, or come back to it.
+      route.recheck();
+      // A change may have arrived before the connection broke, so only the person can send it again.
+      if (request.method != 'GET' && request.method != 'HEAD') rethrow;
+      final other = await route.pick();
+      if (other == way) rethrow;
+      return _sendBy(other, request);
+    }
+  }
+
+  Future<http.StreamedResponse> _sendBy(Way way, http.Request original) async {
+    final to = way.address.uri;
+    final url = original.url.replace(scheme: to.scheme, host: to.host, port: to.port);
+    final request = http.Request(original.method, url)
+      ..headers.addAll(original.headers)
+      ..bodyBytes = original.bodyBytes;
     // Another address would get the cookies and passwords too, so it is only reported.
     request.followRedirects = false;
     request.headers['user-agent'] = 'RicheButler app (${Platform.isIOS ? 'iPhone' : 'Android'})';
     // The server refuses a change that does not come from its own address.
-    if (request.method != 'GET' && request.method != 'HEAD') request.headers['origin'] = address.origin;
+    if (request.method != 'GET' && request.method != 'HEAD') request.headers['origin'] = way.origin;
     final cookie = cookies.header;
     if (cookie != null) request.headers['cookie'] = cookie;
-
-    if (request is http.Request && request.body.isNotEmpty) request.body = _withoutEmpty(request.body);
 
     final http.Response response;
     try {

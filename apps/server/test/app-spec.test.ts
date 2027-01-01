@@ -80,6 +80,9 @@ describe('the app routes', () => {
     const today = new Date().toISOString().slice(0, 10);
     const { spaceId, call } = admin;
     check('getServerStatus', await visitor('GET', '/api/status'));
+    const question = `user=${admin.id}&nonce=0123456789abcdef`;
+    check('getHomeProof', await visitor('GET', `/api/home-proof?${question}`));
+    check('getHomeKey', await call('GET', '/api/home-key'));
     check('getMe', await call('GET', '/api/me'));
     check('listCategories', await call('GET', `/api/spaces/${spaceId}/categories/all`));
     const names = check<{ expense: string[]; income: string[] }>(

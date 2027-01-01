@@ -40,6 +40,8 @@ lib/model/entry_type.dart
 lib/model/entry_type_filter.dart
 lib/model/foreign_amount.dart
 lib/model/foreign_balance.dart
+lib/model/home_key.dart
+lib/model/home_proof.dart
 lib/model/loan_payment_kind.dart
 lib/model/me.dart
 lib/model/net_worth.dart
