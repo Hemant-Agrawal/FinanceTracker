@@ -9,8 +9,10 @@ import 'package:richebutler/pages/bills_page.dart';
 import 'package:richebutler/pages/entry_page.dart';
 import 'package:richebutler/pages/net_worth_page.dart';
 import 'package:richebutler/pages/pay_page.dart';
+import 'package:richebutler/providers/handover_provider.dart';
 import 'package:richebutler/providers/look_provider.dart';
 import 'package:richebutler/providers/money_provider.dart';
+import 'package:richebutler/providers/people_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
@@ -22,6 +24,7 @@ import 'package:richebutler/widgets/form_page.dart';
 import 'package:richebutler/widgets/page_list.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler/widgets/transaction_row.dart';
+import 'package:richebutler/widgets/waiting_cards.dart';
 import 'package:richebutler_api/api.dart' show DueItem, EntryType, SpaceRole, TodaySummary;
 
 /// What needs attention: what is left this month, what is due, and what happened last.
@@ -38,7 +41,11 @@ class TodayPage extends ConsumerWidget {
     final hour = DateTime.now().hour;
     final greeting = hour < 12 ? texts.goodMorning : (hour < 17 ? texts.goodAfternoon : texts.goodEvening);
     return PageList(
-      onRefresh: () => ref.refresh(todayProvider.future),
+      onRefresh: () => Future.wait([
+        ref.refresh(todayProvider.future),
+        ref.refresh(invitationsProvider.future),
+        ref.refresh(handoverProvider.future),
+      ]),
       error: today.hasValue ? today.error : null,
       title: texts.greeting(greeting, session.me.name.split(' ').first),
       subtitle: Day.today().long(texts.localeName),
@@ -61,6 +68,9 @@ class TodayPage extends ConsumerWidget {
                 ),
             ],
           ),
+        // Someone is waiting for an answer.
+        ...invitationCards(ref),
+        ...handoverRequests(ref),
         ...switch (today) {
           AsyncValue(:final value?) => [
             _Month(value),

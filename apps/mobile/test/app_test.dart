@@ -8,7 +8,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/app.dart';
+import 'package:richebutler/pages/handover_forms.dart';
+import 'package:richebutler/pages/handover_page.dart';
+import 'package:richebutler/pages/handover_reader.dart';
 import 'package:richebutler/pages/home_page.dart';
+import 'package:richebutler/pages/people_forms.dart';
+import 'package:richebutler/pages/people_page.dart';
 import 'package:richebutler/pages/settle_form.dart';
 import 'package:richebutler/pages/split_form.dart';
 import 'package:richebutler/pages/split_friend_page.dart';
@@ -28,8 +33,10 @@ import 'package:richebutler/widgets/filter_pill.dart';
 import 'package:richebutler/widgets/line_chart.dart';
 import 'package:richebutler/widgets/money_input.dart';
 import 'package:richebutler/widgets/parts.dart';
+import 'package:richebutler/widgets/person_row.dart';
 import 'package:richebutler/widgets/share_editor.dart';
 import 'package:richebutler/widgets/wealth_parts.dart';
+import 'package:richebutler_api/api.dart' show Space, SpaceKind, SpaceRole;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_server.dart';
@@ -1371,6 +1378,212 @@ void main() {
     expect(find.text('120'), findsOneWidget);
   });
 
+  testWidgets('answers invitations and people who want to connect', (tester) async {
+    final server = FakeServer()..waiting();
+    await _home(tester, server);
+    await _shoot(tester, 'today-waiting');
+    expect(find.text('Kabir Shah invited you to Goa trip'), findsOneWidget);
+    final family = find.ancestor(of: find.text('Meera Rao invited you to Rao family'), matching: find.byType(Panel));
+    await tester.tap(find.descendant(of: family, matching: find.text('Join')));
+    await tester.pumpAndSettle();
+    expect(server.sent('POST', '/api/invitations/i1'), {'accept': true});
+    expect(find.text('Meera Rao invited you to Rao family'), findsNothing);
+    await _tap(tester, 'Not now');
+    expect(server.sent('POST', '/api/invitations/i2'), {'accept': false});
+
+    await _openSection(tester, 'People');
+    await _shoot(tester, 'people');
+    await _scrollTo(tester, find.text('Rao family'));
+    await _toTop(tester);
+    expect(find.text('You asked, no answer yet'), findsOneWidget);
+    await tester.tap(find.descendant(of: find.widgetWithText(PersonRow, 'Kabir Shah'), matching: find.text('Connect')));
+    await tester.pumpAndSettle();
+    expect(server.sent('POST', '/api/connections/c1'), {'accept': true});
+    await _tap(tester, 'Take back');
+    expect(server.log, contains('DELETE /api/connections/c2'));
+    expect(find.text('Requests'), findsNothing);
+    await _scrollTo(tester, find.bySemanticsLabel('Disconnect from Ravi Rao'));
+    await _shoot(tester, 'people-end');
+    await _tap(tester, 'Disconnect');
+    await _tap(tester, 'Disconnect');
+    expect(server.log, contains('DELETE /api/contacts/u2'));
+  });
+
+  testWidgets('connects, joins with a link, and makes a family space', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _openSection(tester, 'People');
+    expect(find.text('No family space yet'), findsOneWidget);
+    await _tap(tester, 'Connect');
+    await tester.enterText(_field('email'), 'nobody');
+    await _tap(tester, 'Ask to connect');
+    expect(find.text('Enter an email address.'), findsOneWidget);
+    await tester.enterText(_field('email'), ' meera@example.test ');
+    await _shoot(tester, 'connect-form');
+    await _tap(tester, 'Ask to connect');
+    expect(server.sent('POST', '/api/connections'), {'email': 'meera@example.test'});
+
+    await _tap(tester, 'Join with a link');
+    await tester.enterText(_field('link'), 'https://elsewhere.test/join');
+    await _tap(tester, 'Continue');
+    expect(find.text('This is not a whole invite link. Copy all of it.'), findsOneWidget);
+    await tester.enterText(_field('link'), 'https://elsewhere.test/join#only-for-someone-new-1');
+    await _tap(tester, 'Continue');
+    expect(find.textContaining('This invite is for someone new.'), findsOneWidget);
+    await tester.enterText(_field('link'), 'https://elsewhere.test/join#made-up-code-of-a-link');
+    await _tap(tester, 'Continue');
+    expect(find.text('Join Shah family'), findsOneWidget);
+    expect(server.log, isNot(contains('POST /api/links/accept')));
+    await _tap(tester, 'Join');
+    expect(server.sent('POST', '/api/links/accept'), {'token': 'made-up-code-of-a-link'});
+    expect(find.text('Shah family'), findsOneWidget);
+    expect(find.bySemanticsLabel('Remove Ravi Rao'), findsNothing);
+
+    await _tap(tester, 'New family space');
+    await _tap(tester, 'Create space');
+    expect(find.text('Enter a name.'), findsOneWidget);
+    await tester.enterText(_field('name'), 'Home');
+    await _tap(tester, 'Ravi Rao');
+    await _tap(tester, 'Can look');
+    await _shoot(tester, 'family-form');
+    await _tap(tester, 'Create space');
+    expect(server.sent('POST', '/api/spaces'), {
+      'name': 'Home',
+      'members': [
+        {'userId': 'u2', 'role': 'viewer'},
+      ],
+    });
+  });
+
+  testWidgets('manages who is in a family', (tester) async {
+    final server = FakeServer()..hasFamily = true;
+    await _home(tester, server);
+    await _openSection(tester, 'People');
+    await tester.ensureVisible(find.bySemanticsLabel('Ravi Rao: Can look'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Ravi Rao: Can look'));
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'family-role');
+    await _tap(tester, 'Can add and change');
+    expect(server.sent('PATCH', '/api/spaces/${FakeServer.family}/members/u2'), {'role': 'editor'});
+    await tester.tap(find.bySemanticsLabel('Ravi Rao: Can add and change'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Remove Ravi Rao'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Remove');
+    expect(server.log, contains('DELETE /api/spaces/${FakeServer.family}/members/u2'));
+
+    await _tap(tester, 'Invite');
+    await _shoot(tester, 'family-invite');
+    await _tap(tester, 'Can add and change');
+    await _scrollTo(tester, find.bySemanticsLabel('Invite Ravi Rao'));
+    await tester.tap(find.bySemanticsLabel('Invite Ravi Rao'));
+    await tester.pumpAndSettle();
+    expect(server.sent('POST', '/api/contacts/invite'), {
+      'spaceId': FakeServer.family,
+      'role': 'editor',
+      'userId': 'u2',
+    });
+    expect(find.text('Invited'), findsOneWidget);
+    await _scrollTo(tester, find.text('Make a link'));
+    await _tap(tester, 'Make a link');
+    expect(server.sent('POST', '/api/invites'), {
+      'target': {'spaceId': FakeServer.family, 'role': 'editor'},
+    });
+    await _scrollTo(tester, find.textContaining('/join/made-up-code'));
+    await tester.ensureVisible(_field('email'));
+    await tester.pumpAndSettle();
+    await tester.enterText(_field('email'), 'new@example.test');
+    await tester.ensureVisible(find.text('Email an invite'));
+    await _tap(tester, 'Email an invite');
+    expect(server.sent('POST', '/api/invites')['email'], 'new@example.test');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await _tap(tester, 'Leave');
+    expect(find.text('Leave Rao family? You will no longer see its money.'), findsOneWidget);
+    await _tap(tester, 'Leave');
+    expect(find.text('No family space yet'), findsOneWidget);
+  });
+
+  testWidgets('writes down what the family needs, and says who may read it', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _openSection(tester, 'Family handover');
+    await _shoot(tester, 'handover');
+    await _tap(tester, 'Ask to read it');
+    expect(find.textContaining('They are told at once, and by email.'), findsOneWidget);
+    await _tap(tester, 'Ask to read it');
+    expect(server.log, contains('POST /api/handover/from/u2/ask'));
+    await _tap(tester, 'Take back');
+    expect(server.log, contains('DELETE /api/handover/from/u2/ask'));
+
+    await _tap(tester, 'Add');
+    await _tap(tester, '30 days');
+    await _tap(tester, '60 days');
+    await _tap(tester, 'Save');
+    expect(server.sent('PUT', '/api/handover/trustees/u2'), {'waitDays': 60});
+    await _tap(tester, 'Meera Rao');
+    await _shoot(tester, 'handover-trustee');
+    await _tap(tester, 'Do not trust any more');
+    expect(server.log, contains('DELETE /api/handover/trustees/u3'));
+
+    await _scrollTo(tester, find.text('All of it is still right'));
+    await tester.enterText(_field('letter'), 'Call Ravi first.');
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'handover-letter');
+    await tester.ensureVisible(find.text('Save'));
+    await _tap(tester, 'Save');
+    expect(server.sent('PUT', '/api/handover/plan'), {'letter': 'Call Ravi first.', 'showAmounts': true});
+
+    await _scrollTo(tester, find.text('Add something else'));
+    expect(find.text('1 of 2 have no nominee written down.'), findsOneWidget);
+    await _tap(tester, 'Add something else');
+    await tester.enterText(_field('name'), 'Will');
+    await tester.enterText(_field('papers'), 'With the lawyer');
+    await _shoot(tester, 'handover-note');
+    await _tap(tester, 'Save');
+    expect(server.sent('PUT', '/api/handover/notes'), {
+      'id': null,
+      'accountId': null,
+      'title': 'Will',
+      'fields': {'nominee': '', 'papers': 'With the lawyer', 'contact': '', 'note': ''},
+    });
+    await _scrollTo(tester, find.text('Bank locker'));
+    await _shoot(tester, 'handover-things');
+    await _tap(tester, 'Bank locker');
+    await _scrollTo(tester, find.text('Delete'));
+    await _tap(tester, 'Delete');
+    expect(server.log, contains('DELETE /api/handover/notes/n2'));
+    await _toTop(tester);
+    await _tap(tester, 'What they would see');
+    expect(find.text('This is what the people you trust would see.'), findsOneWidget);
+    await _shoot(tester, 'handover-reader');
+    await _scrollTo(tester, find.text('Cards to cancel'));
+    await _shoot(tester, 'handover-reader-end');
+  });
+
+  testWidgets('says no to someone who asks for the handover, and reads what is open', (tester) async {
+    final server = FakeServer()
+      ..askedMe = 'waiting'
+      ..askedBy = 'open';
+    await _home(tester, server);
+    expect(find.text('Without an answer from you, it opens on 29 Jan 2027.'), findsOneWidget);
+    await _tap(tester, 'Let them read it');
+    await _tap(tester, 'Cancel');
+    expect(server.log, isNot(contains('POST /api/handover/trustees/u3/answer')));
+    await _tap(tester, 'I am fine, say no');
+    expect(server.sent('POST', '/api/handover/trustees/u3/answer'), {'allow': false});
+    expect(find.text('Meera Rao asks to read your handover'), findsNothing);
+    await _openSection(tester, 'Family handover');
+    await _tap(tester, 'Read it');
+    expect(server.log.last, 'POST /api/handover/from/u2/read');
+    expect(find.text('Handover of Ravi Rao'), findsOneWidget);
+    expect(find.textContaining('50100000001234'), findsOneWidget);
+  });
+
   testWidgets('leaves out what is turned off on the server', (tester) async {
     await _home(tester, FakeServer()..hasPlans = false);
     await tester.tap(find.byType(OwnAvatar));
@@ -1433,7 +1646,7 @@ void main() {
     server.isSessionOver = true;
     await tester.tap(find.byType(OwnAvatar).last);
     await tester.pumpAndSettle();
-    expect(find.textContaining('Connected through https://money.example.com'), findsOneWidget);
+    await _scrollTo(tester, find.textContaining('Connected through https://money.example.com'));
     await _scrollTo(tester, find.text('Log out'));
     await _tap(tester, 'Log out');
     expect(find.textContaining('password goes to http://192.168.1.20:7227'), findsOneWidget);
@@ -1630,6 +1843,46 @@ void main() {
       await tester.tap(payment);
       await tester.pumpAndSettle();
       await look('shared-entry');
+    });
+  }
+
+  for (final (language, scale) in [('en', 2.0), ('hi', 1.5), ('de', 2.0), ('fr', 2.0)]) {
+    testWidgets('fits people and the handover on a small phone with large text in $language', (tester) async {
+      tester.platformDispatcher.localesTestValue = [Locale(language)];
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      final server = FakeServer()
+        ..hasFamily = true
+        ..waiting();
+      await _home(tester, server, size: const Size(320, 568));
+      Future<void> look(String name, Widget page) async {
+        tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: (_) => page));
+        await tester.pumpAndSettle();
+        await _shoot(tester, 'small-$name-$language');
+        for (var i = 0; i < 8; i++) {
+          await tester.fling(find.byType(ListView).hitTestable().last, const Offset(0, -400), 800);
+          await tester.pumpAndSettle();
+          if (i == 1) await _shoot(tester, 'small-$name-middle-$language');
+        }
+        await _shoot(tester, 'small-$name-end-$language');
+      }
+
+      await look('people', const PeoplePage());
+      await look('connect', const ConnectForm());
+      await look('family-form', const FamilyForm());
+      final family = Space(id: FakeServer.family, name: 'Rao family', kind: SpaceKind.family, role: SpaceRole.owner);
+      await look('family-invite', InvitePage(family));
+      await look('handover', const HandoverPage());
+      await _toTop(tester);
+      final preview = find.byIcon(LucideIcons.eye);
+      await tester.dragUntilVisible(preview, find.byType(ListView).hitTestable().last, const Offset(0, -100));
+      await tester.ensureVisible(preview);
+      await tester.pumpAndSettle();
+      await tester.tap(preview);
+      await tester.pumpAndSettle();
+      expect(find.byType(HandoverReader), findsOneWidget);
+      await _shoot(tester, 'small-handover-reader-$language');
+      await look('handover-note', const HandoverNoteForm());
     });
   }
 

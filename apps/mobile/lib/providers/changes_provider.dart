@@ -1,11 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:richebutler/api/request_failure.dart';
+import 'package:richebutler/providers/handover_provider.dart';
 import 'package:richebutler/providers/money_provider.dart';
+import 'package:richebutler/providers/people_provider.dart';
 import 'package:richebutler/providers/planning_provider.dart';
 import 'package:richebutler/providers/rewards_provider.dart';
+import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/providers/splitting_provider.dart';
 import 'package:richebutler/providers/vault_provider.dart';
 import 'package:richebutler/providers/wealth_provider.dart';
+import 'package:richebutler/services/handover_service.dart';
 import 'package:richebutler/services/money_service.dart';
+import 'package:richebutler/services/people_service.dart';
 import 'package:richebutler/services/planning_service.dart';
 import 'package:richebutler/services/rewards_service.dart';
 import 'package:richebutler/services/splitting_service.dart';
@@ -37,6 +43,20 @@ class Changes {
 
   Future<void> splitting(Future<void> Function(SplittingService service) change) =>
       _run(change(_ref.read(splittingServiceProvider)));
+
+  Future<void> handover(Future<void> Function(HandoverService service) change) =>
+      _run(change(_ref.read(handoverServiceProvider)));
+
+  /// Who is in a space also decides which spaces someone has.
+  Future<void> people(Future<void> Function(PeopleService service) change) async {
+    await _run(change(_ref.read(peopleServiceProvider)));
+    try {
+      await _ref.read(sessionProvider.notifier).refresh();
+    } on RequestFailure {
+      // The change itself was made. Pulling the page down asks again.
+      return;
+    }
+  }
 
   Future<void> _run(Future<void> change) async {
     await change;
@@ -79,6 +99,10 @@ class Changes {
       betweenProvider,
       moneyMatchesProvider,
       contactsProvider,
+      membersProvider,
+      invitationsProvider,
+      requestsProvider,
+      handoverProvider,
     ]) {
       _ref.invalidate(provider);
     }

@@ -8,9 +8,9 @@ import 'package:richebutler/services/splitting_service.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/failure_text.dart';
-import 'package:richebutler/widgets/avatar.dart';
 import 'package:richebutler/widgets/form_page.dart';
 import 'package:richebutler/widgets/parts.dart';
+import 'package:richebutler/widgets/person_row.dart';
 import 'package:richebutler/widgets/section_page.dart';
 import 'package:richebutler/widgets/shared_link.dart';
 import 'package:richebutler/widgets/wealth_parts.dart';
@@ -193,51 +193,22 @@ class _SplitPeoplePageState extends ConsumerState<SplitPeoplePage> with Sending 
         : texts.noLoginNeeded;
     // Members of a family are managed on the page for people, where their access to money is explained.
     final canDrop = !hasLogin ? group.canEdit : isGroup && person.isMember && (isOwner || isMe);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Sizes.side, vertical: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 6,
-        children: [
-          Row(
-            spacing: 12,
-            children: [
-              Avatar(person.name),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('${person.name}${isMe ? texts.youMark : ''}', style: context.styles.titleSmall),
-                    Text(state, style: context.styles.bodySmall),
-                  ],
-                ),
-              ),
-            ],
+    return PersonRow(
+      name: person.name,
+      title: isMe ? '${person.name}${texts.youMark}' : null,
+      about: state,
+      actions: [
+        if (isOwner && !hasLogin)
+          OutlinedButton(
+            onPressed: isBusy ? null : () => _invite(group, person),
+            child: Text(texts.invite, semanticsLabel: texts.inviteName(person.name)),
           ),
-          if (canDrop || (isOwner && !hasLogin))
-            Padding(
-              padding: const EdgeInsetsDirectional.only(start: 48),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  if (isOwner && !hasLogin)
-                    OutlinedButton(
-                      onPressed: isBusy ? null : () => _invite(group, person),
-                      child: Text(texts.invite, semanticsLabel: texts.inviteName(person.name)),
-                    ),
-                  if (canDrop)
-                    OutlinedButton(
-                      onPressed: isBusy ? null : () => _drop(texts, group, person),
-                      child: isMe
-                          ? Text(texts.leave)
-                          : Text(texts.remove, semanticsLabel: texts.removeName(person.name)),
-                    ),
-                ],
-              ),
-            ),
-        ],
-      ),
+        if (canDrop)
+          OutlinedButton(
+            onPressed: isBusy ? null : () => _drop(texts, group, person),
+            child: isMe ? Text(texts.leave) : Text(texts.remove, semanticsLabel: texts.removeName(person.name)),
+          ),
+      ],
     );
   }
 }

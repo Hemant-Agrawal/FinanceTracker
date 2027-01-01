@@ -18,6 +18,8 @@ What people notice in each version. The release takes its notes from here, and t
   - **Cards and bank details**, kept encrypted on your server. They show for half a minute when you ask, and you can share them and see who looked.
   - **Card bills, goals and rewards:** what is on the last and next bill, how far the goals for the yearly fee or lounge visits are, and what each payment gives back. **Which card should I use?** compares your cards.
   - **Splitting**, to split expenses in groups or with friends, equally or in any other way, see who owes what, and settle up. A transaction that is there already can be split too, or counted for your family.
+  - **Family and friends**, to make a family space, invite people or join with a link, decide what each of them may do, and connect with others. Invitations also show on the first page.
+  - **Family handover**, to write down where the papers are and whom to call, and to choose who may ask for it. When someone asks, the first page says so, and one tap says no.
 - **A second address for home:** the app for Android and iOS can go straight to your server in your home network, and use its usual address everywhere else. It switches by itself, and needs neither your location nor the name of your Wi-Fi. Set it under **Home network** in the menu of the app. See [HTTPS and a domain](https://hemant-agrawal.github.io/RicheButler/docs/server/https/).
 - **Get the app** under **Settings** downloads the app for Android, and shows how to add the website to the home screen of an iPhone. The app has its own version, apart from that of the server.
 

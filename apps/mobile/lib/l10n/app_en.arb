@@ -2980,5 +2980,312 @@
       }
     }
   },
-  "onlySeenByYou": "Only you see this."
+  "onlySeenByYou": "Only you see this.",
+  "roleLook": "Can look",
+  "roleLookHint": "Sees everything, changes nothing",
+  "roleChange": "Can add and change",
+  "roleChangeHint": "Accounts, expenses, bills and goals",
+  "roleOwner": "Owner",
+  "roleOwnerHint": "Also manages who is in it",
+  "familyAndFriends": "Family and friends",
+  "familyAndFriendsText": "Share a home budget, or just split a dinner.",
+  "connect": "Connect",
+  "joinWithLink": "Join with a link",
+  "newFamilySpace": "New family space",
+  "noFamily": "No family space yet",
+  "noFamilyText": "Make one and invite your family, or join theirs with a link they send you. Your private space always stays yours alone.",
+  "connectWithSomeone": "Connect with someone",
+  "requests": "Requests",
+  "youAsked": "You asked, no answer yet",
+  "wantsToConnect": "Wants to connect, {email}",
+  "@wantsToConnect": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "takeBack": "Take back",
+  "noAnswer": "No",
+  "connected": "Connected",
+  "disconnectFrom": "Disconnect from {name}",
+  "@disconnectFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "disconnectAsk": "Disconnect from {name}? Cards you share with each other stop being visible.",
+  "@disconnectAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "disconnect": "Disconnect",
+  "theirEmail": "Their email",
+  "connectHint": "They find your request when they sign in. For their privacy, the app does not say whether this email has a login here.",
+  "askToConnect": "Ask to connect",
+  "invitedYou": "{invitedBy} invited you to {spaceName}",
+  "@invitedYou": {
+    "placeholders": {
+      "invitedBy": {
+        "type": "String"
+      },
+      "spaceName": {
+        "type": "String"
+      }
+    }
+  },
+  "familyInvite": "A family space. You {word} the money in it. Your private space stays private.",
+  "@familyInvite": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "canLookAt": "can look at",
+  "canSeeAndChange": "can see and change",
+  "groupInvite": "A group to split expenses. Nobody in it sees your accounts.",
+  "notNow": "Not now",
+  "join": "Join",
+  "leaveFamilyAsk": "Leave {name}? You will no longer see its money.",
+  "@leaveFamilyAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "whatCanDo": "What {name} can do",
+  "@whatCanDo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteTo": "Invite to {name}",
+  "@inviteTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "whatMayThey": "What may they do?",
+  "peopleYouKnow": "People you know",
+  "invited": "Invited",
+  "sendThemLink": "Send them a link, for example on WhatsApp.",
+  "needsAdmin": " It works for people who already have a login here. New people need an admin.",
+  "emailInvite": "Email an invite",
+  "makeLink": "Make a link",
+  "notWholeLink": "This is not a whole invite link. Copy all of it.",
+  "joinText": "Ask your family or friend for an invite link and paste it here. You see what you are joining before you decide.",
+  "inviteLink": "Invite link",
+  "inviteLinkExample": "https://…/join#…",
+  "spaceNameAsk": "What is it called?",
+  "homeExample": "Home",
+  "invitePeopleYouKnow": "Invite people you know",
+  "familyFormHint": "Everyone in it sees every account you put there. You can invite others with a link afterwards.",
+  "createSpace": "Create space",
+  "hasLogin": "Has a login",
+  "alreadyHaveLogin": "You already have a login",
+  "inviteForNew": "This invite is for someone new. Send it to them instead.",
+  "joinSpace": "Join {spaceName}",
+  "@joinSpace": {
+    "placeholders": {
+      "spaceName": {
+        "type": "String"
+      }
+    }
+  },
+  "signedInAs": "You are signed in as {name}. Your private space stays private.",
+  "@signedInAs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "handover": "Family handover",
+  "handoverText": "If something happens to you, your family finds here what there is, where the papers are, and whom to call.",
+  "whatTheyWouldSee": "What they would see",
+  "previewNote": "This is what the people you trust would see.",
+  "daysCount": "{days} days",
+  "@daysCount": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "peopleYouTrust": "People you trust",
+  "chooseTrusted": "Choose who may ask for it",
+  "chooseSomeone": "Choose someone",
+  "trustText": "They see nothing now. When they ask, you are warned several times. Only if you do not answer for the whole time does it open.",
+  "canReadNow": "Can read it now",
+  "hasAsked": "Has asked. Opens on {day}",
+  "@hasAsked": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "hasToWait": "Has to wait {time} after asking",
+  "@hasToWait": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "someoneYouTrust": "Someone you trust",
+  "person": "Person",
+  "opensAfter": "Opens after",
+  "opensAfterHint": "You are warned at once, every week, and three days before. One tap says no.",
+  "closeAgain": "Close it again",
+  "sayNo": "Say no",
+  "trustNoMore": "Do not trust any more",
+  "whatToDoFirst": "What to do first",
+  "yourWords": "Your words to them",
+  "yourWordsExample": "Such as whom to call, where the will is, and which insurance pays out.",
+  "yourWordsHint": "Stored encrypted. Do not write passwords or PINs here.",
+  "showWorth": "Show what everything is worth",
+  "showWorthText": "Otherwise they only see what there is, and where.",
+  "stillRight": "All of it is still right",
+  "lastChecked": "Last checked on {day}",
+  "@lastChecked": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "whatThereIs": "What there is",
+  "addSomethingElse": "Add something else",
+  "whatThereIsText": "Your accounts are here by themselves. Add what is not in the app, such as a locker, a will or term insurance.",
+  "nomineeIs": "Nominee: {nominee}",
+  "@nomineeIs": {
+    "placeholders": {
+      "nominee": {
+        "type": "String"
+      }
+    }
+  },
+  "noNominee": "No nominee yet",
+  "noteExample": "Such as Bank locker or Will",
+  "nomineeHint": "Who is registered with the bank. Writing it here does not change it there.",
+  "wherePapers": "Where are the papers?",
+  "papersExample": "Such as Blue folder in the bedroom cupboard",
+  "whomToCall": "Whom to call",
+  "openForYou": "It is open for you. Every look is written down.",
+  "youAskedOpens": "You asked. It opens on {day}, unless they say no.",
+  "@youAskedOpens": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "saidNo": "They said no. You can ask again on {day}.",
+  "@saidNo": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "onlyAskWhen": "Only ask when something happened to them. It opens after {time} without an answer.",
+  "@onlyAskWhen": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "theyTrustYou": "They trust you",
+  "readIt": "Read it",
+  "askToReadConfirm": "Ask to read the handover of {name}? They are told at once, and by email.",
+  "@askToReadConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "askToRead": "Ask to read it",
+  "asksToRead": "{name} asks to read your handover",
+  "@asksToRead": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "withoutAnswer": "Without an answer from you, it opens on {day}.",
+  "@withoutAnswer": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "letReadAsk": "Let {name} read your handover now?",
+  "@letReadAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "letThemRead": "Let them read it",
+  "iAmFine": "I am fine, say no",
+  "handoverOf": "Handover of {name}",
+  "@handoverOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "readFirst": "Read this first",
+  "whatIsOwed": "What is owed",
+  "goesOnByItself": "What goes on by itself",
+  "paymentAbout": "{kind} from {account}, next on {day}",
+  "@paymentAbout": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "account": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "cardsToCancel": "Cards to cancel",
+  "familySpace": "Family space",
+  "noneWritten": "None written down",
+  "phoneAtBank": "Phone at the bank",
+  "papers": "Papers",
+  "allHaveNominee": "Everything that can have a nominee has one written down.",
+  "missingNominee": "{count} of {all} have no nominee written down.",
+  "@missingNominee": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "all": {
+        "type": "String"
+      }
+    }
+  },
+  "connectAbout": "Once connected, you can split, save for a goal, and share a card with each other. They see nothing of your money by that alone."
 }

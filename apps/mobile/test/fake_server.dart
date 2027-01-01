@@ -18,6 +18,26 @@ class FakeServer {
   bool hasPlans = true;
   bool hasFamily = false;
 
+  /// What waits for an answer of the person who is signed in: [waiting] fills it.
+  List<Map<String, Object?>> invitations = [];
+  List<Map<String, Object?>> connections = [];
+  String askedMe = 'idle';
+  String askedBy = 'idle';
+  final joined = <String>[];
+  final roles = {'u1': 'owner', 'u2': 'viewer'};
+
+  void waiting() {
+    invitations = [
+      {'id': 'i1', 'spaceName': 'Rao family', 'kind': 'family', 'role': 'editor', 'invitedBy': 'Meera Rao'},
+      {'id': 'i2', 'spaceName': 'Goa trip', 'kind': 'group', 'role': 'editor', 'invitedBy': 'Kabir Shah'},
+    ];
+    connections = [
+      {'id': 'c1', 'isMine': false, 'name': 'Kabir Shah', 'email': 'kabir@example.test'},
+      {'id': 'c2', 'isMine': true, 'name': null, 'email': 'priya@example.test'},
+    ];
+    askedMe = 'waiting';
+  }
+
   /// Where it answers in the home network, and whether the phone is there. Elsewhere nothing answers at that address.
   String homeOrigin = 'http://192.168.1.20:7227';
   bool isAtHome = false;
@@ -181,7 +201,7 @@ class FakeServer {
       return json({'origin': origin, 'proof': base64Url.encode(Hmac(sha256, key).convert(text).bytes)});
     }
     // As version 0.3.8 answers, which does not know every field of today.
-    if (path == '/api/status') return json({'needsSetup': needsSetup});
+    if (path == '/api/status') return json({'needsSetup': needsSetup, 'emailReady': true});
     if (request.method != 'GET' && request.headers['origin'] != origin) return refuse(403, 'Wrong origin');
     final cookies = (request.headers['cookie'] ?? '').split('; ');
     final body = request.body.isEmpty ? null : jsonDecode(request.body) as Map<String, Object?>;
@@ -196,7 +216,9 @@ class FakeServer {
       // No limit, no end and no fee are all said by an empty field.
       ..removeWhere((key, _) => path.startsWith('/api/rewards'))
       // Somebody else paid, or the account is said later.
-      ..removeWhere((key, _) => path.startsWith('/api/splitting') && key == 'accountId');
+      ..removeWhere((key, _) => path.startsWith('/api/splitting') && key == 'accountId')
+      // Something new, or something that is not in the app.
+      ..removeWhere((key, _) => path == '/api/handover/notes' && (key == 'id' || key == 'accountId'));
     if (given.values.contains(null)) return refuse(400, 'null is not allowed');
 
     switch (path) {
@@ -246,7 +268,32 @@ class FakeServer {
       _ when path.startsWith('/api/vault') => _vault(request.method, path.substring('/api/vault'.length), body),
       _ when path.startsWith('/api/rewards') => _reward(request.method, path.substring('/api/rewards'.length), body),
       _ when path.startsWith('/api/splitting') => _split(request, path.substring('/api/splitting'.length), body),
-      ('POST', '/api/contacts/invites') => http.Response('', 204),
+      _ when path.startsWith('/api/handover') => _handover(request.method, path.substring('/api/handover'.length)),
+      ('GET', '/api/invitations') => json(invitations),
+      ('POST', _) when path.startsWith('/api/invitations/') => _answerInvitation(path.split('/').last, body!),
+      ('GET', '/api/connections') => json(connections),
+      ('POST', '/api/connections') =>
+        (body!['email']! as String).contains('@') ? http.Response('', 204) : refuse(400, 'Enter an email address.'),
+      ('POST' || 'DELETE', _) when path.startsWith('/api/connections/') => _answerConnection(path.split('/').last),
+      ('DELETE', '/api/contacts/u2') => http.Response('', 204),
+      ('POST', '/api/links/check') => json({
+        'kind': 'invite',
+        'spaceName': body!['token'] == 'only-for-someone-new-1' ? null : 'Shah family',
+        'allowsSignup': true,
+      }),
+      ('POST', '/api/links/accept') => _join('Shah family', http.Response('', 204)),
+      ('POST', '/api/spaces') => _join(
+        body!['name']! as String,
+        json({'id': family, 'name': body['name'], 'kind': 'family', 'role': 'owner'}, 201),
+      ),
+      ('GET', _) when path.endsWith('/members') && !path.contains(space) => json([
+        for (final (id, name) in [('u1', 'Asha Rao'), ('u2', 'Ravi Rao')])
+          if (roles[id] case final role?)
+            {'userId': id, 'name': name, 'email': '${name.split(' ').first.toLowerCase()}@example.test', 'role': role},
+      ]),
+      ('PATCH', _) when path.contains('/members/') => _setRole(path.split('/').last, body!),
+      ('DELETE', _) when path.startsWith('/api/spaces/$family/members/') => _leave(path.split('/').last),
+      ('POST', '/api/contacts/invite') => http.Response('', 204),
       ('POST', '/api/invites') => json({
         'url': '$origin/join/made-up-code',
         'expiresAt': '2027-01-08T10:00:00.000Z',
@@ -464,6 +511,132 @@ class FakeServer {
     'invited': false,
     'balance': balance,
   };
+
+  http.Response _join(String name, http.Response answer) {
+    joined.add(name);
+    return answer;
+  }
+
+  http.Response _answerInvitation(String id, Map<String, Object?> body) {
+    final invitation = invitations.firstWhere((item) => item['id'] == id);
+    invitations = invitations.where((item) => item != invitation).toList();
+    if (body['accept'] == true && invitation['kind'] == 'family') joined.add(invitation['spaceName']! as String);
+    return http.Response('', 204);
+  }
+
+  http.Response _answerConnection(String id) {
+    connections = connections.where((item) => item['id'] != id).toList();
+    return http.Response('', 204);
+  }
+
+  http.Response _setRole(String userId, Map<String, Object?> body) {
+    if (userId == 'u1') return refuse(409, 'A family needs an owner.');
+    roles[userId] = body['role']! as String;
+    return http.Response('', 204);
+  }
+
+  http.Response _leave(String userId) {
+    userId == 'u1' ? hasFamily = false : roles.remove(userId);
+    return http.Response('', 204);
+  }
+
+  static Map<String, Object?> _handed(String name, {String? accountId, String? noteId, int? amount}) => {
+    'noteId': noteId,
+    'accountId': accountId,
+    'name': name,
+    'kind': accountId == null ? null : 'bank',
+    'assetKind': null,
+    'holder': null,
+    'spaceName': null,
+    'amount': amount,
+    'provider': null,
+    'maturesOn': null,
+    'parts': <Object>[],
+    'fields': <String, Object?>{},
+    'nominee': null,
+    'needsNominee': accountId != null,
+    'bank': null,
+  };
+
+  http.Response _handover(String method, String path) {
+    final items = [
+      _handed('HDFC Savings', accountId: bank, amount: 12500050),
+      {
+        ..._handed('SBI deposit', accountId: demat, noteId: 'n1', amount: 50000000),
+        'kind': 'investment',
+        'assetKind': 'fd',
+        'nominee': 'Ravi Rao',
+        'fields': {'nominee': 'Ravi Rao', 'papers': 'Blue folder'},
+      },
+      {
+        ..._handed('Bank locker', noteId: 'n2'),
+        'fields': {'papers': 'The key is with Meera'},
+      },
+      {..._handed('Home loan', accountId: loan, amount: -240000000), 'kind': 'loan', 'needsNominee': false},
+    ];
+    final content = {
+      'ownerName': 'Asha Rao',
+      'letter': 'Call Meera first.',
+      'items': [
+        {
+          ...items.first,
+          'provider': 'HDFC Bank',
+          'bank': {'accountNumber': '50100000001234', 'ifsc': 'HDFC0000001'},
+          'parts': [
+            {'name': 'A part of it', 'amount': 100000},
+          ],
+        },
+        ...items.skip(1),
+      ],
+      'cards': [
+        {'label': 'ICICI Credit Card', 'ending': '1111', 'network': 'Visa'},
+      ],
+      'payments': [
+        {'name': 'Broadband', 'kind': 'bill', 'amount': 117900, 'nextDue': '2027-01-31', 'account': 'HDFC Savings'},
+      ],
+    };
+    final parts = path.split('/').where((part) => part.isNotEmpty).toList();
+    switch ((method, parts)) {
+      case ('GET', []):
+        return json({
+          'letter': 'Call Meera first.',
+          'showAmounts': true,
+          'checkedAt': '2026-12-01T10:00:00.000Z',
+          'items': items,
+          'trustees': [
+            {
+              'userId': 'u3',
+              'name': 'Meera Rao',
+              'waitDays': 30,
+              'state': askedMe,
+              'askedAt': askedMe == 'idle' ? null : '2026-12-30T10:00:00.000Z',
+              'opensAt': askedMe == 'idle' ? null : '2027-01-29T10:00:00.000Z',
+            },
+          ],
+          'from': [
+            {
+              'ownerId': 'u2',
+              'ownerName': 'Ravi Rao',
+              'waitDays': 14,
+              'state': askedBy,
+              'opensAt': askedBy == 'idle' ? null : '2027-01-15T10:00:00.000Z',
+              'askAgainAt': null,
+            },
+          ],
+        });
+      case ('POST', ['preview']):
+        return json(content);
+      case ('POST', ['from', _, 'read']):
+        return json({...content, 'ownerName': 'Ravi Rao'});
+      case (_, ['from', _, 'ask']):
+        askedBy = method == 'POST' ? 'waiting' : 'idle';
+      case ('POST', ['trustees', _, 'answer']):
+        askedMe = 'idle';
+      case ('PUT', ['notes']):
+        return json({'id': 'n9'});
+    }
+    return http.Response('', 204);
+  }
 
   http.Response _split(http.Request request, String path, Map<String, Object?>? body) {
     final parts = path.split('/').where((part) => part.isNotEmpty).toList();
@@ -1260,6 +1433,8 @@ class FakeServer {
     'spaces': [
       {'id': space, 'name': 'Private', 'kind': 'private', 'role': 'owner'},
       if (hasFamily) {'id': family, 'name': 'Rao family', 'kind': 'family', 'role': 'owner'},
+      for (final (index, name) in joined.indexed)
+        {'id': '01890000-0000-7000-8000-0000000001${index + 10}', 'name': name, 'kind': 'family', 'role': 'editor'},
     ],
     'features': {
       'bills': hasPlans,
@@ -1269,6 +1444,8 @@ class FakeServer {
       'vault': hasPlans,
       'rewards': hasPlans,
       'splitting': hasPlans,
+      'handover': hasPlans,
+      'family_spaces': hasPlans,
       'messages': hasPlans,
     },
     'muted': <String>[],
