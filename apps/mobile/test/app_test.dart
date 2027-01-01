@@ -9,6 +9,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/app.dart';
+import 'package:richebutler/pages/about_page.dart';
+import 'package:richebutler/pages/api_keys_page.dart';
+import 'package:richebutler/pages/assistants_page.dart';
 import 'package:richebutler/pages/bank_check_page.dart';
 import 'package:richebutler/pages/bills_page.dart';
 import 'package:richebutler/pages/broker_login_page.dart';
@@ -17,17 +20,24 @@ import 'package:richebutler/pages/categories_page.dart';
 import 'package:richebutler/pages/category_form.dart';
 import 'package:richebutler/pages/dashboard_forms.dart';
 import 'package:richebutler/pages/dashboards_page.dart';
+import 'package:richebutler/pages/data_page.dart';
 import 'package:richebutler/pages/gmail_page.dart';
 import 'package:richebutler/pages/handover_forms.dart';
 import 'package:richebutler/pages/handover_page.dart';
 import 'package:richebutler/pages/handover_reader.dart';
+import 'package:richebutler/pages/history_page.dart';
 import 'package:richebutler/pages/home_page.dart';
 import 'package:richebutler/pages/import_page.dart';
 import 'package:richebutler/pages/investment_files_page.dart';
+import 'package:richebutler/pages/login_forms.dart';
+import 'package:richebutler/pages/login_page.dart';
 import 'package:richebutler/pages/menu_sheet.dart';
 import 'package:richebutler/pages/messages_page.dart';
+import 'package:richebutler/pages/notification_settings_page.dart';
+import 'package:richebutler/pages/notifications_page.dart';
 import 'package:richebutler/pages/people_forms.dart';
 import 'package:richebutler/pages/people_page.dart';
+import 'package:richebutler/pages/profile_page.dart';
 import 'package:richebutler/pages/reports_page.dart';
 import 'package:richebutler/pages/review_page.dart';
 import 'package:richebutler/pages/rules_page.dart';
@@ -3227,6 +3237,55 @@ void main() {
     expect(server.phone.links.single.path, endsWith('/releases/tag/v0.3.9'));
     await _shoot(tester, 'about');
   });
+
+  for (final (language, scale) in [('hi', 1.5), ('de', 2.0), ('es', 3.1), ('fr', 1.5)]) {
+    testWidgets('fits what is about the person with large text in $language', (tester) async {
+      tester.platformDispatcher.localesTestValue = [Locale(language)];
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      final server = FakeServer()..hasFamily = true;
+      server.person
+        ..notifications = [FakePerson.notification('n1', 'people', 'Ravi joined Rao family', link: '/people')]
+        ..requests = [FakePerson.request('r1', 'Add 7 transactions', changes: 7)]
+        ..history = [
+          FakePerson.line(
+            1,
+            'bill.update',
+            name: 'Netflix',
+            changes: [
+              {'field': 'remindDaysBefore', 'from': 1, 'to': 3, 'currency': null},
+              {'field': 'maturityValue', 'from': 12345678900, 'to': 22345678900, 'currency': null},
+            ],
+          ),
+        ];
+      await _home(tester, server);
+      final pages = <Widget>[
+        const ProfilePage(),
+        const LoginPage(),
+        const PasswordForm(),
+        const NotificationsPage(),
+        const NotificationSettingsPage(),
+        const HistoryPage(),
+        const AssistantsPage(),
+        const ConnectAssistantForm(),
+        const ApiKeysPage(),
+        const ApiKeyForm(),
+        const DataPage(),
+        const AboutPage(),
+      ];
+      for (final page in pages) {
+        final navigator = Navigator.of(tester.element(find.byType(Scaffold).first))
+          ..push(MaterialPageRoute<void>(builder: (_) => page));
+        await tester.pumpAndSettle();
+        await _shoot(tester, 'large-$language-${page.runtimeType}');
+        // Down to the end, or what is below the screen would not be drawn.
+        await tester.drag(find.byType(Scrollable).hitTestable().last, const Offset(0, -3000), warnIfMissed: false);
+        await tester.pumpAndSettle();
+        navigator.pop();
+        await tester.pumpAndSettle();
+      }
+    });
+  }
 
   testWidgets('says what the server said in the language of the app', (tester) async {
     tester.platformDispatcher.localesTestValue = const [Locale('de')];
