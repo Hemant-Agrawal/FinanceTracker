@@ -5,6 +5,8 @@ import 'package:richebutler/pages/bills_page.dart';
 import 'package:richebutler/pages/budgets_page.dart';
 import 'package:richebutler/pages/calendar_page.dart';
 import 'package:richebutler/pages/goals_page.dart';
+import 'package:richebutler/pages/investments_page.dart';
+import 'package:richebutler/pages/loans_page.dart';
 import 'package:richebutler/pages/net_worth_page.dart';
 import 'package:richebutler_api/api.dart' show Me;
 
@@ -29,7 +31,13 @@ List<(String, List<AppSection>)> sectionsOf(Texts texts, Me me) {
     ),
     (
       texts.wealth,
-      <AppSection>[(label: texts.netWorth, icon: LucideIcons.scale, tint: 1, page: (_) => const NetWorthPage())],
+      <AppSection>[
+        (label: texts.netWorth, icon: LucideIcons.scale, tint: 1, page: (_) => const NetWorthPage()),
+        if (isOn('investments')) ...[
+          (label: texts.investments, icon: LucideIcons.trendingUp, tint: 3, page: (_) => const InvestmentsPage()),
+          (label: texts.worthLoans, icon: LucideIcons.handCoins, tint: 4, page: (_) => const LoansPage()),
+        ],
+      ],
     ),
   ].where((group) => group.$2.isNotEmpty).toList();
 }

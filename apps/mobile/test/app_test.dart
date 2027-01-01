@@ -12,6 +12,7 @@ import 'package:richebutler/pages/home_page.dart';
 import 'package:richebutler/providers/look_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/services/storage_service.dart';
+import 'package:richebutler/utils/day.dart';
 import 'package:richebutler/version.dart';
 import 'package:richebutler/widgets/avatar.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
@@ -277,8 +278,8 @@ void main() {
     await _signIn(tester);
     await tester.tap(find.byType(OwnAvatar));
     await tester.pumpAndSettle();
-    expect(find.text('App $appVersion, server 0.3.9'), findsOneWidget);
     await _shoot(tester, 'menu');
+    await _scrollTo(tester, find.text('App $appVersion, server 0.3.9'));
     await _tap(tester, 'Log out');
     expect(find.byType(HomePage), findsNothing);
     expect(await const FlutterSecureStorage().read(key: 'server'), isNot(contains('ft.session')));
@@ -506,7 +507,7 @@ void main() {
   });
 
   testWidgets('adds, pays, skips and removes bills, each with a way back', (tester) async {
-    final server = FakeServer();
+    final server = FakeServer()..accounts.removeWhere((account) => account['kind'] == 'investment');
     await _home(tester, server);
     await _openSection(tester, 'Bills and SIPs');
     for (final text in ['₹3,200', '2 days late', 'Due in 3 days', 'Late', 'In the next 7 days']) {
@@ -675,6 +676,170 @@ void main() {
     expect(find.text('Ladakh trip'), findsNothing);
   });
 
+  testWidgets('shows investments, and adds, updates and closes one', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _openSection(tester, 'Investments');
+    expect(find.text('₹21,41,122.59'), findsOneWidget);
+    await _shoot(tester, 'investments');
+    await _scrollTo(tester, find.text('SBI deposit'));
+    await _shoot(tester, 'investments-list');
+    expect(find.text('Home loan'), findsNothing);
+    expect(find.text('Old deposit'), findsNothing);
+
+    await _tap(tester, 'SBI deposit');
+    expect(server.asked('/api/net-worth/history'), containsPair('account', 'deposit'));
+    expect(find.text('+₹25,000 (+5.0%)'), findsOneWidget);
+    await _shoot(tester, 'asset');
+    await _tap(tester, 'Update value');
+    await _tap(tester, 'Save value');
+    expect(find.textContaining('Enter amounts as numbers'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('amount')), '530000');
+    await _tap(tester, 'Save value');
+    final value = server.sent('POST', '/api/assets/deposit/values');
+    expect([value['value'], value['invested']], [53000000, 50000000]);
+
+    await _tap(tester, 'Change');
+    await _shoot(tester, 'asset-details');
+    await tester.enterText(_field('rate'), '7.35');
+    await _tap(tester, 'Save changes');
+    final details = server.sent('PUT', '/api/assets/deposit');
+    expect([details['kind'], details['rate'], details['maturityValue']], ['fd', 735, 54000000]);
+
+    await _scrollTo(tester, find.byTooltip('Remove').first);
+    await tester.tap(find.byTooltip('Remove').first);
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Remove');
+    expect(server.log.any((line) => line.startsWith('DELETE /api/assets/deposit/values/')), isTrue);
+    await _scrollTo(tester, find.text('What could it become?'));
+    await _shoot(tester, 'asset-end');
+    await _toTop(tester);
+    await _tap(tester, 'Mark as closed');
+    await _shoot(tester, 'asset-close');
+    await _tap(tester, 'Close SBI deposit');
+    expect(server.sent('POST', '/api/assets/deposit/close')['payout'], {
+      'toAccountId': FakeServer.bank,
+      'amount': 54000000,
+    });
+    await _tap(tester, 'Undo closing');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Add investment'));
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'add-worth');
+    await _scrollTo(tester, find.text('Gold'));
+    await _tap(tester, 'Gold');
+    await tester.enterText(find.byKey(const Key('amount')), '80000');
+    await tester.tap(find.widgetWithText(FilledButton, 'Add gold'));
+    await tester.pumpAndSettle();
+    final added = server.sent('POST', '/api/assets');
+    expect(added['target'], {'spaceId': FakeServer.space, 'name': 'Gold'});
+    expect([added['kind'], added['value'], added['invested']], ['gold', 8000000, null]);
+    // Back on the list, where it stands.
+    expect(find.byTooltip('Add investment'), findsOneWidget);
+    await _scrollTo(tester, find.text('₹80,000').first);
+  });
+
+  testWidgets('shows a stock with its tax, and takes trades and prices by hand', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _openSection(tester, 'Investments');
+    await _scrollTo(tester, find.text('Update prices'));
+    await _tap(tester, 'Update prices');
+    await _tap(tester, 'Save prices');
+    expect(find.text('Enter at least one price.'), findsOneWidget);
+    await tester.enterText(find.byType(MoneyInput), '1,620.5');
+    await _tap(tester, 'Save prices');
+    expect(server.sent('PUT', '/api/investments/prices')['prices'], [
+      {'holdingId': 'infy', 'price': 16205000},
+    ]);
+
+    await _scrollTo(tester, find.text('INFY'));
+    await _tap(tester, 'INFY');
+    expect(server.asked('/api/net-worth/history'), containsPair('holding', 'infy'));
+    await _shoot(tester, 'stock');
+    await _scrollTo(tester, find.text('Add trade, split or dividend'));
+    await _tap(tester, 'Add trade, split or dividend');
+    await tester.enterText(_field('units'), '10');
+    await _tap(tester, 'Add');
+    expect(find.textContaining('above zero'), findsOneWidget);
+    await tester.enterText(_field('price'), '1,500');
+    await _shoot(tester, 'trade');
+    await _tap(tester, 'Add');
+    expect(server.sent('POST', '/api/investments/entries'), {
+      'target': {'holdingId': 'infy'},
+      'entry': {'type': 'buy', 'date': Day.today(), 'units': 100000, 'price': 15000000},
+    });
+    await _tap(tester, 'Add trade, split or dividend');
+    await _tap(tester, 'Split');
+    await tester.enterText(_field('to split'), '5');
+    await _tap(tester, 'Add');
+    final split = server.sent('POST', '/api/investments/entries')['entry'];
+    expect(split, {'type': 'split', 'date': Day.today(), 'from': 1, 'to': 5});
+
+    // Only what was added by hand can go.
+    await _scrollTo(tester, find.byTooltip('Remove'));
+    await tester.tap(find.byTooltip('Remove'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Remove');
+    expect(server.log, contains('DELETE /api/investments/holdings/infy/entries/h2'));
+
+    await _scrollTo(tester, _field('sell for'));
+    await tester.enterText(_field('sell for'), '10000');
+    await _pause(tester);
+    expect(server.asked('/api/investments/holdings/infy/tax'), containsPair('amount', '1000000'));
+    await _scrollTo(tester, find.textContaining('turn long term'));
+    await _shoot(tester, 'stock-tax');
+  });
+
+  testWidgets('shows what a loan still costs, and what paying extra saves', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _openSection(tester, 'Loans');
+    await _shoot(tester, 'loans');
+    expect(find.text('₹24,00,000'), findsWidgets);
+    await _tap(tester, 'Home loan');
+    expect(find.text('13 years and 7 months'), findsOneWidget);
+    await _shoot(tester, 'loan');
+    await _tap(tester, 'Record prepayment');
+    await tester.enterText(find.byKey(const Key('amount')), '9900000');
+    await _tap(tester, 'Save');
+    expect(find.text('That is more than you still owe.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('amount')), '40000');
+    await _pause(tester);
+    expect(find.textContaining('₹80,000'), findsOneWidget);
+    await _shoot(tester, 'prepayment');
+    await _tap(tester, 'Save');
+    final paid = server.sent('POST', '/api/transactions');
+    expect([paid['toAccountId'], paid['amount'], paid['loanPayment']], [FakeServer.loan, 4000000, 'prepayment']);
+
+    await _scrollTo(tester, _field('once'));
+    await tester.enterText(_field('once'), '100000');
+    await tester.tap(find.widgetWithText(FilterPill, 'In 12 months'));
+    await _pause(tester);
+    final asked = server.sent('POST', '/api/loans/${FakeServer.loan}/prepayment');
+    expect([asked['once'], asked['afterMonths'], asked['keep']], [10000000, 12, 'emi']);
+    await _scrollTo(tester, find.textContaining('like earning'));
+    await _shoot(tester, 'loan-extra');
+    await _scrollTo(tester, find.text('Remind me'));
+    await _tap(tester, 'Remind me');
+    expect(find.text('EMI of Home loan'), findsOneWidget);
+    await _tap(tester, 'Add');
+    expect(server.sent('POST', '/api/bills'), containsPair('kind', 'emi'));
+  });
+
+  testWidgets('says that a transaction paid a loan', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _tap(tester, 'Blinkit');
+    await _tap(tester, 'It paid a loan');
+    await _shoot(tester, 'paid-loan');
+    await _tap(tester, 'EMI');
+    expect(server.sent('PUT', '/api/transactions/t1/loan-payment'), {'loanId': FakeServer.loan, 'kind': 'emi'});
+    expect(find.text('It paid a loan'), findsNothing);
+  });
+
   testWidgets('leaves out what is turned off on the server', (tester) async {
     await _home(tester, FakeServer()..hasPlans = false);
     await tester.tap(find.byType(OwnAvatar));
@@ -698,6 +863,7 @@ void main() {
     await tester.tap(find.byType(OwnAvatar).last);
     await tester.pumpAndSettle();
     await _shoot(tester, 'menu');
+    await _scrollTo(tester, find.text('Home network'));
     await _tap(tester, 'Home network');
     Future<void> save(String address, String answer) async {
       await tester.enterText(find.byType(TextField), address);
@@ -737,6 +903,7 @@ void main() {
     await tester.tap(find.byType(OwnAvatar).last);
     await tester.pumpAndSettle();
     expect(find.textContaining('Connected through https://money.example.com'), findsOneWidget);
+    await _scrollTo(tester, find.text('Log out'));
     await _tap(tester, 'Log out');
     expect(find.textContaining('password goes to http://192.168.1.20:7227'), findsOneWidget);
   });
@@ -778,6 +945,8 @@ void main() {
         (LucideIcons.receiptText, 'bills'),
         (LucideIcons.calendarDays, 'calendar'),
         (LucideIcons.goal, 'goals'),
+        (LucideIcons.trendingUp, 'investments'),
+        (LucideIcons.handCoins, 'loans'),
       ]) {
         await tester.tap(find.byType(OwnAvatar));
         await tester.pumpAndSettle();
@@ -859,6 +1028,28 @@ Future<void> _open(WidgetTester tester, FakeServer server, {Size size = const Si
 Future<void> _tap(WidgetTester tester, String text) async {
   await tester.tap(find.text(text).hitTestable().last);
   await tester.pumpAndSettle();
+}
+
+/// A field by its key, because its name stands above it.
+Finder _field(String key) => find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText));
+
+Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
+  await tester.dragUntilVisible(finder, find.byType(ListView).hitTestable().last, const Offset(0, -200));
+  await tester.pumpAndSettle();
+}
+
+/// The server is asked a moment after someone stops typing.
+Future<void> _pause(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _toTop(WidgetTester tester) async {
+  for (var i = 0; i < 4; i++) {
+    await tester.fling(find.byType(ListView).hitTestable().last, const Offset(0, 800), 4000);
+    await tester.pumpAndSettle();
+  }
 }
 
 /// Opens a page from the menu behind the picture.

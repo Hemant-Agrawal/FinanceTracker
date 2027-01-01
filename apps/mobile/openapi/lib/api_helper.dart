@@ -73,6 +73,9 @@ String parameterToString(dynamic value) {
   if (value is AddedBy) {
     return AddedByTypeTransformer().encode(value).toString();
   }
+  if (value is AssetKind) {
+    return AssetKindTypeTransformer().encode(value).toString();
+  }
   if (value is BillKind) {
     return BillKindTypeTransformer().encode(value).toString();
   }
@@ -94,6 +97,12 @@ String parameterToString(dynamic value) {
   if (value is Frequency) {
     return FrequencyTypeTransformer().encode(value).toString();
   }
+  if (value is HoldingEntryType) {
+    return HoldingEntryTypeTypeTransformer().encode(value).toString();
+  }
+  if (value is HoldingKind) {
+    return HoldingKindTypeTransformer().encode(value).toString();
+  }
   if (value is LoanPaymentKind) {
     return LoanPaymentKindTypeTransformer().encode(value).toString();
   }
@@ -108,6 +117,9 @@ String parameterToString(dynamic value) {
   }
   if (value is PaymentStatus) {
     return PaymentStatusTypeTransformer().encode(value).toString();
+  }
+  if (value is PrepaymentKeep) {
+    return PrepaymentKeepTypeTransformer().encode(value).toString();
   }
   if (value is RewardKind) {
     return RewardKindTypeTransformer().encode(value).toString();
@@ -126,6 +138,9 @@ String parameterToString(dynamic value) {
   }
   if (value is SpaceRole) {
     return SpaceRoleTypeTransformer().encode(value).toString();
+  }
+  if (value is TaxKind) {
+    return TaxKindTypeTransformer().encode(value).toString();
   }
   if (value is TransactionMark) {
     return TransactionMarkTypeTransformer().encode(value).toString();

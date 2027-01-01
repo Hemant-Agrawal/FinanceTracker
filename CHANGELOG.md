@@ -12,6 +12,8 @@ What people notice in each version. The release takes its notes from here, and t
   - **Calendar**, with what is coming, whether it is enough, and **Can I afford it?**
   - **Goals**, to save for them alone or together.
   - **Net worth**, with what you own and owe and a line over time. The net worth on Home leads there too.
+  - **Investments**, with what was gained and what it is made of. Add deposits, property, gold and more, enter trades and prices of stocks, and see the tax of a sale.
+  - **Loans**, with the EMIs to come and what paying extra saves. The details of a transaction can say that it paid a loan.
 - **A second address for home:** the app for Android and iOS can go straight to your server in your home network, and use its usual address everywhere else. It switches by itself, and needs neither your location nor the name of your Wi-Fi. Set it under **Home network** in the menu of the app. See [HTTPS and a domain](https://hemant-agrawal.github.io/RicheButler/docs/server/https/).
 - **Get the app** under **Settings** downloads the app for Android, and shows how to add the website to the home screen of an iPhone. The app has its own version, apart from that of the server.
 

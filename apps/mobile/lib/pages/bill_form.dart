@@ -17,11 +17,16 @@ import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler_api/api.dart'
     show Account, AccountHolds, AccountKind, Bill, BillInput, BillKind, EntryType, Frequency, Member;
 
+typedef BillStart = ({BillKind kind, String spaceId, String? name, int? amount, String? targetId});
+
 /// Adds a bill, SIP or expected income, or changes one.
 class BillForm extends ConsumerStatefulWidget {
-  const BillForm({this.bill, super.key});
+  const BillForm({this.bill, this.start, super.key});
 
   final Bill? bill;
+
+  /// What a new one starts with, when it is clear what it is for.
+  final BillStart? start;
 
   @override
   ConsumerState<BillForm> createState() => _BillFormState();
@@ -29,11 +34,18 @@ class BillForm extends ConsumerStatefulWidget {
 
 class _BillFormState extends ConsumerState<BillForm> with Sending {
   late final _bill = widget.bill;
-  late BillKind _kind = _bill?.kind ?? BillKind.bill;
-  late String _amount = _bill == null ? '' : typedMoney(_bill.amount);
-  late final _name = TextEditingController(text: _bill?.name);
+  late BillKind _kind = _bill?.kind ?? widget.start?.kind ?? BillKind.bill;
+  late String _amount = switch (_bill?.amount ?? widget.start?.amount) {
+    final amount? => typedMoney(amount),
+    _ => '',
+  };
+  late final _name = TextEditingController(text: _bill?.name ?? widget.start?.name);
   late String? _accountId = _bill?.accountId;
-  late String? _targetId = _bill != null && _bill.isMove ? _bill.targetId : null;
+  late String? _targetId = _bill == null
+      ? widget.start?.targetId
+      : _bill.isMove
+      ? _bill.targetId
+      : null;
   late String _category = _bill != null && !_bill.isMove ? _bill.target : 'Bills';
   late Frequency _frequency = _bill?.frequency ?? Frequency.monthly;
   late Day _nextDue = _bill?.due ?? Day.today();
@@ -86,9 +98,14 @@ class _BillFormState extends ConsumerState<BillForm> with Sending {
           (_kind != BillKind.income || account.kind != AccountKind.card) &&
           // Nobody pays bills out of their funds.
           (account.kind != AccountKind.investment || account.id == _bill?.accountId) &&
-          (_bill == null || account.spaceId == _bill.spaceId))
+          _isInSpace(account))
         account,
   ];
+
+  bool _isInSpace(Account account) {
+    final spaceId = _bill?.spaceId ?? widget.start?.spaceId;
+    return spaceId == null || account.spaceId == spaceId;
+  }
 
   List<Account> _targets(List<Account> all, Account? from) => [
     for (final account in all)

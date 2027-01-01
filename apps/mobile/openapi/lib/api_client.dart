@@ -202,6 +202,20 @@ class ApiClient {
           return AddedByTypeTransformer().decode(value);
         case 'ApiError':
           return ApiError.fromJson(value);
+        case 'Asset':
+          return Asset.fromJson(value);
+        case 'AssetDetailsInput':
+          return AssetDetailsInput.fromJson(value);
+        case 'AssetInput':
+          return AssetInput.fromJson(value);
+        case 'AssetKind':
+          return AssetKindTypeTransformer().decode(value);
+        case 'AssetTarget':
+          return AssetTarget.fromJson(value);
+        case 'AssetValue':
+          return AssetValue.fromJson(value);
+        case 'AssetValueInput':
+          return AssetValueInput.fromJson(value);
         case 'Bill':
           return Bill.fromJson(value);
         case 'BillInput':
@@ -226,6 +240,10 @@ class ApiClient {
           return CategoryNames.fromJson(value);
         case 'ChartRange':
           return ChartRangeTypeTransformer().decode(value);
+        case 'CloseInput':
+          return CloseInput.fromJson(value);
+        case 'CreatedAsset':
+          return CreatedAsset.fromJson(value);
         case 'CreatedTransaction':
           return CreatedTransaction.fromJson(value);
         case 'DayBalance':
@@ -266,14 +284,44 @@ class ApiClient {
           return GoalInput.fromJson(value);
         case 'GoalShare':
           return GoalShare.fromJson(value);
+        case 'HandEntryInput':
+          return HandEntryInput.fromJson(value);
+        case 'HandInput':
+          return HandInput.fromJson(value);
+        case 'HandTarget':
+          return HandTarget.fromJson(value);
+        case 'Holding':
+          return Holding.fromJson(value);
+        case 'HoldingEntry':
+          return HoldingEntry.fromJson(value);
+        case 'HoldingEntryType':
+          return HoldingEntryTypeTypeTransformer().decode(value);
+        case 'HoldingKind':
+          return HoldingKindTypeTransformer().decode(value);
         case 'HomeKey':
           return HomeKey.fromJson(value);
         case 'HomeProof':
           return HomeProof.fromJson(value);
         case 'LastPayment':
           return LastPayment.fromJson(value);
+        case 'LaterPrepayment':
+          return LaterPrepayment.fromJson(value);
+        case 'LoanItem':
+          return LoanItem.fromJson(value);
+        case 'LoanPayment':
+          return LoanPayment.fromJson(value);
+        case 'LoanPaymentInput':
+          return LoanPaymentInput.fromJson(value);
         case 'LoanPaymentKind':
           return LoanPaymentKindTypeTransformer().decode(value);
+        case 'LoanPlan':
+          return LoanPlan.fromJson(value);
+        case 'LoanStart':
+          return LoanStart.fromJson(value);
+        case 'LoanStep':
+          return LoanStep.fromJson(value);
+        case 'LoansPage':
+          return LoansPage.fromJson(value);
         case 'Me':
           return Me.fromJson(value);
         case 'Member':
@@ -302,6 +350,22 @@ class ApiClient {
           return PaymentInput.fromJson(value);
         case 'PaymentStatus':
           return PaymentStatusTypeTransformer().decode(value);
+        case 'PayoutInput':
+          return PayoutInput.fromJson(value);
+        case 'Portfolio':
+          return Portfolio.fromJson(value);
+        case 'PrepaymentAnswer':
+          return PrepaymentAnswer.fromJson(value);
+        case 'PrepaymentInput':
+          return PrepaymentInput.fromJson(value);
+        case 'PrepaymentKeep':
+          return PrepaymentKeepTypeTransformer().decode(value);
+        case 'PrepaymentResult':
+          return PrepaymentResult.fromJson(value);
+        case 'PriceInput':
+          return PriceInput.fromJson(value);
+        case 'PricesInput':
+          return PricesInput.fromJson(value);
         case 'PurchaseCheck':
           return PurchaseCheck.fromJson(value);
         case 'PurchaseInput':
@@ -332,8 +396,18 @@ class ApiClient {
           return SpaceKindTypeTransformer().decode(value);
         case 'SpaceRole':
           return SpaceRoleTypeTransformer().decode(value);
+        case 'SpareMoney':
+          return SpareMoney.fromJson(value);
         case 'Tag':
           return Tag.fromJson(value);
+        case 'TaxEstimate':
+          return TaxEstimate.fromJson(value);
+        case 'TaxKind':
+          return TaxKindTypeTransformer().decode(value);
+        case 'TaxPart':
+          return TaxPart.fromJson(value);
+        case 'TaxWait':
+          return TaxWait.fromJson(value);
         case 'TodaySummary':
           return TodaySummary.fromJson(value);
         case 'Transaction':

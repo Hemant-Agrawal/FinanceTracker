@@ -37,8 +37,8 @@ describe('the description of the app routes', () => {
       }
       if (part.type === 'object' && part.properties) expect(place).toMatch(/^\/components\/schemas\/\w+$/);
       if (Array.isArray(part.enum)) expect(place).toMatch(/^\/components\/schemas\/\w+$/);
-      // Money is never a decimal, and a day never a moment in a timezone.
-      expect(part.type, place).not.toBe('number');
+      // Money is never a decimal, only a yearly return is, and a day never a moment in a timezone.
+      if (!place.endsWith('/yearlyReturn')) expect(part.type, place).not.toBe('number');
       expect(['date', 'date-time'], place).not.toContain(part.format);
     }
     expect(new Set(OPERATIONS.map(({ id }) => id)).size).toBe(OPERATIONS.length);
@@ -205,6 +205,63 @@ describe('the app routes', () => {
     const milestones = `/api/calendar/milestones?from=${earlier}&to=${today}&today=${today}`;
     expect(check<Json[]>('listMilestones', await call('GET', milestones)).length).toBeGreaterThan(0);
     check('removeGoal', await call('DELETE', `/api/goals/${goalId}`));
+
+    const details = { maturesOn: null, maturityValue: null };
+    const asset = { ...details, date: earlier, value: 10_000_000, invested: null };
+    const addAsset = async (body: Json) =>
+      check<{ accountId: string }>('addAsset', await call('POST', '/api/assets', body)).accountId;
+    const deposit = await addAsset({ ...asset, kind: 'fd', target: { spaceId, name: 'Deposit' }, rate: 710 });
+    const loanKind = { kind: 'home_loan', rate: 850, monthly: 1_000_000, provider: 'A bank' };
+    const loan = await addAsset({ ...asset, ...loanKind, target: { spaceId, name: 'Home loan' } });
+    const shares = await open('Shares', { kind: 'investment' });
+    check('updateAsset', await call('PUT', `/api/assets/${deposit}`, { ...details, kind: 'fd', maturesOn: today }));
+    const newValue = { date: today, value: 10_100_000, invested: 10_000_000 };
+    check('setAssetValue', await call('POST', `/api/assets/${deposit}/values`, newValue));
+    const values = check<Json[]>('listAssetValues', await call('GET', `/api/assets/${deposit}/values`));
+    expect(values).toHaveLength(2);
+    check('removeAssetValue', await call('DELETE', `/api/assets/${deposit}/values/${earlier}`));
+    const close = { date: today, payout: { toAccountId: bank, amount: 10_100_000 } };
+    check('closeAsset', await call('POST', `/api/assets/${deposit}/close`, close));
+    check('reopenAsset', await call('POST', `/api/assets/${deposit}/reopen`));
+    expect(check<Json[]>('listAssets', await call('GET', '/api/assets'))).toHaveLength(2);
+
+    const bought = { type: 'buy', date: earlier, units: 100_000, price: 1_500_000 };
+    const trade = { target: { accountId: shares, symbol: 'INFY' }, entry: bought };
+    check('addHoldingEntry', await call('POST', '/api/investments/entries', trade));
+    const { holdings } = check<{ holdings: Json[] }>('getPortfolio', await call('GET', '/api/investments'));
+    const holdingId = holdings[0]!.id as string;
+    for (const entry of [
+      { type: 'split', date: today, from: 1, to: 5 },
+      { type: 'payout', date: today, amount: 5_000 },
+    ]) {
+      check('addHoldingEntry', await call('POST', '/api/investments/entries', { target: { holdingId }, entry }));
+    }
+    check(
+      'setPrices',
+      await call('PUT', '/api/investments/prices', { date: today, prices: [{ holdingId, price: 400_000 }] })
+    );
+    check(
+      'getHoldingTax',
+      await call('GET', `/api/investments/holdings/${holdingId}/tax?today=${today}&kind=equity&incomeRate=3000&used=0`)
+    );
+    const entries = check<Json[]>('listHoldingEntries', await call('GET', `/api/investments/holdings/${holdingId}`));
+    const split = entries.find(item => item.type === 'split')!.id as string;
+    check('removeHoldingEntry', await call('DELETE', `/api/investments/holdings/${holdingId}/entries/${split}`));
+
+    const paid = await add({ ...expense, category: names.expense[0] });
+    const kind = (value: string | null) =>
+      call('PUT', `/api/transactions/${paid}/loan-payment`, { loanId: loan, kind: value });
+    check('setLoanPayment', await kind('emi'));
+    const payments = check<Json[]>('listLoanPayments', await call('GET', `/api/loans/${loan}/payments`));
+    expect(payments).toMatchObject([{ kind: 'emi' }]);
+    check('setLoanPayment', await kind(null));
+    const loans = check<{ loans: Json[] }>('listLoans', await call('GET', `/api/loans?today=${today}`));
+    expect(loans.loans).toMatchObject([{ name: 'Home loan', plan: {} }]);
+    const steps = check<Json[]>('listLoanSteps', await call('GET', `/api/loans/${loan}/steps?today=${today}`));
+    expect(steps.length).toBeGreaterThan(5);
+    const extra = { today, once: 1_000_000, afterMonths: 0, monthly: 0, keep: 'emi', feeRate: 0 };
+    check('checkPrepayment', await call('POST', `/api/loans/${loan}/prepayment`, extra));
+    check('removeAsset', await call('DELETE', `/api/assets/${deposit}`));
     const last = await add({ ...expense, category: names.expense[0] });
     check('deleteTransaction', await call('DELETE', `/api/transactions/${last}`));
 

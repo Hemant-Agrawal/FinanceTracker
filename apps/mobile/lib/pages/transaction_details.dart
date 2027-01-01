@@ -11,6 +11,7 @@ import 'package:richebutler/utils/day.dart';
 import 'package:richebutler/utils/failure_text.dart';
 import 'package:richebutler/utils/wording.dart';
 import 'package:richebutler/widgets/amount.dart';
+import 'package:richebutler/widgets/loan_payment.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler_api/api.dart' show Transaction, TransactionType;
 
@@ -154,6 +155,7 @@ class _TransactionDetailsState extends ConsumerState<TransactionDetails> {
                 ],
                 if (row.split case final split? when row.canEdit) Text(texts.splitNote(split.name), style: muted),
                 if (row.acrossSpaces && row.family == null && row.split == null) Text(texts.acrossNote, style: muted),
+                LoanPaymentPart(row),
                 if (_failure case final failure?) ...[
                   const SizedBox(height: 12),
                   Semantics(

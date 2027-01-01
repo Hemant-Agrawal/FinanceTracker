@@ -1242,5 +1242,529 @@
       }
     }
   },
-  "nameMissing": "Enter a name."
+  "nameMissing": "Enter a name.",
+  "investments": "Investments",
+  "addInvestment": "Add investment",
+  "updatePrices": "Update prices",
+  "investmentsEmpty": "See everything you own in one place",
+  "investmentsViewer": "An owner or editor can add investments to this space.",
+  "investedWorth": "Everything you invested is worth",
+  "putIn": "Put in",
+  "notKnown": "Not known",
+  "fundsYear": "Funds and stocks, a year",
+  "madeOf": "What it is made of",
+  "soldOrClosed": "Sold or closed",
+  "fundsDaily": "Fund prices are updated once a day from AMFI. ",
+  "fundsStatement": "Fund prices come from your last statement. A server admin can turn on daily updates. ",
+  "stocksTyped": "Stock prices are the ones you enter, or your last trade. ",
+  "gainNote": "The gain leaves out payouts and tax. The yearly return counts payouts.",
+  "mutualFund": "Mutual fund",
+  "stockOrEtf": "Stock or ETF",
+  "folioEnding": "folio ending {folio}",
+  "@folioEnding": {
+    "placeholders": {
+      "folio": {
+        "type": "String"
+      }
+    }
+  },
+  "sharesWord": "shares",
+  "unitsWord": "units",
+  "interestWord": "interest",
+  "closedOnText": "closed on {closedOn}",
+  "@closedOnText": {
+    "placeholders": {
+      "closedOn": {
+        "type": "String"
+      }
+    }
+  },
+  "maturesOnText": "matures on {maturesOn}",
+  "@maturesOnText": {
+    "placeholders": {
+      "maturesOn": {
+        "type": "String"
+      }
+    }
+  },
+  "valuedOn": "valued on {valueDate}",
+  "@valuedOn": {
+    "placeholders": {
+      "valueDate": {
+        "type": "String"
+      }
+    }
+  },
+  "yearlyXirr": "A year (XIRR)",
+  "sharesHeld": "Shares held",
+  "unitsHeld": "Units held",
+  "priceOn": "Price, {date}",
+  "@priceOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "folio": "Folio",
+  "valueOverTime": "Value over time",
+  "interestYear": "Interest a year",
+  "withWhom": "With",
+  "maturesOn": "Matures on",
+  "paysOut": "Pays out",
+  "closedOn": "Closed on",
+  "valueOf": "Value of",
+  "matures": "Matures",
+  "addSip": "Add SIP",
+  "noSip": "No SIP goes into this account yet. Add one to be reminded.",
+  "taxTitle": "Tax if you sell",
+  "fundKind": "What kind of fund is it?",
+  "taxEquity": "Shares or equity fund",
+  "taxDebt": "Debt fund",
+  "sellFor": "Sell for, in ₹",
+  "incomeTaxRate": "Your income tax rate, in %",
+  "gainsTaken": "Long-term gains already taken this financial year, in ₹",
+  "gainsTakenHint": "₹1,25,000 a year is free, over everything you sell.",
+  "taxAbout": "Tax of about",
+  "wouldStay": "{amount} would stay",
+  "@wouldStay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "heldYear": "Held up to a year",
+  "boughtSince": "Bought since April 2023",
+  "heldLonger": "Held for longer",
+  "boughtBefore": "Bought before",
+  "taxFree": "Free of tax",
+  "taxWait": "Units from {bought} turn long term on {date}. Waiting for that saves about {saves}.",
+  "@taxWait": {
+    "placeholders": {
+      "bought": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "saves": {
+        "type": "String"
+      }
+    }
+  },
+  "taxNote": "An estimate by the Indian rules for 2026-27, with cess and without surcharge. The oldest units are sold first. Units from before February 2018 can cost less. Ask a tax adviser before you decide.",
+  "couldBecome": "What could it become?",
+  "addMonthly": "Add each month, in ₹",
+  "growthYear": "Growth a year, in %",
+  "howManyYears": "In how many years?",
+  "ofWhich": "of which {putIn} is what you have now and add",
+  "@ofWhich": {
+    "placeholders": {
+      "putIn": {
+        "type": "String"
+      }
+    }
+  },
+  "becomeTitle": "What it could become, year by year",
+  "projectionNote": "Only a calculation. Real returns go up and down, and nobody can promise them.",
+  "whatToAdd": "What do you want to add?",
+  "addThing": "Add {kindInText}",
+  "@addThing": {
+    "placeholders": {
+      "kindInText": {
+        "type": "String"
+      }
+    }
+  },
+  "stocksHint": "From your broker’s file, or by hand",
+  "groupSafe": "Deposits and safe savings",
+  "groupOwn": "Things you own",
+  "groupOwe": "Loans and money you owe",
+  "callIt": "What do you call it?",
+  "exFd": "Which one? Such as SBI deposit",
+  "exRd": "Which one? Such as SBI RD",
+  "exBonds": "Which one? Such as SGB 2028",
+  "exInsurance": "Which policy? Such as LIC",
+  "exProperty": "Which one? Such as flat in Pune",
+  "exVehicle": "Which one? Such as Swift",
+  "exLent": "To whom?",
+  "exOther": "What is it?",
+  "exHomeLoan": "Which one? Such as SBI home loan",
+  "exCarLoan": "Which one? Such as car loan",
+  "exPersonalLoan": "Which one? Such as HDFC loan",
+  "exEducationLoan": "Which one?",
+  "exGoldLoan": "Which one? Such as Muthoot",
+  "exOtherLoan": "From whom?",
+  "provBank": "Bank",
+  "provInsurer": "Insurer",
+  "provEmployer": "Employer",
+  "provBroker": "App or broker",
+  "provWallet": "App or wallet",
+  "provLender": "Lender",
+  "payInMonthly": "You pay in each month",
+  "emiMonthly": "EMI each month",
+  "oneYear": "1 year",
+  "manyYears": "{years} years",
+  "@manyYears": {
+    "placeholders": {
+      "years": {
+        "type": "String"
+      }
+    }
+  },
+  "oneMonth": "1 month",
+  "manyMonths": "{rest} months",
+  "@manyMonths": {
+    "placeholders": {
+      "rest": {
+        "type": "String"
+      }
+    }
+  },
+  "andWord": "and",
+  "interestPercent": "Interest, % a year",
+  "dueBackOn": "Due back on",
+  "putInSoFar": "You put in so far",
+  "putInHint": "To see what you gained. Leave it empty if you do not know.",
+  "amountsAsNumbers": "Enter amounts as numbers, such as 1,25,000.",
+  "interestAsNumber": "Enter the interest as a number, such as 8.5.",
+  "stillOwe": "How much do you still owe?",
+  "worthToday": "What is it worth today?",
+  "worthNow": "What is it worth now?",
+  "alreadyAccount": "Did you already make an account for it?",
+  "alreadyAccountHint": "Choose it, so it is not counted twice.",
+  "newAccount": "No, make a new one",
+  "holder": "Holder",
+  "holderHint": "Whose it is, such as Papa. They do not need a login.",
+  "owedOn": "Owed on",
+  "worthThisOn": "Worth this on",
+  "updateOwed": "Update what you owe",
+  "updateValue": "Update value",
+  "markPaidOff": "Mark as paid off",
+  "markClosed": "Mark as closed",
+  "includesMoved": "Includes {amount} moved since {valueDate}.",
+  "@includesMoved": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "valueDate": {
+        "type": "String"
+      }
+    }
+  },
+  "undoClosing": "Undo closing",
+  "enteredSoFar": "Entered so far",
+  "putInAmount": "{amount} put in",
+  "@putInAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "removeValue": "Remove this value?",
+  "onWhichDay": "On which day",
+  "saveValue": "Save value",
+  "removeAssetText": "Remove the kind, dates and all values of {name}? Its account stays.",
+  "@removeAssetText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeAsset": "Remove from investments",
+  "removeAssetNote": "For something added by mistake. The account stays under Accounts, with the balance it started with and what was moved since.",
+  "backInvalid": "Enter what you got back as a number, such as 1,25,000.",
+  "lastPayment": "Your last payment",
+  "gotBack": "You got back",
+  "moneyWentTo": "Money went to",
+  "closeHint": "If your bank statement already has this, choose not to record it.",
+  "noTransfer": "Do not record a transfer",
+  "paidOff": "Paid off",
+  "closeThing": "Close {name}",
+  "@closeThing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "canUndo": "You can undo this.",
+  "tradeBought": "Bought",
+  "tradeSold": "Sold",
+  "tradeSplit": "Split",
+  "tradeBonus": "Bonus shares",
+  "tradeDividend": "Dividend",
+  "tradeAmountInvalid": "Enter the amount as a number, such as 1,250.50.",
+  "tradeInvalid": "Enter the shares and the price as numbers above zero.",
+  "whatHappened": "What happened?",
+  "exDate": "Ex-date",
+  "when": "When",
+  "exDateHint": "The first day the share traded at its new price.",
+  "thisManyShares": "This many shares",
+  "forEvery": "For every",
+  "became": "became",
+  "youGot": "you got",
+  "splitHint": "For a split from ₹10 to ₹2 face value: 1 became 5.",
+  "sharesLabel": "Shares",
+  "priceOfOne": "Price of one, in rupees",
+  "receivedTotal": "Received in total, in rupees",
+  "symbol": "Symbol",
+  "symbolHint": "Use the same symbol as your broker, so later files match it.",
+  "priceInvalid": "Enter the price of {name} as a number, such as 1,250.50.",
+  "@priceInvalid": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "priceMissing": "Enter at least one price.",
+  "pricesOf": "Prices of",
+  "keepPrice": "Leave a field empty to keep its price.",
+  "savePrices": "Save prices",
+  "typeOpening": "Earlier units",
+  "typeSwitchedIn": "Switched in",
+  "typeReinvested": "Reinvested",
+  "typeBonus": "Bonus",
+  "typeSwitchedOut": "Switched out",
+  "typeReversed": "Reversed",
+  "typePayout": "Payout",
+  "typeCharge": "Charge",
+  "addTrade": "Add trade, split or dividend",
+  "addLoan": "Add loan",
+  "loansEmpty": "No loans here",
+  "loansEmptyText": "Add a loan with its rate and EMI. Then you see what it still costs, and what paying extra saves.",
+  "youStillOwe": "You still owe",
+  "interestOnTop": "and {amount} of interest on top, if nothing changes",
+  "@interestOnTop": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "emisMonth": "EMIs a month",
+  "debtFree": "Free of debt in",
+  "owedByLoan": "What you owe, by loan",
+  "willPay": "What you will still pay",
+  "interest": "Interest",
+  "goesDown": "How it goes down",
+  "owedMonthly": "What is still owed, month by month",
+  "emisOfToday": "With the EMIs of today",
+  "endsIn": "ends {month}",
+  "@endsIn": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "aMonth": "{amount} a month",
+  "@aMonth": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "paidOffOn": "Paid off on {closedOn}",
+  "@paidOffOn": {
+    "placeholders": {
+      "closedOn": {
+        "type": "String"
+      }
+    }
+  },
+  "stillOwed": "Still owed",
+  "paidBack": "Paid back",
+  "paidBackOf": "{paid} of {start} paid back since {date}",
+  "@paidBackOf": {
+    "placeholders": {
+      "paid": {
+        "type": "String"
+      },
+      "start": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "leftTime": "Left",
+  "ends": "Ends",
+  "interestToCome": "Interest to come",
+  "rateMissing": "Enter the rate and the EMI to see what it still costs.",
+  "emiTooLow": "The EMI does not cover the interest, so this loan never ends. Check both.",
+  "emisToCome": "EMIs to come",
+  "month": "Month",
+  "leftAfter": "Left",
+  "next12": "Next 12 months: {interest} interest, {principal} of the loan",
+  "@next12": {
+    "placeholders": {
+      "interest": {
+        "type": "String"
+      },
+      "principal": {
+        "type": "String"
+      }
+    }
+  },
+  "emiOf": "EMI of {name}",
+  "@emiOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "prepayment": "Prepayment",
+  "whatPayment": "What is this payment?",
+  "recordPrepayment": "Record prepayment",
+  "emisRecorded": "EMIs recorded, {count}",
+  "@emisRecorded": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "prepaidSoFar": "Prepaid so far",
+  "moreThanOwed": "That is more than you still owe.",
+  "prepaymentOf": "Prepayment of {name}",
+  "@prepaymentOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "howMuchExtra": "How much did you pay extra?",
+  "savesAbout": "Saves about {amount} of interest, and the loan ends {time} sooner.",
+  "@savesAbout": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "lessThanMonth": "less than a month",
+  "alreadyCounted": "What you owe was entered on {date}, and already counts everything paid until then. So it does not go down again.",
+  "@alreadyCounted": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "itPaidLoan": "It paid a loan",
+  "paidForLoan": "Paid for {name}",
+  "@paidForLoan": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "loanPaymentNote": "An EMI stays spending. A prepayment becomes money moved into the loan, so you owe less.",
+  "notForLoan": "Not for a loan",
+  "now": "Now",
+  "inMonths": "In {count} months",
+  "@inMonths": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "finishSooner": "Finish sooner",
+  "smallerEmi": "Smaller EMI",
+  "payExtra": "What if you pay extra?",
+  "onceIn": "Once, in ₹",
+  "couldSpare": "{account} could spare about {amount} without running short in the next 60 days.",
+  "@couldSpare": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingSpare": "Your accounts have nothing to spare in the next 60 days.",
+  "withEveryEmi": "With every EMI, in ₹",
+  "andThen": "And then",
+  "feeLabel": "Fee on the extra payment, in %",
+  "feeHint": "Look in your loan papers. Loans with a floating rate often have none.",
+  "askAmount": "Enter an amount to see what it saves.",
+  "wouldSave": "You would save",
+  "payingIsEarning": "Paying into the loan is like earning {rate} a year for certain. Keep money for emergencies first. Tax benefits of the loan are not counted here.",
+  "@payingIsEarning": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingCosts": "What waiting costs",
+  "paidNow": "Paid now",
+  "lessBy": "({amount} less)",
+  "@lessBy": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "addStockByHand": "Add a stock by hand",
+  "finishedSooner": "in interest, and finish {time} sooner",
+  "@finishedSooner": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "emiInstead": "in interest, with an EMI of {emi} instead of {before}",
+  "@emiInstead": {
+    "placeholders": {
+      "emi": {
+        "type": "String"
+      },
+      "before": {
+        "type": "String"
+      }
+    }
+  },
+  "feeTaken": "The fee of {fee} is taken off already.",
+  "@feeTaken": {
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "investmentFirst": "Add an investment account first",
+  "investmentFirstText": "Use one account for each demat account. Its balance then shows what the shares are worth.",
+  "investmentAccount": "Investment account",
+  "investmentAccountHint": "From now on, its balance shows what the shares in it are worth. Mutual funds need another account.",
+  "sharesYouHeld": "shares you held",
+  "newShares": "new shares",
+  "investmentsEmptyText": "Mutual funds and stocks come from one file each. Deposits, PPF, property, gold and more take a few seconds by hand.",
+  "filesInBrowser": "Open {address} in a browser to bring in mutual funds and trades from a file.",
+  "@filesInBrowser": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  }
 }

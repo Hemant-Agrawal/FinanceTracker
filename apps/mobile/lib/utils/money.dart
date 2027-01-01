@@ -49,7 +49,10 @@ String? plainTyped(String text, {int decimals = 2}) {
   final comma = plain.indexOf(',');
   if (comma >= 0) {
     final point = plain.indexOf('.');
-    final isDecimal = point < 0 && comma == plain.lastIndexOf(',') && plain.length - comma - 1 <= decimals;
+    final after = plain.length - comma - 1;
+    // Prices of shares have up to four decimals. There, 1,250 would otherwise become one and a quarter.
+    final isGroup = decimals > 3 && after == 3;
+    final isDecimal = point < 0 && comma == plain.lastIndexOf(',') && after <= decimals && !isGroup;
     final whole = point < 0 ? plain : plain.substring(0, point);
     if (isDecimal) {
       plain = plain.replaceFirst(',', '.');

@@ -199,6 +199,63 @@ void main() {
     await _tap(tester, find.byType(BackButton));
   });
 
+  testWidgets('adds a deposit and a loan, and sees what paying extra saves', (tester) async {
+    final name = _newName();
+    Future<void> add(String button, String kind, String amount, [Map<String, String> more = const {}]) async {
+      await _tap(tester, find.byTooltip(button));
+      await _until(tester, find.text('What do you want to add?'));
+      await _bring(tester, find.text(kind));
+      await _tap(tester, find.text(kind).hitTestable().last);
+      await _until(tester, find.byKey(const Key('amount')));
+      await tester.enterText(find.byKey(const Key('amount')), amount);
+      await tester.enterText(find.byKey(const Key('name')), '$name $kind');
+      for (final MapEntry(:key, :value) in more.entries) {
+        final field = find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText));
+        await _bring(tester, field);
+        await tester.enterText(field, value);
+      }
+      await _tap(tester, find.byType(FilledButton).hitTestable().last);
+      await _until(tester, find.byTooltip(button));
+      await _bring(tester, find.text('$name $kind'));
+      await _tap(tester, find.text('$name $kind').first);
+      await _until(tester, find.text('Change'));
+    }
+
+    /// Takes away what is known about it. Its account goes with the made-up data of the server.
+    Future<void> remove(String back) async {
+      await _tap(tester, find.text('Change'));
+      await _bring(tester, find.text('Remove from investments'));
+      await _tap(tester, find.text('Remove from investments').last);
+      await _tap(tester, find.widgetWithText(TextButton, 'Remove'));
+      await _until(tester, find.byTooltip(back));
+    }
+
+    await _connect(tester);
+    await _signIn(tester, _asha);
+    await _until(tester, find.text('Net worth'));
+    await _openSection(tester, 'Investments');
+    await _until(tester, find.byTooltip('Add investment'));
+    await add('Add investment', 'Fixed deposit', '50000', {'rate': '7.1', 'invested': '48000'});
+    await _until(tester, find.text('+₹2,000 (+4.2%)'));
+    expect(find.text('7.1%'), findsOneWidget);
+    await _tap(tester, find.text('Update value'));
+    await tester.enterText(find.byKey(const Key('amount')), '51000');
+    await _tap(tester, find.text('Save value'));
+    await _until(tester, find.text('₹51,000'));
+    await remove('Add investment');
+    await _tap(tester, find.byType(BackButton));
+
+    await _openSection(tester, 'Loans');
+    await _until(tester, find.byTooltip('Add loan'));
+    await add('Add loan', 'Personal loan', '200000', {'monthly': '10000', 'rate': '12'});
+    await _until(tester, find.text('What if you pay extra?'));
+    await _bring(tester, find.text('You would save'));
+    await _bring(tester, find.text('EMIs to come'));
+    await tester.fling(find.byType(ListView).hitTestable().last, const Offset(0, 3000), 9000);
+    await tester.pumpAndSettle();
+    await remove('Add loan');
+  });
+
   testWidgets('says what is wrong with an address or login', (tester) async {
     await tester.pumpWidget(richeButler());
     await _until(tester, find.text('Connect to your server'));
@@ -365,6 +422,25 @@ Future<void> _delete(WidgetTester tester, String name) async {
 }
 
 /// A real server takes as long as it takes.
+/// Opens a page from the menu, which can be longer than the screen.
+Future<void> _openSection(WidgetTester tester, String name) async {
+  await _tap(tester, find.byType(OwnAvatar));
+  final row = find.widgetWithText(ListTile, name);
+  await tester.ensureVisible(row);
+  await tester.pumpAndSettle();
+  await _tap(tester, row);
+}
+
+/// Scrolls down until it is in sight.
+Future<void> _bring(WidgetTester tester, Finder finder) async {
+  for (var i = 0; i < 50 && finder.evaluate().isEmpty; i++) {
+    await tester.drag(find.byType(ListView).hitTestable().last, const Offset(0, -200));
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  await tester.ensureVisible(finder.first);
+  await tester.pumpAndSettle();
+}
+
 Future<void> _until(WidgetTester tester, Finder finder, {bool isGone = false}) async {
   for (var i = 0; i < 100; i++) {
     await tester.pump(const Duration(milliseconds: 100));
