@@ -137,6 +137,7 @@ void main() {
   testWidgets('shows what the server says on every page', (tester) async {
     await _home(tester, FakeServer());
     expect(find.text('₹84,619.50'), findsOneWidget);
+    expect(find.text('RicheButler'), findsOneWidget);
     expect(find.text('Broadband'), findsOneWidget);
     await _shoot(tester, 'today');
     await _tap(tester, 'Accounts');
