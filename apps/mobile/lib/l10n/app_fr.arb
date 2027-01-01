@@ -62,7 +62,6 @@
   "codeTooMany": "Trop d’essais. Attendez 10 secondes, puis réessayez.",
   "codeWrong": "Ce code est incorrect. Vérifiez que c’est bien le plus récent.",
   "ownPasswordTitle": "Choisissez d’abord votre propre mot de passe",
-  "ownPasswordText": "Vous avez encore le mot de passe donné par un administrateur. Ouvrez {address} dans un navigateur et choisissez-y le vôtre. Connectez-vous ensuite ici avec celui-ci.",
   "noConnection": "Pas de connexion",
   "serverTooOldTitle": "Mettez à jour votre serveur",
   "serverTooOld": "Ce serveur utilise RicheButler {version}, et l’app a besoin de {oldest} ou d’une version plus récente. Demandez à la personne qui gère le serveur de le mettre à jour.",
@@ -2103,5 +2102,19 @@
   "passwordShort": "Le nouveau mot de passe doit avoir au moins 10 caractères.",
   "passwordWrong": "Ce mot de passe est incorrect.",
   "chooseSpaceAtLeast": "Choisissez au moins un espace.",
-  "openItemNamed": "Ouvrir : {title}"
+  "openItemNamed": "Ouvrir : {title}",
+  "connections": "Connexions",
+  "aboutTitle": "À propos",
+  "statusWaiting": "En attente",
+  "whatChanged": "Ce qui a changé dans la version {version}",
+  "guideText": "Comment tout fonctionne, étape par étape",
+  "reportText": "Sur GitHub, où tout le monde peut le lire",
+  "sourceText": "Lisez-le, ou modifiez-le pour vous",
+  "onThisDevice": "Sur cet appareil",
+  "ownPasswordText": "Vous avez encore le mot de passe donné par un administrateur. Choisissez-en un que vous seul connaissez.",
+  "givenPassword": "Le mot de passe reçu",
+  "notificationSettings": "Ce dont vous êtes averti",
+  "pushOnWebsite": "Cette application n’affiche pas de notifications quand elle est fermée. Le site web le peut, dans un navigateur ou installé depuis celui-ci.",
+  "unreadCount": "{count} non lues",
+  "searchWord": "Rechercher"
 }

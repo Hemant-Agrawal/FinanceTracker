@@ -1,6 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 import ts from 'typescript';
+import { COUNTRY_CODES } from '../src/lib/countries';
 import type { Texts } from '../src/lib/i18n';
 
 // Writes the translations of what the server says in English for the mobile app: npm run words -w @richebutler/web
@@ -32,6 +33,15 @@ function textsOf(path: string): string[] {
   return found;
 }
 
+/** What people can choose as their country. A phone does not know the names, as a browser does. */
+const namesOfCountries = () =>
+  Object.fromEntries(
+    ['en', 'hi', 'de', 'es', 'fr'].map(language => {
+      const names = new Intl.DisplayNames(language, { type: 'region' });
+      return [language, Object.fromEntries(COUNTRY_CODES.map(code => [code, names.of(code) ?? code]))];
+    })
+  );
+
 /** What each file holds, by its name. */
 export async function wordFiles(): Promise<Record<string, string>> {
   const places = [...filesIn(at('../../server/src')), HISTORY];
@@ -44,6 +54,7 @@ export async function wordFiles(): Promise<Record<string, string>> {
       Object.entries(known).filter(([key, text]) => said.has(shape(key)) && text !== key)
     );
   }
+  files.countries = namesOfCountries();
   // What each line of the history says, by its action.
   const lines = readFileSync(HISTORY, 'utf8').matchAll(/^ {2}'([a-z_]+\.[a-z_]+)': t\('([^']+)'\)/gm);
   files.history = Object.fromEntries([...lines].map(([, action, text]) => [action, text]));

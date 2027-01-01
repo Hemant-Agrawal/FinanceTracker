@@ -10,17 +10,6 @@ import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/failure_text.dart';
 import 'package:richebutler/widgets/night.dart';
 
-String signInText(Texts texts, SignInProblem problem) => switch (problem) {
-  SignInProblem.wrongLogin => texts.wrongLogin,
-  SignInProblem.invalidEmail => texts.emailInvalid,
-  SignInProblem.tooManyTries => texts.tooManyTries,
-  SignInProblem.passwordLocked => texts.passwordLocked,
-  SignInProblem.codeWrong => texts.codeWrong,
-  SignInProblem.codeTooLate => texts.codeTooLate,
-  SignInProblem.codeLocked => texts.codeLocked,
-  SignInProblem.codeTooMany => texts.codeTooMany,
-};
-
 class SignInPage extends ConsumerStatefulWidget {
   const SignInPage(this.session, {super.key});
 

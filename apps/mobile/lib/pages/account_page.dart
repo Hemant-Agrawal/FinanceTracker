@@ -7,6 +7,7 @@ import 'package:richebutler/pages/account_form.dart';
 import 'package:richebutler/pages/asset_page.dart';
 import 'package:richebutler/pages/card_bill.dart';
 import 'package:richebutler/pages/entry_page.dart';
+import 'package:richebutler/pages/history_page.dart';
 import 'package:richebutler/pages/loan_page.dart';
 import 'package:richebutler/pages/statements_page.dart';
 import 'package:richebutler/pages/transactions_page.dart';
@@ -53,7 +54,13 @@ class AccountPage extends ConsumerWidget {
     }
     final texts = Texts.of(context);
     return Scaffold(
-      appBar: AppBar(title: BarTitle(account?.name ?? name)),
+      appBar: AppBar(
+        title: BarTitle(account?.name ?? name),
+        actions: [
+          if (account != null) HistoryButton(id: account.id, name: account.name),
+          const SizedBox(width: 8),
+        ],
+      ),
       floatingActionButton: account == null || !_takesEntries(account)
           ? null
           : FloatingActionButton(

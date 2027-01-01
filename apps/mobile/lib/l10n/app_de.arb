@@ -62,7 +62,6 @@
   "codeTooMany": "Zu viele Versuche. Warte 10 Sekunden und versuche es dann noch einmal.",
   "codeWrong": "Der Code stimmt nicht. Prüfe, ob es der neueste ist.",
   "ownPasswordTitle": "Wähle zuerst ein eigenes Passwort",
-  "ownPasswordText": "Du hast noch das Passwort, das du von einem Admin bekommen hast. Öffne {address} im Browser und wähle dort ein eigenes. Melde dich dann hier damit an.",
   "noConnection": "Keine Verbindung",
   "serverTooOldTitle": "Aktualisiere deinen Server",
   "serverTooOld": "Auf diesem Server läuft RicheButler {version}, die App braucht {oldest} oder neuer. Bitte die Person, die den Server betreibt, ihn zu aktualisieren.",
@@ -2103,5 +2102,19 @@
   "passwordShort": "Das neue Passwort braucht mindestens 10 Zeichen.",
   "passwordWrong": "Das Passwort stimmt nicht.",
   "chooseSpaceAtLeast": "Wähle mindestens einen Bereich.",
-  "openItemNamed": "Öffnen: {title}"
+  "openItemNamed": "Öffnen: {title}",
+  "connections": "Verbindungen",
+  "aboutTitle": "Über",
+  "statusWaiting": "Wartet",
+  "whatChanged": "Was sich in Version {version} geändert hat",
+  "guideText": "Wie alles funktioniert, Schritt für Schritt",
+  "reportText": "Auf GitHub, wo es alle lesen können",
+  "sourceText": "Lies ihn, oder ändere ihn für dich",
+  "onThisDevice": "Auf diesem Gerät",
+  "ownPasswordText": "Du hast noch das Passwort, das dir ein Admin gegeben hat. Wähle eines, das nur du kennst.",
+  "givenPassword": "Das Passwort, das du bekommen hast",
+  "notificationSettings": "Was dir gemeldet wird",
+  "pushOnWebsite": "Diese App zeigt keine Meldungen, während sie geschlossen ist. Die Website kann das, im Browser oder von dort installiert.",
+  "unreadCount": "{count} ungelesen",
+  "searchWord": "Suchen"
 }

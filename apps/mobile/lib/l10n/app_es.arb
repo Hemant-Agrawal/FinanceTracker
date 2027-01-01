@@ -62,7 +62,6 @@
   "codeTooMany": "Demasiados intentos. Espera 10 segundos e inténtalo de nuevo.",
   "codeWrong": "Ese código no es correcto. Comprueba que sea el más reciente.",
   "ownPasswordTitle": "Elige primero tu propia contraseña",
-  "ownPasswordText": "Todavía tienes la contraseña que te dio un administrador. Abre {address} en un navegador y elige allí la tuya. Después, inicia sesión aquí con ella.",
   "noConnection": "Sin conexión",
   "serverTooOldTitle": "Actualiza tu servidor",
   "serverTooOld": "Este servidor usa RicheButler {version}, y la app necesita {oldest} o una versión más nueva. Pide a quien administra el servidor que lo actualice.",
@@ -2103,5 +2102,19 @@
   "passwordShort": "La contraseña nueva necesita al menos 10 caracteres.",
   "passwordWrong": "Esa contraseña no es correcta.",
   "chooseSpaceAtLeast": "Elige al menos un espacio.",
-  "openItemNamed": "Abrir: {title}"
+  "openItemNamed": "Abrir: {title}",
+  "connections": "Conexiones",
+  "aboutTitle": "Acerca de",
+  "statusWaiting": "En espera",
+  "whatChanged": "Qué cambió en la versión {version}",
+  "guideText": "Cómo funciona todo, paso a paso",
+  "reportText": "En GitHub, donde todos pueden leerlo",
+  "sourceText": "Léelo o cámbialo para ti",
+  "onThisDevice": "En este dispositivo",
+  "ownPasswordText": "Todavía tienes la contraseña que te dio un administrador. Elige una que solo sepas tú.",
+  "givenPassword": "La contraseña que te dieron",
+  "notificationSettings": "Qué se te avisa",
+  "pushOnWebsite": "Esta app no muestra avisos mientras está cerrada. El sitio web sí puede, en un navegador o instalado desde allí.",
+  "unreadCount": "{count} sin leer",
+  "searchWord": "Buscar"
 }

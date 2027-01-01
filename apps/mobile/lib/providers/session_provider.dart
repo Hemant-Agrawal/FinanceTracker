@@ -121,6 +121,13 @@ class SessionNotifier extends AsyncNotifier<Session> {
     state = AsyncData(await _whoIsHere(session.api));
   }
 
+  /// For a login an admin made. Everything opens after that.
+  Future<void> chooseOwnPassword(String given, String own) async {
+    final session = _connected;
+    await _auth(session).changePassword(given, own);
+    state = AsyncData(await _whoIsHere(session.api));
+  }
+
   /// Asks again who is here, after someone joined or left a space. The session stays the same, and so do the open pages.
   Future<void> refresh() async {
     final session = state.value;

@@ -8,6 +8,7 @@ import 'fake_files.dart';
 import 'fake_imports.dart';
 import 'fake_insights.dart';
 import 'fake_outside.dart';
+import 'fake_person.dart';
 import 'fake_sorting.dart';
 
 /// Stands in for a RicheButler server, with made-up data. It is as strict as the real one about what it is sent.
@@ -27,6 +28,7 @@ class FakeServer {
   final imports = FakeImports();
   final outside = FakeOutside();
   final sorting = FakeSorting();
+  late final person = FakePerson(this);
   final phone = FakePhone();
   bool hasFamily = false;
 
@@ -233,6 +235,8 @@ class FakeServer {
       // Something new, or something that is not in the app.
       // For all spaces, or no rate to compare with.
       ..removeWhere((key, _) => path.startsWith('/api/dashboards') || path.startsWith('/api/checks'))
+      // A country does not have to be chosen.
+      ..removeWhere((key, _) => path == '/api/me/profile')
       // Only a password, or only a hint.
       ..removeWhere((key, _) => path == '/api/file-passwords')
       ..removeWhere((key, _) => path == '/api/handover/notes' && (key == 'id' || key == 'accountId'));
@@ -243,10 +247,16 @@ class FakeServer {
         if (body!['password'] == 'one-too-many') {
           return refuse(429, 'Too many wrong passwords for this email. Wait an hour, or use a passkey.');
         }
-        if (body['password'] != 'right-password') return refuse(401, 'Invalid email or password');
+        if (body['password'] != person.password) return refuse(401, 'Invalid email or password');
         if (needsCode) return json({'twoFactorRedirect': true}, 200, {'set-cookie': 'ft.two_factor=half; Path=/'});
         return json({'token': 'x'}, 200, {'set-cookie': 'ft.session=whole%3D; Max-Age=1209600; Path=/; HttpOnly'});
       case '/api/auth/two-factor/verify-totp' || '/api/auth/two-factor/verify-backup-code':
+        if (cookies.contains('ft.session=whole%3D')) {
+          // Someone who is in already turns the codes on.
+          if (body!['code'] != '123456') return refuse(401, 'Invalid code');
+          person.hasTwoFactor = true;
+          return json({'token': 'x'});
+        }
         if (!cookies.contains('ft.two_factor=half')) return refuse(401, 'Invalid two factor cookie');
         if (body!['code'] != '123456' && body['code'] != 'backup-1') return refuse(401, 'Invalid code');
         return json(
@@ -261,8 +271,12 @@ class FakeServer {
     if (path == '/api/home-key' && knowsHome) return json({'key': homeKey});
     // One that is too old also leaves out fields the app needs.
     if (path == '/api/me') return json(version == '0.3.8' ? {'version': version} : _me);
-    if (mustChangePassword) return refuse(403, 'Choose your own password first.');
+    if (mustChangePassword && path != '/api/auth/change-password') {
+      return refuse(403, 'Choose your own password first.');
+    }
     if (path == '/api/pictures/u1' && picture != null) return http.Response.bytes(picture!, 200);
+    final own = person.answer(request, body);
+    if (own != null) return own;
     final insight = insights.answer(request, body);
     if (insight != null) return insight;
     final connected = outside.answer(request, body);
@@ -1438,11 +1452,11 @@ class FakeServer {
   Map<String, Object?> get _me => {
     'version': version,
     'id': 'u1',
-    'name': 'Asha Rao',
+    'name': person.name,
     'email': 'asha@example.test',
     'role': 'admin',
     'mustChangePassword': mustChangePassword,
-    'twoFactor': needsCode,
+    'twoFactor': person.hasTwoFactor ?? needsCode,
     'spaces': [
       {'id': space, 'name': 'Private', 'kind': 'private', 'role': 'owner'},
       if (hasFamily) {'id': family, 'name': 'Rao family', 'kind': 'family', 'role': 'owner'},
@@ -1464,11 +1478,13 @@ class FakeServer {
       'checks': hasPlans,
       'brokers': hasPlans,
       'gmail': hasPlans,
+      'ai': hasPlans,
+      'api': hasPlans,
     },
-    'muted': <String>[],
-    'reminders': {'timezone': 'Asia/Kolkata', 'hour': 8, 'email': false, 'showAmounts': false},
-    'country': 'IN',
-    'currency': 'INR',
+    'muted': person.muted,
+    'reminders': person.reminders,
+    'country': person.country,
+    'currency': person.currency,
   };
 
   Map<String, Object?> get _today => {

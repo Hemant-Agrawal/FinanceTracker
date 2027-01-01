@@ -35,6 +35,11 @@ What people notice in each version. The release takes its notes from here, and t
   - **Photos and PDFs** of a transaction, from the camera, your photos or your files. Where a photo was taken is not sent along.
   - **Categories, tags and rules**, to add, rename and hide them, and to say what always goes into the same category.
   - **Bank messages**, to set up a phone that passes on what your bank writes for each payment.
+  - **Profile, login and security:** your name and picture, your password, two-factor codes, and where else you are logged in. Someone with a password from an admin can choose their own in the app.
+  - **Notifications and history**, with what you are told and when, and who changed what. Accounts, investments and transactions also show their own history.
+  - **AI assistants and API keys**, to connect them, and to approve or turn down what an assistant wants to change.
+  - **Your data**, to take all of it along as CSV or JSON.
+  - What the server says now comes in the language of the app.
 - **A second address for home:** the app for Android and iOS can go straight to your server in your home network, and use its usual address everywhere else. It switches by itself, and needs neither your location nor the name of your Wi-Fi. Set it under **Home network** in the menu of the app. See [HTTPS and a domain](https://hemant-agrawal.github.io/RicheButler/docs/server/https/).
 - **Get the app** under **Settings** downloads the app for Android, and shows how to add the website to the home screen of an iPhone. The app has its own version, apart from that of the server.
 - **Email is set up in the app:** an admin enters the mail server under **Email and status**, instead of editing files on the server. A test email is sent before anything is saved, and changes count without a restart. `SMTP_URL` still works until you save something there.

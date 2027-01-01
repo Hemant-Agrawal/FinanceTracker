@@ -114,14 +114,6 @@
   "codeTooMany": "Too many tries. Wait 10 seconds, then try again.",
   "codeWrong": "That code is not right. Check that it is the newest one.",
   "ownPasswordTitle": "Choose your own password first",
-  "ownPasswordText": "You still have the password an admin gave you. Open {address} in a browser and choose your own there. Then sign in here with it.",
-  "@ownPasswordText": {
-    "placeholders": {
-      "address": {
-        "type": "String"
-      }
-    }
-  },
   "noConnection": "No connection",
   "serverTooOldTitle": "Update your server",
   "serverTooOld": "This server runs RicheButler {version}, and the app needs {oldest} or newer. Ask the person who runs the server to update it.",
@@ -5371,5 +5363,33 @@
         "type": "String"
       }
     }
-  }
+  },
+  "connections": "Connections",
+  "aboutTitle": "About",
+  "statusWaiting": "Waiting",
+  "whatChanged": "What changed in version {version}",
+  "@whatChanged": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "guideText": "How everything works, step by step",
+  "reportText": "On GitHub, where everyone can read it",
+  "sourceText": "Read it, or change it for yourself",
+  "onThisDevice": "On this device",
+  "ownPasswordText": "You still have the password an admin gave you. Choose one that only you know.",
+  "givenPassword": "The password you were given",
+  "notificationSettings": "What you are told",
+  "pushOnWebsite": "This app does not show notifications while it is closed. The website can, when it is open in a browser or installed from there.",
+  "unreadCount": "{count} unread",
+  "@unreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "searchWord": "Search"
 }

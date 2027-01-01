@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' show Rect;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart' show immutable;
@@ -8,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:richebutler/services/photo_details.dart';
+import 'package:share_plus/share_plus.dart' show ShareParams, SharePlus;
 
 /// A file that was chosen on the phone.
 @immutable
@@ -138,12 +140,24 @@ class PhoneFiles {
 
   static Future<Directory> _opened() async => Directory('${(await getTemporaryDirectory()).path}/opened');
 
-  /// Shows a file in another app. That needs a copy, which stays only until the next one, or the next start.
-  Future<void> open(PhoneFile file) async {
+  /// For another app. The copy stays only until the next one, or the next start.
+  Future<File> _copyOf(PhoneFile file) async {
     await forgetOpened();
     final folder = await (await _opened()).create(recursive: true);
     final copy = File('${folder.path}/${file.name.replaceAll(RegExp(r'[/\\\x00-\x1f]'), ' ')}');
-    await copy.writeAsBytes(file.bytes, flush: true);
+    return copy.writeAsBytes(file.bytes, flush: true);
+  }
+
+  /// Lets someone choose where a file goes, such as to the files of the phone or to another computer. The page comes out
+  /// of [from] on a tablet.
+  Future<void> share(PhoneFile file, {Rect? from}) async {
+    final copy = await _copyOf(file);
+    await SharePlus.instance.share(ShareParams(files: [XFile(copy.path)], sharePositionOrigin: from));
+  }
+
+  /// Shows a file in another app.
+  Future<void> open(PhoneFile file) async {
+    final copy = await _copyOf(file);
     final result = await OpenFilex.open(copy.path);
     if (result.type != ResultType.done) throw const PhoneFileFailure(PhoneFileProblem.noApp);
   }

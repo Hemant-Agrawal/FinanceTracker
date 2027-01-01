@@ -86,16 +86,19 @@ class Api {
   late final imports = ImportsApi(_client);
   late final brokers = BrokersApi(_client);
   late final mail = MailApi(_client);
+  late final person = PersonApi(_client);
+  late final assistants = AssistantsApi(_client);
 
-  /// Runs a request of the generated client. Whatever goes wrong comes out as a [RequestFailure].
-  Future<T> call<T>(Future<T> Function() request) async {
+  /// Runs a request of the generated client. Whatever goes wrong comes out as a [RequestFailure]. The server also says
+  /// 401 about a wrong code, which does not end a session: [isCode].
+  Future<T> call<T>(Future<T> Function() request, {bool isCode = false}) async {
     try {
       return await request();
     } on ApiException catch (error) {
       final inner = error.innerException;
       if (inner is RequestFailure) throw inner;
       if (inner != null) throw const RequestFailure(FailureKind.notUnderstood);
-      if (error.code == HttpStatus.unauthorized) onSignedOut?.call();
+      if (error.code == HttpStatus.unauthorized && !isCode) onSignedOut?.call();
       final message = _messageIn(error.message);
       throw RequestFailure(
         message == null ? FailureKind.notUnderstood : FailureKind.refused,
