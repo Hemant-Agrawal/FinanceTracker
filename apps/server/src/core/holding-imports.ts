@@ -27,7 +27,7 @@ export async function withoutSaving<T>(db: Database, look: (tx: Transaction) => 
 const LONGEST_NAME = 80;
 
 /** Makes an account for funds or stocks. Its name only tells it apart, so a taken one gets a number. */
-async function makeAccount(tx: Transaction, actor: Actor, place: NonNullable<InvestmentPlace['newAccount']>) {
+export async function makePlace(tx: Transaction, actor: Actor, place: NonNullable<InvestmentPlace['newAccount']>) {
   const { spaceId, holder } = place;
   // Before its names are read, so nobody learns them from a number.
   await requireRole(tx, actor, spaceId, 'editor');
@@ -53,7 +53,7 @@ export async function lockAccount(tx: Transaction, actor: Actor, place: Investme
   refuseAi(actor);
   await requireFeature(tx, 'investments');
   if (Boolean(place.accountId) === Boolean(place.newAccount)) throw new CoreError('invalid', 'Choose an account.');
-  const accountId = place.accountId ?? (await makeAccount(tx, actor, place.newAccount!));
+  const accountId = place.accountId ?? (await makePlace(tx, actor, place.newAccount!));
   const account = await writableAccount(tx, actor, accountId);
   if (account.kind !== 'investment') throw new CoreError('invalid', 'Choose an investment account.');
   await tx.select({ id: ledgerAccount.id }).from(ledgerAccount).where(eq(ledgerAccount.id, accountId)).for('update');

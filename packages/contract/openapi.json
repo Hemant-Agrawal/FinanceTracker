@@ -11764,6 +11764,11 @@
             "type": "string",
             "format": "uuid"
           },
+          "toNewAccount": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
           "frequency": {
             "$ref": "#/components/schemas/Frequency"
           },

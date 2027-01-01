@@ -90,6 +90,7 @@ export const billInput = z.object({
   accountId,
   category: z.string().max(80).optional(),
   toAccountId: accountId.optional(),
+  toNewAccount: name.optional(),
   frequency: z.enum(['once', 'weekly', 'monthly', 'quarterly', 'half_yearly', 'yearly']),
   nextDue: day,
   endDate: day.nullable().default(null),

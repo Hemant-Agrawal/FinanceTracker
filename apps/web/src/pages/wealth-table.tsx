@@ -44,6 +44,8 @@ interface WealthTableProps {
   valueLabel: string;
   closedLabel: string;
   placeholder: string;
+  /** The category that is chosen at first. */
+  startWith?: string;
 }
 
 function CategoryBadge({ category: { label, icon: Icon, tint } }: Pick<WealthRow, 'category'>) {
@@ -71,12 +73,12 @@ function Rate({ rate }: Pick<WealthRow, 'rate'>) {
 
 /** Everything of one kind of wealth in one list. All of it is here already, so it sorts and searches at once. */
 export function WealthTable(props: WealthTableProps) {
-  const { label, rows, startLabel, rateLabel, valueLabel, closedLabel, placeholder } = props;
+  const { label, rows, startLabel, rateLabel, valueLabel, closedLabel, placeholder, startWith } = props;
   const navigate = useNavigate();
   const peopleOf = usePeopleOf();
   const isPhone = useMedia(PHONE);
   const [search, setSearch] = useState('');
-  const [chosen, setChosen] = useState<string[]>([]);
+  const [chosen, setChosen] = useState<string[]>(startWith ? [startWith] : []);
   const [showsClosed, setShowsClosed] = useState(false);
   const [sort, setSort] = useState<{ key: SortKey; direction: 'asc' | 'desc' }>({ key: 'value', direction: 'desc' });
   const [page, setPage] = useState(1);
