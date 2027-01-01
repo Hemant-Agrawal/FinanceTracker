@@ -17,11 +17,24 @@ const twoFactorCode = z.object({
   trustDevice: z.boolean().optional().describe('Asks this device for no code for 30 days.'),
 });
 
+const ownPassword = z.object({ password: z.string().describe('Asked again, so an unlocked phone is not enough.') });
+const passwordChange = z.object({
+  currentPassword: z.string(),
+  newPassword: z.string().describe('At least 10 characters.'),
+  revokeOtherSessions: z.boolean().describe('Logs out every other device.'),
+});
+const passkeyRemoval = z.object({ id: z.string(), password: z.string() });
+
 /** Names of what is sent. Generated clients use them for their classes, so do not change one. */
 const inputNames = z.registry<{ id: string }>();
 const { transactionQuery, entryInput } = input;
 inputNames
   .add(signIn, { id: 'SignIn' })
+  .add(ownPassword, { id: 'OwnPassword' })
+  .add(passwordChange, { id: 'PasswordChange' })
+  .add(passkeyRemoval, { id: 'PasskeyRemoval' })
+  .add(input.profileInput, { id: 'ProfileInput' })
+  .add(input.exportQuery, { id: 'ExportQuery' })
   .add(twoFactorCode, { id: 'TwoFactorCode' })
   .add(input.newEntryInput, { id: 'NewTransactionInput' })
   .add(entryInput, { id: 'TransactionInput' })
@@ -164,6 +177,18 @@ inputNames
   .add(input.trialInput, { id: 'TrialInput' })
   .add(input.tagInput, { id: 'TagInput' })
   .add(input.messageKeyInput, { id: 'MessageKeyInput' })
+  .add(input.notificationQuery, { id: 'NotificationQuery' })
+  .add(input.changesQuery, { id: 'ChangesQuery' })
+  .add(input.readInput, { id: 'ReadInput' })
+  .add(input.mutedInput.shape.muted.element, { id: 'NotificationCategory' })
+  .add(input.changesQuery.shape.via.unwrap(), { id: 'ChangedVia' })
+  .add(input.connectionInput.shape.access, { id: 'AiAccess' })
+  .add(input.apiKeyInput.shape.access, { id: 'ApiAccess' })
+  .add(input.mutedInput, { id: 'MutedInput' })
+  .add(input.reminderInput, { id: 'ReminderInput' })
+  .add(input.connectionInput, { id: 'AiConnectionInput' })
+  .add(input.decisionInput, { id: 'DecisionInput' })
+  .add(input.apiKeyInput, { id: 'ApiKeyInput' })
   .add(input.closeStatementInput, { id: 'CloseStatementInput' })
   // These become single parameters, not classes.
   .add(input.fileQuery, { id: 'FileQuery' })
@@ -359,6 +384,8 @@ const TAGS = [
   'Imports',
   'Brokers',
   'Mail',
+  'Person',
+  'Assistants',
 ] as const;
 
 export interface Operation {
@@ -2607,6 +2634,322 @@ export const OPERATIONS: Operation[] = [
     summary: 'Refuse the messages of a phone from now on',
     status: 204,
     errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listNotifications',
+    method: 'get',
+    path: '/api/notifications',
+    tag: 'Person',
+    summary: 'What happened, the newest first',
+    answer: answer.notificationPage,
+    query: input.notificationQuery,
+    status: 200,
+    errors: [400, 401, 403],
+  },
+  {
+    id: 'countUnread',
+    method: 'get',
+    path: '/api/notifications/unread',
+    tag: 'Person',
+    summary: 'How many notifications are unread',
+    answer: answer.counted,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'readAllNotifications',
+    method: 'post',
+    path: '/api/notifications/read-all',
+    tag: 'Person',
+    summary: 'Mark everything as read',
+    status: 204,
+    errors: [401, 403],
+  },
+  {
+    id: 'markNotification',
+    method: 'patch',
+    path: '/api/notifications/{id}',
+    tag: 'Person',
+    summary: 'Mark one as read or unread',
+    body: input.readInput,
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'muteNotifications',
+    method: 'put',
+    path: '/api/notifications/muted',
+    tag: 'Person',
+    summary: 'Choose the kinds that are not sent',
+    description: 'Messages about the login always come.',
+    body: input.mutedInput,
+    status: 204,
+    errors: [400, 401, 403],
+  },
+  {
+    id: 'setReminders',
+    method: 'put',
+    path: '/api/me/reminders',
+    tag: 'Person',
+    summary: 'When the daily summary comes, and whether also by email',
+    body: input.reminderInput,
+    status: 204,
+    errors: [400, 401, 403],
+  },
+  {
+    id: 'listChanges',
+    method: 'get',
+    path: '/api/history',
+    tag: 'Person',
+    summary: 'Who changed what, the newest first',
+    answer: answer.historyPage,
+    query: input.changesQuery,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listAssistants',
+    method: 'get',
+    path: '/api/assistants',
+    tag: 'Assistants',
+    summary: 'AI assistants that may use this login',
+    answer: answer.aiConnections,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'connectAssistant',
+    method: 'post',
+    path: '/api/assistants',
+    tag: 'Assistants',
+    summary: 'Make a key for an assistant',
+    description: 'The key is shown only once.',
+    body: input.connectionInput,
+    answer: answer.newAiConnection,
+    status: 201,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'disconnectAssistant',
+    method: 'delete',
+    path: '/api/assistants/{id}',
+    tag: 'Assistants',
+    summary: 'Take its access away',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listAiRequests',
+    method: 'get',
+    path: '/api/assistants/requests',
+    tag: 'Assistants',
+    summary: 'What assistants want to change, and did in the last 30 days',
+    answer: answer.aiRequests,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'countAiRequests',
+    method: 'get',
+    path: '/api/assistants/waiting',
+    tag: 'Assistants',
+    summary: 'How many of them wait for this person',
+    answer: answer.counted,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'decideAiRequest',
+    method: 'post',
+    path: '/api/assistants/requests/{id}/decide',
+    tag: 'Assistants',
+    summary: 'Approve it or turn it down',
+    body: input.decisionInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'undoAiRequest',
+    method: 'post',
+    path: '/api/assistants/requests/{id}/undo',
+    tag: 'Assistants',
+    summary: 'Take back what it did',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'listApiKeys',
+    method: 'get',
+    path: '/api/api-keys',
+    tag: 'Assistants',
+    summary: 'Keys for own programs',
+    answer: answer.apiKeys,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'addApiKey',
+    method: 'post',
+    path: '/api/api-keys',
+    tag: 'Assistants',
+    summary: 'Make a key for a program',
+    description: 'The key is shown only once.',
+    body: input.apiKeyInput,
+    answer: answer.newApiKey,
+    status: 201,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'removeApiKey',
+    method: 'delete',
+    path: '/api/api-keys/{id}',
+    tag: 'Assistants',
+    summary: 'Refuse a key from now on',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listLogins',
+    method: 'get',
+    path: '/api/auth/list-sessions',
+    tag: 'Login',
+    summary: 'Where this person is logged in',
+    answer: answer.logins,
+    status: 200,
+    errors: [401],
+  },
+  {
+    id: 'endOtherLogins',
+    method: 'post',
+    path: '/api/auth/revoke-other-sessions',
+    tag: 'Login',
+    summary: 'Log out every other device',
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'changePassword',
+    method: 'post',
+    path: '/api/auth/change-password',
+    tag: 'Login',
+    summary: 'Choose a new password',
+    description: 'The cookie in the answer replaces the one before.',
+    body: passwordChange,
+    status: 200,
+    errors: [400, 401, 403, 429],
+  },
+  {
+    id: 'startTwoFactor',
+    method: 'post',
+    path: '/api/auth/two-factor/enable',
+    tag: 'Login',
+    summary: 'Make a key for an authenticator app',
+    description: 'Codes are asked for once a first one was sent to `verifyTwoFactorCode`.',
+    body: ownPassword,
+    answer: answer.twoFactorSetup,
+    status: 200,
+    errors: [400, 401, 403, 429],
+  },
+  {
+    id: 'newBackupCodes',
+    method: 'post',
+    path: '/api/auth/two-factor/generate-backup-codes',
+    tag: 'Login',
+    summary: 'Make new backup codes. The old ones stop working',
+    body: ownPassword,
+    answer: answer.backupCodes,
+    status: 200,
+    errors: [400, 401, 403, 429],
+  },
+  {
+    id: 'stopTwoFactor',
+    method: 'post',
+    path: '/api/auth/two-factor/disable',
+    tag: 'Login',
+    summary: 'Ask for no code any more',
+    body: ownPassword,
+    status: 200,
+    errors: [400, 401, 403, 429],
+  },
+  {
+    id: 'listPasskeys',
+    method: 'get',
+    path: '/api/auth/passkey/list-user-passkeys',
+    tag: 'Login',
+    summary: 'Passkeys that can log in',
+    answer: answer.passkeys,
+    status: 200,
+    errors: [401],
+  },
+  {
+    id: 'removePasskey',
+    method: 'post',
+    path: '/api/auth/passkey/delete-passkey',
+    tag: 'Login',
+    summary: 'Refuse a passkey from now on',
+    body: passkeyRemoval,
+    status: 200,
+    errors: [400, 401, 403, 404, 429],
+  },
+  {
+    id: 'saveProfile',
+    method: 'put',
+    path: '/api/me/profile',
+    tag: 'Person',
+    summary: 'Change the name, country and currency',
+    body: input.profileInput,
+    status: 204,
+    errors: [400, 401, 403],
+  },
+  {
+    id: 'setPicture',
+    method: 'put',
+    path: '/api/me/picture',
+    tag: 'Person',
+    summary: 'Show a picture next to the name',
+    sendsFile: true,
+    status: 204,
+    errors: [400, 401, 403],
+  },
+  {
+    id: 'removePicture',
+    method: 'delete',
+    path: '/api/me/picture',
+    tag: 'Person',
+    summary: 'Show the first letters of the name again',
+    status: 204,
+    errors: [401, 403],
+  },
+  {
+    id: 'listPictures',
+    method: 'get',
+    path: '/api/pictures',
+    tag: 'Person',
+    summary: 'People with a picture, of those this person may see',
+    answer: answer.pictures,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'exportTransactions',
+    method: 'get',
+    path: '/api/export/transactions.csv',
+    tag: 'Person',
+    summary: 'All transactions as a table',
+    status: 200,
+    file: 'text/csv',
+    errors: [401, 403],
+  },
+  {
+    id: 'exportEverything',
+    method: 'get',
+    path: '/api/export/everything.json',
+    tag: 'Person',
+    summary: 'Everything but cards and bank details, as one file',
+    query: input.exportQuery,
+    status: 200,
+    file: 'application/json',
+    errors: [400, 401, 403],
   },
 ];
 

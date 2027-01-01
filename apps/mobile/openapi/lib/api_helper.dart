@@ -73,6 +73,15 @@ String parameterToString(dynamic value) {
   if (value is AddedBy) {
     return AddedByTypeTransformer().encode(value).toString();
   }
+  if (value is AiAccess) {
+    return AiAccessTypeTransformer().encode(value).toString();
+  }
+  if (value is AiRequestStatus) {
+    return AiRequestStatusTypeTransformer().encode(value).toString();
+  }
+  if (value is ApiAccess) {
+    return ApiAccessTypeTransformer().encode(value).toString();
+  }
   if (value is AssetKind) {
     return AssetKindTypeTransformer().encode(value).toString();
   }
@@ -114,6 +123,9 @@ String parameterToString(dynamic value) {
   }
   if (value is CategoryKind) {
     return CategoryKindTypeTransformer().encode(value).toString();
+  }
+  if (value is ChangedVia) {
+    return ChangedViaTypeTransformer().encode(value).toString();
   }
   if (value is ChartRange) {
     return ChartRangeTypeTransformer().encode(value).toString();

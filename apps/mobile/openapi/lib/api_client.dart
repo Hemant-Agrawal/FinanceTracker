@@ -204,12 +204,32 @@ class ApiClient {
           return Added.fromJson(value);
         case 'AddedBy':
           return AddedByTypeTransformer().decode(value);
+        case 'AiAccess':
+          return AiAccessTypeTransformer().decode(value);
+        case 'AiChange':
+          return AiChange.fromJson(value);
+        case 'AiConnection':
+          return AiConnection.fromJson(value);
+        case 'AiConnectionInput':
+          return AiConnectionInput.fromJson(value);
         case 'AiReader':
           return AiReader.fromJson(value);
+        case 'AiRequest':
+          return AiRequest.fromJson(value);
+        case 'AiRequestStatus':
+          return AiRequestStatusTypeTransformer().decode(value);
+        case 'AiValue':
+          return AiValue.fromJson(value);
         case 'AnswerInput':
           return AnswerInput.fromJson(value);
+        case 'ApiAccess':
+          return ApiAccessTypeTransformer().decode(value);
         case 'ApiError':
           return ApiError.fromJson(value);
+        case 'ApiKey':
+          return ApiKey.fromJson(value);
+        case 'ApiKeyInput':
+          return ApiKeyInput.fromJson(value);
         case 'Asset':
           return Asset.fromJson(value);
         case 'AssetDetailsInput':
@@ -226,6 +246,8 @@ class ApiClient {
           return AssetValueInput.fromJson(value);
         case 'Attachment':
           return Attachment.fromJson(value);
+        case 'BackupCodes':
+          return BackupCodes.fromJson(value);
         case 'BankCheck':
           return BankCheck.fromJson(value);
         case 'BankFinding':
@@ -334,6 +356,10 @@ class ApiClient {
           return CategoryKindTypeTransformer().decode(value);
         case 'CategoryNames':
           return CategoryNames.fromJson(value);
+        case 'Change':
+          return Change.fromJson(value);
+        case 'ChangedVia':
+          return ChangedViaTypeTransformer().decode(value);
         case 'ChartRange':
           return ChartRangeTypeTransformer().decode(value);
         case 'CloseInput':
@@ -388,6 +414,8 @@ class ApiClient {
           return DayBalance.fromJson(value);
         case 'Debt':
           return Debt.fromJson(value);
+        case 'DecisionInput':
+          return DecisionInput.fromJson(value);
         case 'DematAccount':
           return DematAccount.fromJson(value);
         case 'DematFolios':
@@ -514,6 +542,10 @@ class ApiClient {
           return HandoverTrustee.fromJson(value);
         case 'HandoverTrusteeInput':
           return HandoverTrusteeInput.fromJson(value);
+        case 'HistoryItem':
+          return HistoryItem.fromJson(value);
+        case 'HistoryPage':
+          return HistoryPage.fromJson(value);
         case 'Holding':
           return Holding.fromJson(value);
         case 'HoldingEntry':
@@ -582,6 +614,8 @@ class ApiClient {
           return LoansPage.fromJson(value);
         case 'LockInput':
           return LockInput.fromJson(value);
+        case 'LoginSession':
+          return LoginSession.fromJson(value);
         case 'MailedStatement':
           return MailedStatement.fromJson(value);
         case 'MailedStatus':
@@ -604,6 +638,8 @@ class ApiClient {
           return MoneyDirectionTypeTransformer().decode(value);
         case 'MoneyMatch':
           return MoneyMatch.fromJson(value);
+        case 'MutedInput':
+          return MutedInput.fromJson(value);
         case 'NameInput':
           return NameInput.fromJson(value);
         case 'NamedStatement':
@@ -620,6 +656,10 @@ class ApiClient {
           return NetWorthPoint.fromJson(value);
         case 'NewAccountKind':
           return NewAccountKindTypeTransformer().decode(value);
+        case 'NewAiConnection':
+          return NewAiConnection.fromJson(value);
+        case 'NewApiKey':
+          return NewApiKey.fromJson(value);
         case 'NewGoalInput':
           return NewGoalInput.fromJson(value);
         case 'NewMemberInput':
@@ -634,14 +674,26 @@ class ApiClient {
           return NewWalletAccountInput.fromJson(value);
         case 'NewWalletKind':
           return NewWalletKindTypeTransformer().decode(value);
+        case 'Notification':
+          return Notification.fromJson(value);
         case 'NotificationCategory':
           return NotificationCategoryTypeTransformer().decode(value);
+        case 'NotificationPage':
+          return NotificationPage.fromJson(value);
         case 'OpenedPassword':
           return OpenedPassword.fromJson(value);
         case 'OwnMoneyInput':
           return OwnMoneyInput.fromJson(value);
         case 'OwnMoneyState':
           return OwnMoneyStateTypeTransformer().decode(value);
+        case 'OwnPassword':
+          return OwnPassword.fromJson(value);
+        case 'Passkey':
+          return Passkey.fromJson(value);
+        case 'PasskeyRemoval':
+          return PasskeyRemoval.fromJson(value);
+        case 'PasswordChange':
+          return PasswordChange.fromJson(value);
         case 'PastHoldingImport':
           return PastHoldingImport.fromJson(value);
         case 'PaymentInput':
@@ -650,6 +702,8 @@ class ApiClient {
           return PaymentStatusTypeTransformer().decode(value);
         case 'PayoutInput':
           return PayoutInput.fromJson(value);
+        case 'PersonPicture':
+          return PersonPicture.fromJson(value);
         case 'PictureInput':
           return PictureInput.fromJson(value);
         case 'PlaceInput':
@@ -672,12 +726,16 @@ class ApiClient {
           return PriceInput.fromJson(value);
         case 'PricesInput':
           return PricesInput.fromJson(value);
+        case 'ProfileInput':
+          return ProfileInput.fromJson(value);
         case 'PurchaseCheck':
           return PurchaseCheck.fromJson(value);
         case 'PurchaseInput':
           return PurchaseInput.fromJson(value);
         case 'RateInput':
           return RateInput.fromJson(value);
+        case 'ReadInput':
+          return ReadInput.fromJson(value);
         case 'ReadPartInput':
           return ReadPartInput.fromJson(value);
         case 'ReadResult':
@@ -692,6 +750,8 @@ class ApiClient {
           return Reconciliation.fromJson(value);
         case 'RefundedExpense':
           return RefundedExpense.fromJson(value);
+        case 'ReminderInput':
+          return ReminderInput.fromJson(value);
         case 'ReminderSettings':
           return ReminderSettings.fromJson(value);
         case 'ReportBefore':
@@ -866,6 +926,8 @@ class ApiClient {
           return TrialInput.fromJson(value);
         case 'TwoFactorCode':
           return TwoFactorCode.fromJson(value);
+        case 'TwoFactorSetup':
+          return TwoFactorSetup.fromJson(value);
         case 'UsualSpending':
           return UsualSpending.fromJson(value);
         case 'VaultAccess':

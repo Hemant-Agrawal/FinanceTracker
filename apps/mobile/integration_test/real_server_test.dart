@@ -19,6 +19,7 @@ import 'package:richebutler/widgets/choice_tile.dart';
 import 'package:richebutler/widgets/dashboard_card_view.dart';
 import 'package:richebutler/widgets/filter_pill.dart';
 import 'package:richebutler/widgets/form_page.dart';
+import 'package:richebutler/widgets/link_parts.dart';
 import 'package:richebutler/widgets/money_input.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler/widgets/wealth_parts.dart';
@@ -614,10 +615,84 @@ void main() {
     expect(find.text('Delete'), findsNothing);
   });
 
+  testWidgets('adds a category, makes a key that works, and sees both in the history', (tester) async {
+    final name = _newName();
+    await _openAs(tester, asha);
+    await _openSection(tester, 'Categories');
+    await _until(tester, find.text('Groceries'));
+    await _bring(tester, find.text('Add category'));
+    await _tap(tester, find.text('Add category'));
+    await tester.enterText(find.byKey(const Key('name')), name);
+    await _tap(tester, find.widgetWithText(FilledButton, 'Add category'));
+    await _until(tester, find.text('Groceries'));
+    await _bring(tester, find.text(name));
+    await _tap(tester, find.text(name));
+    await _bring(tester, find.text('Delete'));
+    await _tap(tester, find.text('Delete'));
+    await _until(tester, find.text(name), isGone: true);
+    await _tap(tester, find.byType(BackButton));
+
+    await _openSection(tester, 'API keys');
+    await _tap(tester, find.byTooltip('New key'));
+    await tester.enterText(
+      find.descendant(of: find.byKey(const Key('name')), matching: find.byType(EditableText)),
+      name,
+    );
+    await _tap(tester, find.text('Create key'));
+    await _until(tester, find.text('Done'));
+    final shown = tester
+        .widgetList<CopyLine>(find.byType(CopyLine, skipOffstage: false))
+        .map((line) => line.value)
+        .toList();
+    expect(await _statusOf(shown[0]), 200);
+    await _tap(tester, find.text('Done'));
+    await _bring(tester, find.text(name));
+    await _tap(tester, find.bySemanticsLabel('Remove $name'));
+    await _tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text('Remove')));
+    await _until(tester, find.text(name), isGone: true);
+    expect(await _statusOf(shown[0]), 401);
+    await _tap(tester, find.byType(BackButton));
+
+    await _openSection(tester, 'History');
+    await _until(tester, find.textContaining(name));
+    expect(find.text('Try again'), findsNothing);
+  });
+
+  testWidgets('turns two-factor codes on and off', (tester) async {
+    // The server starts a new session when codes are turned on or off, so the one of the other tests is not used here.
+    final own = DevServer(_server);
+    await own.signIn(_ravi, _password);
+    addTearDown(() => ravi.stopTwoFactor(_password).catchError((_) {}));
+    Finder field(String key) => find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText));
+    await _openAs(tester, own);
+    await _openSection(tester, 'Login and security');
+    await _bring(tester, find.text('Turn on'));
+    await _tap(tester, find.text('Turn on'));
+    await tester.enterText(field('password'), _password);
+    await _tap(tester, find.text('Continue'));
+    await _until(tester, find.byType(CopyLine));
+    final secret = tester.widget<CopyLine>(find.byType(CopyLine)).value;
+    await tester.enterText(field('code'), '000000');
+    await _tap(tester, find.widgetWithText(FilledButton, 'Turn on'));
+    await _until(tester, find.textContaining('That code is not right'));
+    await tester.enterText(field('code'), codeOf(secret.replaceAll(' ', '')));
+    await _tap(tester, find.widgetWithText(FilledButton, 'Turn on'));
+    await _until(tester, find.text('I saved them'));
+    await _tap(tester, find.text('I saved them'));
+    await _bring(tester, find.text('Turn off'));
+    await _tap(tester, find.text('Turn off'));
+    await tester.enterText(field('password'), _password);
+    await _tap(tester, find.widgetWithText(FilledButton, 'Turn off'));
+    await _until(tester, find.text('Turn on'));
+    expect(find.text('Turn off'), findsNothing);
+  });
+
   testWidgets('asks for a two-factor or backup code', (tester) async {
     final (secret, backupCodes) = await ravi.useTwoFactor(_password);
     addTearDown(() => ravi.stopTwoFactor(_password));
     Future<void> send(String code, Finder expected) async {
+      // The server allows three codes in ten seconds, also for tests.
+      await tester.pump(const Duration(seconds: 11));
       await tester.enterText(find.byType(TextField), code);
       await _tap(tester, _signInButton);
       await _until(tester, expected);
@@ -712,6 +787,15 @@ Future<void> _openAs(WidgetTester tester, DevServer person) async {
   await StorageService().writeServer(ServerAddress.parse(_server)!, person.cookies);
   await tester.pumpWidget(richeButler());
   await _until(tester, find.text('Net worth'));
+}
+
+/// What the server answers a program that uses this key.
+Future<int> _statusOf(String key) async {
+  final request = await HttpClient().getUrl(Uri.parse('$_server/api/v1/accounts'));
+  request.headers.set('authorization', 'Bearer $key');
+  final response = await request.close();
+  await response.drain<void>();
+  return response.statusCode;
 }
 
 Future<void> _openList(WidgetTester tester) async {

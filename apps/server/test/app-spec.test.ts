@@ -1,3 +1,4 @@
+import { authPasskey } from '@/db/schema';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -811,6 +812,79 @@ describe('the app routes', () => {
     check('removeMessageKey', await call('DELETE', `/api/message-keys/${made.id}`));
   });
 
+  it('tell someone what happened and who changed what, as described', async () => {
+    const { call } = server.admin;
+    const path = '/api/notifications';
+    const page = check<{ rows: { id: string; read: boolean }[] }>('listNotifications', await call('GET', path));
+    expect(page.rows.length).toBeGreaterThan(0);
+    const { id, read } = page.rows[0]!;
+    check('markNotification', await call('PATCH', `${path}/${id}`, { read: !read }));
+    check('readAllNotifications', await call('POST', `${path}/read-all`));
+    expect(check('countUnread', await call('GET', `${path}/unread`))).toEqual({ count: 0 });
+    check('muteNotifications', await call('PUT', `${path}/muted`, { muted: ['people'] }));
+    const reminders = { timezone: 'Asia/Kolkata', hour: 9, email: false, showAmounts: false };
+    check('setReminders', await call('PUT', '/api/me/reminders', reminders));
+    expect((await call('GET', '/api/me')).body).toMatchObject({ muted: ['people'], reminders });
+    await call('PUT', `${path}/muted`, { muted: [] });
+
+    const changes = check<{ rows: Json[]; total: number }>('listChanges', await call('GET', '/api/history'));
+    expect(changes.rows.length).toBeGreaterThan(0);
+  });
+
+  it('let assistants and programs in as described', async () => {
+    const { spaceId, call } = server.admin;
+    const account = { spaceId, name: 'For assistants', kind: 'cash', openingBalance: 0, date: '2026-12-01' };
+    await call('POST', '/api/accounts', account);
+    const path = '/api/assistants';
+    const given = { name: 'Claude', access: 'propose', spaceIds: [spaceId] };
+    const made = check<{ id: string; token: string }>('connectAssistant', await call('POST', path, given));
+    const ask = (description: string) =>
+      server.callWith({
+        authorization: `Bearer ${made.token}`,
+        accept: 'application/json, text/event-stream',
+      })('POST', '/mcp', {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: {
+          name: 'add_transaction',
+          arguments: {
+            type: 'expense',
+            account: 'For assistants',
+            amount: '5',
+            description,
+            category: 'Fuel',
+            date: '2026-12-02',
+          },
+        },
+      });
+    await ask('Petrol');
+    expect(check('countAiRequests', await call('GET', `${path}/waiting`))).toEqual({ count: 1 });
+    const [request] = check<{ id: string }[]>('listAiRequests', await call('GET', `${path}/requests`));
+    check('decideAiRequest', await call('POST', `${path}/requests/${request!.id}/decide`, { approve: true }));
+    check('undoAiRequest', await call('POST', `${path}/requests/${request!.id}/undo`));
+    expect(check<Json[]>('listAssistants', await call('GET', path))[0]).toMatchObject({ name: 'Claude' });
+    check('disconnectAssistant', await call('DELETE', `${path}/${made.id}`));
+
+    const program = { name: 'Made-up program', access: 'read', spaceIds: [spaceId] };
+    const key = check<{ id: string }>('addApiKey', await call('POST', '/api/api-keys', program));
+    expect(check<Json[]>('listApiKeys', await call('GET', '/api/api-keys'))[0]).toMatchObject({ access: 'read' });
+    check('removeApiKey', await call('DELETE', `/api/api-keys/${key.id}`));
+  });
+
+  it('change a profile and hand out the data, as described', async () => {
+    const { name, call } = server.admin;
+    check('saveProfile', await call('PUT', '/api/me/profile', { name, country: 'IN', currency: 'INR' }));
+    const picture = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
+    check('setPicture', await call('PUT', '/api/me/picture', picture));
+    expect(check('listPictures', await call('GET', '/api/pictures'))).toMatchObject([{ userId: server.admin.id }]);
+    check('removePicture', await call('DELETE', '/api/me/picture'));
+    const table = await call('GET', '/api/export/transactions.csv');
+    check('exportTransactions', table);
+    expect(table.text.split('\n').length).toBeGreaterThan(2);
+    check('exportEverything', await call('GET', '/api/export/everything.json?today=2026-12-31'));
+  });
+
   it('bring in a file of Wallet as described', async () => {
     const { spaceId, call } = server.admin;
     const text = [
@@ -882,9 +956,9 @@ describe('the app routes', () => {
   });
 
   it('sign in and out as described, also with a code', async () => {
-    const withCookies = async (cookie: string, path: string, body?: Json) => {
+    const withCookies = async (cookie: string, path: string, body?: Json, method = 'POST') => {
       const response = await fetch(server.base + path, {
-        method: 'POST',
+        method,
         headers: { origin: 'http://localhost:3000', cookie, ...(body && { 'content-type': 'application/json' }) },
         body: body && JSON.stringify(body),
       });
@@ -899,6 +973,7 @@ describe('the app routes', () => {
     expect(check('signIn', plain).twoFactorRedirect).toBeUndefined();
     expect(plain.cookie).toContain(`${spec.components.securitySchemes.session.name}=`);
     const setup = await withCookies(plain.cookie, '/api/auth/two-factor/enable', { password });
+    check('startTwoFactor', setup);
     const key = new URL(setup.body.totpURI).searchParams.get('secret')!;
     const code = await createOTP(new TextDecoder().decode(base32.decode(key))).totp();
     await withCookies(plain.cookie, '/api/auth/two-factor/verify-totp', { code });
@@ -914,9 +989,33 @@ describe('the app routes', () => {
     const backup = { code: setup.body.backupCodes[0], trustDevice: false };
     const full = await withCookies(again.cookie, '/api/auth/two-factor/verify-backup-code', backup);
     check('verifyBackupCode', full);
+    const auth = (path: string, body?: Json) =>
+      withCookies(full.cookie, `/api/auth/${path}`, body, body ? 'POST' : 'GET');
+    check('newBackupCodes', await auth('two-factor/generate-backup-codes', { password }));
+    expect(check<Json[]>('listLogins', await auth('list-sessions')).length).toBeGreaterThan(1);
+    check('endOtherLogins', await withCookies(full.cookie, '/api/auth/revoke-other-sessions'));
+    expect(check('listLogins', await auth('list-sessions'))).toHaveLength(1);
+    await server.db.insert(authPasskey).values({
+      id: 'made-up',
+      userId: friend.id,
+      name: 'Phone',
+      publicKey: 'made-up',
+      credentialID: 'made-up',
+      counter: 0,
+      deviceType: 'multiDevice',
+      backedUp: true,
+    });
+    expect(check('listPasskeys', await auth('passkey/list-user-passkeys'))).toMatchObject([{ name: 'Phone' }]);
+    check('removePasskey', await auth('passkey/delete-passkey', { id: 'made-up', password }));
+    const stopped = await auth('two-factor/disable', { password });
+    check('stopTwoFactor', stopped);
+    const change = { currentPassword: password, newPassword: 'another made-up one', revokeOtherSessions: true };
+    const changed = await withCookies(stopped.cookie || full.cookie, '/api/auth/change-password', change);
+    check('changePassword', changed);
+    expect(changed.cookie).toContain(`${spec.components.securitySchemes.session.name}=`);
     // Without a body, as a generated client sends it.
-    check('signOut', await withCookies(full.cookie, '/api/auth/sign-out'));
-    expect((await server.callWith({ cookie: full.cookie })('GET', '/api/me')).status).toBe(401);
+    check('signOut', await withCookies(changed.cookie, '/api/auth/sign-out'));
+    expect((await server.callWith({ cookie: changed.cookie })('GET', '/api/me')).status).toBe(401);
   });
 
   it('were all tried here', () => {

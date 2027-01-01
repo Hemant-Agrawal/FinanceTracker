@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' show Rect;
 
 import 'package:http/http.dart' as http;
 import 'package:richebutler/services/phone_files.dart';
@@ -221,6 +222,12 @@ class FakePhone implements PhoneFiles {
 
   @override
   Future<void> open(PhoneFile file) async => opened.add((await _give(file))!);
+
+  /// What was handed on, to be kept elsewhere.
+  final shared = <PhoneFile>[];
+
+  @override
+  Future<void> share(PhoneFile file, {Rect? from}) async => shared.add((await _give(file))!);
 
   @override
   Future<void> forgetOpened() async => opened.clear();

@@ -8,6 +8,7 @@ import 'package:richebutler/pages/menu_sheet.dart';
 import 'package:richebutler/pages/today_page.dart';
 import 'package:richebutler/pages/transactions_page.dart';
 import 'package:richebutler/providers/money_provider.dart';
+import 'package:richebutler/providers/person_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
@@ -89,12 +90,16 @@ class HomePage extends ConsumerWidget {
                     Expanded(
                       child: Semantics(
                         button: true,
-                        label: texts.menuOf(ref.watch(signedInProvider).me.name),
+                        label: [
+                          texts.menuOf(ref.watch(signedInProvider).me.name),
+                          if (ref.watch(unreadProvider).value case final unread? when unread > 0)
+                            texts.unreadCount('$unread'),
+                        ].join(', '),
                         child: InkWell(
                           onTap: () => showMenuSheet(context),
                           child: const Padding(
                             padding: EdgeInsets.symmetric(vertical: 12),
-                            child: Center(heightFactor: 1, child: OwnAvatar(size: 32)),
+                            child: Center(heightFactor: 1, child: _PictureWithDot()),
                           ),
                         ),
                       ),
@@ -142,4 +147,17 @@ class _BarButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A dot says that there are notifications nobody has read.
+class _PictureWithDot extends ConsumerWidget {
+  const _PictureWithDot();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Badge(
+    isLabelVisible: (ref.watch(unreadProvider).value ?? 0) > 0,
+    backgroundColor: context.colors.loss,
+    smallSize: 10,
+    child: const OwnAvatar(size: 32),
+  );
 }

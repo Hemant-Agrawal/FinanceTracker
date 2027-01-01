@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/pages/account_page.dart';
 import 'package:richebutler/pages/asset_forms.dart';
+import 'package:richebutler/pages/history_page.dart';
 import 'package:richebutler/pages/upcoming.dart';
 import 'package:richebutler/providers/changes_provider.dart';
 import 'package:richebutler/providers/wealth_provider.dart';
@@ -34,6 +35,7 @@ class AssetPage extends ConsumerWidget {
     final item = assets.value?.where((item) => item.accountId == accountId).firstOrNull;
     return SectionPage(
       title: item?.name ?? name,
+      action: item == null ? null : HistoryButton(id: accountId, name: item.name),
       error: assets.hasValue ? assets.error : null,
       onRefresh: () {
         ref

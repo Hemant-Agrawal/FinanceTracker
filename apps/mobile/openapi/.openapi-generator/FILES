@@ -6,6 +6,7 @@ analysis_options.yaml
 git_push.sh
 lib/api.dart
 lib/api/accounts_api.dart
+lib/api/assistants_api.dart
 lib/api/brokers_api.dart
 lib/api/files_api.dart
 lib/api/handover_api.dart
@@ -13,6 +14,7 @@ lib/api/imports_api.dart
 lib/api/insights_api.dart
 lib/api/login_api.dart
 lib/api/mail_api.dart
+lib/api/person_api.dart
 lib/api/planning_api.dart
 lib/api/review_api.dart
 lib/api/rewards_api.dart
@@ -36,9 +38,19 @@ lib/model/account_input.dart
 lib/model/account_kind.dart
 lib/model/added.dart
 lib/model/added_by.dart
+lib/model/ai_access.dart
+lib/model/ai_change.dart
+lib/model/ai_connection.dart
+lib/model/ai_connection_input.dart
 lib/model/ai_reader.dart
+lib/model/ai_request.dart
+lib/model/ai_request_status.dart
+lib/model/ai_value.dart
 lib/model/answer_input.dart
+lib/model/api_access.dart
 lib/model/api_error.dart
+lib/model/api_key.dart
+lib/model/api_key_input.dart
 lib/model/asset.dart
 lib/model/asset_details_input.dart
 lib/model/asset_input.dart
@@ -47,6 +59,7 @@ lib/model/asset_target.dart
 lib/model/asset_value.dart
 lib/model/asset_value_input.dart
 lib/model/attachment.dart
+lib/model/backup_codes.dart
 lib/model/bank_check.dart
 lib/model/bank_finding.dart
 lib/model/bank_finding_kind.dart
@@ -101,6 +114,8 @@ lib/model/category_change_input.dart
 lib/model/category_input.dart
 lib/model/category_kind.dart
 lib/model/category_names.dart
+lib/model/change.dart
+lib/model/changed_via.dart
 lib/model/chart_range.dart
 lib/model/close_input.dart
 lib/model/close_statement_input.dart
@@ -128,6 +143,7 @@ lib/model/dashboard_width.dart
 lib/model/date_order.dart
 lib/model/day_balance.dart
 lib/model/debt.dart
+lib/model/decision_input.dart
 lib/model/demat_account.dart
 lib/model/demat_folios.dart
 lib/model/demat_input.dart
@@ -191,6 +207,8 @@ lib/model/handover_plan_input.dart
 lib/model/handover_state.dart
 lib/model/handover_trustee.dart
 lib/model/handover_trustee_input.dart
+lib/model/history_item.dart
+lib/model/history_page.dart
 lib/model/holding.dart
 lib/model/holding_entry.dart
 lib/model/holding_entry_type.dart
@@ -225,6 +243,7 @@ lib/model/loan_start.dart
 lib/model/loan_step.dart
 lib/model/loans_page.dart
 lib/model/lock_input.dart
+lib/model/login_session.dart
 lib/model/mailed_statement.dart
 lib/model/mailed_status.dart
 lib/model/me.dart
@@ -236,6 +255,7 @@ lib/model/milestone.dart
 lib/model/milestone_kind.dart
 lib/model/money_direction.dart
 lib/model/money_match.dart
+lib/model/muted_input.dart
 lib/model/name_input.dart
 lib/model/named_statement.dart
 lib/model/net_worth.dart
@@ -244,6 +264,8 @@ lib/model/net_worth_item.dart
 lib/model/net_worth_key.dart
 lib/model/net_worth_point.dart
 lib/model/new_account_kind.dart
+lib/model/new_ai_connection.dart
+lib/model/new_api_key.dart
 lib/model/new_goal_input.dart
 lib/model/new_member_input.dart
 lib/model/new_message_key.dart
@@ -251,14 +273,21 @@ lib/model/new_space_input.dart
 lib/model/new_transaction_input.dart
 lib/model/new_wallet_account_input.dart
 lib/model/new_wallet_kind.dart
+lib/model/notification.dart
 lib/model/notification_category.dart
+lib/model/notification_page.dart
 lib/model/opened_password.dart
 lib/model/own_money_input.dart
 lib/model/own_money_state.dart
+lib/model/own_password.dart
+lib/model/passkey.dart
+lib/model/passkey_removal.dart
+lib/model/password_change.dart
 lib/model/past_holding_import.dart
 lib/model/payment_input.dart
 lib/model/payment_status.dart
 lib/model/payout_input.dart
+lib/model/person_picture.dart
 lib/model/picture_input.dart
 lib/model/place_input.dart
 lib/model/points_balance.dart
@@ -270,9 +299,11 @@ lib/model/prepayment_result.dart
 lib/model/preview_input.dart
 lib/model/price_input.dart
 lib/model/prices_input.dart
+lib/model/profile_input.dart
 lib/model/purchase_check.dart
 lib/model/purchase_input.dart
 lib/model/rate_input.dart
+lib/model/read_input.dart
 lib/model/read_part_input.dart
 lib/model/read_result.dart
 lib/model/read_row.dart
@@ -280,6 +311,7 @@ lib/model/readers.dart
 lib/model/reading_status.dart
 lib/model/reconciliation.dart
 lib/model/refunded_expense.dart
+lib/model/reminder_input.dart
 lib/model/reminder_settings.dart
 lib/model/report_before.dart
 lib/model/report_income.dart
@@ -367,6 +399,7 @@ lib/model/transaction_split.dart
 lib/model/transaction_type.dart
 lib/model/trial_input.dart
 lib/model/two_factor_code.dart
+lib/model/two_factor_setup.dart
 lib/model/usual_spending.dart
 lib/model/vault_access.dart
 lib/model/vault_action.dart
