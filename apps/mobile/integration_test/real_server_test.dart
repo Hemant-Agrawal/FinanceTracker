@@ -222,6 +222,12 @@ void main() {
       }
       await _tap(tester, find.byType(FilledButton).hitTestable().last);
       await _until(tester, find.byTooltip(button));
+      if (button == 'Add investment') {
+        // Each investment is inside of its category. The chart above has the same words, but no button.
+        final category = find.widgetWithText(InkWell, kind);
+        await _bring(tester, category);
+        await _tap(tester, category);
+      }
       await _bring(tester, find.text('$name $kind'));
       await _tap(tester, find.text('$name $kind').first);
       await _until(tester, find.text('Change'));
