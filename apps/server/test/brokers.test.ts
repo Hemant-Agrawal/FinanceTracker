@@ -3,6 +3,7 @@ import type { Broker, BrokerReading } from '@richebutler/contract';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { codeCipher } from '@/auth';
 import { createAskBroker } from '@/broker-apis';
+import * as access from '@/core/access';
 import type { Actor } from '@/core/actor';
 import {
   brokerLogin,
@@ -21,12 +22,13 @@ import { setFeature } from '@/core/features';
 import { undoHoldingImport } from '@/core/holding-imports';
 import { getPortfolio } from '@/core/holdings';
 import { createAccount } from '@/core/ledger';
+import { createFamilySpace } from '@/core/spaces';
 import { changeSecret } from '@/core/secret-change';
 import { FieldCipher } from '@/core/secrets';
 import { addHandEntry, importTrades, previewTrades } from '@/core/stock-import';
 import type { Database } from '@/db/client';
 import { auditLog, brokerConnection } from '@/db/schema';
-import { createAdmin, createDatabase, createMember, privateSpace } from './helpers';
+import { APP_URL, createAdmin, createDatabase, createMember, privateSpace, tokenOf } from './helpers';
 
 const SECRET = 'test-secret-test-secret-test-secret';
 const SHARE = 10_000;
@@ -245,6 +247,21 @@ describe('a connected broker', () => {
     expect(JSON.stringify(await db.select().from(auditLog))).not.toMatch(/my-key|my-secret/);
     const { url } = await brokerLogin(db, cipher, actor, id, { state: 's', returnTo: RETURN });
     expect(url).toBe('https://kite.zerodha.com/connect/login?v=3&api_key=my-key&redirect_params=state%3Ds');
+  });
+
+  it('names the broker of an investment only to the person who connected it', async () => {
+    const { actor } = await person('uma');
+    const { actor: other } = await person('veer');
+    const family = await createFamilySpace(db, actor, 'Family');
+    const invite = await access.createInvite(db, actor, APP_URL, { spaceId: family.id, role: 'viewer' });
+    await access.acceptInvite(db, other, tokenOf(invite.url));
+    const newAccount = { spaceId: family.id, name: 'Shared', holder: null };
+    const { id } = await connectBroker(db, cipher, actor, { broker: 'indmoney', newAccount });
+    await importBroker(db, actor, id, list('2026-12-01', 50));
+    const seenBy = async (who: Actor) =>
+      (await getPortfolio(db, who, 'all')).holdings.map(item => [item.account, item.broker]);
+    expect(await seenBy(actor)).toEqual(Array(2).fill(['Shared', 'indmoney']));
+    expect(await seenBy(other)).toEqual(Array(2).fill(['Shared', null]));
   });
 
   it('makes an account for its shares when none is given', async () => {
