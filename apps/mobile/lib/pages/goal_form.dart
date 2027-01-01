@@ -114,7 +114,7 @@ class _GoalFormState extends ConsumerState<GoalForm> with Sending {
       onSave: accounts.hasValue && goals.hasValue ? () => _save(texts, free) : null,
       children: [
         if (_goal == null)
-          _Pills(
+          Pills(
             title: texts.goalsEmpty,
             children: [
               for (final (name, icon) in [
@@ -160,7 +160,7 @@ class _GoalFormState extends ConsumerState<GoalForm> with Sending {
           onChosen: (day) => setState(() => _day = day),
           onCleared: () => setState(() => _day = null),
         ),
-        _Pills(
+        Pills(
           children: [
             for (final (label, day) in [
               (texts.noRush, null),
@@ -296,20 +296,4 @@ class _GoalEntryFormState extends ConsumerState<GoalEntryForm> with Sending {
       ],
     );
   }
-}
-
-class _Pills extends StatelessWidget {
-  const _Pills({required this.children, this.title});
-
-  final String? title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      if (title != null) ...[Text(title!, style: context.styles.titleSmall), const SizedBox(height: 8)],
-      Wrap(spacing: 8, runSpacing: 8, children: children),
-    ],
-  );
 }

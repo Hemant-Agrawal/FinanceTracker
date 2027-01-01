@@ -4,6 +4,7 @@ import 'package:richebutler/providers/planning_provider.dart';
 import 'package:richebutler/providers/wealth_provider.dart';
 import 'package:richebutler/services/money_service.dart';
 import 'package:richebutler/services/planning_service.dart';
+import 'package:richebutler/services/wealth_service.dart';
 
 /// Changes something on the server, then has everything that could show it asked for again. One payment moves
 /// balances, budgets, bills, goals and net worth, so there is one list for all of them. What no page shows is not
@@ -18,6 +19,9 @@ class Changes {
 
   Future<void> planning(Future<void> Function(PlanningService service) change) =>
       _run(change(_ref.read(planningServiceProvider)));
+
+  Future<void> wealth(Future<void> Function(WealthService service) change) =>
+      _run(change(_ref.read(wealthServiceProvider)));
 
   Future<void> _run(Future<void> change) async {
     await change;
@@ -36,6 +40,15 @@ class Changes {
       goalEntriesProvider,
       netWorthProvider,
       worthHistoryProvider,
+      assetsProvider,
+      assetValuesProvider,
+      portfolioProvider,
+      holdingEntriesProvider,
+      taxProvider,
+      loansProvider,
+      loanStepsProvider,
+      loanPaymentsProvider,
+      prepaymentProvider,
     ]) {
       _ref.invalidate(provider);
     }

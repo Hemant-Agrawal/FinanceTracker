@@ -4,6 +4,9 @@ import type {
   AccountKind,
   AddedBy,
   ApiError,
+  Asset,
+  AssetKind,
+  AssetValue,
   Bill,
   BillKind,
   Budget,
@@ -19,7 +22,15 @@ import type {
   Frequency,
   Goal,
   GoalEntry,
+  Holding,
+  HoldingEntry,
+  HoldingEntryType,
+  HoldingKind,
+  LoanItem,
+  LoanPayment,
   LoanPaymentKind,
+  LoansPage,
+  LoanStep,
   Me,
   Member,
   Milestone,
@@ -28,6 +39,8 @@ import type {
   NetWorthPoint,
   NotificationCategory,
   Page,
+  Portfolio,
+  PrepaymentAnswer,
   PurchaseCheck,
   ReminderSettings,
   RewardKind,
@@ -37,6 +50,7 @@ import type {
   SpaceKind,
   SpaceRole,
   Tag,
+  TaxEstimate,
   TodaySummary,
   Transaction,
   TransactionType,
@@ -579,3 +593,215 @@ const goalEntry = named<GoalEntry>()(
   })
 );
 export const goalEntries = z.array(goalEntry);
+
+const hundredths = z.number().int().describe('In hundredths of a percent, so 850 is 8.5%.');
+const units = z.number().int().describe('In ten-thousandths, so 105000 is 10.5.');
+const unitPrice = z.number().int().describe('Rupees in ten-thousandths, so 1505000 is ₹150.50.');
+
+const assetKind = named<AssetKind>()(
+  'AssetKind',
+  z.enum([
+    'fd',
+    'rd',
+    'bonds',
+    'ppf',
+    'epf',
+    'nps',
+    'property',
+    'gold',
+    'vehicle',
+    'insurance',
+    'crypto',
+    'foreign',
+    'lent',
+    'other',
+    'home_loan',
+    'car_loan',
+    'personal_loan',
+    'education_loan',
+    'gold_loan',
+    'other_loan',
+  ])
+);
+const asset = named<Asset>()(
+  'Asset',
+  z.object({
+    accountId: text.describe('It has an account of its own.'),
+    spaceId: text,
+    spaceName: text,
+    name: text,
+    holder: text.nullable(),
+    canEdit: flag,
+    kind: assetKind,
+    value: paise.describe('The last typed value, with what moved since. Below zero for a loan.'),
+    valueDate: day,
+    moved: paise.describe('Moved in after the last typed value, less what was taken out.'),
+    invested: paise.nullable(),
+    gain: paise.nullable(),
+    maturesOn: day.nullable(),
+    maturityValue: paise.nullable(),
+    closedOn: day.nullable(),
+    provider: text.nullable().describe('Bank, insurer or lender.'),
+    rate: hundredths.nullable(),
+    monthly: paise.nullable().describe('The EMI of a loan, or what goes into a recurring deposit each month.'),
+    monthsLeft: count.nullable(),
+  })
+);
+export const assets = z.array(asset);
+export const createdAsset = named<{ accountId: string }>()('CreatedAsset', z.object({ accountId: text }));
+const assetValue = named<AssetValue>()('AssetValue', z.object({ date: day, value: paise, invested: paise.nullable() }));
+export const assetValues = z.array(assetValue);
+
+const holdingKind = named<HoldingKind>()('HoldingKind', z.enum(['fund', 'stock']));
+const yearlyReturn = z.number().nullable().describe('In percent a year (XIRR). Empty when it is not known.');
+const holding = named<Holding>()(
+  'Holding',
+  z.object({
+    id: text,
+    kind: holdingKind,
+    canEdit: flag,
+    spaceId: text,
+    spaceName: text,
+    accountId: text,
+    account: text,
+    holder: text.nullable(),
+    name: text,
+    isin: text.describe('An empty text when it is not known.'),
+    folio: text.describe('Last digits only. An empty text for stocks.'),
+    units,
+    price: unitPrice,
+    priceDate: day,
+    value: paise,
+    invested: paise.nullable().describe('What is still held has cost this. Empty when the history is not complete.'),
+    gain: paise.nullable(),
+    yearlyReturn,
+    statementTo: day,
+  })
+);
+export const portfolio = named<Portfolio>()(
+  'Portfolio',
+  z.object({
+    holdings: z.array(holding),
+    value: paise.describe('Everything, with what is typed in by hand.'),
+    invested: paise.nullable(),
+    gain: paise.nullable(),
+    yearlyReturn,
+    dailyPrices: flag.describe('Whether prices of funds are updated between statements.'),
+  })
+);
+const holdingEntryType = named<HoldingEntryType>()(
+  'HoldingEntryType',
+  z.enum([
+    'opening',
+    'buy',
+    'sip',
+    'switch_in',
+    'reinvest',
+    'bonus',
+    'split',
+    'sell',
+    'switch_out',
+    'reversal',
+    'payout',
+    'charge',
+  ])
+);
+const holdingEntry = named<HoldingEntry>()(
+  'HoldingEntry',
+  z.object({
+    id: text,
+    date: day,
+    type: holdingEntryType,
+    text,
+    amount: paise.nullable(),
+    units: units.nullable(),
+    price: unitPrice.nullable(),
+    byHand: flag.describe('Added by hand, so it can be removed on its own.'),
+  })
+);
+export const holdingEntries = z.array(holdingEntry);
+const taxPart = named<TaxEstimate['short']>()('TaxPart', z.object({ units, cost: paise, value: paise, gain: paise }));
+export const taxEstimate = named<TaxEstimate>()(
+  'TaxEstimate',
+  z.object({
+    short: taxPart,
+    long: taxPart,
+    shortRate: hundredths,
+    longRate: hundredths,
+    exempt: paise.describe('Long-term gain that is free of tax.'),
+    tax: paise,
+    left: paise.describe('What stays after tax.'),
+    next: named<NonNullable<TaxEstimate['next']>>()(
+      'TaxWait',
+      z.object({ date: day, units, gain: paise, saves: paise })
+    ).nullable(),
+  })
+);
+
+const loanPlan = named<NonNullable<LoanItem['plan']>>()('LoanPlan', z.object({ months: count, interest: paise }));
+const loanItem = named<LoanItem>()(
+  'LoanItem',
+  z.object({
+    accountId: text,
+    name: text,
+    spaceId: text,
+    kind: assetKind,
+    provider: text.nullable(),
+    owed: paise,
+    valueDate: day,
+    rate: hundredths.nullable(),
+    emi: paise.nullable(),
+    plan: loanPlan.nullable().describe('Empty when the rate or EMI is missing, or does not cover the interest.'),
+    endsOn: day.nullable(),
+    start: named<LoanItem['start']>()('LoanStart', z.object({ amount: paise, date: day })),
+  })
+);
+export const loansPage = named<LoansPage>()(
+  'LoansPage',
+  z.object({
+    loans: z.array(loanItem).describe('The dearest first.'),
+    spare: z
+      .array(
+        named<LoansPage['spare'][number]>()(
+          'SpareMoney',
+          z.object({ accountId: text, account: text, spaceId: text, amount: paise })
+        )
+      )
+      .describe('What could be paid now without an account running dry.'),
+  })
+);
+const loanStep = named<LoanStep>()('LoanStep', z.object({ date: day, interest: paise, principal: paise, left: paise }));
+export const loanSteps = z.array(loanStep);
+const loanPayment = named<LoanPayment>()(
+  'LoanPayment',
+  z.object({
+    id: text,
+    date: day,
+    description: text,
+    amount: paise,
+    kind: loanPaymentKind.nullable(),
+    canEdit: flag,
+  })
+);
+export const loanPayments = z.array(loanPayment);
+export const prepaymentAnswer = named<PrepaymentAnswer>()(
+  'PrepaymentAnswer',
+  z.object({
+    result: named<PrepaymentAnswer['result']>()(
+      'PrepaymentResult',
+      z.object({
+        now: loanPlan,
+        then: loanPlan,
+        emi: paise,
+        fee: paise,
+        saved: paise.describe('Interest saved, less the fee.'),
+        monthsSaved: count,
+      })
+    ),
+    later: z
+      .array(
+        named<PrepaymentAnswer['later'][number]>()('LaterPrepayment', z.object({ afterMonths: count, saved: paise }))
+      )
+      .describe('The same payment made now or later, to see what waiting costs.'),
+  })
+);

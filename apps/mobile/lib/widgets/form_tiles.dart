@@ -130,6 +130,7 @@ class DayTile extends StatelessWidget {
     required this.onChosen,
     this.onCleared,
     this.empty,
+    this.last,
     super.key,
   });
 
@@ -141,13 +142,16 @@ class DayTile extends StatelessWidget {
   /// What is said without a day.
   final String? empty;
 
+  /// The last day that makes sense, such as today for what has happened. Empty for no limit.
+  final Day? last;
+
   Future<void> _choose(BuildContext context) async {
     final now = DateTime.now();
     final chosen = await showDatePicker(
       context: context,
       initialDate: (day ?? Day.today()).forCalendar,
       firstDate: DateTime(1900),
-      lastDate: DateTime(now.year + 60, now.month, now.day, 12),
+      lastDate: last?.forCalendar ?? DateTime(now.year + 60, now.month, now.day, 12),
     );
     if (chosen != null) onChosen(Day.of(chosen));
   }

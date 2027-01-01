@@ -44,7 +44,25 @@ inputNames
   .add(input.goalInput, { id: 'GoalInput' })
   .add(input.finishedInput, { id: 'FinishedInput' })
   .add(input.goalEntryInput, { id: 'GoalEntryInput' })
+  .add(input.assetInput, { id: 'AssetInput' })
+  .add(input.assetInput.shape.target, { id: 'AssetTarget' })
+  .add(input.assetInput.shape.kind, { id: 'AssetKind' })
+  .add(input.assetDetailsInput, { id: 'AssetDetailsInput' })
+  .add(input.assetValueInput, { id: 'AssetValueInput' })
+  .add(input.closeInput, { id: 'CloseInput' })
+  .add(input.closeInput.shape.payout.unwrap(), { id: 'PayoutInput' })
+  .add(input.handInput, { id: 'HandInput' })
+  .add(input.handInput.shape.target, { id: 'HandTarget' })
+  .add(input.handInput.shape.entry, { id: 'HandEntryInput' })
+  .add(input.pricesInput, { id: 'PricesInput' })
+  .add(input.pricesInput.shape.prices.element, { id: 'PriceInput' })
+  .add(input.taxQuery.shape.kind.unwrap(), { id: 'TaxKind' })
+  .add(input.loanPaymentInput, { id: 'LoanPaymentInput' })
+  .add(input.prepaymentInput, { id: 'PrepaymentInput' })
+  .add(input.prepaymentInput.shape.keep, { id: 'PrepaymentKeep' })
   // These become single parameters, not classes.
+  .add(input.taxQuery, { id: 'TaxQuery' })
+  .add(input.todayOnlyQuery, { id: 'TodayOnlyQuery' })
   .add(input.spaceQuery, { id: 'SpaceQuery' })
   .add(input.todayQuery, { id: 'TodayQuery' })
   .add(input.usualQuery, { id: 'UsualQuery' })
@@ -86,6 +104,9 @@ const QUERY_NOTES: Record<string, string> = {
   range: 'Days spread evenly over this time, instead of whole months.',
   of: 'Everything, or only investments or loans.',
   holding: 'Only this fund or stock, by its id.',
+  incomeRate: 'Income tax rate in hundredths of a percent, for debt funds.',
+  used: 'Long-term gains already taken this financial year, in whole paise.',
+  amount: 'In whole paise.',
 };
 
 /** Leaves out what clients trip over, without saying anything that is not true. */
@@ -117,11 +138,21 @@ function tidy({ zodSchema, jsonSchema }: { zodSchema: z.core.$ZodTypes; jsonSche
  * Generators for Dart do not understand a choice between two.
  */
 function oneObject(jsonSchema: Json): void {
-  const choices = jsonSchema.anyOf as Schema[] | undefined;
+  const choices = (jsonSchema.anyOf ?? jsonSchema.oneOf) as Schema[] | undefined;
   if (!choices?.every(choice => choice.type === 'object' && choice.properties)) return;
   delete jsonSchema.anyOf;
+  delete jsonSchema.oneOf;
   jsonSchema.type = 'object';
-  jsonSchema.properties = Object.assign({}, ...choices.map(choice => choice.properties));
+  const properties = Object.assign({}, ...choices.map(choice => choice.properties)) as Record<string, Schema>;
+  // A word that says which kind it is differs between them.
+  for (const name of Object.keys(properties)) {
+    const given = choices.map(choice => (choice.properties as Record<string, Schema | undefined>)[name]);
+    const fields = given.filter(field => field !== undefined);
+    if (fields.length < 2 || !fields.every(field => field.enum)) continue;
+    const words = [...new Set(fields.flatMap(field => field.enum as string[]))];
+    properties[name] = { type: 'string', description: `One of ${words.join(', ')}.` };
+  }
+  jsonSchema.properties = properties;
   jsonSchema.required = choices[0]!.required!.filter(name => choices.every(choice => choice.required!.includes(name)));
 }
 
@@ -649,6 +680,213 @@ export const OPERATIONS: Operation[] = [
     answer: answer.netWorthPoints,
     errors: [400, 401, 403, 404],
   },
+  {
+    id: 'listAssets',
+    method: 'get',
+    path: '/api/assets',
+    tag: 'Wealth',
+    summary: 'Deposits, property, loans and everything else whose value is typed in',
+    query: input.spaceQuery,
+    status: 200,
+    answer: answer.assets,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'addAsset',
+    method: 'post',
+    path: '/api/assets',
+    tag: 'Wealth',
+    summary: 'Add something owned or a loan',
+    description: 'The `target` is either an account that holds nothing yet, or a new one.',
+    body: input.assetInput,
+    status: 201,
+    answer: answer.createdAsset,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'updateAsset',
+    method: 'put',
+    path: '/api/assets/{id}',
+    tag: 'Wealth',
+    summary: 'Replace the kind, rate and dates',
+    body: input.assetDetailsInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'removeAsset',
+    method: 'delete',
+    path: '/api/assets/{id}',
+    tag: 'Wealth',
+    summary: 'Remove what is known about it. Its account stays',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'listAssetValues',
+    method: 'get',
+    path: '/api/assets/{id}/values',
+    tag: 'Wealth',
+    summary: 'Every value someone entered, the newest first',
+    status: 200,
+    answer: answer.assetValues,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'setAssetValue',
+    method: 'post',
+    path: '/api/assets/{id}/values',
+    tag: 'Wealth',
+    summary: 'Enter what it is worth, or still owed, on a day',
+    body: input.assetValueInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'removeAssetValue',
+    method: 'delete',
+    path: '/api/assets/{id}/values/{date}',
+    tag: 'Wealth',
+    summary: 'Remove the value of a day',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'closeAsset',
+    method: 'post',
+    path: '/api/assets/{id}/close',
+    tag: 'Wealth',
+    summary: 'Mark it as closed or paid off',
+    body: input.closeInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'reopenAsset',
+    method: 'post',
+    path: '/api/assets/{id}/reopen',
+    tag: 'Wealth',
+    summary: 'Take closing back',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'getPortfolio',
+    method: 'get',
+    path: '/api/investments',
+    tag: 'Wealth',
+    summary: 'Mutual funds and stocks, and what everything invested is worth',
+    query: input.spaceQuery,
+    status: 200,
+    answer: answer.portfolio,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listHoldingEntries',
+    method: 'get',
+    path: '/api/investments/holdings/{id}',
+    tag: 'Wealth',
+    summary: 'Purchases, sales and payouts of a fund or stock',
+    status: 200,
+    answer: answer.holdingEntries,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'getHoldingTax',
+    method: 'get',
+    path: '/api/investments/holdings/{id}/tax',
+    tag: 'Wealth',
+    summary: 'What selling now would cost in tax. An estimate',
+    query: input.taxQuery,
+    status: 200,
+    answer: answer.taxEstimate,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'addHoldingEntry',
+    method: 'post',
+    path: '/api/investments/entries',
+    tag: 'Wealth',
+    summary: 'Add a purchase, sale, split, bonus or dividend by hand',
+    description:
+      'The `target` is either a `holdingId`, or an `accountId` and `symbol` for a new stock. Buying and selling need `units` and `price`, a split or bonus `from` and `to`, and a payout the `amount`.',
+    body: input.handInput,
+    status: 201,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'removeHoldingEntry',
+    method: 'delete',
+    path: '/api/investments/holdings/{id}/entries/{entryId}',
+    tag: 'Wealth',
+    summary: 'Remove what was added by hand',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'setPrices',
+    method: 'put',
+    path: '/api/investments/prices',
+    tag: 'Wealth',
+    summary: 'Enter prices of stocks',
+    body: input.pricesInput,
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listLoans',
+    method: 'get',
+    path: '/api/loans',
+    tag: 'Wealth',
+    summary: 'Loans, what they still cost, and what could be paid extra',
+    query: input.todayQuery,
+    status: 200,
+    answer: answer.loansPage,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listLoanSteps',
+    method: 'get',
+    path: '/api/loans/{id}/steps',
+    tag: 'Wealth',
+    summary: 'Every EMI that is still to come',
+    query: input.todayOnlyQuery,
+    status: 200,
+    answer: answer.loanSteps,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listLoanPayments',
+    method: 'get',
+    path: '/api/loans/{id}/payments',
+    tag: 'Wealth',
+    summary: 'What was paid into a loan',
+    status: 200,
+    answer: answer.loanPayments,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'checkPrepayment',
+    method: 'post',
+    path: '/api/loans/{id}/prepayment',
+    tag: 'Wealth',
+    summary: 'What paying extra would save. Changes nothing',
+    body: input.prepaymentInput,
+    status: 200,
+    answer: answer.prepaymentAnswer,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'setLoanPayment',
+    method: 'put',
+    path: '/api/transactions/{id}/loan-payment',
+    tag: 'Transactions',
+    summary: 'Say that a transaction paid a loan, or that it did not',
+    description: 'A `kind` of null takes back what was said.',
+    body: input.loanPaymentInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
 ];
 
 const ERRORS: Record<number, [name: string, description: string]> = {
@@ -675,7 +913,10 @@ function describeOperation(operation: Operation, sent: Record<string, Schema>): 
         in: 'path',
         required: true,
         // The login library makes the ids of people, and they are no UUIDs.
-        schema: { type: 'string', ...(name !== 'userId' && { format: 'uuid' }) },
+        schema: {
+          type: 'string',
+          ...(name === 'date' ? { pattern: '^\\d{4}-\\d{2}-\\d{2}$' } : name !== 'userId' && { format: 'uuid' }),
+        },
       })),
       ...Object.entries(fields?.properties ?? {}).map(([name, schema]) =>
         parameterOf(name, query!.shape[name] as z.ZodType, schema, fields?.required?.includes(name) ?? false)

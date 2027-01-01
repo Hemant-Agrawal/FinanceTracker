@@ -133,12 +133,21 @@ class Section extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 48),
           child: Padding(
             padding: const EdgeInsets.only(left: Sizes.side, right: 8),
-            child: Row(
-              children: [
-                Expanded(child: Heading(title, style: context.styles.titleMedium)),
-                ?action,
-              ],
-            ),
+            child: context.hasLargeText && action != null
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 12),
+                      Heading(title, style: context.styles.titleMedium),
+                      action!,
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Expanded(child: Heading(title, style: context.styles.titleMedium)),
+                      ?action,
+                    ],
+                  ),
           ),
         ),
         for (final child in children) ...[const Divider(), child],

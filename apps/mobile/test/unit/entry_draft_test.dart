@@ -30,8 +30,9 @@ void main() {
   });
 
   test('offers investments and loans only for moved money', () {
-    final all = [other('funds', 'investment'), other('loan', 'loan'), ...accounts];
-    expect(draft.among(all).usable, hasLength(accounts.length));
+    final daily = accounts.where((account) => account.holds == null).toList();
+    final all = [other('funds', 'investment'), other('loan', 'loan'), ...daily];
+    expect(draft.among(all).usable, hasLength(daily.length));
     expect(draft.copyWith(type: EntryType.transfer).among(all).usable, hasLength(all.length));
   });
 

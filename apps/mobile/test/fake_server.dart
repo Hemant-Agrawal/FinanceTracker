@@ -35,11 +35,15 @@ class FakeServer {
   static const space = '01890000-0000-7000-8000-000000000001';
   static const bank = '01890000-0000-7000-8000-00000000000a';
   static const card = '01890000-0000-7000-8000-00000000000b';
+  static const demat = '01890000-0000-7000-8000-00000000000e';
+  static const loan = '01890000-0000-7000-8000-00000000000f';
   static const dollars = '01890000-0000-7000-8000-00000000000c';
 
   final accounts = <Map<String, Object?>>[
     account(bank, 'HDFC Savings', 'bank', 12500050),
     account(card, 'ICICI Credit Card', 'card', -845000),
+    {...account(demat, 'Zerodha', 'investment', 3956250), 'holds': 'stock'},
+    {...account(loan, 'Home loan', 'loan', -240000000), 'holds': 'home_loan'},
     account(
       dollars,
       'Travel dollars',
@@ -144,7 +148,11 @@ class FakeServer {
     final cookies = (request.headers['cookie'] ?? '').split('; ');
     final body = request.body.isEmpty ? null : jsonDecode(request.body) as Map<String, Object?>;
     // Only a budget for everything has an empty category.
-    final given = {...?body}..removeWhere((key, _) => path == '/api/budgets' && key == 'category');
+    // So has what someone does not know about an investment.
+    final given = {...?body}
+      ..removeWhere((key, _) => path == '/api/budgets' && key == 'category')
+      ..removeWhere((key, _) => path.startsWith('/api/assets') && _mayBeEmpty.contains(key))
+      ..removeWhere((key, _) => path.endsWith('/loan-payment') && key == 'kind');
     if (given.values.contains(null)) return refuse(400, 'null is not allowed');
 
     switch (path) {
@@ -197,6 +205,14 @@ class FakeServer {
           {'date': '2026-$month-28', 'owned': owned, 'owed': 845000},
       ]),
       _ when path.startsWith('/api/bills') => _bill(request.method, path.substring('/api/bills'.length), body),
+      _ when path.startsWith('/api/assets') => _asset(request.method, path.substring('/api/assets'.length), body),
+      _ when path.startsWith('/api/investments') => _invest(
+        request.method,
+        path.substring('/api/investments'.length),
+        body,
+      ),
+      _ when path.startsWith('/api/loans') => _loan(request.method, path.substring('/api/loans'.length), body),
+      ('PUT', _) when path.endsWith('/loan-payment') => http.Response('', 204),
       _ when path.startsWith('/api/goals') => _goal(request.method, path.substring('/api/goals'.length), body),
       ('GET', '/api/calendar') => json(_calendar(request.url.queryParameters)),
       ('GET', '/api/calendar/milestones') => json([
@@ -482,6 +498,222 @@ class FakeServer {
     return http.Response('', 204);
   }
 
+  static const _mayBeEmpty = {'maturesOn', 'maturityValue', 'invested', 'payout'};
+
+  late List<Map<String, Object?>> assets = [
+    asset('deposit', 'SBI deposit', 'fd', 52500000, invested: 50000000, rate: 710, maturesOn: _in(200)),
+    asset('flat', 'Flat in Pune', 'property', 150000000),
+    asset('old', 'Old deposit', 'fd', 0, closedOn: _in(-90)),
+    asset(loan, 'Home loan', 'home_loan', -240000000, rate: 850, monthly: 2500000, provider: 'SBI'),
+    asset('bike', 'Scooter loan', 'car_loan', 0, rate: 1050, closedOn: _in(-400)),
+  ];
+
+  static Map<String, Object?> asset(
+    String id,
+    String name,
+    String kind,
+    int value, {
+    int? invested,
+    int? rate,
+    int? monthly,
+    String? provider,
+    String? maturesOn,
+    String? closedOn,
+  }) => {
+    'accountId': id,
+    'spaceId': space,
+    'spaceName': 'Private',
+    'name': name,
+    'holder': null,
+    'canEdit': true,
+    'kind': kind,
+    'value': value,
+    'valueDate': _in(-30),
+    'moved': name == 'Home loan' ? 2000000 : 0,
+    'invested': invested,
+    'gain': invested == null ? null : value - invested,
+    'maturesOn': maturesOn,
+    'maturityValue': maturesOn == null ? null : 54000000,
+    'closedOn': closedOn,
+    'provider': provider,
+    'rate': rate,
+    'monthly': monthly,
+    'monthsLeft': null,
+  };
+
+  http.Response _asset(String method, String path, Map<String, Object?>? body) {
+    final [_, ...parts] = path.split('/');
+    switch ((method, parts)) {
+      case ('GET', []):
+        return json(assets);
+      case ('GET', [_, 'values']):
+        return json([
+          {'date': _in(-30), 'value': 52500000, 'invested': 50000000},
+          {'date': _in(-300), 'value': 50000000, 'invested': 50000000},
+        ]);
+      case ('POST', []):
+        final target = body!['target']! as Map<String, Object?>;
+        if (target.values.contains(null)) return refuse(400, 'null is not allowed');
+        assets = [...assets, asset('new', '${target['name']}', '${body['kind']}', body['value']! as int)];
+        return json({'accountId': 'new'}, 201);
+      case ('DELETE', [final id]):
+        assets = assets.where((row) => row['accountId'] != id).toList();
+      case ('POST', [final id, 'close' || 'reopen']):
+        assets = [
+          for (final row in assets)
+            row['accountId'] == id ? {...row, 'closedOn': parts.last == 'close' ? body!['date'] : null} : row,
+        ];
+      case ('PUT', [_]) || ('POST', [_, 'values']) || ('DELETE', [_, 'values', _]):
+        break;
+      default:
+        return refuse(404, 'Not found');
+    }
+    return http.Response('', 204);
+  }
+
+  static Map<String, Object?> holding(String id, String name, String kind, int units, int price, int invested) {
+    final value = units * price ~/ 1000000;
+    return {
+      'id': id,
+      'kind': kind,
+      'canEdit': true,
+      'spaceId': space,
+      'spaceName': 'Private',
+      'accountId': kind == 'fund' ? fund : demat,
+      'account': kind == 'fund' ? 'Groww' : 'Zerodha',
+      'holder': null,
+      'name': name,
+      'isin': 'INF000000001',
+      'folio': kind == 'fund' ? '4821' : '',
+      'units': units,
+      'price': price,
+      'priceDate': _in(-1),
+      'value': value,
+      'invested': invested,
+      'gain': value - invested,
+      'yearlyReturn': 12.4,
+      'statementTo': _in(-20),
+    };
+  }
+
+  http.Response _invest(String method, String path, Map<String, Object?>? body) {
+    final [_, ...parts] = path.split('/');
+    switch ((method, parts)) {
+      case ('GET', []):
+        final holdings = [
+          holding('index', 'Nifty 50 Index Fund, Direct Growth', 'fund', 4123450, 1856700, 6500000),
+          holding('infy', 'INFY', 'stock', 250000, 15825000, 3200000),
+        ];
+        final value = holdings.fold(202500000, (sum, row) => sum + (row['value']! as int));
+        return json({
+          'holdings': holdings,
+          'value': value,
+          'invested': 209700000,
+          'gain': value - 209700000,
+          'yearlyReturn': 11.9,
+          'dailyPrices': true,
+        });
+      case ('GET', ['holdings', _]):
+        return json([
+          for (final (id, days, type, amount, units) in [
+            ('h3', -10, 'payout', 45000, null),
+            ('h2', -40, 'split', null, 200000),
+            ('h1', -400, 'buy', 3200000, 50000),
+          ])
+            {
+              'id': id,
+              'date': _in(days),
+              'type': type,
+              'text': type == 'payout' ? 'Interim dividend' : '',
+              'amount': amount,
+              'units': units,
+              'price': null,
+              'byHand': type == 'split',
+            },
+        ]);
+      case ('GET', ['holdings', _, 'tax']):
+        Map<String, Object?> part(int gain) => {
+          'units': 100000,
+          'cost': 2000000,
+          'value': 2000000 + gain,
+          'gain': gain,
+        };
+        return json({
+          'short': part(300000),
+          'long': part(900000),
+          'shortRate': 2080,
+          'longRate': 1300,
+          'exempt': 900000,
+          'tax': 62400,
+          'left': 39500000,
+          'next': {'date': _in(40), 'units': 100000, 'gain': 300000, 'saves': 62400},
+        });
+      case ('POST', ['entries']):
+        return http.Response('', 201);
+      case ('PUT', ['prices']) || ('DELETE', ['holdings', _, 'entries', _]):
+        return http.Response('', 204);
+    }
+    return refuse(404, 'Not found');
+  }
+
+  http.Response _loan(String method, String path, Map<String, Object?>? body) {
+    final [_, ...parts] = path.split('/');
+    switch ((method, parts)) {
+      case ('GET', []):
+        return json({
+          'loans': [
+            {
+              'accountId': loan,
+              'name': 'Home loan',
+              'spaceId': space,
+              'kind': 'home_loan',
+              'provider': 'SBI',
+              'owed': 240000000,
+              'valueDate': _in(-30),
+              'rate': 850,
+              'emi': 2500000,
+              'plan': {'months': 163, 'interest': 165000000},
+              'endsOn': _in(4960),
+              'start': {'amount': 300000000, 'date': _in(-700)},
+            },
+          ],
+          'spare': [
+            {'accountId': bank, 'account': 'HDFC Savings', 'spaceId': space, 'amount': 5000000},
+          ],
+        });
+      case ('GET', [_, 'steps']):
+        return json([
+          for (var i = 1; i <= 163; i++)
+            {
+              'date': _in(i * 30),
+              'interest': 1700000 - i * 10000,
+              'principal': 800000 + i * 10000,
+              'left': 240000000 - i * 1470000,
+            },
+        ]);
+      case ('GET', [_, 'payments']):
+        return json([
+          {'id': 'p1', 'date': _in(-30), 'description': 'EMI', 'amount': 2500000, 'kind': 'emi', 'canEdit': true},
+        ]);
+      case ('POST', [_, 'prepayment']):
+        final once = body!['once']! as int;
+        return json({
+          'result': {
+            'now': {'months': 163, 'interest': 165000000},
+            'then': {'months': 155, 'interest': 165000000 - once * 2},
+            'emi': 2500000,
+            'fee': 0,
+            'saved': once * 2,
+            'monthsSaved': 8,
+          },
+          'later': [
+            for (final months in [0, 12, 24]) {'afterMonths': months, 'saved': once * 2 - months * 100000},
+          ],
+        });
+    }
+    return refuse(404, 'Not found');
+  }
+
   http.Response _removeBudget(String id) {
     budgets = budgets.where((row) => row['id'] != id).toList();
     return http.Response('', 204);
@@ -565,7 +797,7 @@ class FakeServer {
     'spaces': [
       {'id': space, 'name': 'Private', 'kind': 'private', 'role': 'owner'},
     ],
-    'features': {'bills': hasPlans, 'budgets': hasPlans, 'goals': hasPlans},
+    'features': {'bills': hasPlans, 'budgets': hasPlans, 'goals': hasPlans, 'investments': hasPlans},
     'muted': <String>[],
     'reminders': {'timezone': 'Asia/Kolkata', 'hour': 8, 'email': false, 'showAmounts': false},
     'country': 'IN',

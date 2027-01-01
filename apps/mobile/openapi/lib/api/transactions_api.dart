@@ -528,6 +528,70 @@ class TransactionsApi {
     return null;
   }
 
+  /// Say that a transaction paid a loan, or that it did not
+  ///
+  /// A `kind` of null takes back what was said.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  ///
+  /// * [LoanPaymentInput] loanPaymentInput (required):
+  Future<Response> setLoanPaymentWithHttpInfo(
+    String id,
+    LoanPaymentInput loanPaymentInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/transactions/{id}/loan-payment'.replaceAll('{id}', id);
+
+    // ignore: prefer_final_locals
+    Object? postBody = loanPaymentInput;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'PUT',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Say that a transaction paid a loan, or that it did not
+  ///
+  /// A `kind` of null takes back what was said.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  ///
+  /// * [LoanPaymentInput] loanPaymentInput (required):
+  Future<void> setLoanPayment(
+    String id,
+    LoanPaymentInput loanPaymentInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await setLoanPaymentWithHttpInfo(
+      id,
+      loanPaymentInput,
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
   /// Replace a transaction
   ///
   /// Send every field again, also those that stay the same. Only tags stay when they are left out.
