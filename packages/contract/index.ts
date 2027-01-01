@@ -1545,6 +1545,15 @@ export interface Reconciliation {
   balance: Minor;
 }
 
+/** The newest balance that a bank message printed, next to what the app has. In rupees. */
+export interface BankBalance {
+  accountId: string;
+  date: Day;
+  bank: Paise;
+  app: Paise;
+  agrees: boolean;
+}
+
 /** Sorts what comes in by itself. The rule with the longest text wins. */
 export interface Rule {
   id: string;

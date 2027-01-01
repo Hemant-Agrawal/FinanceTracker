@@ -5,6 +5,7 @@ import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/pages/account_checks.dart';
 import 'package:richebutler/pages/account_form.dart';
 import 'package:richebutler/pages/asset_page.dart';
+import 'package:richebutler/pages/card_bill.dart';
 import 'package:richebutler/pages/entry_page.dart';
 import 'package:richebutler/pages/loan_page.dart';
 import 'package:richebutler/pages/transactions_page.dart';
@@ -120,9 +121,11 @@ class _Head extends ConsumerWidget {
                 ),
               ),
               if (account.foreign != null) _Worth(account),
+              if (account.kind == AccountKind.card) CardBillPart(account),
             ],
           ),
         ),
+        if (account.kind == AccountKind.card && account.foreign == null) CardLinks(account),
         Pills(
           children: [
             ..._vaultPills(context, ref, texts),

@@ -242,10 +242,13 @@ class DatedRow extends StatelessWidget {
 
 /// A row that leads to another page.
 class LinkPanel extends StatelessWidget {
-  const LinkPanel({required this.icon, required this.label, required this.onTap, super.key});
+  const LinkPanel({required this.icon, required this.label, required this.onTap, this.about, super.key});
 
   final IconData icon;
   final String label;
+
+  /// The most important thing on that page, below its name.
+  final Widget? about;
   final VoidCallback onTap;
 
   @override
@@ -259,7 +262,15 @@ class LinkPanel extends StatelessWidget {
           children: [
             Icon(icon, size: 18, color: context.colors.muted),
             const SizedBox(width: 12),
-            Expanded(child: Text(label, style: context.styles.titleSmall)),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: context.styles.titleSmall),
+                  ?about,
+                ],
+              ),
+            ),
             Icon(LucideIcons.chevronRight, size: 16, color: context.colors.muted),
           ],
         ),
@@ -327,6 +338,7 @@ class WordField extends StatelessWidget {
     this.maxLength = 80,
     this.keyboard,
     this.isPrivate = false,
+    this.lines = 1,
     super.key,
   });
 
@@ -340,6 +352,9 @@ class WordField extends StatelessWidget {
   /// For numbers of cards and the like, which a keyboard must neither change nor learn.
   final bool isPrivate;
 
+  /// How many lines there is room for at first. With more than one, it grows with what is typed.
+  final int lines;
+
   @override
   Widget build(BuildContext context) => MergeSemantics(
     child: Column(
@@ -350,6 +365,8 @@ class WordField extends StatelessWidget {
         TextField(
           controller: controller,
           maxLength: maxLength,
+          minLines: lines,
+          maxLines: lines == 1 ? 1 : null,
           keyboardType: keyboard,
           autocorrect: !isPrivate,
           enableSuggestions: !isPrivate,

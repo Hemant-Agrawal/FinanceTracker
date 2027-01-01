@@ -326,7 +326,7 @@ export const sharedInput = z.union([
       z.object({ type: z.literal('exact'), parts }),
       z.object({
         type: z.literal('parts'),
-        parts: z.array(z.object({ personId, value: z.number().int().min(0).max(1000) })).max(100),
+        parts: parts.refine(list => list.every(({ value }) => value <= 1000), 'Use at most 1,000 parts.'),
       }),
     ]),
     accountId: accountId.nullable(),
@@ -336,7 +336,8 @@ export const sharedInput = z.union([
 ]);
 export const ownMoneyInput = z.union([
   z.object({ transactionId: z.uuid('Choose a transaction.') }),
-  z.object({ accountId: accountId.nullable() }),
+  // Strict, so that a wrong transaction is never read as no account at all.
+  z.strictObject({ accountId: accountId.nullable().default(null) }),
 ]);
 export const cashInput = z.object({ balance: paise });
 

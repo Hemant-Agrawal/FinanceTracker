@@ -273,6 +273,9 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 - Codes, offers, requests and failed payments are ignored. Anything else that is not understood is ignored too, and nothing is made up.
 - The first message about new last digits asks for the account, and then remembers it. One about a day that was already checked against the bank waits until the account is unlocked.
 - A payment that was already typed by hand, of the same amount and within a day, is not added again.
+- Many banks print what is left in the account. The newest such balance of a bank account is kept, and compared with the app each time (`core/bank-balances.ts`). When they differ, the account says so. Nothing is corrected by itself, and no day is locked by it.
+- It also agrees when the app had that balance at any moment of that day, because the day goes on after a message. A limit left on a card is no balance and is left out.
+- There is no direct connection to banks. India's Account Aggregator network only gives data to companies under a financial regulator, and its rules for looking at one's own data forbid passing it on by itself. Checked in December 2026.
 
 ## Bank mail from Gmail
 
@@ -317,7 +320,7 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 
 `apps/mobile` is an app for Android and iOS, made with Flutter. It talks to one server that the person types in, and needs no other service.
 
-- The first version has the server address, login with two-factor and backup codes, Today, accounts, the list of transactions with search and filters, and adding, changing and deleting one. The other sections of the browser follow one by one, and open from the menu behind the picture of the person: budgets and net worth are there. What only an admin of the server needs stays in the browser. So do, until their turn comes: passkeys, adding accounts, choosing a first password, undoing a delete.
+- The first version has the server address, login with two-factor and backup codes, Today, accounts, the list of transactions with search and filters, and adding, changing and deleting one. The other sections of the browser follow one by one, and open from the menu behind the picture of the person: budgets, bills, the calendar, goals, net worth, investments, loans, splitting, family and friends, and the family handover are there. Cards, bank details and rewards open from the accounts. What only an admin of the server needs stays in the browser. So do, until their turn comes: reports, importing statements, categories and rules, and the settings of a person, such as passkeys.
 - Rules stay on the server. The app shows what it returns, and only checks whether something was typed.
 - It logs in like the web app, with the same session cookie. That is in the Keychain of iOS or encrypted with the Keystore of Android, and left out of backups. It is only ever sent to the address that was typed first, and to the one in the home network below. Changes carry the address the server goes by as `Origin`, because the server refuses them otherwise.
 - An address without `https://` is tried with encryption first. Plain http is allowed, because a server at home often has no certificate, and the login page warns about it. An invalid certificate is an error and never a reason to fall back to http.

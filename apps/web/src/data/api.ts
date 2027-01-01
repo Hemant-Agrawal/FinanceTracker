@@ -95,6 +95,7 @@ import type {
   EmailSetup,
   EmailTemplate,
   ReaderSettings,
+  BankBalance,
   Reconciliation,
   ReminderSettings,
   ReportPeriod,
@@ -416,6 +417,16 @@ export const useBalanceAt = (accountId: string, date: Day) =>
     queryFn: () => request<Reconciliation>('GET', `/accounts/${accountId}/balance?${new URLSearchParams({ date })}`),
     enabled: date !== '',
   });
+
+/** What the banks' own messages say is in each account. */
+export function useBankBalances() {
+  const { features } = useCurrentUser();
+  return useQuery({
+    queryKey: ['bank-balances'],
+    queryFn: () => request<BankBalance[]>('GET', '/bank-balances'),
+    enabled: features.messages,
+  });
+}
 
 export const useCurrencies = (enabled = true) =>
   useQuery({ enabled, queryKey: ['currencies'], queryFn: () => request<Currency[]>('GET', '/currencies') });

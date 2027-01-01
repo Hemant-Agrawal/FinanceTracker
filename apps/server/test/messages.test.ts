@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Actor } from '@/core/actor';
+import { listBankBalances } from '@/core/bank-balances';
 import { readMessage } from '@/core/bank-message';
 import { createAccount, listAccounts, listTransactions } from '@/core/ledger';
 import * as messages from '@/core/messages';
@@ -360,5 +361,78 @@ describe('receiving them', () => {
     const ai: Actor = { ...actor, via: 'ai' };
     await expect(messages.addMessageKey(db, ai, APP_URL, 'x')).rejects.toThrow('AI');
     await expect(messages.listWaiting(db, ai)).rejects.toThrow('AI');
+  });
+});
+
+describe('the balance a message prints', () => {
+  let db: Database;
+  let admin: Actor;
+
+  beforeAll(async () => {
+    ({ db } = await createDatabase());
+    admin = await createAdmin(db);
+  });
+
+  async function person(name: string) {
+    const actor = await createMember(db, admin, name);
+    const bank = await openAccount(db, actor, await privateSpace(db, actor), 'Bank', 1000_00);
+    await messages.setEndings(db, actor, bank, ['1234']);
+    let minute = 0;
+    const send = async (text: string) =>
+      (await messages.receiveMessage(db, actor, text, new Date(Date.UTC(2026, 11, 28, 6, minute++)))).status;
+    const found = async () => (await listBankBalances(db, actor))[0];
+    return { actor, bank, send, found };
+  }
+  const paid = (amount: number, left: number, day = '28-12-26') =>
+    `Rs.${amount}.00 debited from A/c XX1234 on ${day} to VPA tea${amount}@upi. Avl Bal Rs ${left}.00`;
+
+  it('agrees, then notices a missing payment, and is content once it is there', async () => {
+    const { actor, bank, send, found } = await person('hari');
+    expect(await found()).toBeUndefined();
+    await send(paid(100, 900));
+    expect(await found()).toEqual({ accountId: bank, date: TODAY, bank: 900_00, app: 900_00, agrees: true });
+    // The bank took 50 in between, without a message.
+    await send(paid(200, 650));
+    expect(await found()).toMatchObject({ bank: 650_00, app: 700_00, agrees: false });
+    const { addEntry } = await import('@/core/ledger');
+    const missing = { type: 'expense' as const, accountId: bank, amount: 50_00, category: 'Fun', date: TODAY };
+    await addEntry(db, actor, { ...missing, description: 'Bank fee' });
+    expect(await found()).toMatchObject({ agrees: true });
+    // The day goes on, and that is no mistake of the balance from before.
+    await addEntry(db, actor, { ...missing, amount: 5_00, description: 'Tea' });
+    expect(await found()).toMatchObject({ app: 645_00, agrees: true });
+  });
+
+  it('takes a message that only names the balance, and keeps the newest', async () => {
+    const { send, found } = await person('indu');
+    expect(await send('Avl Bal in A/c XX1234 as of 28-12-26 is Rs 990.00')).toBe('noted');
+    expect(await found()).toMatchObject({ bank: 990_00, agrees: false });
+    expect(await send('Avl Bal in A/c XX1234 as of 27-12-26 is Rs 5.00')).toBe('noted');
+    expect(await found()).toMatchObject({ bank: 990_00 });
+    expect(await send('Avl Bal in A/c XX9999 as of 28-12-26 is Rs 5.00')).toBe('ignored');
+  });
+
+  it('remembers it while the message waits for its account', async () => {
+    const { actor, bank, send, found } = await person('jaya');
+    await messages.setEndings(db, actor, bank, []);
+    await send(paid(100, 900));
+    await send(paid(200, 700));
+    expect(await found()).toBeUndefined();
+    const [first] = await messages.listWaiting(db, actor);
+    await messages.placeMessage(db, actor, first!.id, bank);
+    expect(await found()).toMatchObject({ bank: 700_00, agrees: true });
+    await messages.setEndings(db, actor, bank, ['9999']);
+    expect(await found()).toBeUndefined();
+  });
+
+  it('is silent for a checked day, other people and cards', async () => {
+    const { actor, bank, send, found } = await person('kiran');
+    const stranger = await person('lata');
+    await send(paid(100, 800));
+    expect(await found()).toMatchObject({ agrees: false });
+    expect(await stranger.found()).toBeUndefined();
+    const { balance } = await balanceAt(db, actor, bank, TODAY);
+    await lockAccount(db, actor, bank, { date: TODAY, balance });
+    expect(await found()).toBeUndefined();
   });
 });

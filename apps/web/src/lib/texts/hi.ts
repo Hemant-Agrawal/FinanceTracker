@@ -3522,6 +3522,12 @@ export default {
   'The settings of this server decide this. Change it there.': 'इसे इस सर्वर की सेटिंग तय करती है। वहीं बदलें।',
   'Decided by {name} in the settings of this server.': 'इस सर्वर की सेटिंग में {name} से तय है।',
   '₹1,25,000 a year is free, over everything you sell.': 'साल में ₹1,25,000 टैक्स मुक्त हैं, आप जो भी बेचें उस सब पर।',
+  'A message from your bank said {bank} on {day}. The app agrees.': 'आपके बैंक के मैसेज में {day} को {bank} था। ऐप में भी यही है।',
+  'A message from your bank said {bank} on {day}, but the app has {app}. A payment may be missing, or there twice. {link}':
+    'आपके बैंक के मैसेज में {day} को {bank} था, लेकिन ऐप में {app} है। शायद कोई भुगतान छूट गया है या दो बार है। {link}',
+  'Not what your bank says': 'बैंक से अलग',
+  'The last message from your bank named another balance. Open the account to compare.':
+    'आपके बैंक के पिछले मैसेज में बैलेंस अलग था। मिलाने के लिए खाता खोलें।',
   'Bank mail': 'बैंक के ईमेल',
   'Set up bank mail': 'बैंक के ईमेल सेट करें',
   'Your bank sends an email for each payment. This server looks for them in your Gmail every 15 minutes and writes the payments down. It may only read, asks for nothing but mail of banks and investment statements, and keeps the payment but not the mail.':

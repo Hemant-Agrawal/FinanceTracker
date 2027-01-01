@@ -1,8 +1,16 @@
 import type { Account, AccountKind, VaultItem } from '@richebutler/contract';
-import { ChevronRight, CreditCard, Landmark, Plus, Share2, TrendingUp } from 'lucide-react';
+import { ChevronRight, CreditCard, Landmark, Plus, Share2, TrendingUp, TriangleAlert } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { useAccounts, useAddAccount, useAssets, useCurrencies, useCurrentUser, useVault } from '@/data/api';
+import {
+  useAccounts,
+  useAddAccount,
+  useAssets,
+  useBankBalances,
+  useCurrencies,
+  useCurrentUser,
+  useVault,
+} from '@/data/api';
 import { lookOf, ACCOUNT_KINDS } from '@/lib/account-look';
 import { today } from '@/lib/date';
 import { currencyName, parseMoney, parseRate, typedRate } from '@/lib/money';
@@ -228,6 +236,7 @@ function pageOf({ id, kind, holds }: Account, hasPages: boolean): string {
 function AccountRow({ item, ending, badge }: AccountRowProps) {
   const { features } = useCurrentUser();
   const look = lookOf(item);
+  const differs = useBankBalances().data?.some(found => found.accountId === item.id && !found.agrees);
   const due = useCardDues().get(item.id)?.nextDue;
   const emi = useAssets('all').data?.find(asset => asset.accountId === item.id && item.kind === 'loan')?.monthly;
   return (
@@ -237,6 +246,15 @@ function AccountRow({ item, ending, badge }: AccountRowProps) {
         <p className="flex items-center gap-2">
           <span className="truncate font-semibold">{item.name}</span>
           {badge}
+          {differs && (
+            <Badge
+              isDue
+              small
+              icon={TriangleAlert}
+              label={t('Not what your bank says')}
+              title={t('The last message from your bank named another balance. Open the account to compare.')}
+            />
+          )}
         </p>
         <p className="text-small text-muted">
           {look.label}

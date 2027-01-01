@@ -222,3 +222,24 @@ Future<bool> confirm(BuildContext context, {required String title, required Stri
   );
   return isSure ?? false;
 }
+
+/// Says what was done, with the way back while it can be seen.
+void showUndo(ScaffoldMessengerState messenger, Texts texts, String text, Future<void> Function() undo) => messenger
+  ..clearSnackBars()
+  ..showSnackBar(
+    SnackBar(
+      content: Text(text),
+      duration: const Duration(seconds: 8),
+      persist: false,
+      action: SnackBarAction(
+        label: texts.undo,
+        onPressed: () async {
+          try {
+            await undo();
+          } on Exception catch (failure) {
+            messenger.showSnackBar(SnackBar(content: Text(failureText(texts, failure))));
+          }
+        },
+      ),
+    ),
+  );

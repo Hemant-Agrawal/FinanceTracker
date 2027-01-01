@@ -54,6 +54,9 @@ extension type const Day(String value) implements String {
   String long(String locale) => DateFormat.MMMMEEEEd(_region(locale)).format(_noon);
 }
 
+/// The day a moment is on, where this device is: 5 Jan 2027.
+String momentDay(String moment, String locale) => Day.of(DateTime.parse(moment).toLocal()).full(locale);
+
 /// A moment the server wrote down, in the time of this device: 5 Jan, 18:30.
 String momentText(String moment, String locale) =>
     DateFormat.MMMd(Day._region(locale)).add_jm().format(DateTime.parse(moment).toLocal());

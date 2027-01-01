@@ -592,6 +592,119 @@ class TransactionsApi {
     }
   }
 
+  /// Count an own expense for a family
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  ///
+  /// * [FamilyInput] familyInput (required):
+  Future<Response> shareWithFamilyWithHttpInfo(
+    String id,
+    FamilyInput familyInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/transactions/{id}/family'.replaceAll('{id}', id);
+
+    // ignore: prefer_final_locals
+    Object? postBody = familyInput;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'PUT',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Count an own expense for a family
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  ///
+  /// * [FamilyInput] familyInput (required):
+  Future<void> shareWithFamily(
+    String id,
+    FamilyInput familyInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await shareWithFamilyWithHttpInfo(
+      id,
+      familyInput,
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
+  /// Make it an own expense again
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  Future<Response> takeBackFromFamilyWithHttpInfo(
+    String id, {
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/transactions/{id}/family'.replaceAll('{id}', id);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'DELETE',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Make it an own expense again
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  Future<void> takeBackFromFamily(
+    String id, {
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await takeBackFromFamilyWithHttpInfo(
+      id,
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
   /// Replace a transaction
   ///
   /// Send every field again, also those that stay the same. Only tags stay when they are left out.

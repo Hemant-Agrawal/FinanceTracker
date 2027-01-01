@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Query } from '@nestjs/common';
 import type {
+  BankBalance,
   BankCheck,
   CalendarMonth,
   LoanPayment,
@@ -18,6 +19,7 @@ import type {
 import type { z } from 'zod';
 import type { Actor } from '@/core/actor';
 import * as checks from '@/core/bank-check';
+import { listBankBalances } from '@/core/bank-balances';
 import { checkPurchase, getCalendar } from '@/core/forecast';
 import { checkPrepayment, listLoanPayments, listLoans, loanSteps, setLoanPayment } from '@/core/loans';
 import { listMilestones } from '@/core/milestones';
@@ -221,6 +223,11 @@ export class EverydayController {
   @HttpCode(204)
   async unlinkRefund(@CurrentActor() actor: Actor, @Id() id: string): Promise<void> {
     await refunds.unlinkRefund(this.db, actor, id);
+  }
+
+  @Get('bank-balances')
+  bankBalances(@CurrentActor() actor: Actor): Promise<BankBalance[]> {
+    return listBankBalances(this.db, actor);
   }
 
   @Get('accounts/:id/balance')

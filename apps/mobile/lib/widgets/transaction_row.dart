@@ -11,6 +11,7 @@ import 'package:richebutler/utils/wording.dart';
 import 'package:richebutler/widgets/amount.dart';
 import 'package:richebutler/widgets/category_icon.dart';
 import 'package:richebutler/widgets/parts.dart';
+import 'package:richebutler/widgets/reward_text.dart';
 import 'package:richebutler_api/api.dart' show SpaceKind, Transaction, TransactionType;
 
 /// One transaction in a list. A tap opens its details.
@@ -49,6 +50,7 @@ class TransactionRow extends ConsumerWidget {
                   children: [
                     TransactionAmount(row, accountId: accountId, style: context.styles.bodyMedium),
                     Text(Day(row.date).short(texts.localeName), style: context.styles.bodySmall),
+                    RewardOf(row),
                   ],
                 ),
                 child: Column(

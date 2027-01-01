@@ -34,6 +34,15 @@ Your bank sends a text message for each payment. Your phone can pass it on to yo
 
 The app does not know yet which account "A/c XX1234" is. It asks once under **To check**. You can also enter the last digits yourself, on the page of the account. Separate several with commas, for example for its debit card.
 
+## The balance in a message
+
+Many banks add what is left in the account, such as "Avl Bal Rs 12,345.67". The app compares the newest one with its own balance:
+
+- **They agree:** the page of the account says so, under **Check against your bank**.
+- **They differ:** a sign stands next to the account under **Accounts**, and its page names both amounts. A payment may be missing, or there twice. The sign goes once both agree.
+
+Some differences are no mistake, such as money that is on hold. The app changes nothing by itself. This works for bank accounts in rupees, not for cards, because their messages name the limit that is left.
+
 ## Good to know
 
 - **Private:** your own server reads the amount, shop, date and last digits. It asks no outside service and does not keep the message.
@@ -42,5 +51,5 @@ The app does not know yet which account "A/c XX1234" is. It asks once under **To
 - **Statement later?** Import it as usual. Payments that already came in as messages are offered as the same ones.
 
 :::caution
-This was tested with made-up messages only. If a real one is not recognised, [open an issue](https://github.com/Hemant-Agrawal/RicheButler/issues) with everything personal replaced.
+This was tested with made-up messages only, also the balances. If a real one is not recognised, [open an issue](https://github.com/Hemant-Agrawal/RicheButler/issues) with everything personal replaced.
 :::

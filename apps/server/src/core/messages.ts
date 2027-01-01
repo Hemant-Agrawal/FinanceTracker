@@ -19,6 +19,8 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
+import { forgetBankBalance, noteBankBalance } from '@/core/bank-balances';
+import { readBalance } from '@/core/bank-balance';
 import { readMessage, type BankMessage } from '@/core/bank-message';
 import { RUPEE } from '@/core/currency';
 import { CoreError, LOCKED } from '@/core/errors';
@@ -104,8 +106,8 @@ export async function openMessageKey(db: Queryable, token: string): Promise<{ id
 // Messages
 
 export interface Received {
-  /** known: it was already there. ignored: not a payment, or not understood. */
-  status: 'added' | 'waiting' | 'known' | 'ignored';
+  /** known: it was already there. noted: only a balance. ignored: not a payment, or not understood. */
+  status: 'added' | 'waiting' | 'known' | 'noted' | 'ignored';
 }
 
 /** Takes one message in. The text is read and then forgotten. Only a fingerprint stays, to notice it a second time. */
@@ -115,7 +117,13 @@ export async function receiveMessage(db: Database, actor: Actor, text: string, n
     const [user] = await tx.select().from(authUser).where(eq(authUser.id, actor.userId)).for('update');
     const { day: today } = localTime(now, user!.timezone);
     const message = readMessage(text, today);
-    if (!message) return { status: 'ignored' };
+    const printed = readBalance(text, today);
+    if (!message) {
+      const about = printed && accountFor(await usableAccounts(tx, actor), printed.ending);
+      if (!about) return { status: 'ignored' };
+      await noteBankBalance(tx, about, { ...printed, at: now });
+      return { status: 'noted' };
+    }
     const plain = text.replace(/\s+/g, ' ').trim().toLowerCase();
     return takeIn(tx, actor, {
       ...message,
@@ -123,6 +131,8 @@ export async function receiveMessage(db: Database, actor: Actor, text: string, n
       fingerprint: fingerprintOf(`${message.date}|${plain}`),
       reference: referenceIn(plain),
       doubt: null,
+      balance: printed?.balance ?? null,
+      createdAt: now,
     });
   });
 }
@@ -149,12 +159,15 @@ export async function receiveMail(
       fingerprint: fingerprintOf(`gmail|${mail.id}`),
       reference: mail.reference,
       doubt: mail.isGenuine ? null : 'sender',
+      // Old mail can be read long after newer payments, so only text messages say what is left.
+      balance: null,
+      createdAt: new Date(),
     });
   });
 }
 
 type Saved = typeof bankMessage.$inferSelect;
-type Incoming = BankMessage & Pick<Saved, 'source' | 'fingerprint' | 'reference' | 'doubt'>;
+type Incoming = BankMessage & Pick<Saved, 'source' | 'fingerprint' | 'reference' | 'doubt' | 'balance' | 'createdAt'>;
 
 async function takeIn(tx: Transaction, actor: Actor, message: Incoming): Promise<Received> {
   const [saved] = await tx
@@ -286,8 +299,11 @@ async function land(
   const { id } = message;
   // Before anything else, so a forged mail is never taken for the word of the bank.
   if (message.doubt && !isApproved) return { status: 'waiting' };
-  const done = (transactionId: string) =>
-    tx.update(bankMessage).set({ status: 'added', transactionId }).where(eq(bankMessage.id, id));
+  const done = async (transactionId: string) => {
+    await tx.update(bankMessage).set({ status: 'added', transactionId }).where(eq(bankMessage.id, id));
+    const { date, balance, createdAt: at } = message;
+    if (balance !== null) await noteBankBalance(tx, accountId, { date, balance, at });
+  };
   const same = await findSame(tx, message, accountId);
   if (same) {
     await done(same);
@@ -406,6 +422,7 @@ export async function setEndings(db: Database, actor: Actor, accountId: string, 
       .update(ledgerAccount)
       .set({ endings: [...new Set(endings)] })
       .where(eq(ledgerAccount.id, accountId));
+    await forgetBankBalance(tx, accountId);
     await audit(tx, actor, { action: 'account.endings', spaceId, subjectId: accountId, before });
   });
 }

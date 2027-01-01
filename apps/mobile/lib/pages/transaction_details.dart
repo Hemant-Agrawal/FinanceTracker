@@ -13,6 +13,8 @@ import 'package:richebutler/utils/wording.dart';
 import 'package:richebutler/widgets/amount.dart';
 import 'package:richebutler/widgets/loan_payment.dart';
 import 'package:richebutler/widgets/parts.dart';
+import 'package:richebutler/widgets/reward_text.dart';
+import 'package:richebutler/widgets/share_actions.dart';
 import 'package:richebutler_api/api.dart' show Transaction, TransactionType;
 
 Future<void> showTransaction(BuildContext context, Transaction row) => showModalBottomSheet<void>(
@@ -146,6 +148,13 @@ class _TransactionDetailsState extends ConsumerState<TransactionDetails> {
                     value: Text(value, textAlign: TextAlign.right, style: context.styles.titleSmall),
                   ),
                 ],
+                if (row.reward != null && row.amount != 0) ...[
+                  const Divider(),
+                  DetailRow(
+                    label: texts.reward,
+                    value: RewardOf(row, style: context.styles.titleSmall),
+                  ),
+                ],
                 for (final part in parts) ...[
                   const Divider(),
                   DetailRow(
@@ -155,6 +164,7 @@ class _TransactionDetailsState extends ConsumerState<TransactionDetails> {
                 ],
                 if (row.split case final split? when row.canEdit) Text(texts.splitNote(split.name), style: muted),
                 if (row.acrossSpaces && row.family == null && row.split == null) Text(texts.acrossNote, style: muted),
+                ShareActions(row),
                 LoanPaymentPart(row),
                 if (_failure case final failure?) ...[
                   const SizedBox(height: 12),
