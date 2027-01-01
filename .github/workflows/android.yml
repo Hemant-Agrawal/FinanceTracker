@@ -84,4 +84,7 @@ jobs:
           exit 1
       - name: Show what the server and emulator said
         if: failure()
-        run: tail -n 40 "$RUNNER_TEMP"/*.log
+        run: |
+          tail -n 40 "$RUNNER_TEMP"/*.log
+          # The page that reads files is the only one that runs in a browser.
+          "$ANDROID_HOME/platform-tools/adb" logcat -d | grep -iE 'chromium|webview|cr_|lowmemory' | tail -n 80 || true
