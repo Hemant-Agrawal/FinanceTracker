@@ -2,6 +2,11 @@
 
 What people notice in each version of the app for Android and iOS. It has its own version, apart from that of the server. The release takes its notes from here.
 
+## Unreleased
+
+- Pages, forms and the menu slide in part by part, and the main pages slide to the side. Grey shapes show where something is still loading. Nothing moves when your phone asks for less motion.
+- Buttons and rows give a light tick when you touch them, unless touch feedback is off on your phone.
+
 ## 0.2.0
 
 Nearly everything of the website is now in the app. It needs a RicheButler server with version 0.3.10 or newer. Connecting a broker, and a second address for your home network, need 0.3.11.

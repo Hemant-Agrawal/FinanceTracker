@@ -1,6 +1,7 @@
 import type { Asset } from '@richebutler/contract';
 import { useState } from 'react';
 import { useAssets } from '@/data/api';
+import { Skeleton } from '@/ui/skeleton';
 import { t } from '@/lib/i18n';
 import type { PassbookKind } from '@/lib/passbook';
 import { spaceTitle } from '@/lib/wording';
@@ -28,7 +29,7 @@ export function PassbookDialog(props: PassbookDialogProps) {
       onOpenChange={open => !open && props.onCancel()}
     >
       <Problem error={error} />
-      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
+      {!data && !error && <Skeleton plain count={3} />}
       {data && <Choice {...props} assets={data} />}
     </Dialog>
   );

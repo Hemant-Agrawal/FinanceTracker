@@ -13,6 +13,7 @@ import { Field, Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Section } from '@/ui/section';
 import { rich, t } from '@/lib/i18n';
+import { Skeleton } from '@/ui/skeleton';
 
 const ACCESS: { value: AiAccess; label: string; description: string }[] = [
   {
@@ -56,6 +57,7 @@ export function AssistantsPage() {
       <Columns>
         <Column>
           <Section title={t('Waiting for you')}>
+            {requests.isPending && <Skeleton inset count={2} />}
             {requests.data && waiting.length === 0 && (
               <Message icon={CircleCheck} title={t('Nothing is waiting')}>
                 {t('Changes that need your approval show up here.')}
@@ -66,6 +68,7 @@ export function AssistantsPage() {
             ))}
           </Section>
           <Section title={t('Connected')}>
+            {connections.isPending && <Skeleton inset count={2} />}
             {connections.data?.length === 0 && (
               <Message icon={Sparkles} title={t('No assistant connected')}>
                 {t('Connect Claude to ask about your spending, or to write down what you spent by telling it.')}

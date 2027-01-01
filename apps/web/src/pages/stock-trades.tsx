@@ -19,6 +19,7 @@ import { NotFoundPage } from '@/pages/not-found';
 import { PastHoldingImports } from '@/pages/past-holding-imports';
 import { EntryForm, NewStockForm } from '@/pages/stock-forms';
 import { Button } from '@/ui/button';
+import { Skeleton } from '@/ui/skeleton';
 import { Dialog } from '@/ui/dialog';
 import { Problem, SelectField } from '@/ui/field';
 import { Message } from '@/ui/message';
@@ -156,9 +157,7 @@ export function TradesPage() {
             <Button onClick={close}>{t('Choose another file')}</Button>
           </div>
           <Problem error={preview.error} />
-          {preview.isPending && !seen && (
-            <div aria-busy="true" aria-label={t('Reading the file')} className="skeleton h-60 rounded-card" />
-          )}
+          {preview.isPending && !seen && <Skeleton label={t('Reading the file')} count={5} />}
           {seen && (
             <Review
               file={file}

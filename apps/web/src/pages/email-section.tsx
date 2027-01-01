@@ -18,6 +18,7 @@ import { MoreOptions } from '@/ui/entry-parts';
 import { Field, Problem, SelectField, TextArea } from '@/ui/field';
 import { Section } from '@/ui/section';
 import { SwitchRow } from '@/ui/switch-row';
+import { Skeleton } from '@/ui/skeleton';
 
 type Security = EmailSettings['security'];
 const USUAL_PORTS: Record<Security, number> = { starttls: 587, tls: 465, none: 25 };
@@ -34,6 +35,7 @@ export function EmailSection() {
           <Problem error={error} />
         </div>
       )}
+      {!data && !error && <Skeleton inset count={2} />}
       {/* Starts again when something else was saved, and never while someone is typing. */}
       {data && <EmailForm key={JSON.stringify(data)} setup={data} onSaved={setSaved} />}
       {isSaved && data?.settings?.isOn && (
@@ -265,6 +267,7 @@ export function TemplatesSection() {
           <Problem error={error} />
         </div>
       )}
+      {!data && !error && <Skeleton inset count={2} />}
       {data?.map(template => (
         <TemplateRow key={template.key} template={template} />
       ))}

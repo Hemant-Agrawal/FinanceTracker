@@ -16,7 +16,7 @@ export function FilterPill({ on, toggles, children, ...props }: FilterPillProps)
       type="button"
       aria-pressed={toggles ? on : undefined}
       {...props}
-      className={`inline-flex h-(--control-h-small) shrink-0 items-center gap-1.5 rounded-full border px-3 font-medium whitespace-nowrap transition-colors focus-visible:-outline-offset-2 ${colour}`}
+      className={`inline-flex h-(--control-h-small) shrink-0 items-center gap-1.5 rounded-full border px-3 font-medium whitespace-nowrap press focus-visible:-outline-offset-2 ${colour}`}
     >
       {children}
     </button>

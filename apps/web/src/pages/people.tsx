@@ -1,4 +1,5 @@
 import { Column, Columns } from '@/ui/page';
+import { Skeleton } from '@/ui/skeleton';
 import type { Invitation, Space, SpaceRole } from '@richebutler/contract';
 import { ChevronDown, HousePlus, Link2, UserPlus, Users } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
@@ -305,9 +306,7 @@ function FamilyCard({ space }: { space: Space }) {
         </span>
       }
     >
-      {!members.data && !members.error && (
-        <div aria-busy="true" aria-label={t('Loading')} className="skeleton m-4 h-16" />
-      )}
+      {!members.data && !members.error && <Skeleton inset count={2} />}
       {members.data?.map(member => (
         <div key={member.userId} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
           <Avatar name={member.name} />

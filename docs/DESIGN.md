@@ -206,12 +206,16 @@ Sign in, first setup, invites, password reset and "no connection" share one look
 
 ## Motion
 
-- CSS only. Everything is off when the device asks for reduced motion.
-- Content fades in over about 150ms. The sidebar and top bar never move, except when the menu changes to the settings and back.
+- CSS, with the browser's own `animate()` where a size or place is only known while running. No animation library. Everything is off when the device asks for reduced motion.
+- The parts of a page slide in one after the other, from the right, and from the left when going back. So does what was loading. The sidebar and top bar never move, except when the menu changes to the settings and back.
+- Dialogs grow in the middle, rise from the bottom on phones, and drawers come from the side. Each leaves the way it came, and its content stays until it is gone: make a dialog from `open`, and use `useLastOpened` when it is made from a row.
+- Steps inside a dialog go in `Steps` (`ui/steps.tsx`). It slides to the next one, back to the one before, and takes its height.
+- A group in the sidebar opens to its height, and its pages follow one by one.
+- What is pressed gives way a little, and a circle spreads from the finger (`lib/ripple.ts`, for the whole app). Scrolling over a button does not start it. In the mobile app the phone also gives a light tick, unless its settings turn that off.
 - The selected sidebar item and tab glide over about 200ms.
 - Large totals roll their digits once on load, within one second. Never in tables or forms.
 - Sidebar icons make one small movement on hover and never loop.
-- Loading skeletons match the real layout, so nothing jumps.
+- Loading skeletons match the real layout, so nothing jumps. They come from `ui/skeleton.tsx`, and every list and page that waits for the server has one.
 
 ## States and access
 

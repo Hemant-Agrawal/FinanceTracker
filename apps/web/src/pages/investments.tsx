@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useAssets, useCurrentUser, usePortfolio } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
 import { formatFullDay } from '@/lib/date';
+import { Skeleton } from '@/ui/skeleton';
 import { t } from '@/lib/i18n';
 import { slugOf } from '@/lib/slug';
 import { AddWorth } from '@/pages/add-worth';
@@ -131,7 +132,7 @@ export function InvestmentsPage() {
         </div>
       </div>
       <Problem error={error} />
-      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-52 rounded-card" />}
+      {!data && !error && <Skeleton look="page" />}
       {isEmpty && (
         <div className="rounded-card border border-line bg-surface">
           <Message icon={TrendingUp} title={t('See everything you own in one place')}>

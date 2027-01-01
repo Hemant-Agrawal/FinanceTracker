@@ -13,11 +13,13 @@ import {
 import { copyText } from '@/lib/copy';
 import { formatTime } from '@/lib/date';
 import { Avatar } from '@/ui/avatar';
+import { Skeleton } from '@/ui/skeleton';
 import { Button } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
 import { FormButtons, LineInput, TextChips } from '@/ui/entry-parts';
 import { Field, Problem, SelectField } from '@/ui/field';
 import { rich, t } from '@/lib/i18n';
+import { Steps } from '@/ui/steps';
 
 const SHOWN_FOR = 30;
 
@@ -93,6 +95,22 @@ type View = 'details' | 'share' | 'access' | { change: VaultFields };
 
 function VaultDetail({ item, onGone }: { item: VaultItem; onGone: () => void }) {
   const [view, setView] = useState<View>('details');
+  const step = typeof view === 'object' ? 'change' : view;
+  return (
+    <Steps step={step} depth={step === 'details' ? 0 : 1}>
+      <VaultView item={item} view={view} setView={setView} onGone={onGone} />
+    </Steps>
+  );
+}
+
+interface VaultViewProps {
+  item: VaultItem;
+  view: View;
+  setView: (view: View) => void;
+  onGone: () => void;
+}
+
+function VaultView({ item, view, setView, onGone }: VaultViewProps) {
   const forEdit = useReveal(item.id);
   const remove = useDeleteVault();
   const back = () => setView('details');
@@ -494,7 +512,7 @@ function AccessList({ item, onBack }: { item: VaultItem; onBack: () => void }) {
   return (
     <div className="flex flex-col gap-3">
       <Problem error={error} />
-      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-24" />}
+      {!data && !error && <Skeleton plain count={3} />}
       <ul className="divide-y divide-line">
         {data?.map((entry, index) => (
           <li key={index} className="flex items-center gap-3 py-2">

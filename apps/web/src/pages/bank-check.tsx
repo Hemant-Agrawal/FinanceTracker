@@ -1,4 +1,5 @@
 import { Columns } from '@/ui/page';
+import { Skeleton } from '@/ui/skeleton';
 import { AccountLink } from '@/ui/account-link';
 import type { BankFinding, BankFindingKind, SavingsCheck } from '@richebutler/contract';
 import {
@@ -57,7 +58,7 @@ export function BankCheckPage() {
         </p>
       </div>
       <Problem error={error} />
-      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-60 rounded-card" />}
+      {!data && !error && <Skeleton count={5} />}
       {data && (
         <Columns>
           <Section title={open.length > 0 ? t('Worth asking about') : t('Findings')}>

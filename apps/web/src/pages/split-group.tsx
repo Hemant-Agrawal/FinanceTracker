@@ -1,4 +1,5 @@
 import { Split } from '@/ui/page';
+import { Skeleton } from '@/ui/skeleton';
 import type { Debt, SharedEntry, SplitGroupDetail, SplitPerson } from '@richebutler/contract';
 import { ArrowLeft, CircleHelp, HandCoins, Plus, Receipt } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -72,7 +73,7 @@ function OneGroup({ id }: { id: string }) {
       <div className="page-wide flex flex-col gap-4">
         {back}
         <Problem error={group.error} />
-        {!group.error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
+        {!group.error && <Skeleton look="page" />}
       </div>
     );
   }

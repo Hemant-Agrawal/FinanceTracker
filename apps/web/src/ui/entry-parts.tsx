@@ -138,7 +138,7 @@ export function TileChoice<T extends string>({ legend, tiles, value, onChange }:
         {tiles.map(tile => (
           <label
             key={tile.value}
-            className="flex cursor-pointer flex-col items-center gap-1.5 rounded-card border border-line px-1 py-2.5 text-center text-small transition-colors select-none hover:bg-hover has-checked:border-accent has-checked:bg-accent-soft has-checked:font-semibold has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+            className="flex cursor-pointer flex-col items-center gap-1.5 rounded-card border border-line px-1 py-2.5 text-center text-small press select-none hover:bg-hover has-checked:border-accent has-checked:bg-accent-soft has-checked:font-semibold has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
           >
             <input
               type="radio"
@@ -255,7 +255,7 @@ function SubmitButton({ label, busy }: { label: string; busy: boolean }) {
     <button
       type="submit"
       disabled={busy}
-      className="h-11 min-w-0 flex-1 truncate rounded-control bg-accent px-4 font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-40"
+      className="h-11 min-w-0 flex-1 truncate rounded-control bg-accent px-4 font-semibold text-on-accent press hover:opacity-90 disabled:opacity-40"
     >
       {label}
     </button>

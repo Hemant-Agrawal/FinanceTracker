@@ -4,6 +4,10 @@ What people notice in each version. The release takes its notes from here, and t
 
 ## Unreleased
 
+### Changed
+
+- **Smoother to use:** pages, dialogs and their steps slide in part by part, and the groups in the menu open softly. Grey shapes show where something is still loading. Buttons answer to a click or touch with a circle that spreads from it. All movement stays off when your device asks for less.
+
 ## 0.3.11
 
 ### New

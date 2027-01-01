@@ -1,4 +1,5 @@
 import { Column, Columns } from '@/ui/page';
+import { Skeleton } from '@/ui/skeleton';
 import { AccountLink } from '@/ui/account-link';
 import type { Account, Bill, BillKind, Frequency } from '@richebutler/contract';
 import { CalendarClock, Check, Plus } from 'lucide-react';
@@ -24,7 +25,7 @@ import { DueText, PayDialog } from '@/pages/bill-parts';
 import { NotFoundPage } from '@/pages/not-found';
 import { Amount, RollingAmount } from '@/ui/amount';
 import { Button } from '@/ui/button';
-import { Dialog } from '@/ui/dialog';
+import { Dialog, useLastOpened } from '@/ui/dialog';
 import { AccountSelect } from '@/ui/account-select';
 import { BigAmount, FormButtons, LineInput, MoreOptions, TextChips, TileChoice, typed } from '@/ui/entry-parts';
 import { DayField, TODAY_OR_TOMORROW } from '@/ui/day-field';
@@ -124,7 +125,7 @@ export function BillsPage() {
         </p>
       )}
       <Problem error={error ?? month.error ?? undo.error} />
-      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
+      {!data && !error && <Skeleton count={5} />}
       {data?.length === 0 && (
         <div className="rounded-card border border-line bg-surface">
           <Message icon={CalendarClock} title={t('Never miss a payment')}>
@@ -249,10 +250,11 @@ interface DetailsDialogProps {
 }
 
 function DetailsDialog({ bill, ...props }: DetailsDialogProps) {
-  if (!bill) return null;
+  const shown = useLastOpened(bill);
+  if (!shown) return null;
   return (
-    <Dialog title={bill.name} open onOpenChange={props.onClose}>
-      <Details key={bill.id} bill={bill} {...props} />
+    <Dialog title={shown.name} open={bill !== undefined} onOpenChange={props.onClose}>
+      <Details key={shown.id} bill={shown} {...props} />
     </Dialog>
   );
 }
@@ -405,7 +407,7 @@ export function BillForm({ bill, card, start, onDone }: BillFormProps) {
   const categories = useCategories(account?.spaceId);
   const members = useMembers(account?.spaceId);
 
-  if (!accounts.data) return <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-60" />;
+  if (!accounts.data) return <Skeleton plain count={3} />;
   if (payable.length === 0) {
     return (
       <p className="text-muted">

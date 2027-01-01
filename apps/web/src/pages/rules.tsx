@@ -1,4 +1,5 @@
 import { Columns } from '@/ui/page';
+import { Skeleton } from '@/ui/skeleton';
 import type { Rule } from '@richebutler/contract';
 import { Plus, Wand2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -38,7 +39,7 @@ export function RulesPage() {
         )}
       </p>
       <Problem error={error} />
-      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
+      {!data && !error && <Skeleton />}
       {data?.length === 0 && (
         <div className="rounded-card border border-line bg-surface">
           <Message icon={Wand2} title={t('Sort it once, never again')}>

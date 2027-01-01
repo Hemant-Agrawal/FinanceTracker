@@ -1,6 +1,6 @@
 import { ArrowLeft, ChevronDown, type LucideIcon } from 'lucide-react';
 import { DropdownMenu, Tooltip } from 'radix-ui';
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useInvitations, useReviewCount, useWaitingCount } from '@/data/api';
 import {
@@ -71,6 +71,19 @@ interface PanelProps {
   children: ReactNode;
 }
 
+/** Where the chosen line will stand once the groups above it have opened or closed. */
+function placeOfCurrent(list: HTMLElement): number | undefined {
+  const current = list.querySelector<HTMLElement>('[data-current]');
+  if (!current) return undefined;
+  let top = current.offsetTop;
+  for (const fold of list.querySelectorAll<HTMLElement>('.fold')) {
+    if (!(fold.compareDocumentPosition(current) & Node.DOCUMENT_POSITION_FOLLOWING) || fold.contains(current)) continue;
+    const full = fold.dataset.open === undefined ? 0 : fold.querySelector('ul')!.offsetHeight;
+    top += full - fold.offsetHeight;
+  }
+  return top;
+}
+
 function Panel({ label, isShown, side, folded, children }: PanelProps) {
   const { pathname } = useLocation();
   const { openGroup } = usePreferences();
@@ -78,7 +91,7 @@ function Panel({ label, isShown, side, folded, children }: PanelProps) {
   const [top, setTop] = useState<number>();
 
   useLayoutEffect(() => {
-    setTop(list.current?.querySelector<HTMLElement>('[data-current]')?.offsetTop);
+    setTop(list.current ? placeOfCurrent(list.current) : undefined);
   }, [pathname, folded, openGroup]);
 
   const place = isShown
@@ -237,28 +250,31 @@ function OpenGroup({
           className={`shrink-0 transition-transform duration-200 ${!isOpen && badge > 0 ? '' : 'ml-auto'} ${isOpen ? '' : '-rotate-90'}`}
         />
       </button>
-      {isOpen && (
-        <ul id={`menu-${group.id}`} className="float-enter mb-1">
-          {group.pages.map(page => {
-            const isHere = isWithin(page, pathname);
-            return (
-              <li key={page.to}>
-                <Link
-                  to={page.to}
-                  aria-current={isHere ? 'page' : undefined}
-                  data-current={isHere ? '' : undefined}
-                  onClick={onNavigate}
-                  className={`${ROW} pl-10`}
-                >
-                  <span aria-hidden="true" className="absolute top-0 bottom-0 left-[17px] w-px bg-line" />
-                  <span className="truncate">{page.label}</span>
-                  <Badge count={badges[page.to] ?? 0} />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <div id={`menu-${group.id}`} className="fold" data-open={isOpen ? '' : undefined} inert={!isOpen}>
+        <div>
+          <ul className="pb-1">
+            {group.pages.map((page, index) => {
+              const isHere = isWithin(page, pathname);
+              return (
+                <li key={page.to}>
+                  <Link
+                    to={page.to}
+                    aria-current={isHere ? 'page' : undefined}
+                    data-current={isHere ? '' : undefined}
+                    onClick={onNavigate}
+                    className={`${ROW} pl-10`}
+                    style={{ '--place': index } as CSSProperties}
+                  >
+                    <span aria-hidden="true" className="absolute top-0 bottom-0 left-[17px] w-px bg-line" />
+                    <span className="truncate">{page.label}</span>
+                    <Badge count={badges[page.to] ?? 0} />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </div>
     </div>
   );
 }

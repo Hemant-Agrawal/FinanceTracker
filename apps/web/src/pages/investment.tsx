@@ -21,6 +21,7 @@ import { useWorthChart } from '@/pages/worth-chart';
 import { NotFoundPage } from '@/pages/not-found';
 import { Fact, FACTS } from '@/pages/wealth-overview';
 import { AccountLink } from '@/ui/account-link';
+import { Skeleton } from '@/ui/skeleton';
 import { Amount, formatRate, Gain, RollingAmount } from '@/ui/amount';
 import { AvatarStack } from '@/ui/avatar';
 import { Button } from '@/ui/button';
@@ -43,7 +44,7 @@ export function InvestmentPage() {
   if (!isReady) {
     const error = portfolio.error ?? assets.error;
     if (error) return <Problem error={error} />;
-    return <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />;
+    return <Skeleton look="page" />;
   }
   const holding = portfolio.data!.holdings.find(item => item.id === id);
   if (holding) return <HoldingPage key={holding.id} item={holding} />;

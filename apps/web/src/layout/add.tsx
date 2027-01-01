@@ -52,7 +52,7 @@ export function AddProvider({ children }: { children: ReactNode }) {
     <AddContext value={open}>
       {children}
       <AddSheet start={start?.split ? undefined : start} onClose={close} onSplit={split => open({ split })} />
-      {start?.split && <SplitSheet start={start} onClose={close} />}
+      <SplitSheet start={start?.split && start} onClose={close} />
     </AddContext>
   );
 }

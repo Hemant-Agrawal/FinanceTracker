@@ -3,6 +3,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useHoldingEntries, useRemoveHandEntry } from '@/data/api';
 import { formatFullDay } from '@/lib/date';
+import { Skeleton } from '@/ui/skeleton';
 import { t } from '@/lib/i18n';
 import { usePreferences } from '@/lib/preferences';
 import { HandEntryForm } from '@/pages/stock-forms';
@@ -50,7 +51,7 @@ export function HoldingHistory({ item }: { item: Holding }) {
         </Button>
       )}
       <Problem error={error ?? remove.error} />
-      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
+      {!data && !error && <Skeleton plain count={3} />}
       <ul className="divide-y divide-line">
         {data?.map(entry => (
           <li key={entry.id} className="flex items-center gap-3 py-2">
