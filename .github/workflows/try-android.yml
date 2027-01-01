@@ -1,0 +1,45 @@
+# Temporary, only on this branch: one signed build to try on a phone. Publishes no release.
+name: Try the Android app
+on:
+  push:
+    branches: [chore/try-android-app]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FLUTTER_VERSION: 3.50.4
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Get Flutter
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Build and sign the app
+        env:
+          ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_FILE: ${{ runner.temp }}/richebutler.p12
+        run: |
+          test -n "$ANDROID_KEY"
+          trap 'rm -f "$ANDROID_KEY_FILE"' EXIT
+          echo "$ANDROID_KEY" | base64 --decode > "$ANDROID_KEY_FILE"
+          mkdir "$RUNNER_TEMP/try"
+          tool/build-apk.sh "$RUNNER_TEMP/try/richebutler-try-3.apk"
+          sha256sum "$RUNNER_TEMP/try/richebutler-try-3.apk"
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt" dump badging "$RUNNER_TEMP/try/richebutler-try-3.apk" | head -1
+      - uses: actions/upload-artifact@v6
+        with:
+          name: richebutler-try-3
+          path: ${{ runner.temp }}/try/richebutler-try-3.apk
+          retention-days: 5
