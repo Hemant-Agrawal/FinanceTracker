@@ -136,6 +136,28 @@ describe('the app routes', () => {
     }
     const summary = check<{ dues: Json[]; recent: Json[] }>('getToday', await call('GET', `/api/today?today=${today}`));
     expect(summary.dues).toHaveLength(1);
+
+    const budget = { spaceId, category: names.expense[0]!, amount: 100_000, carry: true };
+    check('setBudget', await call('PUT', '/api/budgets', budget));
+    check('setBudget', await call('PUT', '/api/budgets', { ...budget, category: null }));
+    const [all, one] = check<Json[]>('listBudgets', await call('GET', `/api/budgets?today=${today}`));
+    expect([all!.category, one!.category]).toEqual([null, budget.category]);
+    check('removeBudget', await call('DELETE', `/api/budgets/${one!.id as string}`));
+    const [year, month] = today.split('-').map(Number) as [number, number];
+    const earlier = new Date(Date.UTC(year, month - 2, 15)).toISOString().slice(0, 10);
+    await add({ ...expense, date: earlier, category: names.expense[0] });
+    const usual = check<Json[]>(
+      'listUsualSpending',
+      await call('GET', `/api/budgets/usual?space=${spaceId}&today=${today}`)
+    );
+    expect(usual).toHaveLength(1);
+    const worth = check<{ owned: Json[] }>('getNetWorth', await call('GET', '/api/net-worth?space=all'));
+    expect(worth.owned).toMatchObject([{ key: 'cash', items: [{}, {}] }]);
+    const points = check<Json[]>(
+      'getNetWorthHistory',
+      await call('GET', `/api/net-worth/history?today=${today}&range=1m`)
+    );
+    expect(points.length).toBeGreaterThan(1);
     const last = await add({ ...expense, category: names.expense[0] });
     check('deleteTransaction', await call('DELETE', `/api/transactions/${last}`));
 

@@ -96,12 +96,12 @@ class SessionClient extends http.BaseClient {
     );
   }
 
-  /// The generated code sends every field that was left out as null or as an empty list. For the server that is not the
-  /// same: it refuses null, and an empty list would take away what is there.
+  /// The generated code sends every list that was left out as an empty one. For the server that is not the same: it
+  /// would take away what is there.
   static String _withoutEmpty(String body) {
     final json = jsonDecode(body);
     if (json is! Map<String, Object?>) return body;
-    json.removeWhere((_, value) => value == null || (value is List && value.isEmpty));
+    json.removeWhere((_, value) => value is List && value.isEmpty);
     return jsonEncode(json);
   }
 

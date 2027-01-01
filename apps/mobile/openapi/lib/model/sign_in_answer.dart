@@ -41,8 +41,6 @@ class SignInAnswer {
     final json = <String, dynamic>{};
     if (this.twoFactorRedirect != null) {
       json[r'twoFactorRedirect'] = this.twoFactorRedirect;
-    } else {
-      json[r'twoFactorRedirect'] = null;
     }
     return json;
   }

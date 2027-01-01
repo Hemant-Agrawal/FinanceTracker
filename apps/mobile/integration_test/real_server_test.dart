@@ -12,6 +12,7 @@ import 'package:richebutler/services/storage_service.dart';
 import 'package:richebutler/widgets/avatar.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
 import 'package:richebutler/widgets/filter_pill.dart';
+import 'package:richebutler/widgets/money_input.dart';
 import 'package:richebutler_api/api.dart' show EntryType;
 
 import 'dev_server.dart';
@@ -100,6 +101,24 @@ void main() {
     await _tap(tester, find.text('Save changes'));
     await _until(tester, find.text('$name b').hitTestable());
     await _delete(tester, '$name b');
+
+    await _tap(tester, find.byType(OwnAvatar));
+    await _tap(tester, find.text('Net worth').hitTestable().last);
+    await _until(tester, find.text('You own'));
+    await _until(tester, find.text('Over time'));
+    await _tap(tester, find.byType(BackButton));
+    await _tap(tester, find.byType(OwnAvatar));
+    await _tap(tester, find.text('Budgets'));
+    await _until(tester, find.byTooltip('Add budget'));
+    await _tap(tester, find.byTooltip('Add budget'));
+    await tester.enterText(find.byType(MoneyInput), '123456');
+    await _tap(tester, find.text('Set budget'));
+    await _until(tester, find.textContaining('of ₹1,23,456'));
+    await _tap(tester, find.text('Everything').hitTestable().first);
+    await _tap(tester, find.text('Remove budget'));
+    await _until(tester, find.byTooltip('Add budget'));
+    expect(find.textContaining('of ₹1,23,456'), findsNothing);
+    await _tap(tester, find.byType(BackButton));
 
     await _logOut(tester);
     await _until(tester, find.text('Password'));

@@ -204,12 +204,18 @@ class ApiClient {
           return ApiError.fromJson(value);
         case 'BillKind':
           return BillKindTypeTransformer().decode(value);
+        case 'Budget':
+          return Budget.fromJson(value);
+        case 'BudgetInput':
+          return BudgetInput.fromJson(value);
         case 'Category':
           return Category.fromJson(value);
         case 'CategoryKind':
           return CategoryKindTypeTransformer().decode(value);
         case 'CategoryNames':
           return CategoryNames.fromJson(value);
+        case 'ChartRange':
+          return ChartRangeTypeTransformer().decode(value);
         case 'CreatedTransaction':
           return CreatedTransaction.fromJson(value);
         case 'DueItem':
@@ -234,6 +240,16 @@ class ApiClient {
           return LoanPaymentKindTypeTransformer().decode(value);
         case 'Me':
           return Me.fromJson(value);
+        case 'NetWorth':
+          return NetWorth.fromJson(value);
+        case 'NetWorthGroup':
+          return NetWorthGroup.fromJson(value);
+        case 'NetWorthItem':
+          return NetWorthItem.fromJson(value);
+        case 'NetWorthKey':
+          return NetWorthKeyTypeTransformer().decode(value);
+        case 'NetWorthPoint':
+          return NetWorthPoint.fromJson(value);
         case 'NewTransactionInput':
           return NewTransactionInput.fromJson(value);
         case 'NotificationCategory':
@@ -284,6 +300,10 @@ class ApiClient {
           return TransactionTypeTypeTransformer().decode(value);
         case 'TwoFactorCode':
           return TwoFactorCode.fromJson(value);
+        case 'UsualSpending':
+          return UsualSpending.fromJson(value);
+        case 'WorthOf':
+          return WorthOfTypeTransformer().decode(value);
         default:
           dynamic match;
           if (value is List && (match = _regList.firstMatch(targetType)?.group(1)) != null) {

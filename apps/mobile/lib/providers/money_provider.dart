@@ -2,7 +2,9 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:richebutler/providers/planning_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
+import 'package:richebutler/providers/wealth_provider.dart';
 import 'package:richebutler/services/money_service.dart';
 import 'package:richebutler/services/transaction_filter.dart';
 import 'package:richebutler/utils/day.dart';
@@ -175,7 +177,11 @@ class MoneyChanges {
       ..invalidate(todayProvider)
       ..invalidate(accountsProvider)
       ..invalidate(transactionsProvider)
-      ..invalidate(tagsProvider);
+      ..invalidate(tagsProvider)
+      ..invalidate(budgetsProvider)
+      ..invalidate(usualSpendingProvider)
+      ..invalidate(netWorthProvider)
+      ..invalidate(worthHistoryProvider);
   }
 }
 

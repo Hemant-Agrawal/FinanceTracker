@@ -31,10 +31,15 @@ inputNames
   .add(transactionQuery.shape.sort.unwrap(), { id: 'SortKey' })
   .add(transactionQuery.shape.direction.unwrap(), { id: 'SortDirection' })
   .add(transactionQuery.shape.only.unwrap().in.options[0], { id: 'TransactionMark' })
+  .add(input.budgetInput, { id: 'BudgetInput' })
+  .add(input.historyQuery.shape.range.unwrap(), { id: 'ChartRange' })
+  .add(input.historyQuery.shape.of.unwrap(), { id: 'WorthOf' })
   // These become single parameters, not classes.
   .add(input.spaceQuery, { id: 'SpaceQuery' })
   .add(input.homeProofQuery, { id: 'HomeProofQuery' })
   .add(input.todayQuery, { id: 'TodayQuery' })
+  .add(input.usualQuery, { id: 'UsualQuery' })
+  .add(input.historyQuery, { id: 'HistoryQuery' })
   .add(transactionQuery, { id: 'TransactionQuery' });
 
 /** What the checks alone do not say. */
@@ -65,6 +70,10 @@ const QUERY_NOTES: Record<string, string> = {
   review: 'Only what still waits for a look.',
   searchCategories: 'Categories that fit the search too, separated by commas.',
   page: 'Counted from 1.',
+  months: 'How many months back, when no `range` is given.',
+  range: 'Days spread evenly over this time, instead of whole months.',
+  of: 'Everything, or only investments or loans.',
+  holding: 'Only this fund or stock, by its id.',
 };
 
 /** Leaves out what clients trip over, without saying anything that is not true. */
@@ -137,12 +146,14 @@ function parameterOf(name: string, field: z.ZodType, schema: Schema, required: b
   };
 }
 
+const TAGS = ['Server', 'Login', 'Spaces', 'Accounts', 'Transactions', 'Planning', 'Wealth'] as const;
+
 export interface Operation {
   /** Name of the method in generated clients, so it never changes. */
   id: string;
   method: 'get' | 'post' | 'put' | 'delete';
   path: string;
-  tag: 'Server' | 'Login' | 'Spaces' | 'Accounts' | 'Transactions';
+  tag: (typeof TAGS)[number];
   summary: string;
   description?: string;
   isPublic?: boolean;
@@ -356,6 +367,71 @@ export const OPERATIONS: Operation[] = [
     status: 204,
     errors: [400, 401, 403, 404, 409],
   },
+  {
+    id: 'listBudgets',
+    method: 'get',
+    path: '/api/budgets',
+    tag: 'Planning',
+    summary: 'Budgets, with what was spent this month',
+    query: input.todayQuery,
+    status: 200,
+    answer: answer.budgets,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listUsualSpending',
+    method: 'get',
+    path: '/api/budgets/usual',
+    tag: 'Planning',
+    summary: 'What usually goes into each category in a month, to help choose a budget',
+    query: input.usualQuery,
+    status: 200,
+    answer: answer.usualSpendings,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'setBudget',
+    method: 'put',
+    path: '/api/budgets',
+    tag: 'Planning',
+    summary: 'Set the monthly budget of a category, or of everything',
+    description:
+      'Replaces the one there is for the same. Here, a `category` of null is right: it stands for everything.',
+    body: input.budgetInput,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'removeBudget',
+    method: 'delete',
+    path: '/api/budgets/{id}',
+    tag: 'Planning',
+    summary: 'Remove a budget',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'getNetWorth',
+    method: 'get',
+    path: '/api/net-worth',
+    tag: 'Wealth',
+    summary: 'What is owned and what is owed, by kind',
+    query: input.spaceQuery,
+    status: 200,
+    answer: answer.netWorth,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'getNetWorthHistory',
+    method: 'get',
+    path: '/api/net-worth/history',
+    tag: 'Wealth',
+    summary: 'What everything was worth over time',
+    query: input.historyQuery,
+    status: 200,
+    answer: answer.netWorthPoints,
+    errors: [400, 401, 403, 404],
+  },
 ];
 
 const ERRORS: Record<number, [name: string, description: string]> = {
@@ -446,7 +522,7 @@ export function appSpec() {
     },
     servers: [{ url: '/', description: 'The address of the own server' }],
     security: [{ session: [] }],
-    tags: ['Server', 'Login', 'Spaces', 'Accounts', 'Transactions'].map(name => ({ name })),
+    tags: TAGS.map(name => ({ name })),
     paths,
     components: {
       securitySchemes: {

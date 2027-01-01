@@ -15,6 +15,7 @@ class FakeServer {
   String version = '0.3.9';
   bool isOff = false;
   bool isSessionOver = false;
+  bool hasBudgets = true;
 
   /// Where it answers in the home network, and whether the phone is there. Elsewhere nothing answers at that address.
   String homeOrigin = 'http://192.168.1.20:7227';
@@ -155,7 +156,9 @@ class FakeServer {
     if (request.method != 'GET' && request.headers['origin'] != origin) return refuse(403, 'Wrong origin');
     final cookies = (request.headers['cookie'] ?? '').split('; ');
     final body = request.body.isEmpty ? null : jsonDecode(request.body) as Map<String, Object?>;
-    if (body?.values.contains(null) ?? false) return refuse(400, 'null is not allowed');
+    // Only a budget for everything has an empty category.
+    final given = {...?body}..removeWhere((key, _) => path == '/api/budgets' && key == 'category');
+    if (given.values.contains(null)) return refuse(400, 'null is not allowed');
 
     switch (path) {
       case '/api/auth/sign-in/email':
@@ -190,6 +193,24 @@ class FakeServer {
         {'id': 'g1', 'spaceId': space, 'name': 'Party', 'count': 1},
       ]),
       ('POST', '/api/transactions') => _add(body!),
+      ('GET', '/api/budgets') => json(budgets),
+      ('GET', '/api/budgets/usual') => json([
+        {'category': 'Groceries', 'amount': 820000},
+        {'category': 'Travel', 'amount': 180000},
+      ]),
+      ('PUT', '/api/budgets') => _setBudget(body!),
+      ('DELETE', '/api/budgets/b1') => _removeBudget('b1'),
+      ('GET', '/api/net-worth') => json(_netWorth),
+      ('GET', '/api/net-worth/history') => json([
+        for (final (month, owned) in [
+          ('08', 118000000),
+          ('09', 126000000),
+          ('10', 121000000),
+          ('11', 143000000),
+          ('12', 162500000),
+        ])
+          {'date': '2026-$month-28', 'owned': owned, 'owed': 845000},
+      ]),
       ('PUT', _) => _update(path.split('/').last, body!),
       ('DELETE', _) => _delete(path.split('/').last),
       ('GET', '/api/spaces/$space/categories') => json({
@@ -242,6 +263,75 @@ class FakeServer {
     });
   }
 
+  late List<Map<String, Object?>> budgets = [
+    budget('b0', null, 6000000, 4218050),
+    budget('b1', 'Groceries', 800000, 925000, carried: 50000),
+    budget('b2', 'Travel', 200000, 170000, carried: -10000),
+  ];
+
+  static Map<String, Object?> budget(String id, String? category, int amount, int spent, {int carried = 0}) => {
+    'id': id,
+    'spaceId': space,
+    'spaceName': 'Private',
+    'isShared': false,
+    'canEdit': true,
+    'category': category,
+    'amount': amount,
+    'spent': spent,
+    'carry': carried != 0,
+    'carried': carried,
+  };
+
+  http.Response _setBudget(Map<String, Object?> body) {
+    if (!body.containsKey('category')) return refuse(400, 'Check the category.');
+    budgets = [
+      ...budgets.where((row) => row['category'] != body['category']),
+      budget('new', body['category'] as String?, body['amount']! as int, 0),
+    ];
+    return json({'id': 'new'});
+  }
+
+  http.Response _removeBudget(String id) {
+    budgets = budgets.where((row) => row['id'] != id).toList();
+    return http.Response('', 204);
+  }
+
+  static Map<String, Object?> _worth(String id, String name, String kind, int value, {String? holds}) => {
+    'accountId': id,
+    'groupId': null,
+    'name': name,
+    'holder': null,
+    'spaceName': 'Private',
+    'kind': kind,
+    'holds': holds,
+    'value': value,
+  };
+
+  Map<String, Object?> get _netWorth => {
+    'owned': [
+      {
+        'key': 'property',
+        'total': 150000000,
+        'items': [_worth('flat', 'Flat in Pune', 'investment', 150000000, holds: 'property')],
+      },
+      {
+        'key': 'cash',
+        'total': 13345000,
+        'items': [_worth(bank, 'HDFC Savings', 'bank', 12416000), _worth(dollars, 'Travel dollars', 'bank', 929000)],
+      },
+    ],
+    'owed': [
+      {
+        'key': 'cards',
+        'total': 845000,
+        'items': [_worth(card, 'ICICI Credit Card', 'card', 845000)],
+      },
+    ],
+    'totalOwned': 163345000,
+    'totalOwed': 845000,
+    'net': 162500000,
+  };
+
   http.Response _add(Map<String, Object?> body) {
     // Sending the same id twice adds it once.
     if (rows.every((row) => row['id'] != body['id'])) {
@@ -284,7 +374,7 @@ class FakeServer {
     'spaces': [
       {'id': space, 'name': 'Private', 'kind': 'private', 'role': 'owner'},
     ],
-    'features': {'bills': true},
+    'features': {'bills': true, 'budgets': hasBudgets},
     'muted': <String>[],
     'reminders': {'timezone': 'Asia/Kolkata', 'hour': 8, 'email': false, 'showAmounts': false},
     'country': 'IN',

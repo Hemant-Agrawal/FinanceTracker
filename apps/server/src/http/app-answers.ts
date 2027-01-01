@@ -5,6 +5,7 @@ import type {
   AddedBy,
   ApiError,
   BillKind,
+  Budget,
   Category,
   DueItem,
   EntryPart,
@@ -15,6 +16,9 @@ import type {
   HomeProof,
   LoanPaymentKind,
   Me,
+  NetWorth,
+  NetWorthGroup,
+  NetWorthPoint,
   NotificationCategory,
   Page,
   ReminderSettings,
@@ -28,6 +32,7 @@ import type {
   TodaySummary,
   Transaction,
   TransactionType,
+  UsualSpending,
 } from '@richebutler/contract';
 import { z } from 'zod';
 import type { listCategories } from '@/core/ledger';
@@ -357,3 +362,74 @@ export const todaySummary = named<TodaySummary>()(
     recent: z.array(transaction),
   })
 );
+
+const budget = named<Budget>()(
+  'Budget',
+  z.object({
+    id: text,
+    spaceId: text,
+    spaceName: text,
+    isShared: flag.describe('In a family, where it counts what everyone spends.'),
+    canEdit: flag,
+    category: text.nullable().describe('Empty for everything in the space.'),
+    amount: paise,
+    spent: paise,
+    carry: flag.describe('What is left over, or was spent too much, moves on to the next month.'),
+    carried: paise.describe('Whole paise that came over from the months before. Negative when too much was spent.'),
+  })
+);
+export const budgets = z.array(budget);
+const usualSpending = named<UsualSpending>()(
+  'UsualSpending',
+  z.object({ category: text, amount: paise.describe('Whole paise a month, over the last three full months.') })
+);
+export const usualSpendings = z.array(usualSpending);
+
+const netWorthKey = named<NetWorthGroup['key']>()(
+  'NetWorthKey',
+  z.enum([
+    'cash',
+    'funds',
+    'stocks',
+    'fixed',
+    'retirement',
+    'property',
+    'gold',
+    'vehicles',
+    'lent',
+    'other',
+    'loans',
+    'cards',
+    'friends',
+    'overdrawn',
+  ])
+);
+const netWorthItem = named<NetWorthGroup['items'][number]>()(
+  'NetWorthItem',
+  z.object({
+    accountId: text,
+    groupId: text.nullable().describe('For what is open with a splitting group, which is no account.'),
+    name: text,
+    holder: text.nullable(),
+    spaceName: text,
+    kind: accountKind,
+    holds: accountHolds.nullable(),
+    value: paise.describe('Whole paise. Always above zero, also for what is owed.'),
+  })
+);
+const netWorthGroup = named<NetWorthGroup>()(
+  'NetWorthGroup',
+  z.object({ key: netWorthKey, total: paise, items: z.array(netWorthItem) })
+);
+export const netWorth = named<NetWorth>()(
+  'NetWorth',
+  z.object({
+    owned: z.array(netWorthGroup),
+    owed: z.array(netWorthGroup),
+    totalOwned: paise,
+    totalOwed: paise,
+    net: paise,
+  })
+);
+const netWorthPoint = named<NetWorthPoint>()('NetWorthPoint', z.object({ date: day, owned: paise, owed: paise }));
+export const netWorthPoints = z.array(netWorthPoint);

@@ -6,6 +6,7 @@ What people notice in each version. The release takes its notes from here, and t
 
 ### New
 
+- **Mobile app:** your picture at the bottom right now opens more of the website: **Budgets**, to see, set and remove them, and **Net worth**, with what you own and owe and a line over time. The net worth on Home leads there too.
 - **A second address for home:** the app for Android and iOS can go straight to your server in your home network, and use its usual address everywhere else. It switches by itself, and needs neither your location nor the name of your Wi-Fi. Set it under **Home network** in the menu of the app. See [HTTPS and a domain](https://hemant-agrawal.github.io/RicheButler/docs/server/https/).
 - **Get the app** under **Settings** downloads the app for Android, and shows how to add the website to the home screen of an iPhone. The app has its own version, apart from that of the server.
 
