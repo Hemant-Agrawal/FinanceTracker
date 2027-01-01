@@ -8,6 +8,7 @@ import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/failure_text.dart';
+import 'package:richebutler/version.dart';
 import 'package:richebutler/widgets/avatar.dart';
 import 'package:richebutler/widgets/night.dart';
 import 'package:richebutler/widgets/parts.dart';
@@ -108,7 +109,7 @@ class _MenuSheetState extends ConsumerState<MenuSheet> {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(LucideIcons.scale, size: 18),
             title: Text(texts.licences, style: context.styles.titleSmall),
-            onTap: () => showLicensePage(context: context, applicationName: appName),
+            onTap: () => showLicensePage(context: context, applicationName: appName, applicationVersion: appVersion),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -119,6 +120,9 @@ class _MenuSheetState extends ConsumerState<MenuSheet> {
           ),
           if (_failure case final failure?)
             Text(failureText(texts, failure), style: context.styles.bodyMedium!.copyWith(color: context.colors.loss)),
+          const SizedBox(height: 8),
+          // Of both, because each has its own.
+          Text(texts.versions(appVersion, session.me.version), style: context.styles.bodySmall),
         ],
       ),
     );

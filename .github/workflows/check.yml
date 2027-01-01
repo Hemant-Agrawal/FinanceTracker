@@ -48,6 +48,12 @@ jobs:
       - run: dart format --output none --set-exit-if-changed lib test integration_test
       - run: flutter analyze
       - run: flutter test
+      - name: The oldest server the app accepts must answer with everything it needs
+        run: |
+          oldest=$(sed -n "s/^const oldestServer = '\(.*\)';/\1/p" lib/version.dart)
+          git fetch --depth 1 origin "refs/tags/v$oldest:refs/tags/v$oldest"
+          git show "v$oldest:packages/contract/openapi.json" > "$RUNNER_TEMP/oldest.json"
+          node tool/check-oldest-server.mjs "$RUNNER_TEMP/oldest.json"
       - run: flutter build apk --debug
 
   guide:

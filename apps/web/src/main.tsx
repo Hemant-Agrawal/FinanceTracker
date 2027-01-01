@@ -32,6 +32,7 @@ import { NotFoundPage } from '@/pages/not-found';
 import { PeoplePage } from '@/pages/people';
 import { AuditLogPage, HistoryPage } from '@/pages/history';
 import { ProfilePage } from '@/pages/profile';
+import { GetAppPage } from '@/pages/get-app';
 import { AboutPage } from '@/pages/about';
 import { NotificationsPage } from '@/pages/notifications';
 import { ReportsPage } from '@/pages/reports';
@@ -107,6 +108,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="settings/notifications" element={<NotificationSettingsPage />} />
               <Route path="settings/profile" element={<ProfilePage />} />
               <Route path="settings/about" element={<AboutPage />} />
+              <Route path="settings/app" element={<GetAppPage />} />
               <Route path="settings/device" element={<DeviceSettingsPage />} />
               <Route path="admin" element={<UsersPage />} />
               <Route path="admin/features" element={<FeaturesPage />} />

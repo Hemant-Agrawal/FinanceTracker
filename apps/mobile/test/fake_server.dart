@@ -12,6 +12,7 @@ class FakeServer {
   final bool needsCode;
   bool mustChangePassword;
   bool needsSetup = false;
+  String version = '0.3.9';
   bool isOff = false;
   bool isSessionOver = false;
 
@@ -176,8 +177,9 @@ class FakeServer {
         return json({'success': true}, 200, {'set-cookie': 'ft.session=; Max-Age=0; Path=/'});
     }
     if (isSessionOver || !cookies.contains('ft.session=whole%3D')) return refuse(401, 'Log in first.');
-    if (path == '/api/me') return json(_me);
     if (path == '/api/home-key' && knowsHome) return json({'key': homeKey});
+    // One that is too old also leaves out fields the app needs.
+    if (path == '/api/me') return json(version == '0.3.8' ? {'version': version} : _me);
     if (mustChangePassword) return refuse(403, 'Choose your own password first.');
     if (path == '/api/pictures/u1' && picture != null) return http.Response.bytes(picture!, 200);
     return switch ((request.method, path)) {
@@ -272,7 +274,7 @@ class FakeServer {
   }
 
   Map<String, Object?> get _me => {
-    'version': '0.3.8',
+    'version': version,
     'id': 'u1',
     'name': 'Asha Rao',
     'email': 'asha@example.test',

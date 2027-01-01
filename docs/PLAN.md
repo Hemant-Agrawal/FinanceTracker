@@ -305,7 +305,7 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 
 ## On a phone
 
-- The web app can be installed from the browser, with a button under Settings where the browser allows it. The app for Android and iOS is not in any app store yet.
+- The web app can be installed from the browser, with a button under **Settings**, **Get the app** where the browser allows it. That page also leads to the Android app. The app for iOS is not in the App Store yet, and Apple allows no installing from a website.
 - Adding money without a connection is a switch for each device, off at first, because it keeps account names, balances and categories on that device. Turning it off or logging out deletes them.
 - Entries wait on the device and are sent when the server answers. Each has its id from the start, so sending twice adds it once. What the server refuses stays there with the reason. Entries that were not sent yet stay on the device after logging out, for the person who made them.
 - Only adding works without a connection, not looking things up, splitting or changing. It needs HTTPS.
@@ -323,6 +323,11 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 - The answer also says which `Origin` the server expects. With `APP_URL`, that stays the main address, so the check on the server is the same for both ways.
 - A failed read is tried once more the other way. A change is not, because it may have arrived.
 - The client in `apps/mobile/openapi` is generated from `packages/contract/openapi.json` and never edited. A test fails when it is older than the description. Values that only a newer server knows do not stop the app.
+- The app has its own version and its own `CHANGELOG.md`, apart from those of the server. A tag such as `android-v0.1.0` releases it, and `v0.3.10` releases the server. Neither starts the other.
+- The Android app is an APK on GitHub, without the Play Store. The release `android-latest` always holds the newest one, so its address never changes. No release of the app may become the latest one of GitHub, because `install.sh` is downloaded from there.
+- All Android versions are signed with one key, which only the owner of the repository has. Phones refuse updates with another one. The release compares it with the version before.
+- `oldestServer` in `lib/version.dart` is the oldest server the app works with. It tells people to update an older one. CI checks that this server already sends everything the app requires.
+- Installed apps are not updated together with the server. So a route or field in `openapi.json` is never removed or given another meaning.
 - A new transaction gets its id on the phone, so sending it again after a lost connection does not add it twice.
 
 ## Loans and net worth
