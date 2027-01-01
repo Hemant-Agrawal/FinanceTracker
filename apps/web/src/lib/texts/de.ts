@@ -1745,6 +1745,7 @@ export default {
   'Loans and money you owe': 'Kredite und Schulden',
   'Lock up to this day': 'Bis zu diesem Tag sperren',
   'Log in first.': 'Melde dich zuerst an.',
+  'This only works inside your home network.': 'Das geht nur in deinem Heimnetz.',
   'Log in with your finger, face or screen lock instead of your password.':
     'Melde dich mit Finger, Gesicht oder Displaysperre an statt mit deinem Passwort.',
   'Log out': 'Abmelden',
