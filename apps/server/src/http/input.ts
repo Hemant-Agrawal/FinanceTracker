@@ -225,6 +225,30 @@ export const handInput = z.object({
   ]),
   entry: handEntry,
 });
+const brokerSecret = z.string().trim().min(1, 'Enter the key and the secret.').max(500);
+const loginState = z.string().regex(/^[\w-]{16,64}$/);
+export const brokerInput = z.discriminatedUnion('broker', [
+  z.object({ broker: z.enum(['zerodha', 'upstox', 'groww']), accountId, key: brokerSecret, secret: brokerSecret }),
+  z.object({ broker: z.literal('indmoney'), accountId }),
+]);
+export const brokerLoginInput = z.object({ state: loginState });
+export const brokerReadInput = z.object({ pass: z.string().trim().min(1).max(5000).optional() });
+export const brokerCountInput = z.object({
+  date: day,
+  holdings: z
+    .array(
+      z.object({
+        isin: z.string().regex(/^IN[A-Z0-9]{9}\d$/),
+        symbol: z.string().trim().min(1).max(100),
+        units,
+        cost: paise.positive().nullable(),
+        price: price.nullable(),
+      })
+    )
+    .min(1)
+    .max(5000),
+  leftOut: z.array(z.string().max(100)).max(5000),
+});
 export const pricesInput = z.object({
   date: day,
   prices: z

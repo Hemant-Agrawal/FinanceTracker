@@ -101,6 +101,13 @@ const FEATURES: Record<FeatureKey, Definition> = {
     on: true,
     built: true,
   },
+  brokers: {
+    label: 'Broker connections',
+    description:
+      'People can read their own shares from Zerodha, Upstox, Groww or INDmoney. The server asks the broker only when they tap Update, and never trades.',
+    on: true,
+    built: true,
+  },
   checks: {
     label: 'Bank check',
     description: 'Looks for fees, double payments, dearer subscriptions and missing interest in what is written down.',

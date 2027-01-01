@@ -8,12 +8,14 @@ import { notePlace, planPlace } from '@/core/handover';
 import { gmailPlace } from '@/core/gmail';
 import { passwordPlace, statementPlace } from '@/core/statement-files';
 import { vaultPlace } from '@/core/vault';
+import { brokerPlace } from '@/core/brokers';
 import type { Database, Queryable, Transaction } from '@/db/client';
 import {
   authSession,
   authTwoFactor,
   authUser,
   authVerification,
+  brokerConnection,
   filePassword,
   gmailConnection,
   handoverNote,
@@ -71,7 +73,7 @@ export async function requireSameSecret(db: Database, secret: string): Promise<v
   );
 }
 
-/** Everything the app encrypts by itself: cards, bank details, notes for the family, access to Gmail, and passwords of files. */
+/** Everything the app encrypts by itself: cards, bank details, notes for the family, access to Gmail, passwords of files, and keys of brokers. */
 async function encrypted(db: Queryable) {
   const items = (await db.select().from(vaultItem)).map(({ id, data }) => ({
     data,
@@ -88,6 +90,15 @@ async function encrypted(db: Queryable) {
     place: notePlace(id),
     save: (again: string) => db.update(handoverNote).set({ data: again }).where(eq(handoverNote.id, id)),
   }));
+  const brokers = (await db.select().from(brokerConnection)).flatMap(({ id, data }) =>
+    data === null
+      ? []
+      : {
+          data,
+          place: brokerPlace(id),
+          save: (again: string) => db.update(brokerConnection).set({ data: again }).where(eq(brokerConnection.id, id)),
+        }
+  );
   const mailboxes = (await db.select().from(gmailConnection)).map(({ id, data }) => ({
     data,
     place: gmailPlace(id),
@@ -98,11 +109,11 @@ async function encrypted(db: Queryable) {
     place: passwordPlace(id),
     save: (again: string) => db.update(filePassword).set({ data: again }).where(eq(filePassword.id, id)),
   }));
-  return [...items, ...plans, ...notes, ...mailboxes, ...passwords];
+  return [...items, ...plans, ...notes, ...mailboxes, ...passwords, ...brokers];
 }
 
 export interface SecretChange {
-  /** Cards, bank details, handover notes, access to Gmail, statements and their passwords. */
+  /** Cards, bank details, handover notes, access to Gmail, statements and their passwords, and keys of brokers. */
   vaultItems: number;
   twoFactor: number;
   /** Could not be read with either secret, so they were left as they are. */
@@ -157,7 +168,7 @@ export async function changeSecret(
   return db.transaction(async tx => {
     // Nobody may add a card or turn on two-factor codes with the old secret meanwhile.
     await tx.execute(
-      sql`LOCK TABLE ${vaultItem}, ${handoverPlan}, ${handoverNote}, ${gmailConnection}, ${filePassword}, ${statementFile}, ${authTwoFactor} IN ACCESS EXCLUSIVE MODE`
+      sql`LOCK TABLE ${vaultItem}, ${handoverPlan}, ${handoverNote}, ${gmailConnection}, ${brokerConnection}, ${filePassword}, ${statementFile}, ${authTwoFactor} IN ACCESS EXCLUSIVE MODE`
     );
     const name = await knownName(tx);
     if (name && name !== from.keyName && name !== to.keyName) {
@@ -255,7 +266,7 @@ export async function acceptLostSecret(db: Database, codes: CodeCipher, newSecre
   const cipher = new FieldCipher(newSecret);
   await db.transaction(async tx => {
     await tx.execute(
-      sql`LOCK TABLE ${vaultItem}, ${handoverPlan}, ${handoverNote}, ${gmailConnection}, ${filePassword}, ${statementFile}, ${authTwoFactor} IN ACCESS EXCLUSIVE MODE`
+      sql`LOCK TABLE ${vaultItem}, ${handoverPlan}, ${handoverNote}, ${gmailConnection}, ${brokerConnection}, ${filePassword}, ${statementFile}, ${authTwoFactor} IN ACCESS EXCLUSIVE MODE`
     );
     if ((await knownName(tx)) === cipher.keyName) {
       throw new CoreError('conflict', 'APP_SECRET fits this data. Nothing is lost, and nothing was changed.');

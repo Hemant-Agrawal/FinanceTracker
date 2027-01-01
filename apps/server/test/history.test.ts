@@ -94,7 +94,7 @@ it('leaves a line for every change that can be made', { timeout: 60_000 }, async
   const { examples } = await fillSpace(server, person, person.spaceId, 'Thing');
   // They work something out, or change only how a page of one's own looks. Gmail is connected by its second step only.
   const NOTHING_CHANGES =
-    /preview|suggest|dashboards|calendar\/purchase|prepayment|review\/all|entries\/:id\/money|transactions\/:id\/tags|gmail$|passwords\/open/;
+    /preview|brokers\/:id\/login|suggest|dashboards|calendar\/purchase|prepayment|review\/all|entries\/:id\/money|transactions\/:id\/tags|gmail$|passwords\/open/;
   const last = async () =>
     (await server.db.execute<{ id: string }>(sql`select max(id) as id from audit_log`)).rows[0]!.id;
   for (const example of examples.filter(({ route }) => !route.startsWith('GET'))) {

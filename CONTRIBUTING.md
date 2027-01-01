@@ -45,7 +45,7 @@ npm run dev:seed
 - **The mobile app** has its own checks and commands, see [apps/mobile](apps/mobile/README.md).
 - **Imports** from `src/` use the `@/` alias, such as `@/ui/button`.
 - **Libraries:** only add one when it is really needed, and only with a permissive licence such as MIT, Apache-2.0, BSD or ISC. Say in the pull request why it is worth it.
-- **Outside services:** the app calls none by itself, except for two public price lists that an admin can turn off. Google is only asked for the mail of people who connected their Gmail. No tracking of any kind.
+- **Outside services:** the app calls none by itself, except for two public price lists that an admin can turn off. Google is only asked for the mail of people who connected their Gmail. Brokers are asked only when someone taps Update. No tracking of any kind.
 - **Words on screen** are short and plain. Say what happened and what to do next.
 - **Screens** have to work from 320 pixels wide, with a keyboard, in light and dark.
 

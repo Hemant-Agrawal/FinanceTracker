@@ -11,6 +11,8 @@ import helmet from 'helmet';
 import { CLIENT_IP_HEADER, createAuth, OPEN_PATHS } from '@/auth';
 import { Scanner } from '@/scanner';
 import { askModel as askAiModel } from '@/ai-model';
+import { askBroker as askRealBroker } from '@/broker-apis';
+import type { AskBroker } from '@/core/brokers';
 import { gmailApi } from '@/gmail-api';
 import type { Gmail } from '@/core/gmail';
 import type { AskModel } from '@/core/file-reader';
@@ -34,6 +36,7 @@ import { RewardsController } from '@/http/rewards-controller';
 import { VaultController } from '@/http/vault-controller';
 import { HandoverController } from '@/http/handover-controller';
 import { InvestmentsController } from '@/http/investments-controller';
+import { BrokersController } from '@/http/brokers-controller';
 import { ImportsController } from '@/http/imports-controller';
 import { ApiKeysController } from '@/http/api-keys-controller';
 import { createMessageHandler } from '@/http/bank-messages';
@@ -51,7 +54,19 @@ import { limitVisitors } from '@/http/limits';
 import { SameOriginGuard, SessionGuard } from '@/http/guards';
 import type { Jobs } from '@/jobs';
 import { loadFromGitHub, type LoadReleases } from '@/updates';
-import { ASK_MODEL, AUTH, BACKUPS, CONFIG, DATABASE, GMAIL, JOBS, LOAD_RELEASES, MAILER, SCANNER } from '@/http/tokens';
+import {
+  ASK_BROKER,
+  ASK_MODEL,
+  AUTH,
+  BACKUPS,
+  CONFIG,
+  DATABASE,
+  GMAIL,
+  JOBS,
+  LOAD_RELEASES,
+  MAILER,
+  SCANNER,
+} from '@/http/tokens';
 
 @Module({
   controllers: [
@@ -64,6 +79,7 @@ import { ASK_MODEL, AUTH, BACKUPS, CONFIG, DATABASE, GMAIL, JOBS, LOAD_RELEASES,
     BillsController,
     ImportsController,
     InvestmentsController,
+    BrokersController,
     AssetsController,
     GoalsController,
     SplittingController,
@@ -96,6 +112,8 @@ interface AppParts {
   gmail?: Gmail;
   /** Replaced in tests, so they never ask GitHub. */
   loadReleases?: LoadReleases;
+  /** Replaced in tests, so they never ask a real broker. */
+  askBroker?: AskBroker;
   /** Holds the built web app. Left out in development. */
   webFolder?: string;
 }
@@ -103,7 +121,13 @@ interface AppParts {
 /** Tries to get in with a link, from one visitor. */
 const ENTRIES_PER_MINUTE = 20;
 /** Where statements are sent, up to 8 MB. */
-const STATEMENTS = ['/api/imports', '/api/investments/statements', '/api/investments/trades', '/api/gmail/statements'];
+const STATEMENTS = [
+  '/api/imports',
+  '/api/brokers',
+  '/api/investments/statements',
+  '/api/investments/trades',
+  '/api/gmail/statements',
+];
 const FILES = '/api/transactions/:id/files';
 const PICTURE = '/api/me/picture';
 const ORIGINALS = '/api/statements';
@@ -118,6 +142,7 @@ export async function createApp({
   askModel = askAiModel,
   gmail = gmailApi,
   loadReleases = loadFromGitHub,
+  askBroker = askRealBroker,
 }: AppParts) {
   fixFeatures(config.features);
   const auth = createAuth(db, config);
@@ -135,6 +160,7 @@ export async function createApp({
         { provide: ASK_MODEL, useValue: askModel },
         { provide: GMAIL, useValue: gmail },
         { provide: LOAD_RELEASES, useValue: loadReleases },
+        { provide: ASK_BROKER, useValue: askBroker },
         SameOriginGuard,
         SessionGuard,
       ],

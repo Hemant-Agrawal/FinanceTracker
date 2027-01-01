@@ -3533,6 +3533,84 @@ export default {
   'The settings of this server decide this. Change it there.': 'इसे इस सर्वर की सेटिंग तय करती है। वहीं बदलें।',
   'Decided by {name} in the settings of this server.': 'इस सर्वर की सेटिंग में {name} से तय है।',
   '₹1,25,000 a year is free, over everything you sell.': 'साल में ₹1,25,000 टैक्स मुक्त हैं, आप जो भी बेचें उस सब पर।',
+  'API secret': 'API सीक्रेट',
+  'Access token from INDstocks': 'INDstocks का एक्सेस टोकन',
+  'Access token': 'एक्सेस टोकन',
+  'Approve the key {link} first, once a day.': 'पहले {link} की को मंज़ूरी दें, दिन में एक बार।',
+  Broker: 'ब्रोकर',
+  Brokers: 'ब्रोकर',
+  'Connect a broker': 'ब्रोकर कनेक्ट करें',
+  'Connected a broker': 'ब्रोकर कनेक्ट किया',
+  'Create a token at {link} and paste it here. It is used once and not saved.':
+    '{link} पर टोकन बनाएँ और यहाँ पेस्ट करें। यह एक बार इस्तेमाल होता है और सेव नहीं होता।',
+  'Create an app of the type Personal, which is free. Enter the address below as its redirect URL.':
+    'Personal टाइप का ऐप बनाएँ, यह मुफ़्त है। नीचे दिया पता उसके redirect URL में डालें।',
+  'Create an app, which is free. Enter the address below as its redirect URL.':
+    'एक ऐप बनाएँ, यह मुफ़्त है। नीचे दिया पता उसके redirect URL में डालें।',
+  'Disconnect {name}? The saved key is deleted. Your shares stay.':
+    '{name} को डिस्कनेक्ट करें? सेव की गई की मिट जाएगी। आपके शेयर बने रहेंगे।',
+  'Disconnected a broker': 'ब्रोकर डिस्कनेक्ट किया',
+  'Each broker goes into an investment account of its own.': 'हर ब्रोकर का अपना अलग निवेश खाता होता है।',
+  'Enter it at the broker exactly like this. Always open this app at the same address.':
+    'इसे ब्रोकर के यहाँ ठीक इसी तरह डालें। यह ऐप हमेशा इसी पते पर खोलें।',
+  'Enter the key and the secret.': 'की और सीक्रेट डालें।',
+  'From your broker': 'अपने ब्रोकर से',
+  'Groww did not allow this. Approve the key on its page for API keys, which it wants every day, and check that your API subscription is active.':
+    'Groww ने इसकी अनुमति नहीं दी। उसके API keys पेज पर की को मंज़ूरी दें, यह हर दिन ज़रूरी है, और देखें कि आपका API सब्सक्रिप्शन चालू है।',
+  'Into {account}, last read {time}': '{account} में, पिछली बार {time} को पढ़ा',
+  'Into {account}, not read yet': '{account} में, अभी तक नहीं पढ़ा',
+  'Log in at your broker first.': 'पहले अपने ब्रोकर के यहाँ लॉग इन करें।',
+  'No broker yet': 'अभी कोई ब्रोकर नहीं',
+  'No price came along. Enter it under Update prices.': 'इसकी कीमत नहीं मिली। इसे कीमतें अपडेट करें में डालें।',
+  'Not readable, so left as they are: {names}.': 'पढ़े नहीं जा सके, इसलिए जैसे थे वैसे छोड़े गए: {names}।',
+  'Read shares': 'शेयर पढ़ें',
+  'Read your shares and what you paid from your broker, instead of a file. This app only reads and never trades. Brokers end the access every night, so you allow each update yourself.':
+    'फ़ाइल की जगह सीधे अपने ब्रोकर से शेयर और उनकी लागत पढ़ें। यह ऐप सिर्फ़ पढ़ता है, कभी ट्रेड नहीं करता। ब्रोकर हर रात एक्सेस बंद कर देते हैं, इसलिए हर अपडेट की अनुमति आप ख़ुद देते हैं।',
+  'Redirect URL': 'Redirect URL',
+  'Saved encrypted on your server. It could also be used to trade, so give it to nobody.':
+    'आपके सर्वर पर एन्क्रिप्ट करके सेव होता है। इससे ट्रेड भी हो सकता है, इसलिए किसी को न दें।',
+  'Single trades are not part of it. For returns and tax, also {trades}. Mutual funds, also those at KFintech, come from {cas}.':
+    'इसमें अलग-अलग ट्रेड नहीं होते। रिटर्न और टैक्स के लिए {trades}। म्यूचुअल फ़ंड, KFintech वाले भी, {cas} से आते हैं।',
+  'import your trades': 'अपने ट्रेड भी इंपोर्ट करें',
+  'your CAS': 'आपके CAS',
+  'The login at your broker was not finished. Choose Update to try again.':
+    'ब्रोकर के यहाँ लॉगिन पूरा नहीं हुआ। फिर कोशिश करने के लिए अपडेट करें चुनें।',
+  'This account already holds shares from {v1}. Connect {v2} to another investment account.':
+    'इस खाते में पहले से {v1} के शेयर हैं। {v2} को किसी दूसरे निवेश खाते से कनेक्ट करें।',
+  'This broker is not connected.': 'यह ब्रोकर कनेक्ट नहीं है।',
+  'This broker needs no login from here.': 'इस ब्रोकर के लिए यहाँ से लॉगिन की ज़रूरत नहीं।',
+  'This is free. Nothing is saved here: you copy a new access token from INDstocks for each update.':
+    'यह मुफ़्त है। यहाँ कुछ सेव नहीं होता: हर अपडेट के लिए आप INDstocks से नया एक्सेस टोकन कॉपी करते हैं।',
+  'This needs the paid API subscription of Groww. Create an API key with a secret, not one with TOTP.':
+    'इसके लिए Groww का पैसे वाला API सब्सक्रिप्शन चाहिए। TOTP वाली नहीं, सीक्रेट वाली API की बनाएँ।',
+  'Update from {name}': '{name} से अपडेट करें',
+  Update: 'अपडेट करें',
+  'Updated shares from a broker': 'ब्रोकर से शेयर अपडेट किए',
+  'Use one that has nothing else in it, or already has the shares of this broker.':
+    'ऐसा खाता चुनें जिसमें और कुछ न हो, या इसी ब्रोकर के शेयर हों।',
+  'What you held at the end of {date}. Trades of today follow tomorrow.':
+    '{date} के अंत में आपके पास जो था। आज के ट्रेड कल आएँगे।',
+  'You already connected a broker to this account. Remove that one first.':
+    'आपने इस खाते से पहले ही एक ब्रोकर कनेक्ट किया है। पहले उसे हटाएँ।',
+  'Zerodha, Upstox, Groww or INDmoney': 'Zerodha, Upstox, Groww या INDmoney',
+  'at Groww': 'Groww पर',
+  '{name} into {account}': '{name}, {account} में',
+  '{units} at your broker.': 'ब्रोकर के यहाँ {units}।',
+  '{v1} answered in a way this app does not know. Nothing was changed.':
+    '{v1} का जवाब इस ऐप की समझ में नहीं आया। कुछ नहीं बदला गया।',
+  '{v1} cannot be reached right now. Try again later.': '{v1} से अभी संपर्क नहीं हो रहा। बाद में कोशिश करें।',
+  '{v1} did not allow this. Log in there again, and check the key and the secret.':
+    '{v1} ने इसकी अनुमति नहीं दी। वहाँ फिर से लॉग इन करें, और की और सीक्रेट जाँचें।',
+  '{v1} is asked too often right now. Try again in a minute.': '{v1} से अभी बहुत बार पूछा जा रहा है। एक मिनट बाद कोशिश करें।',
+  '{v1} lists no shares. Nothing was changed.': '{v1} की सूची में कोई शेयर नहीं है। कुछ नहीं बदला गया।',
+  'Later sales here need more shares than your broker lists. Check those sales first.':
+    'यहाँ बाद की बिक्री के लिए ब्रोकर की सूची से ज़्यादा शेयर चाहिए। पहले वे बिक्री जाँचें।',
+  'At your broker': 'आपके ब्रोकर के यहाँ',
+  'Changed at your broker': 'आपके ब्रोकर के यहाँ बदला',
+  'Broker connections': 'ब्रोकर कनेक्शन',
+  'People can read their own shares from Zerodha, Upstox, Groww or INDmoney. The server asks the broker only when they tap Update, and never trades.':
+    'लोग Zerodha, Upstox, Groww या INDmoney से अपने शेयर पढ़ सकते हैं। सर्वर ब्रोकर से तभी पूछता है जब वे अपडेट करें दबाते हैं, और कभी ट्रेड नहीं करता।',
+  'Read shares from a broker': 'ब्रोकर से शेयर पढ़े',
   'A message from your bank said {bank} on {day}. The app agrees.': 'आपके बैंक के मैसेज में {day} को {bank} था। ऐप में भी यही है।',
   'A message from your bank said {bank} on {day}, but the app has {app}. A payment may be missing, or there twice. {link}':
     'आपके बैंक के मैसेज में {day} को {bank} था, लेकिन ऐप में {app} है। शायद कोई भुगतान छूट गया है या दो बार है। {link}',

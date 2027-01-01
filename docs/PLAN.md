@@ -256,6 +256,18 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 - The newest import of an account can be undone.
 - Facts only. The app gives no investment advice.
 
+## Broker connections
+
+- Zerodha, Upstox, Groww and INDmoney, with a key each person makes for themselves at their broker. RicheButler has no key of its own, because brokers do not allow one to be shared, and there is no company behind it that could register.
+- It only reads what is held and the average price. There is no code that places an order.
+- Brokers end every access each night. So nothing runs by itself: the person taps Update, allows it at the broker, sees what would change, and saves it.
+- The key and secret are encrypted like cards, and belong to one person, also when the account is a family's. The token of the day is never stored. INDmoney needs a token that is pasted each time, because the other way would mean keeping someone's MPIN here.
+- A list counts shares like a demat statement, and follows the same rules: the next one follows, trades are never changed by it, and a full list of trades takes its place. It is dated the day before, because today's purchases are listed tomorrow.
+- The average price of the broker gives the cost, as long as the number of shares is the one it was for. There is no yearly return and no tax from it, because the days of purchase are missing.
+- One investment account holds one broker. An empty list is refused, because it would look as if everything had been sold.
+- KFintech is a registrar of mutual funds, not a broker, and has no access for programs like this one. MF Central stopped giving data to other apps in 2025. The CAS covers its funds.
+- Costs, as looked up in December 2026: Zerodha (Personal), Upstox and INDmoney are free, Groww charges ₹499 a month plus tax. A fixed internet address is not needed for reading this way.
+
 ## Rules and the review list
 
 - A rule says that whatever contains a text goes into a category, and can give it a better name. Each space has its own. The longest text that fits wins.
@@ -515,13 +527,14 @@ First step: app shell, today screen and transactions table on marked sample data
 
 ## Not planned
 
-Envelope budgeting, plugins, built-in chat, broker connections, tax reports, moving money, WhatsApp.
+Envelope budgeting, plugins, built-in chat, placing trades, tax reports, moving money, WhatsApp.
 
 ## Still open
 
 - CAS import is tested with made-up PDFs in the CAMS and KFintech layout, and with lines in the variants that others who read these files describe. It still has to be tried with real statements.
 - Usage terms for exchange price files need checking.
 - The account statement of HDFC, the card statements of HDFC, ICICI and Scapia, and the CAS of CDSL were tried once with real files, which are not kept. Statements of other banks, the CAS of NSDL, the EPF passbook and the NPS statement are tested only with made-up files in the usual layouts. Not read yet, but refused: statements with dates without a year or amounts without paise, such as the PDF of Paytm. Its Excel file works. In statements that centre each row, a part of a description can land at the row before. Amounts stay right.
+- Brokers are tested only with made-up answers in the documented form. Each still has to be tried with a real account, above all how pledged shares and those bought the day before are counted.
 - Bank mail was compared with real mails of HDFC, ICICI and Scapia Federal in December 2026, and the tests copy their wording. Other banks are tested only with made-up mails. Connecting to a real Google account and opening a real CAS from mail still have to be tried.
 - Excel files with a password cannot be opened.
 - Bank messages are read by the usual shapes, tested with made-up ones in the known wording of the larger banks. Real messages of each bank, with the details removed, still have to be tried.

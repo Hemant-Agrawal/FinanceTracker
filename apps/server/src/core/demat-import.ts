@@ -1,6 +1,7 @@
-import type { DematItem, DematPreview, DematStatement } from '@richebutler/contract';
+import type { DematItem, DematPreview, DematStatement, Day, Paise, Price } from '@richebutler/contract';
 import { and, eq, inArray, isNull, lte, or } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
+import { factsOf } from '@/core/cas-import';
 import { parseDemat, type DematHolding, type ParsedDemat } from '@/core/demat';
 import { CoreError } from '@/core/errors';
 import { requireFeature } from '@/core/features';
@@ -53,16 +54,55 @@ const keyOf = (ending: string, date: string) => `${KEY}${ending}:${date}`;
 
 type Holding = typeof holding.$inferSelect;
 
+/** Something that lists how much of each security is held on one day, but not every trade behind it. */
+export interface Count {
+  date: Day;
+  holdings: (Omit<DematHolding, 'price'> & { price: Price | null; cost?: Paise | null })[];
+  /** Listed, but not readable, so nothing is known about them. */
+  unread: { isin?: string; symbol?: string }[];
+  /** The day of the prices, when it is another one. */
+  pricedOn?: Day;
+}
+type Counted = Count['holdings'][number];
+
 interface Step extends DematItem {
   existing: Holding | null;
   /** Empty for a stock that is here but not in the statement. */
-  printed: DematHolding | null;
+  printed: Counted | null;
 }
 
-async function plan(tx: Transaction, input: DematInput, statement: ParsedDemat): Promise<Step[]> {
-  const chosen = statement.demats.find(item => item.ending === input.ending);
+/** The part of a statement that is about one demat account. */
+function partOf(statement: ParsedDemat, ending: string): Count {
+  const chosen = statement.demats.find(item => item.ending === ending);
   if (!chosen) throw new CoreError('invalid', 'That demat account is not in this statement.');
-  const here = await tx.select().from(holding).where(eq(holding.accountId, input.accountId));
+  return { date: statement.date, holdings: chosen.holdings, unread: statement.unread };
+}
+
+/** The keys of all counts of this account until a day, which say where each came from. */
+export async function countKeys(tx: Transaction, accountId: string, until: Day): Promise<string[]> {
+  const rows = await tx
+    .select({ key: holdingEntry.key })
+    .from(holdingEntry)
+    .innerJoin(holding, eq(holding.id, holdingEntry.holdingId))
+    .where(and(eq(holding.accountId, accountId), eq(holdingEntry.type, 'opening'), lte(holdingEntry.date, until)));
+  return rows.map(row => row.key);
+}
+
+/** Shares of another demat account would look as if they had been sold. */
+async function refuseOtherDemat(tx: Transaction, { accountId, ending }: DematInput, date: Day): Promise<void> {
+  const keys = await countKeys(tx, accountId, date);
+  const other = keys.find(key => key.startsWith(KEY) && !key.startsWith(keyOf(ending, '')));
+  if (!other) return;
+  const [, otherEnding] = other.split(':');
+  throw new CoreError(
+    'conflict',
+    `This account already holds the demat account ending ${otherEnding}. Use another investment account for this one.`
+  );
+}
+
+/** Compares a count with what is here. Shared by statements and brokers. */
+export async function compareCount(tx: Transaction, accountId: string, count: Count): Promise<Step[]> {
+  const here = await tx.select().from(holding).where(eq(holding.accountId, accountId));
   const ids = here.map(item => item.id);
   const entries =
     ids.length === 0
@@ -70,18 +110,9 @@ async function plan(tx: Transaction, input: DematInput, statement: ParsedDemat):
       : await tx
           .select()
           .from(holdingEntry)
-          .where(and(inArray(holdingEntry.holdingId, ids), lte(holdingEntry.date, statement.date)));
-  // Shares of another demat account would look as if they had been sold.
-  const other = entries.find(entry => entry.key.startsWith(KEY) && !entry.key.startsWith(keyOf(input.ending, '')));
-  if (other) {
-    const [, ending] = other.key.split(':');
-    throw new CoreError(
-      'conflict',
-      `This account already holds the demat account ending ${ending}. Use another investment account for this one.`
-    );
-  }
+          .where(and(inArray(holdingEntry.holdingId, ids), lte(holdingEntry.date, count.date)));
   const matched = new Set<string>();
-  const compare = (existing: Holding, printed: DematHolding | null): Step => {
+  const compare = (existing: Holding, printed: Counted | null): Step => {
     const history = entries.filter(entry => entry.holdingId === existing.id);
     const before = replay(history).units;
     const units = printed?.units ?? 0;
@@ -98,7 +129,7 @@ async function plan(tx: Transaction, input: DematInput, statement: ParsedDemat):
       printed,
     };
   };
-  const steps = chosen.holdings.map((printed): Step => {
+  const steps = count.holdings.map((printed): Step => {
     const symbol = printed.symbol && cleanSymbol(printed.symbol);
     const existing = here.find(
       item => item.isin === printed.isin || (item.isin === '' && symbol !== null && item.symbol === symbol)
@@ -110,31 +141,27 @@ async function plan(tx: Transaction, input: DematInput, statement: ParsedDemat):
     const { isin, name, units, value } = printed;
     return { isin, name, units, before: 0, value, status: 'new', existing: null, printed };
   });
-  const unread = new Set(statement.unread.map(item => item.isin));
+  const isUnread = (item: Holding) =>
+    count.unread.some(
+      ({ isin, symbol }) => (isin && isin === item.isin) || (symbol && cleanSymbol(symbol) === item.symbol)
+    );
   const gone = here
-    .filter(item => !matched.has(item.id) && !unread.has(item.isin))
+    .filter(item => !matched.has(item.id) && !isUnread(item))
     .map(item => compare(item, null))
     .filter(step => step.before > 0);
   return [...steps, ...gone];
 }
 
+export const itemsOf = (steps: Step[]): DematItem[] =>
+  steps.map(({ isin, name, units, before, value, status }) => ({ isin, name, units, before, value, status }));
+
 /** Shows what a statement would add or change. Nothing is saved. */
 export async function previewDemat(db: Database, actor: Actor, input: DematInput): Promise<DematPreview> {
   return db.transaction(async tx => {
     await lockAccount(tx, actor, input.accountId, 'stock');
-    const statement = read(input.rows);
-    const steps = await plan(tx, input, statement);
-    return {
-      date: statement.date,
-      items: steps.map(({ isin, name, units, before, value, status }) => ({
-        isin,
-        name,
-        units,
-        before,
-        value,
-        status,
-      })),
-    };
+    const count = partOf(read(input.rows), input.ending);
+    await refuseOtherDemat(tx, input, count.date);
+    return { date: count.date, items: itemsOf(await compareCount(tx, input.accountId, count)) };
   });
 }
 
@@ -146,58 +173,96 @@ export async function importDemat(
 ): Promise<{ id: string; count: number }> {
   return db.transaction(async tx => {
     const account = await lockAccount(tx, actor, input.accountId, 'stock');
-    const statement = read(input.rows);
-    const { date } = statement;
-    const steps = await plan(tx, input, statement);
-    const importId = newId();
-    await tx.insert(holdingImport).values({
-      id: importId,
-      kind: 'stock',
-      spaceId: account.spaceId,
-      accountId: account.id,
-      periodTo: date,
-      before: [],
-      createdBy: actor.userId,
-    });
-    let count = 0;
-    const touched: string[] = [];
-    for (const { existing, printed, status, units, before } of steps) {
-      let holdingId = existing?.id;
-      if (!holdingId) {
-        const { isin, name, symbol } = printed!;
-        // Without a symbol, the ISIN keeps two companies with the same start of their name apart.
-        const stock = { symbol: symbol ? cleanSymbol(symbol) : isin, isin, name };
-        holdingId = await createHolding(tx, account, stock, date);
-      }
-      if (status === 'new' || status === 'changed') {
-        await tx.insert(holdingEntry).values({
-          holdingId,
-          importId,
-          key: keyOf(input.ending, date),
-          position: 0,
-          date,
-          type: 'opening',
-          text: status === 'new' ? 'In your demat statement' : 'Changed since the statement before',
-          units: units - before,
-        });
-        count++;
-        touched.push(holdingId);
-      }
-      if (printed) {
-        await tx
-          .update(holding)
-          .set({ typedPrice: printed.price, typedPriceDate: date, isin: printed.isin })
-          .where(and(eq(holding.id, holdingId), or(isNull(holding.typedPriceDate), lte(holding.typedPriceDate, date))));
-      }
-    }
-    // An older statement can come after later sales.
-    await checkStocks(tx, touched, 'Later sales here need more shares than this statement has. Import a newer one.');
-    await audit(tx, actor, {
+    const count = partOf(read(input.rows), input.ending);
+    await refuseOtherDemat(tx, input, count.date);
+    return saveCount(tx, actor, account, count, {
       action: 'demat.import',
-      spaceId: account.spaceId,
-      subjectId: importId,
-      detail: { stocks: String(steps.length), changed: String(count) },
+      key: () => keyOf(input.ending, count.date),
+      added: 'In your demat statement',
+      changed: 'Changed since the statement before',
+      late: 'Later sales here need more shares than this statement has. Import a newer one.',
     });
-    return { id: importId, count };
   });
+}
+
+interface CountWords {
+  action: string;
+  key: (importId: string) => string;
+  added: string;
+  changed: string;
+  /** Said when sales after that day would not be covered any more. */
+  late: string;
+}
+
+export async function saveCount(
+  tx: Transaction,
+  actor: Actor,
+  account: { id: string; spaceId: string },
+  source: Count,
+  words: CountWords
+): Promise<{ id: string; count: number }> {
+  const { date, pricedOn = date } = source;
+  const steps = await compareCount(tx, account.id, source);
+  const importId = newId();
+  await tx.insert(holdingImport).values({
+    id: importId,
+    kind: 'stock',
+    spaceId: account.spaceId,
+    accountId: account.id,
+    periodTo: date,
+    before: steps.flatMap(({ existing, printed }) =>
+      existing && printed?.cost !== undefined
+        ? { holdingId: existing.id, statement: factsOf(existing), removedOpening: null }
+        : []
+    ),
+    createdBy: actor.userId,
+  });
+  let count = 0;
+  const touched: string[] = [];
+  for (const { existing, printed, status, units, before } of steps) {
+    let holdingId = existing?.id;
+    if (!holdingId) {
+      const { isin, name, symbol } = printed!;
+      // Without a symbol, the ISIN keeps two companies with the same start of their name apart.
+      const stock = { symbol: symbol ? cleanSymbol(symbol) : isin, isin, name };
+      holdingId = await createHolding(tx, account, stock, date);
+    }
+    if (status === 'new' || status === 'changed') {
+      await tx.insert(holdingEntry).values({
+        holdingId,
+        importId,
+        key: words.key(importId),
+        position: 0,
+        date,
+        type: 'opening',
+        text: status === 'new' ? words.added : words.changed,
+        units: units - before,
+      });
+      count++;
+      touched.push(holdingId);
+    }
+    if (printed?.price) {
+      await tx
+        .update(holding)
+        .set({ typedPrice: printed.price, typedPriceDate: pricedOn, isin: printed.isin })
+        .where(
+          and(eq(holding.id, holdingId), or(isNull(holding.typedPriceDate), lte(holding.typedPriceDate, pricedOn)))
+        );
+    }
+    if (printed?.cost !== undefined) {
+      await tx
+        .update(holding)
+        .set({ statementCost: printed.cost, statementUnits: printed.units })
+        .where(eq(holding.id, holdingId));
+    }
+  }
+  // An older statement can come after later sales.
+  await checkStocks(tx, touched, words.late);
+  await audit(tx, actor, {
+    action: words.action,
+    spaceId: account.spaceId,
+    subjectId: importId,
+    detail: { stocks: String(steps.length), changed: String(count) },
+  });
+  return { id: importId, count };
 }

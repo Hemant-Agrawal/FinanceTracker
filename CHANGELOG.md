@@ -6,6 +6,7 @@ What people notice in each version. The release takes its notes from here, and t
 
 ### New
 
+- **Brokers:** read your shares and what you paid from Zerodha, Upstox, Groww or INDmoney, without a file. You allow each update, and see what would change before it is saved. Tested only with made-up answers so far, so compare the first update with your broker's app.
 - **Mobile app:** your picture at the bottom right now opens more of the website:
   - **Budgets**, to see, set and remove them.
   - **Bills and SIPs**, to add them and to mark them as paid, also from Home.

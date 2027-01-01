@@ -204,6 +204,7 @@ const featureKey = z.enum([
   'reports',
   'rewards',
   'handover',
+  'brokers',
   'checks',
   'api',
 ] satisfies FeatureKey[]);
