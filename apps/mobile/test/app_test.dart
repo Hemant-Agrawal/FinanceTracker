@@ -801,6 +801,7 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
+    await _toTop(tester);
     await tester.tap(find.byTooltip('Add investment'));
     await tester.pumpAndSettle();
     await _shoot(tester, 'add-worth');
@@ -2173,6 +2174,33 @@ void main() {
     expect(kept.url.queryParameters, {'name': 'locked.pdf', 'account': FakeServer.bank});
   });
 
+  testWidgets('makes a new account from a statement of one that is not there', (tester) async {
+    final server = FakeServer()..phone.statement = fileNamed('card.csv');
+    server.imports
+      ..hasBalance = false
+      ..reader.accountId = null;
+    await _home(tester, server);
+    await _openSection(tester, 'Import a statement');
+    await _tap(tester, 'Choose file');
+    await _tap(tester, 'Choose the account');
+    await _tap(tester, 'Create a new account');
+    expect(find.text('HDFC Bank 1234'), findsOneWidget, reason: 'named after the file');
+    await _tap(tester, 'Credit card');
+    await _shoot(tester, 'import-new-account');
+    await _tap(tester, 'Continue');
+    final made = {'spaceId': FakeServer.space, 'name': 'HDFC Bank 1234', 'kind': 'card'};
+    final asked = server.sent('POST', '/api/imports/preview');
+    expect([asked['accountId'], asked['newAccount']], [null, made]);
+
+    expect(find.textContaining('This import also makes a new account, HDFC Bank 1234.'), findsOneWidget);
+    await tester.enterText(_field('end'), '9000');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Its balance will be −₹9,000.'), findsOneWidget);
+    await _shoot(tester, 'import-new-rows');
+    await _tap(tester, 'Import 5 rows');
+    expect(server.sent('POST', '/api/imports')['newAccount'], {...made, 'balance': -900000});
+  });
+
   testWidgets('sends a statement to AI only after showing what goes where', (tester) async {
     final server = FakeServer()..phone.statement = fileNamed('unusual.pdf');
     server.imports.model = {'model': 'made-up', 'host': 'ai.example.test', 'isLocal': false};
@@ -2250,6 +2278,8 @@ void main() {
     await _tap(tester, 'Parag Parikh');
     expect(find.textContaining('1 Apr 2024 to 24 Dec 2026, into Parag Parikh.'), findsOneWidget);
     await _shoot(tester, 'cas');
+    expect(find.text('Changed (1)'), findsOneWidget);
+    expect(find.textContaining('Here 700, will be 759.077 (+59.077)'), findsOneWidget);
     await _scrollTo(tester, find.text('Example Liquid Fund'));
     await _tap(tester, 'Example Liquid Fund');
     await _shoot(tester, 'cas-2');
@@ -2300,9 +2330,8 @@ void main() {
       ];
     await _home(tester, server);
     await _openSection(tester, 'Investments');
-    await tester.tap(find.byTooltip('Add investment'));
+    await tester.tap(find.byTooltip('Import investments'));
     await tester.pumpAndSettle();
-    await _tap(tester, 'Import investments');
     expect(find.text('Until 31 Oct 2026'), findsOneWidget);
     await _shoot(tester, 'investment-files');
     await _tap(tester, 'Choose file');
@@ -2310,7 +2339,7 @@ void main() {
     await tester.tap(find.text('Choose the account').first);
     await tester.pumpAndSettle();
     await _tap(tester, 'Zerodha');
-    expect(find.textContaining('15.5 in the statement. Here 10.5, will be 15.5'), findsOneWidget);
+    expect(find.textContaining('15.5 in the statement. Here 10.5, will be 15.5 (+5)'), findsOneWidget);
     await _shoot(tester, 'demat');
     await _scrollTo(tester, find.text('Import'));
     await _tap(tester, 'Import');
@@ -2370,6 +2399,8 @@ void main() {
     await tester.tap(find.textContaining('Like Swiggy'));
     await tester.pumpAndSettle();
     await _shoot(tester, 'wallet-check');
+    expect(find.text('New account, From Visa card'), findsOneWidget);
+    expect(find.text('New categories: Pets'), findsOneWidget);
     await _tap(tester, 'Import 3,501 transactions');
     expect(
       server.sent('POST', '/api/imports/wallet'),
@@ -2495,7 +2526,9 @@ void main() {
         FakeOutside.statement(status: 'held', doubts: ['gone']),
       ];
     server.accounts.add(FakeServer.account('funds', 'Parag Parikh', 'investment', 0));
-    server.imports.reader.kind = 'cas';
+    server.imports
+      ..isOlder = true
+      ..reader.kind = 'cas';
     await _home(tester, server);
     expect(server.log, isNot(contains('GET /api/gmail/statements/m1/file')));
     tester
@@ -2518,13 +2551,15 @@ void main() {
     final server = FakeServer()..phone.statement = fileNamed('trades.csv');
     await _home(tester, server);
     await _openSection(tester, 'Investments');
-    await tester.tap(find.byTooltip('Add investment'));
+    await tester.tap(find.byTooltip('Import investments'));
     await tester.pumpAndSettle();
-    await _tap(tester, 'Import investments');
     await _tap(tester, 'Choose file');
     await _tap(tester, 'Choose the account');
     await _tap(tester, 'Zerodha');
     expect(find.text('Import 2 stocks'), findsOneWidget);
+    expect(find.text('New (1)'), findsOneWidget);
+    expect(find.textContaining('Here 2, will be 12 (+10)'), findsOneWidget);
+    expect(find.text('Changed (1)'), findsOneWidget);
     await _shoot(tester, 'trades');
     await _scrollTo(tester, find.text('Add what is missing'));
     await _tap(tester, 'Add what is missing');

@@ -46,7 +46,7 @@ What waits is not counted until you choose **Add it**. With **Leave out** it nev
 
 A CAS that is found shows under **To check**. Choose **Open it**, enter its password, and import it as usual.
 
-Tick **Remember the password**, and the next ones are read by themselves while the app is open. One that only carries on what you have is imported, and you get a notification. It waits for you when something is new or missing in it, or when its numbers do not fit.
+Tick **Remember the password**, and the next ones are read while the app is open. Nothing is imported before you have looked at it. When something is missing in a statement or its numbers do not fit, **To check** says so.
 
 - The password is saved encrypted on your server, and only you see it. Change or delete it under [Statements](../kept-statements/#passwords-of-files).
 - The original of a statement that is imported is [kept for you](../kept-statements/).
