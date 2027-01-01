@@ -128,6 +128,9 @@ class {{{classname}}} {
     {{/isDate}}
     {{^isDateTime}}
       {{^isDate}}
+      {{#isArray}}{{^required}}
+      if (this.{{{name}}}{{#isNullable}}!{{/isNullable}}.isNotEmpty)
+      {{/required}}{{/isArray}}
       json[r'{{{baseName}}}'] = this.{{{name}}}{{#isArray}}{{#uniqueItems}}{{#isNullable}}!{{/isNullable}}.toList(growable: false){{/uniqueItems}}{{/isArray}};
       {{/isDate}}
     {{/isDateTime}}

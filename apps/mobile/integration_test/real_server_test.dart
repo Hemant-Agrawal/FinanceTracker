@@ -103,6 +103,16 @@ void main() {
     await _delete(tester, '$name b');
 
     await _tap(tester, find.byType(OwnAvatar));
+    await _tap(tester, find.text('Log out'));
+    await _until(tester, find.text('Password'));
+  });
+
+  testWidgets('sets a budget, pays a bill and saves for a goal', (tester) async {
+    final name = _newName();
+    await _connect(tester);
+    await _signIn(tester, _asha);
+    await _until(tester, find.text('Net worth'));
+    await _tap(tester, find.byType(OwnAvatar));
     await _tap(tester, find.text('Net worth').hitTestable().last);
     await _until(tester, find.text('You own'));
     await _until(tester, find.text('Over time'));
@@ -120,9 +130,74 @@ void main() {
     expect(find.textContaining('of ₹1,23,456'), findsNothing);
     await _tap(tester, find.byType(BackButton));
 
+    final bill = '$name bill';
     await _tap(tester, find.byType(OwnAvatar));
-    await _tap(tester, find.text('Log out'));
-    await _until(tester, find.text('Password'));
+    await _tap(tester, find.text('Bills and SIPs'));
+    await _until(tester, find.textContaining('Still to pay'));
+    await _tap(tester, find.byTooltip('Add bill, SIP or income'));
+    await _until(tester, find.text('Category'));
+    await tester.enterText(find.byKey(const Key('amount')), '123');
+    await tester.enterText(find.byKey(const Key('name')), bill);
+    await _tap(tester, find.widgetWithText(FilledButton, 'Add'));
+    await _until(tester, find.byTooltip('Mark $bill as paid'));
+    await tester.ensureVisible(find.byTooltip('Mark $bill as paid'));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.byTooltip('Mark $bill as paid'));
+    await _until(tester, find.text('Paid from'));
+    await _tap(tester, find.text('Mark as paid'));
+    await _until(tester, find.text('Undo'));
+    await _tap(tester, find.text('Undo'));
+    await _until(tester, find.text('Due today'));
+    await tester.ensureVisible(find.text(bill));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text(bill));
+    await _tap(tester, find.text('Remove'));
+    await _until(tester, find.text('Removed $bill.'));
+    expect(find.text(bill), findsNothing);
+    await _tap(tester, find.byType(BackButton));
+
+    await _tap(tester, find.byType(OwnAvatar));
+    await _tap(tester, find.text('Calendar'));
+    await _until(tester, find.text('Can I afford it?'));
+    await _tap(tester, find.text('Can I afford it?'));
+    await _until(tester, find.text('Paid from'));
+    await tester.enterText(find.byKey(const Key('amount')), '100');
+    await _tap(tester, find.text('Check'));
+    await _until(tester, find.textContaining('Looked at every day'));
+    await tester.tapAt(const Offset(20, 60));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.byType(CloseButton));
+    await _tap(tester, find.byType(BackButton));
+
+    final goal = '$name goal';
+    await _tap(tester, find.byType(OwnAvatar));
+    await _tap(tester, find.text('Goals'));
+    await _until(tester, find.byTooltip('Add goal'));
+    await _tap(tester, find.byTooltip('Add goal'));
+    await tester.enterText(find.byKey(const Key('name')), goal);
+    await tester.enterText(find.byKey(const Key('amount')), '5000');
+    await _tap(tester, find.text('In a year'));
+    await _tap(tester, find.text('Start saving'));
+    await _until(tester, find.text('Saved for your goals'));
+    await tester.dragUntilVisible(find.text(goal), find.byType(ListView).hitTestable().last, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text(goal));
+    await _tap(tester, find.text('Put aside'));
+    await tester.enterText(find.byKey(const Key('amount')), '1000');
+    await _tap(tester, find.text('Save'));
+    await _until(tester, find.text('Put aside by hand'));
+    await _tap(tester, find.text('Change'));
+    await tester.dragUntilVisible(
+      find.text('Delete goal'),
+      find.byType(ListView).hitTestable().last,
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Delete goal'));
+    await _tap(tester, find.text('Delete'));
+    await _until(tester, find.byTooltip('Add goal'));
+    expect(find.text(goal), findsNothing);
+    await _tap(tester, find.byType(BackButton));
   });
 
   testWidgets('says what is wrong with an address or login', (tester) async {

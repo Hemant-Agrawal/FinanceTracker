@@ -1049,6 +1049,979 @@
         }
       }
     },
+    "/api/spaces/{id}/members": {
+      "get": {
+        "operationId": "listMembers",
+        "tags": ["Spaces"],
+        "summary": "Who is in a space",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Member"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/bills": {
+      "get": {
+        "operationId": "listBills",
+        "tags": ["Planning"],
+        "summary": "Bills, SIPs and expected income",
+        "parameters": [
+          {
+            "name": "space",
+            "in": "query",
+            "description": "`all`, or the id of a space.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "all"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Bill"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "post": {
+        "operationId": "addBill",
+        "tags": ["Planning"],
+        "summary": "Add a bill, SIP or expected income",
+        "description": "A SIP or card payment needs `toAccountId`, and everything else a `category`.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/bills/{id}": {
+      "put": {
+        "operationId": "updateBill",
+        "tags": ["Planning"],
+        "summary": "Replace a bill",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeBill",
+        "tags": ["Planning"],
+        "summary": "Remove a bill",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/bills/{id}/restore": {
+      "post": {
+        "operationId": "restoreBill",
+        "tags": ["Planning"],
+        "summary": "Bring back a bill that was removed",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/bills/{id}/matches": {
+      "get": {
+        "operationId": "listBillMatches",
+        "tags": ["Planning"],
+        "summary": "Transactions that look like the next payment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BillMatch"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/bills/{id}/pay": {
+      "post": {
+        "operationId": "payBill",
+        "tags": ["Planning"],
+        "summary": "Mark the payment of a day as done",
+        "description": "Either with `transactionId` for one that is there already, or with `amount`, `date` and `accountId` to add one.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/bills/{id}/skip": {
+      "post": {
+        "operationId": "skipPayment",
+        "tags": ["Planning"],
+        "summary": "Skip the payment of a day",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DueDateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/bills/{id}/undo": {
+      "post": {
+        "operationId": "undoPayment",
+        "tags": ["Planning"],
+        "summary": "Take back the last payment or skip",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DueDateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/calendar": {
+      "get": {
+        "operationId": "getCalendar",
+        "tags": ["Planning"],
+        "summary": "What came, what is planned, and whether it is enough",
+        "parameters": [
+          {
+            "name": "space",
+            "in": "query",
+            "description": "`all`, or the id of a space.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "all"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "description": "As YYYY-MM.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^20\\d\\d-(0[1-9]|1[0-2])$"
+            }
+          },
+          {
+            "name": "today",
+            "in": "query",
+            "description": "The day it is where the person is, as YYYY-MM-DD.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "everyday",
+            "in": "query",
+            "description": "Counts usual spending without bills too.",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
+            "name": "week",
+            "in": "query",
+            "description": "Any day of a week, to see that week instead of the month.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarMonth"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/calendar/milestones": {
+      "get": {
+        "operationId": "listMilestones",
+        "tags": ["Planning"],
+        "summary": "What was achieved, such as a loan that is paid off",
+        "parameters": [
+          {
+            "name": "space",
+            "in": "query",
+            "description": "`all`, or the id of a space.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "all"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First day to include, as YYYY-MM-DD.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Last day to include, as YYYY-MM-DD.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "today",
+            "in": "query",
+            "description": "The day it is where the person is, as YYYY-MM-DD.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Milestone"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/calendar/purchase": {
+      "post": {
+        "operationId": "checkPurchase",
+        "tags": ["Planning"],
+        "summary": "Try out a purchase next to everything that is planned. Changes nothing",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseCheck"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/goals": {
+      "get": {
+        "operationId": "listGoals",
+        "tags": ["Planning"],
+        "summary": "Goals and what is saved for them",
+        "parameters": [
+          {
+            "name": "space",
+            "in": "query",
+            "description": "`all`, or the id of a space.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "all"
+            }
+          },
+          {
+            "name": "today",
+            "in": "query",
+            "description": "The day it is where the person is, as YYYY-MM-DD.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Goal"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "post": {
+        "operationId": "addGoal",
+        "tags": ["Planning"],
+        "summary": "Add a goal",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewGoalInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/goals/{id}": {
+      "put": {
+        "operationId": "updateGoal",
+        "tags": ["Planning"],
+        "summary": "Replace a goal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeGoal",
+        "tags": ["Planning"],
+        "summary": "Delete a goal and what was put aside by hand",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/goals/{id}/finished": {
+      "put": {
+        "operationId": "finishGoal",
+        "tags": ["Planning"],
+        "summary": "Mark a goal as finished, or open it again",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishedInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/goals/{id}/entries": {
+      "get": {
+        "operationId": "listGoalEntries",
+        "tags": ["Planning"],
+        "summary": "What was put aside by hand",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GoalEntry"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "post": {
+        "operationId": "addGoalEntry",
+        "tags": ["Planning"],
+        "summary": "Write down what was put aside or taken out",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalEntryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/goals/{id}/entries/{entryId}": {
+      "delete": {
+        "operationId": "removeGoalEntry",
+        "tags": ["Planning"],
+        "summary": "Remove what was put aside by hand",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
     "/api/net-worth": {
       "get": {
         "operationId": "getNetWorth",
@@ -1405,9 +2378,188 @@
         },
         "required": ["message"]
       },
+      "Bill": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "spaceId": {
+            "type": "string"
+          },
+          "spaceName": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/BillKind"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole paise that are usually paid. The real amount is entered when paying.",
+            "format": "int64"
+          },
+          "accountId": {
+            "type": "string"
+          },
+          "account": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string",
+            "description": "Category of the spending, or the account a SIP or card payment goes to."
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "frequency": {
+            "$ref": "#/components/schemas/Frequency"
+          },
+          "nextDue": {
+            "nullable": true,
+            "description": "The oldest payment that is not done yet. Empty once the bill has ended.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "endDate": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "remindDaysBefore": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "responsibleId": {
+            "nullable": true,
+            "description": "Who gets the reminders. Empty means every owner of the space.",
+            "type": "string"
+          },
+          "responsible": {
+            "nullable": true,
+            "type": "string"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "last": {
+            "nullable": true,
+            "description": "The last payment or skip, which can be undone.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LastPayment"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "spaceId",
+          "spaceName",
+          "name",
+          "kind",
+          "amount",
+          "accountId",
+          "account",
+          "target",
+          "targetId",
+          "frequency",
+          "nextDue",
+          "endDate",
+          "remindDaysBefore",
+          "responsibleId",
+          "responsible",
+          "canEdit",
+          "last"
+        ]
+      },
+      "BillInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "kind": {
+            "$ref": "#/components/schemas/BillKind"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000000000000,
+            "format": "int64"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "toAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "frequency": {
+            "$ref": "#/components/schemas/Frequency"
+          },
+          "nextDue": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "endDate": {
+            "default": null,
+            "nullable": true,
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "remindDaysBefore": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30,
+            "format": "int64"
+          },
+          "responsibleId": {
+            "default": null,
+            "nullable": true,
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": ["name", "kind", "amount", "accountId", "frequency", "nextDue", "remindDaysBefore"]
+      },
       "BillKind": {
         "type": "string",
         "enum": ["income", "bill", "subscription", "emi", "insurance", "sip", "card"]
+      },
+      "BillMatch": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "description": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["id", "date", "description", "amount"]
       },
       "Budget": {
         "type": "object",
@@ -1491,6 +2643,81 @@
         },
         "required": ["spaceId", "category", "amount"]
       },
+      "CalendarDay": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "spent": {
+            "type": "integer",
+            "description": "Whole paise, up to today. Negative when more came back than went out.",
+            "format": "int64"
+          },
+          "received": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "balance": {
+            "nullable": true,
+            "description": "Whole paise at the end of the day, from today on.",
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": ["date", "spent", "received", "balance"]
+      },
+      "CalendarMonth": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalendarDay"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpectedItem"
+            }
+          },
+          "ahead": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayBalance"
+            },
+            "description": "Every day from today to the end of the look ahead."
+          },
+          "everyday": {
+            "type": "integer",
+            "description": "Usual spending a day that no bill covers, in whole paise. Zero when it was left out.",
+            "format": "int64"
+          },
+          "lowest": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DayBalance"
+              }
+            ]
+          },
+          "short": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShortAccount"
+            },
+            "description": "Accounts that would go below zero."
+          }
+        },
+        "required": ["month", "days", "items", "ahead", "everyday", "lowest", "short"]
+      },
       "Category": {
         "type": "object",
         "properties": {
@@ -1558,6 +2785,32 @@
           }
         },
         "required": ["id"]
+      },
+      "DayBalance": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "balance": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["date", "balance"]
+      },
+      "DueDateInput": {
+        "type": "object",
+        "properties": {
+          "dueDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": ["dueDate"]
       },
       "DueItem": {
         "type": "object",
@@ -1652,6 +2905,60 @@
         "type": "string",
         "enum": ["all", "expense", "income", "transfer"]
       },
+      "ExpectedItem": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "spaceId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ExpectedKind"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole paise. Above zero for money that comes in.",
+            "format": "int64"
+          },
+          "account": {
+            "nullable": true,
+            "type": "string"
+          },
+          "billId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "isLate": {
+            "type": "boolean",
+            "description": "Was due before today. Counted today."
+          },
+          "isCounted": {
+            "type": "boolean",
+            "description": "A deposit that matures is only shown, because it is not known where the money goes."
+          }
+        },
+        "required": ["date", "spaceId", "name", "kind", "amount", "account", "billId", "isLate", "isCounted"]
+      },
+      "ExpectedKind": {
+        "type": "string",
+        "enum": ["income", "bill", "subscription", "emi", "insurance", "sip", "card", "deposit"]
+      },
+      "FinishedInput": {
+        "type": "object",
+        "properties": {
+          "finished": {
+            "type": "boolean"
+          }
+        },
+        "required": ["finished"]
+      },
       "ForeignAmount": {
         "type": "object",
         "properties": {
@@ -1705,6 +3012,201 @@
           }
         },
         "required": ["currency", "decimals", "amount", "rate", "rateDate", "byHand"]
+      },
+      "Frequency": {
+        "type": "string",
+        "enum": ["once", "weekly", "monthly", "quarterly", "half_yearly", "yearly"]
+      },
+      "Goal": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "spaceId": {
+            "type": "string"
+          },
+          "spaceName": {
+            "type": "string"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "target": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "targetDate": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "saved": {
+            "type": "integer",
+            "description": "Whole paise: balances of its accounts, plus what was put aside by hand.",
+            "format": "int64"
+          },
+          "monthly": {
+            "nullable": true,
+            "description": "Whole paise to put aside each month. Empty without a date, when it has passed, or when done.",
+            "type": "integer",
+            "format": "int64"
+          },
+          "shares": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalShare"
+            },
+            "description": "Who put in how much. Adds up to `saved`."
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalAccount"
+            }
+          },
+          "finished": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "spaceId",
+          "spaceName",
+          "canEdit",
+          "name",
+          "target",
+          "targetDate",
+          "saved",
+          "monthly",
+          "shares",
+          "accounts",
+          "finished"
+        ]
+      },
+      "GoalAccount": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "balance": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["id", "name", "balance"]
+      },
+      "GoalEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "person": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole paise. Below zero when it was taken out again.",
+            "format": "int64"
+          }
+        },
+        "required": ["id", "date", "person", "amount"]
+      },
+      "GoalEntryInput": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "person": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": -1000000000000,
+            "maximum": 1000000000000,
+            "format": "int64"
+          }
+        },
+        "required": ["date", "person", "amount"]
+      },
+      "GoalInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "target": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000000000000,
+            "format": "int64"
+          },
+          "targetDate": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "accountIds": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": ["name", "target", "targetDate", "accountIds"]
+      },
+      "GoalShare": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["person", "amount"]
+      },
+      "LastPayment": {
+        "type": "object",
+        "properties": {
+          "dueDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "status": {
+            "$ref": "#/components/schemas/PaymentStatus"
+          }
+        },
+        "required": ["dueDate", "status"]
       },
       "LoanPaymentKind": {
         "type": "string",
@@ -1785,6 +3287,56 @@
           "country",
           "currency"
         ]
+      },
+      "Member": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/SpaceRole"
+          }
+        },
+        "required": ["userId", "name", "email", "role"]
+      },
+      "Milestone": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/MilestoneKind"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "name": {
+            "type": "string",
+            "description": "Of the home, loan, goal or card. Empty for net worth."
+          },
+          "detail": {
+            "description": "What the card gives.",
+            "type": "string"
+          },
+          "amount": {
+            "nullable": true,
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["kind", "date", "name", "amount"]
+      },
+      "MilestoneKind": {
+        "type": "string",
+        "enum": ["home", "vehicle", "loan", "prepayment", "goal", "worth", "card_fee", "lounge", "card_goal"]
       },
       "NetWorth": {
         "type": "object",
@@ -1919,6 +3471,41 @@
         },
         "required": ["date", "owned", "owed"]
       },
+      "NewGoalInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "target": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000000000000,
+            "format": "int64"
+          },
+          "targetDate": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "accountIds": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "spaceId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["name", "target", "targetDate", "accountIds", "spaceId"]
+      },
       "NewTransactionInput": {
         "type": "object",
         "properties": {
@@ -2014,6 +3601,101 @@
         "type": "string",
         "enum": ["security", "people", "backup", "bills", "approvals", "updates"]
       },
+      "PaymentInput": {
+        "type": "object",
+        "properties": {
+          "dueDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "transactionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000000000000,
+            "format": "int64"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["dueDate"]
+      },
+      "PaymentStatus": {
+        "type": "string",
+        "enum": ["paid", "skipped"]
+      },
+      "PurchaseCheck": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "string"
+          },
+          "fits": {
+            "type": "boolean",
+            "description": "Whether the account stays above zero. False too when it runs dry anyway."
+          },
+          "before": {
+            "$ref": "#/components/schemas/DayBalance"
+          },
+          "after": {
+            "$ref": "#/components/schemas/DayBalance"
+          },
+          "fitsFrom": {
+            "nullable": true,
+            "description": "The first day on which it would fit. Empty when it fits now, or not at all.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "until": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Last day that was looked at."
+          }
+        },
+        "required": ["account", "fits", "before", "after", "fitsFrom", "until"]
+      },
+      "PurchaseInput": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000000000000,
+            "format": "int64"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "months": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "format": "int64"
+          },
+          "today": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": ["accountId", "amount", "date", "today"]
+      },
       "RefundedExpense": {
         "type": "object",
         "properties": {
@@ -2078,6 +3760,32 @@
           }
         },
         "required": ["needsSetup", "emailReady"]
+      },
+      "ShortAccount": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "by": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "because": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": ["accountId", "name", "date", "by", "because"]
       },
       "SignIn": {
         "type": "object",

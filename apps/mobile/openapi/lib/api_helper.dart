@@ -88,14 +88,26 @@ String parameterToString(dynamic value) {
   if (value is EntryTypeFilter) {
     return EntryTypeFilterTypeTransformer().encode(value).toString();
   }
+  if (value is ExpectedKind) {
+    return ExpectedKindTypeTransformer().encode(value).toString();
+  }
+  if (value is Frequency) {
+    return FrequencyTypeTransformer().encode(value).toString();
+  }
   if (value is LoanPaymentKind) {
     return LoanPaymentKindTypeTransformer().encode(value).toString();
+  }
+  if (value is MilestoneKind) {
+    return MilestoneKindTypeTransformer().encode(value).toString();
   }
   if (value is NetWorthKey) {
     return NetWorthKeyTypeTransformer().encode(value).toString();
   }
   if (value is NotificationCategory) {
     return NotificationCategoryTypeTransformer().encode(value).toString();
+  }
+  if (value is PaymentStatus) {
+    return PaymentStatusTypeTransformer().encode(value).toString();
   }
   if (value is RewardKind) {
     return RewardKindTypeTransformer().encode(value).toString();

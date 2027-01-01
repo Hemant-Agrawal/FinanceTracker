@@ -629,5 +629,548 @@
   "kindPersonalLoan": "Personal loan",
   "kindEducationLoan": "Education loan",
   "kindGoldLoan": "Gold loan",
-  "kindOtherLoan": "Borrowed money"
+  "kindOtherLoan": "Borrowed money",
+  "billsTitle": "Bills and SIPs",
+  "goalsTitle": "Goals",
+  "calendarTitle": "Calendar",
+  "stillToPay": "Still to pay until {endOfMonth}",
+  "@stillToPay": {
+    "placeholders": {
+      "endOfMonth": {
+        "type": "String"
+      }
+    }
+  },
+  "allPaid": "All paid",
+  "cardsNotCounted": "Card payments are not counted, what you bought already is.",
+  "undo": "Undo",
+  "undoLast": "Undo last",
+  "billsEmpty": "Never miss a payment",
+  "billsEmptyText": "Add rent, electricity, a SIP or an EMI. You get a reminder before each one.",
+  "billsViewer": "An owner or editor can add payments to this space.",
+  "late": "Late",
+  "next7Days": "In the next 7 days",
+  "later": "Later",
+  "earlier": "Earlier",
+  "expectedIncome": "Expected income",
+  "ended": "Ended",
+  "markedAs": "Marked {name} as {word}.",
+  "@markedAs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "receivedWord": "received",
+  "paidWord": "paid",
+  "receivedAction": "Received",
+  "paidAction": "Paid",
+  "markAs": "Mark {name} as {word}",
+  "@markAs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "addBill": "Add bill, SIP or income",
+  "fromToAccount": "{account} to {target}",
+  "@fromToAccount": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "kindLabel": "Kind",
+  "nextPayment": "Next payment",
+  "repeats": "Repeats",
+  "untilLabel": "Until",
+  "reminds": "Reminds",
+  "everyOwner": "Every owner of the space",
+  "lastPaidFor": "Last paid for",
+  "lastSkipped": "Last skipped",
+  "change": "Change",
+  "skipNext": "Skip next",
+  "remove": "Remove",
+  "skippedText": "Skipped {name} for {nextDue}.",
+  "@skippedText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "nextDue": {
+        "type": "String"
+      }
+    }
+  },
+  "removedText": "Removed {name}.",
+  "@removedText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "billBill": "Bill",
+  "billSubscription": "Subscription",
+  "billCard": "Card payment",
+  "billIncome": "Income",
+  "hintBill": "Which bill? Such as rent",
+  "hintSubscription": "Which one? Such as Netflix",
+  "hintSip": "Which fund?",
+  "hintEmi": "Which loan?",
+  "hintInsurance": "Which policy?",
+  "hintCard": "Which card?",
+  "hintIncome": "What comes in? Such as salary",
+  "everyMonth": "Every month",
+  "everyWeek": "Every week",
+  "every3Months": "Every 3 months",
+  "every6Months": "Every 6 months",
+  "everyYear": "Every year",
+  "onlyOnce": "Only once",
+  "whatIsIt": "What is it?",
+  "usualAmount": "How much is it usually?",
+  "whenNext": "When is it next?",
+  "howOften": "How often?",
+  "comesInto": "Comes into",
+  "paidFrom": "Paid from",
+  "goesInto": "Goes into",
+  "paysOff": "Pays off",
+  "sipNeeds": "A SIP goes into an investment account.",
+  "cardNeeds": "A card payment goes to a credit card.",
+  "remindMe": "Remind me",
+  "onTheDay": "On the day only",
+  "dayBefore": "1 day before",
+  "daysBefore": "{days} days before",
+  "@daysBefore": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "whoReminders": "Who gets the reminders",
+  "untilOptional": "Until (optional)",
+  "moreOptions": "More options",
+  "payTitle": "Pay {name}",
+  "@payTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "payNote": "For {dueDate}. This only records the payment. No money is moved.",
+  "@payNote": {
+    "placeholders": {
+      "dueDate": {
+        "type": "String"
+      }
+    }
+  },
+  "isItOne": "Is it one of these?",
+  "receivedOn": "Received on",
+  "paidOn": "Paid on",
+  "markReceived": "Mark as received",
+  "markPaid": "Mark as paid",
+  "dueOn": "Due {due}",
+  "@dueOn": {
+    "placeholders": {
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "savedForGoals": "Saved for your goals",
+  "monthlyForGoals": "{amount} a month gets you there in time",
+  "@monthlyForGoals": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "addGoal": "Add goal",
+  "goalsEmpty": "What are you saving for?",
+  "goalsEmptyText": "A trip, a home or a rainy day. In a family space you save together, and see who put in what.",
+  "goalsViewer": "An owner or editor can add goals to this space.",
+  "finished": "Finished",
+  "ofAmount": "of {amount}",
+  "@ofAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "reached": "Reached",
+  "toGo": "{amount} to go",
+  "@toGo": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "plannedFor": "Was planned for {targetDate}",
+  "@plannedFor": {
+    "placeholders": {
+      "targetDate": {
+        "type": "String"
+      }
+    }
+  },
+  "monthUntil": "{amount} a month until {targetDate}",
+  "@monthUntil": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "targetDate": {
+        "type": "String"
+      }
+    }
+  },
+  "putAside": "Put aside",
+  "tookOut": "Took out",
+  "openAgain": "Open again",
+  "markFinished": "Mark as finished",
+  "whoPutIn": "Who put in",
+  "sharedMoney": "Shared money",
+  "goalAccounts": "Accounts for this goal",
+  "goalAccountsText": "Money moved in from someone’s own space counts as theirs. Add it under Transactions, as Moved.",
+  "asideByHand": "Put aside by hand",
+  "removeEntry": "Remove this entry?",
+  "whoseMoney": "Whose money?",
+  "whoseMissing": "Enter whose money it is.",
+  "someoneElse": "Someone else",
+  "goalEntryNote": "This is only a note and moves no money. Use it for savings in an account that is not linked to this goal.",
+  "ideaTrip": "Trip",
+  "ideaHome": "Home",
+  "ideaCar": "Car",
+  "ideaWedding": "Wedding",
+  "ideaStudies": "Studies",
+  "ideaRainy": "Rainy day",
+  "giveName": "Give it a name",
+  "howMuchNeed": "How much do you need?",
+  "byWhen": "By when?",
+  "noRush": "No rush",
+  "in6Months": "In 6 months",
+  "inAYear": "In a year",
+  "in3Years": "In 3 years",
+  "whoSaves": "Who is saving?",
+  "accountsOnlyGoal": "Accounts only for this goal",
+  "accountsOnlyGoalText": "Their whole balance counts. Leave out accounts you also use otherwise.",
+  "targetInvalid": "Enter the target as a number above zero, such as 1,50,000.",
+  "startSaving": "Start saving",
+  "deleteGoal": "Delete goal",
+  "deleteGoalText": "Delete the goal {name} and what was put aside by hand? Your accounts stay.",
+  "@deleteGoalText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "monthView": "Month",
+  "weekView": "Week",
+  "seeComing": "See what is coming",
+  "seeComingText": "Add a bank account or cash first. Then this shows what it holds on each of the next days.",
+  "lowestAhead": "Lowest in the next {days} days, in bank and cash",
+  "@lowestAhead": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "onDay": "On {date}",
+  "@onDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "shortBecause": "{strong} would be {amount} short on {date}, when {because} is due.",
+  "@shortBecause": {
+    "placeholders": {
+      "strong": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "because": {
+        "type": "String"
+      }
+    }
+  },
+  "shortOn": "{strong} would be {amount} short on {date}.",
+  "@shortOn": {
+    "placeholders": {
+      "strong": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "enough": "Every account has enough for what is planned.",
+  "expectedUntil": "Expected balance until {date}",
+  "@expectedUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "estimate": "{date} to {date2}. An estimate, not a promise.",
+  "@estimate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "date2": {
+        "type": "String"
+      }
+    }
+  },
+  "countEveryday": "Count everyday spending too",
+  "everydayText": "About {amount} a day, from your last three months, without bills.",
+  "@everydayText": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "everydayNone": "Food, fuel and such, as in your last three months. Nothing is counted now.",
+  "cameBackAmount": "{amount} came back",
+  "@cameBackAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "spentAmount": "{amount} spent",
+  "@spentAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "receivedAmount": "{amount} received",
+  "@receivedAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "leftThatEvening": "{amount} left that evening",
+  "@leftThatEvening": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingWeek": "Nothing in this week.",
+  "nothingMonth": "Nothing planned in this month.",
+  "showEarlier": "Show earlier in this month",
+  "expectedEvening": "Expected that evening",
+  "lateDot": "Late.",
+  "maturesNote": "Matures. Not counted, because it is not known where the money goes",
+  "seeSpent": "See what was spent and received",
+  "nothingAtAll": "Nothing planned and nothing written down.",
+  "cameBack": "Came back",
+  "wentOut": "Went out",
+  "netResult": "Net result",
+  "stillPlanned": "Still planned",
+  "comingUp": "Coming up",
+  "toPay": "{amount} to pay",
+  "@toPay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "milestones": "Milestones",
+  "msHome": "New home: {name}",
+  "@msHome": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "msVehicle": "New vehicle: {name}",
+  "@msVehicle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "msLoan": "Paid off: {name}",
+  "@msLoan": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "msPrepaid": "Prepaid {amount} of {name}",
+  "@msPrepaid": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "msGoal": "Goal reached: {name}",
+  "@msGoal": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "msWorth": "Net worth passed {amount}",
+  "@msWorth": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "msFee": "Yearly fee of {name} waived",
+  "@msFee": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "msUnlocked": "Unlocked with {name}: {detail}",
+  "@msUnlocked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "msLounge": "Lounge visit unlocked with {name}",
+  "@msLounge": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "msCardGoal": "Card goal reached: {name}",
+  "@msCardGoal": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "afford": "Can I afford it?",
+  "affordText": "Try a purchase next to your bills, income and usual spending.",
+  "tryIt": "Try it",
+  "allAtOnce": "All at once",
+  "countMonths": "{count} months",
+  "@countMonths": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "affordHint": "For a credit card, choose the account it is paid from.",
+  "checkPurchase": "Check",
+  "fits": "Yes, it fits",
+  "fitsLater": "Not yet. It fits from {day}",
+  "@fitsLater": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "fitsNot": "No, it does not fit",
+  "wouldBeShort": "{account} would be {amount} short on {day}.",
+  "@wouldBeShort": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "wouldHave": "{account} would still have {amount} on its lowest day, {day}.",
+  "@wouldHave": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "shortAnyway": "It runs short even without this, by {amount}.",
+  "@shortAnyway": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "lookedUntil": "Looked at every day until {day}. An estimate, not a promise.",
+  "@lookedUntil": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "nameMissing": "Enter a name."
 }

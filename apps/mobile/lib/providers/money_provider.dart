@@ -2,9 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:richebutler/providers/planning_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
-import 'package:richebutler/providers/wealth_provider.dart';
 import 'package:richebutler/services/money_service.dart';
 import 'package:richebutler/services/transaction_filter.dart';
 import 'package:richebutler/utils/day.dart';
@@ -38,6 +36,11 @@ final categoryPicturesProvider = Provider.autoDispose(
         in (ref.watch(allCategoriesProvider).value ?? const <String, List<Category>>{}).entries)
       for (final category in categories) (spaceId, category.name): (category.icon, category.standardName),
   },
+);
+
+/// Who is in a space.
+final membersProvider = FutureProvider.autoDispose.family(
+  (ref, String spaceId) => ref.watch(moneyServiceProvider).members(spaceId),
 );
 
 final tagsProvider = FutureProvider.autoDispose((ref) => ref.watch(moneyServiceProvider).tags());
@@ -159,30 +162,23 @@ class TransactionsNotifier extends AsyncNotifier<LoadedTransactions> {
 final transactionsProvider = AsyncNotifierProvider.autoDispose
     .family<TransactionsNotifier, LoadedTransactions, String?>(TransactionsNotifier.new);
 
-/// Changes money, then has everything that shows it asked for again.
-class MoneyChanges {
-  const MoneyChanges(this._ref);
+/// The page of the bar at the bottom that is open.
+enum HomeTab { today, transactions, accounts }
 
-  final Ref _ref;
+class HomeTabNotifier extends Notifier<HomeTab> {
+  @override
+  HomeTab build() {
+    ref.watch(signedInProvider);
+    return HomeTab.today;
+  }
 
-  Future<void> add(NewTransactionInput entry) => _change((service) => service.add(entry));
+  void open(HomeTab tab) => state = tab;
 
-  Future<void> update(String id, TransactionInput entry) => _change((service) => service.update(id, entry));
-
-  Future<void> delete(String id) => _change((service) => service.delete(id));
-
-  Future<void> _change(Future<void> Function(MoneyService service) change) async {
-    await change(_ref.read(moneyServiceProvider));
-    _ref
-      ..invalidate(todayProvider)
-      ..invalidate(accountsProvider)
-      ..invalidate(transactionsProvider)
-      ..invalidate(tagsProvider)
-      ..invalidate(budgetsProvider)
-      ..invalidate(usualSpendingProvider)
-      ..invalidate(netWorthProvider)
-      ..invalidate(worthHistoryProvider);
+  /// The list of transactions, narrowed down to what someone wants to see.
+  void openTransactions(TransactionFilter filter) {
+    ref.read(filterProvider.notifier).set(filter);
+    state = HomeTab.transactions;
   }
 }
 
-final moneyChangesProvider = Provider(MoneyChanges.new);
+final homeTabProvider = NotifierProvider.autoDispose(HomeTabNotifier.new);

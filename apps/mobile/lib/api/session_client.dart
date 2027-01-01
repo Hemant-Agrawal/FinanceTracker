@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
@@ -37,8 +36,6 @@ class SessionClient extends http.BaseClient {
     final cookie = cookies.header;
     if (cookie != null) request.headers['cookie'] = cookie;
 
-    if (request is http.Request && request.body.isNotEmpty) request.body = _withoutEmpty(request.body);
-
     final http.Response response;
     try {
       response = await inner.send(request).then(http.Response.fromStream).timeout(timeout);
@@ -72,15 +69,6 @@ class SessionClient extends http.BaseClient {
       headers: response.headers,
       reasonPhrase: response.reasonPhrase,
     );
-  }
-
-  /// The generated code sends every list that was left out as an empty one. For the server that is not the same: it
-  /// would take away what is there.
-  static String _withoutEmpty(String body) {
-    final json = jsonDecode(body);
-    if (json is! Map<String, Object?>) return body;
-    json.removeWhere((_, value) => value is List && value.isEmpty);
-    return jsonEncode(json);
   }
 
   @override

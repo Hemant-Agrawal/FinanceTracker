@@ -82,14 +82,23 @@ class TodaySummary {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'income'] = this.income;
+
     json[r'spent'] = this.spent;
+
     json[r'saved'] = this.saved;
+
     json[r'stillDue'] = this.stillDue;
+
     json[r'left'] = this.left;
+
     json[r'dues'] = this.dues;
+
     json[r'netWorth'] = this.netWorth;
+
     json[r'accountCount'] = this.accountCount;
+
     json[r'recent'] = this.recent;
     return json;
   }

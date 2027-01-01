@@ -3,7 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/pages/entry_page.dart';
-import 'package:richebutler/providers/money_provider.dart';
+import 'package:richebutler/providers/changes_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
@@ -68,7 +68,7 @@ class _TransactionDetailsState extends ConsumerState<TransactionDetails> {
     });
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await ref.read(moneyChangesProvider).delete(row.id);
+      await ref.read(changesProvider).money((service) => service.delete(row.id));
       messenger.showSnackBar(SnackBar(content: Text(texts.deleted(name))));
       if (mounted) Navigator.pop(context);
     } on Exception catch (failure) {
@@ -140,14 +140,14 @@ class _TransactionDetailsState extends ConsumerState<TransactionDetails> {
                 const SizedBox(height: 12),
                 for (final (index, (label, value)) in details.indexed) ...[
                   if (index > 0) const Divider(),
-                  _Detail(
+                  DetailRow(
                     label: label,
                     value: Text(value, textAlign: TextAlign.right, style: context.styles.titleSmall),
                   ),
                 ],
                 for (final part in parts) ...[
                   const Divider(),
-                  _Detail(
+                  DetailRow(
                     label: categoryTitle(texts, part.category),
                     value: Amount(part.amount, style: context.styles.titleSmall),
                   ),
@@ -222,29 +222,4 @@ class _WithAmount extends StatelessWidget {
       style: style,
     );
   }
-}
-
-class _Detail extends StatelessWidget {
-  const _Detail({required this.label, required this.value});
-
-  final String label;
-  final Widget value;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Flex(
-      direction: context.hasLargeText ? Axis.vertical : Axis.horizontal,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      mainAxisSize: context.hasLargeText ? MainAxisSize.min : MainAxisSize.max,
-      spacing: context.hasLargeText ? 0 : 16,
-      children: [
-        Flexible(
-          child: Text(label, style: context.styles.bodyMedium!.copyWith(color: context.colors.muted)),
-        ),
-        Flexible(child: value),
-      ],
-    ),
-  );
 }

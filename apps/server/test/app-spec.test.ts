@@ -155,6 +155,53 @@ describe('the app routes', () => {
       await call('GET', `/api/net-worth/history?today=${today}&range=1m`)
     );
     expect(points.length).toBeGreaterThan(1);
+
+    check('listMembers', await call('GET', `/api/spaces/${spaceId}/members`));
+    const rent = { ...due, name: 'Rent' };
+    check('addBill', await call('POST', '/api/bills', rent));
+    const bills = check<Json[]>('listBills', await call('GET', '/api/bills'));
+    const rentId = bills.find(item => item.name === 'Rent')!.id as string;
+    check('updateBill', await call('PUT', `/api/bills/${rentId}`, { ...rent, amount: 12_550 }));
+    const matches = check<Json[]>('listBillMatches', await call('GET', `/api/bills/${rentId}/matches`));
+    expect(matches.length).toBeGreaterThan(0);
+    const payment = { dueDate: today, transactionId: matches[0]!.id };
+    check('payBill', await call('POST', `/api/bills/${rentId}/pay`, payment));
+    check('undoPayment', await call('POST', `/api/bills/${rentId}/undo`, { dueDate: today }));
+    check(
+      'payBill',
+      await call('POST', `/api/bills/${rentId}/pay`, { dueDate: today, amount: 9_000, date: today, accountId: bank })
+    );
+    check('undoPayment', await call('POST', `/api/bills/${rentId}/undo`, { dueDate: today }));
+    check('skipPayment', await call('POST', `/api/bills/${rentId}/skip`, { dueDate: today }));
+    const [skipped] = check<Json[]>('listBills', await call('GET', '/api/bills')).filter(item => item.id === rentId);
+    expect(skipped!.last).toEqual({ dueDate: today, status: 'skipped' });
+    check('removeBill', await call('DELETE', `/api/bills/${rentId}`));
+    check('restoreBill', await call('POST', `/api/bills/${rentId}/restore`));
+
+    const goal = { name: 'Trip', target: 400_000, targetDate: null, accountIds: [] };
+    check('addGoal', await call('POST', '/api/goals', { ...goal, spaceId }));
+    const listGoals = async () => check<Json[]>('listGoals', await call('GET', `/api/goals?today=${today}`));
+    const goalId = (await listGoals())[0]!.id as string;
+    const entry = { date: today, person: 'Asha', amount: 5_000 };
+    check('addGoalEntry', await call('POST', `/api/goals/${goalId}/entries`, entry));
+    const [kept] = check<Json[]>('listGoalEntries', await call('GET', `/api/goals/${goalId}/entries`));
+    check('removeGoalEntry', await call('DELETE', `/api/goals/${goalId}/entries/${kept!.id as string}`));
+    check('updateGoal', await call('PUT', `/api/goals/${goalId}`, { ...goal, accountIds: [bank] }));
+    expect(await listGoals()).toMatchObject([{ accounts: [{ name: 'Bank' }] }]);
+    check('finishGoal', await call('PUT', `/api/goals/${goalId}/finished`, { finished: true }));
+
+    const purchase = { accountId: bank, amount: 9_000_000, date: today, today };
+    check('checkPurchase', await call('POST', '/api/calendar/purchase', purchase));
+    await call('POST', '/api/bills', { ...due, name: 'Deposit for the flat', amount: 90_000_000 });
+    const calendar = check<{ short: Json[]; items: Json[] }>(
+      'getCalendar',
+      await call('GET', `/api/calendar?month=${today.slice(0, 7)}&today=${today}`)
+    );
+    expect(calendar.short).toHaveLength(1);
+    expect(calendar.items.length).toBeGreaterThan(1);
+    const milestones = `/api/calendar/milestones?from=${earlier}&to=${today}&today=${today}`;
+    expect(check<Json[]>('listMilestones', await call('GET', milestones)).length).toBeGreaterThan(0);
+    check('removeGoal', await call('DELETE', `/api/goals/${goalId}`));
     const last = await add({ ...expense, category: names.expense[0] });
     check('deleteTransaction', await call('DELETE', `/api/transactions/${last}`));
 

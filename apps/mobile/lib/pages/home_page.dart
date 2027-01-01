@@ -7,6 +7,7 @@ import 'package:richebutler/pages/entry_page.dart';
 import 'package:richebutler/pages/menu_sheet.dart';
 import 'package:richebutler/pages/today_page.dart';
 import 'package:richebutler/pages/transactions_page.dart';
+import 'package:richebutler/providers/money_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
@@ -14,40 +15,31 @@ import 'package:richebutler/widgets/avatar.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler_api/api.dart' show SpaceRole;
 
-enum HomeTab { today, transactions, accounts }
-
 /// The frame around the main pages, with the bar at the bottom.
-class HomePage extends ConsumerStatefulWidget {
+class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
   @override
-  ConsumerState<HomePage> createState() => _HomePageState();
-}
-
-class _HomePageState extends ConsumerState<HomePage> {
-  HomeTab _tab = HomeTab.today;
-
-  void _open(HomeTab tab) => setState(() => _tab = tab);
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final texts = Texts.of(context);
+    final open = ref.read(homeTabProvider.notifier).open;
+    final chosen = ref.watch(homeTabProvider);
     final canAdd = ref.watch(signedInProvider).me.spaces.any((space) => space.role != SpaceRole.viewer);
     Widget tab(HomeTab tab, IconData icon, String label) =>
-        _BarButton(icon: icon, label: label, isSelected: _tab == tab, onTap: () => _open(tab));
+        _BarButton(icon: icon, label: label, isSelected: chosen == tab, onTap: () => open(tab));
     return PopScope(
       // Back leads to the first page before it leaves the app.
-      canPop: _tab == HomeTab.today,
+      canPop: chosen == HomeTab.today,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _open(HomeTab.today);
+        if (!didPop) open(HomeTab.today);
       },
       child: Scaffold(
         body: SafeArea(
           bottom: false,
           child: IndexedStack(
-            index: _tab.index,
+            index: chosen.index,
             children: [
-              TodayPage(onSeeAll: () => _open(HomeTab.transactions)),
+              TodayPage(onSeeAll: () => open(HomeTab.transactions)),
               const TransactionsPage(),
               const AccountsPage(),
             ],

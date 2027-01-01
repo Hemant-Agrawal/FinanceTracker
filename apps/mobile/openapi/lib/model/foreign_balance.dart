@@ -66,11 +66,17 @@ class ForeignBalance {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'currency'] = this.currency;
+
     json[r'decimals'] = this.decimals;
+
     json[r'amount'] = this.amount;
+
     json[r'rate'] = this.rate;
+
     json[r'rateDate'] = this.rateDate;
+
     json[r'byHand'] = this.byHand;
     return json;
   }

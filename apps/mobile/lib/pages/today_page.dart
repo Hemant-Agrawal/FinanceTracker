@@ -4,16 +4,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
+import 'package:richebutler/pages/bills_page.dart';
 import 'package:richebutler/pages/entry_page.dart';
 import 'package:richebutler/pages/net_worth_page.dart';
+import 'package:richebutler/pages/pay_page.dart';
 import 'package:richebutler/providers/look_provider.dart';
 import 'package:richebutler/providers/money_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
+import 'package:richebutler/utils/bill_look.dart';
 import 'package:richebutler/utils/day.dart';
 import 'package:richebutler/utils/failure_text.dart';
 import 'package:richebutler/widgets/amount.dart';
+import 'package:richebutler/widgets/form_page.dart';
 import 'package:richebutler/widgets/page_list.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler/widgets/transaction_row.dart';
@@ -62,6 +66,7 @@ class TodayPage extends ConsumerWidget {
             if (session.me.features['bills'] ?? false)
               Section(
                 title: texts.dueSoon,
+                action: TextButton(onPressed: () => openPage(context, const BillsPage()), child: Text(texts.seeAll)),
                 children: value.dues.isEmpty
                     ? [Message(icon: LucideIcons.calendarClock, title: texts.nothingDue, text: texts.nothingDueText)]
                     : [for (final item in value.dues) _Due(item)],
@@ -149,8 +154,7 @@ class _Month extends ConsumerWidget {
               Flexible(
                 child: InkWell(
                   borderRadius: BorderRadius.circular(Sizes.control),
-                  onTap: () =>
-                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NetWorthPage())),
+                  onTap: () => openPage(context, const NetWorthPage()),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: Sizes.controlHeight),
                     child: Row(
@@ -242,14 +246,7 @@ class _Due extends StatelessWidget {
     final texts = Texts.of(context);
     final colors = context.colors;
     final days = Day.today().daysUntil(Day(item.dueDate));
-    final due = switch (days) {
-      -1 => texts.dayLate,
-      < 0 => texts.daysLate('${-days}'),
-      0 => texts.dueToday,
-      1 => texts.dueTomorrow,
-      _ => texts.dueInDays('$days'),
-    };
-    return Padding(
+    final row = Padding(
       padding: const EdgeInsets.symmetric(horizontal: Sizes.side, vertical: 8),
       child: WithEnd(
         end: Amount(item.amount, style: context.styles.titleSmall),
@@ -258,19 +255,20 @@ class _Due extends StatelessWidget {
           children: [
             Text(item.name, style: context.styles.titleSmall),
             Text(
-              texts.dueFrom(due, item.account),
+              texts.dueFrom(dueText(texts, Day(item.dueDate)), item.account),
               style: context.styles.bodySmall!.copyWith(color: days < 0 ? colors.loss : null),
             ),
             if (item.shortBy > 0)
-              Consumer(
-                builder: (context, ref, _) => Text(
-                  texts.shortBy(ref.watch(lookProvider).hidesAmounts ? '₹••••' : Amount.textOf(item.shortBy)),
-                  style: context.styles.bodySmall!.copyWith(color: colors.due),
-                ),
+              AmountText(
+                (show) => texts.shortBy(show(item.shortBy)),
+                style: context.styles.bodySmall!.copyWith(color: colors.due),
               ),
           ],
         ),
       ),
     );
+    // Only the next payment of a bill can be recorded.
+    if (!item.canEdit || !item.isNext) return row;
+    return InkWell(onTap: () => payBillOf(context, item.billId), child: row);
   }
 }

@@ -188,15 +188,25 @@ class Transaction {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'id'] = this.id;
+
     json[r'spaceId'] = this.spaceId;
+
     json[r'date'] = this.date;
+
     json[r'description'] = this.description;
+
     json[r'type'] = this.type;
+
     json[r'category'] = this.category;
+
     json[r'account'] = this.account;
+
     json[r'accountId'] = this.accountId;
+
     json[r'targetId'] = this.targetId;
+
     json[r'amount'] = this.amount;
     if (this.foreign != null) {
       json[r'foreign'] = this.foreign;
@@ -208,14 +218,18 @@ class Transaction {
     } else {
       json[r'received'] = null;
     }
+
     json[r'addedBy'] = this.addedBy;
+
     json[r'addedByName'] = this.addedByName;
     if (this.bankText != null) {
       json[r'bankText'] = this.bankText;
     } else {
       json[r'bankText'] = null;
     }
+
     json[r'canEdit'] = this.canEdit;
+
     json[r'acrossSpaces'] = this.acrossSpaces;
     if (this.split != null) {
       json[r'split'] = this.split;
@@ -232,6 +246,7 @@ class Transaction {
     } else {
       json[r'parts'] = null;
     }
+
     json[r'people'] = this.people;
     if (this.reward != null) {
       json[r'reward'] = this.reward;
@@ -246,9 +261,13 @@ class Transaction {
     } else {
       json[r'refundOf'] = null;
     }
+
     json[r'refunded'] = this.refunded;
+
     json[r'needsReview'] = this.needsReview;
+
     json[r'tags'] = this.tags;
+
     json[r'files'] = this.files;
     return json;
   }

@@ -20,6 +20,14 @@ extension type const Day(String value) implements String {
 
   Day plus(int days) => Day.of(DateTime(_noon.year, _noon.month, _noon.day + days, 12));
 
+  Day get startOfMonth => Day('${value.substring(0, 8)}01');
+
+  /// The same day of another month, or the last one of a shorter month.
+  Day plusMonths(int months) {
+    final last = DateTime(_noon.year, _noon.month + months + 1, 0, 12).day;
+    return Day.of(DateTime(_noon.year, _noon.month + months, _noon.day < last ? _noon.day : last, 12));
+  }
+
   Day get endOfMonth => Day.of(DateTime(_noon.year, _noon.month + 1, 0, 12));
 
   /// Counted in UTC, where every day has 24 hours.
@@ -32,6 +40,9 @@ extension type const Day(String value) implements String {
 
   /// 5 Jan
   String short(String locale) => DateFormat.MMMd(_region(locale)).format(_noon);
+
+  /// Tue
+  String weekday(String locale) => DateFormat.E(_region(locale)).format(_noon);
 
   /// January 2027
   String month(String locale) => DateFormat.yMMMM(_region(locale)).format(_noon);

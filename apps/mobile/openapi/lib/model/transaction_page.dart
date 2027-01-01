@@ -48,9 +48,13 @@ class TransactionPage {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'rows'] = this.rows;
+
     json[r'total'] = this.total;
+
     json[r'page'] = this.page;
+
     json[r'pageCount'] = this.pageCount;
     return json;
   }

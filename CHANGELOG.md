@@ -6,7 +6,12 @@ What people notice in each version. The release takes its notes from here, and t
 
 ### New
 
-- **Mobile app:** your picture at the bottom right now opens more of the website: **Budgets**, to see, set and remove them, and **Net worth**, with what you own and owe and a line over time. The net worth on Home leads there too.
+- **Mobile app:** your picture at the bottom right now opens more of the website:
+  - **Budgets**, to see, set and remove them.
+  - **Bills and SIPs**, to add them and to mark them as paid, also from Home.
+  - **Calendar**, with what is coming, whether it is enough, and **Can I afford it?**
+  - **Goals**, to save for them alone or together.
+  - **Net worth**, with what you own and owe and a line over time. The net worth on Home leads there too.
 
 ## 0.3.10
 

@@ -2,20 +2,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
+import 'package:richebutler/providers/changes_provider.dart';
 import 'package:richebutler/providers/money_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/services/entry_draft.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
-import 'package:richebutler/utils/account_look.dart';
 import 'package:richebutler/utils/day.dart';
 import 'package:richebutler/utils/failure_text.dart';
 import 'package:richebutler/utils/ids.dart';
 import 'package:richebutler/utils/money.dart';
 import 'package:richebutler/utils/wording.dart';
-import 'package:richebutler/widgets/amount.dart';
-import 'package:richebutler/widgets/category_icon.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
+import 'package:richebutler/widgets/form_tiles.dart';
 import 'package:richebutler/widgets/money_input.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler_api/api.dart' show Account, EntryType, Transaction;
@@ -84,15 +83,15 @@ class _EntryPageState extends ConsumerState<EntryPage> {
     final accounts = _draft.among(all);
     if (_isBusy || accounts.main == null) return;
     final navigator = Navigator.of(context);
-    final changes = ref.read(moneyChangesProvider);
+    final changes = ref.read(changesProvider);
     setState(() {
       _problem = null;
       _failure = null;
     });
     try {
       final send = widget.row == null
-          ? () => changes.add(accounts.toNew(_id))
-          : () => changes.update(widget.row!.id, accounts.toChanged());
+          ? () => changes.money((service) => service.add(accounts.toNew(_id)))
+          : () => changes.money((service) => service.update(widget.row!.id, accounts.toChanged()));
       // Reads what was typed first, so a mistake in it is said without asking the server.
       final sending = send();
       setState(() => _isBusy = true);
@@ -174,7 +173,7 @@ class _EntryPageState extends ConsumerState<EntryPage> {
                   onTap: _draft.isFromBank ? null : _chooseDay,
                 ),
                 const SizedBox(height: Sizes.gap),
-                _AccountTile(
+                AccountTile(
                   label: _draft.type == EntryType.income ? texts.into : texts.from,
                   account: main,
                   accounts: accounts.usable,
@@ -186,7 +185,7 @@ class _EntryPageState extends ConsumerState<EntryPage> {
                 if (_draft.isMove) ...[
                   const SizedBox(height: Sizes.gap),
                   if (accounts.receiver case final receiver?)
-                    _AccountTile(
+                    AccountTile(
                       label: texts.to,
                       account: receiver,
                       accounts: accounts.receivers,
@@ -198,7 +197,7 @@ class _EntryPageState extends ConsumerState<EntryPage> {
                   if (accounts.crossesSpaces) _Note(texts.goesToSpace(spaceTitle(texts, accounts.receiver!.spaceName))),
                 ] else if (!_draft.isDivided) ...[
                   const SizedBox(height: Sizes.gap),
-                  _CategoryTile(
+                  CategoryTile(
                     spaceId: main.spaceId,
                     type: _draft.type,
                     chosen: _draft.category,
@@ -409,103 +408,4 @@ class _AmountField extends StatelessWidget {
     ),
     onChanged: onChanged,
   );
-}
-
-class _AccountTile extends StatelessWidget {
-  const _AccountTile({
-    required this.label,
-    required this.account,
-    required this.accounts,
-    required this.isFixed,
-    required this.onChosen,
-  });
-
-  final String label;
-  final Account account;
-  final List<Account> accounts;
-  final bool isFixed;
-  final ValueChanged<String> onChosen;
-
-  @override
-  Widget build(BuildContext context) {
-    final texts = Texts.of(context);
-    Widget picture(Account account) {
-      final look = lookOf(texts, account);
-      return IconTile(icon: look.icon, tint: look.tint);
-    }
-
-    return ChoiceTile(
-      icon: picture(account),
-      label: label,
-      value: account.name,
-      onTap: isFixed
-          ? null
-          : () async {
-              final chosen = await chooseFrom<String>(
-                context,
-                title: label,
-                chosen: account.id,
-                choices: [
-                  for (final account in accounts)
-                    Choice(
-                      value: account.id,
-                      icon: picture(account),
-                      title: account.name,
-                      about: '${lookOf(texts, account).label}, ${spaceTitle(texts, account.spaceName)}',
-                      trailing: Amount(account.balance, foreign: account.foreign?.plain, format: AmountFormat.total),
-                    ),
-                ],
-              );
-              if (chosen != null) onChosen(chosen);
-            },
-    );
-  }
-}
-
-class _CategoryTile extends ConsumerWidget {
-  const _CategoryTile({required this.spaceId, required this.type, required this.chosen, required this.onChosen});
-
-  final String spaceId;
-  final EntryType type;
-  final String? chosen;
-  final ValueChanged<String> onChosen;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final texts = Texts.of(context);
-    final categories = ref.watch(categoriesProvider(spaceId));
-    if (categories.hasError && !categories.hasValue) {
-      return Problem(
-        text: failureText(texts, categories.error!),
-        onRetry: () => ref.invalidate(categoriesProvider(spaceId)),
-      );
-    }
-    final names = type == EntryType.income ? categories.value?.income : categories.value?.expense;
-    return ChoiceTile(
-      icon: chosen == null
-          ? const IconTile(icon: LucideIcons.tag, tint: 0)
-          : CategoryIcon(name: chosen!, spaceId: spaceId),
-      label: texts.category,
-      value: chosen == null ? texts.categoryQuestion : categoryTitle(texts, chosen!),
-      onTap: names == null
-          ? null
-          : () async {
-              final name = await chooseFrom<String>(
-                context,
-                title: texts.category,
-                chosen: chosen,
-                choices: [
-                  // One that is hidden by now is only offered to what already has it.
-                  for (final name in {...names, ?chosen})
-                    Choice(
-                      value: name,
-                      icon: CategoryIcon(name: name, spaceId: spaceId),
-                      title: categoryTitle(texts, name),
-                    ),
-                ],
-              );
-              if (name != null) onChosen(name);
-            },
-    );
-  }
 }

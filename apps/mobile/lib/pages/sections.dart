@@ -1,7 +1,10 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
+import 'package:richebutler/pages/bills_page.dart';
 import 'package:richebutler/pages/budgets_page.dart';
+import 'package:richebutler/pages/calendar_page.dart';
+import 'package:richebutler/pages/goals_page.dart';
 import 'package:richebutler/pages/net_worth_page.dart';
 import 'package:richebutler_api/api.dart' show Me;
 
@@ -17,6 +20,11 @@ List<(String, List<AppSection>)> sectionsOf(Texts texts, Me me) {
       texts.plan,
       <AppSection>[
         if (isOn('budgets')) (label: texts.budgets, icon: LucideIcons.gauge, tint: 0, page: (_) => const BudgetsPage()),
+        if (isOn('bills')) ...[
+          (label: texts.billsTitle, icon: LucideIcons.receiptText, tint: 2, page: (_) => const BillsPage()),
+          (label: texts.calendarTitle, icon: LucideIcons.calendarDays, tint: 5, page: (_) => const CalendarPage()),
+        ],
+        if (isOn('goals')) (label: texts.goalsTitle, icon: LucideIcons.goal, tint: 3, page: (_) => const GoalsPage()),
       ],
     ),
     (

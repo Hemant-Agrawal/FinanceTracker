@@ -258,3 +258,40 @@ class Tagged extends StatelessWidget {
     ),
   );
 }
+
+/// What is known about something: its name on the left, and the value on the right.
+class DetailRow extends StatelessWidget {
+  const DetailRow({required this.label, required this.value, super.key});
+
+  final String label;
+  final Widget value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Flex(
+      direction: context.hasLargeText ? Axis.vertical : Axis.horizontal,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      mainAxisSize: context.hasLargeText ? MainAxisSize.min : MainAxisSize.max,
+      spacing: context.hasLargeText ? 0 : 16,
+      children: [
+        Flexible(
+          child: Text(label, style: context.styles.bodyMedium!.copyWith(color: context.colors.muted)),
+        ),
+        Flexible(child: value),
+      ],
+    ),
+  );
+}
+
+/// The title in the bar at the top. Keeps the line of Latin letters, or Hindi would stand too high in the bar.
+class BarTitle extends StatelessWidget {
+  const BarTitle(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(text, strutStyle: StrutStyle.fromTextStyle(context.styles.titleLarge!, forceStrutHeight: true));
+}

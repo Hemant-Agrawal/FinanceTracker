@@ -202,12 +202,22 @@ class ApiClient {
           return AddedByTypeTransformer().decode(value);
         case 'ApiError':
           return ApiError.fromJson(value);
+        case 'Bill':
+          return Bill.fromJson(value);
+        case 'BillInput':
+          return BillInput.fromJson(value);
         case 'BillKind':
           return BillKindTypeTransformer().decode(value);
+        case 'BillMatch':
+          return BillMatch.fromJson(value);
         case 'Budget':
           return Budget.fromJson(value);
         case 'BudgetInput':
           return BudgetInput.fromJson(value);
+        case 'CalendarDay':
+          return CalendarDay.fromJson(value);
+        case 'CalendarMonth':
+          return CalendarMonth.fromJson(value);
         case 'Category':
           return Category.fromJson(value);
         case 'CategoryKind':
@@ -218,6 +228,10 @@ class ApiClient {
           return ChartRangeTypeTransformer().decode(value);
         case 'CreatedTransaction':
           return CreatedTransaction.fromJson(value);
+        case 'DayBalance':
+          return DayBalance.fromJson(value);
+        case 'DueDateInput':
+          return DueDateInput.fromJson(value);
         case 'DueItem':
           return DueItem.fromJson(value);
         case 'EntryPart':
@@ -228,14 +242,42 @@ class ApiClient {
           return EntryTypeTypeTransformer().decode(value);
         case 'EntryTypeFilter':
           return EntryTypeFilterTypeTransformer().decode(value);
+        case 'ExpectedItem':
+          return ExpectedItem.fromJson(value);
+        case 'ExpectedKind':
+          return ExpectedKindTypeTransformer().decode(value);
+        case 'FinishedInput':
+          return FinishedInput.fromJson(value);
         case 'ForeignAmount':
           return ForeignAmount.fromJson(value);
         case 'ForeignBalance':
           return ForeignBalance.fromJson(value);
+        case 'Frequency':
+          return FrequencyTypeTransformer().decode(value);
+        case 'Goal':
+          return Goal.fromJson(value);
+        case 'GoalAccount':
+          return GoalAccount.fromJson(value);
+        case 'GoalEntry':
+          return GoalEntry.fromJson(value);
+        case 'GoalEntryInput':
+          return GoalEntryInput.fromJson(value);
+        case 'GoalInput':
+          return GoalInput.fromJson(value);
+        case 'GoalShare':
+          return GoalShare.fromJson(value);
+        case 'LastPayment':
+          return LastPayment.fromJson(value);
         case 'LoanPaymentKind':
           return LoanPaymentKindTypeTransformer().decode(value);
         case 'Me':
           return Me.fromJson(value);
+        case 'Member':
+          return Member.fromJson(value);
+        case 'Milestone':
+          return Milestone.fromJson(value);
+        case 'MilestoneKind':
+          return MilestoneKindTypeTransformer().decode(value);
         case 'NetWorth':
           return NetWorth.fromJson(value);
         case 'NetWorthGroup':
@@ -246,10 +288,20 @@ class ApiClient {
           return NetWorthKeyTypeTransformer().decode(value);
         case 'NetWorthPoint':
           return NetWorthPoint.fromJson(value);
+        case 'NewGoalInput':
+          return NewGoalInput.fromJson(value);
         case 'NewTransactionInput':
           return NewTransactionInput.fromJson(value);
         case 'NotificationCategory':
           return NotificationCategoryTypeTransformer().decode(value);
+        case 'PaymentInput':
+          return PaymentInput.fromJson(value);
+        case 'PaymentStatus':
+          return PaymentStatusTypeTransformer().decode(value);
+        case 'PurchaseCheck':
+          return PurchaseCheck.fromJson(value);
+        case 'PurchaseInput':
+          return PurchaseInput.fromJson(value);
         case 'RefundedExpense':
           return RefundedExpense.fromJson(value);
         case 'ReminderSettings':
@@ -260,6 +312,8 @@ class ApiClient {
           return ServerRoleTypeTransformer().decode(value);
         case 'ServerStatus':
           return ServerStatus.fromJson(value);
+        case 'ShortAccount':
+          return ShortAccount.fromJson(value);
         case 'SignIn':
           return SignIn.fromJson(value);
         case 'SignInAnswer':
