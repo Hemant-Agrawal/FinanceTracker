@@ -58,7 +58,11 @@ class WebFileReader implements FileReader {
   static const _patience = Duration(minutes: 3);
 
   Future<WebViewController>? _started;
-  final _ready = Completer<void>();
+
+  /// Held from the first moment. While the page loads, nothing else points to it, and Dart would clean it up together
+  /// with the page that is still starting. Then the answer would never come.
+  WebViewController? _controller;
+  var _ready = Completer<void>();
   final _waiting = <int, Completer<Object?>>{};
   final _answers = <int, StringBuffer>{};
   int _last = 0;
@@ -69,7 +73,8 @@ class WebFileReader implements FileReader {
 
   Future<WebViewController> _start() async {
     final loaded = Completer<void>();
-    final controller = WebViewController();
+    _ready = Completer<void>();
+    final controller = _controller = WebViewController();
     await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
     await controller.setNavigationDelegate(
       NavigationDelegate(
@@ -143,6 +148,7 @@ class WebFileReader implements FileReader {
       // Also an engine that is too old for it. A new start may help.
       _waiting.remove(id);
       _started = null;
+      _controller = null;
       _held = null;
       throw const ReaderBroken();
     }
@@ -152,7 +158,8 @@ class WebFileReader implements FileReader {
   void close() {
     _held = null;
     // Nothing of a statement stays in memory.
-    _started?.then((page) => page.loadHtmlString('<!DOCTYPE html>')).ignore();
+    _controller?.loadHtmlString('<!DOCTYPE html>').ignore();
     _started = null;
+    _controller = null;
   }
 }

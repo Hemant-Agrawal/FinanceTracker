@@ -524,10 +524,10 @@ void main() {
     await _openSection(tester, 'Import a statement');
     await _tap(tester, find.text('Choose file'));
     final password = find.descendant(of: find.byKey(const Key('password')), matching: find.byType(EditableText));
-    await _until(tester, password);
+    await _until(tester, password, patience: _toRead);
     await tester.enterText(password, 'made up');
     await _tap(tester, find.widgetWithText(FilledButton, 'Open file'));
-    await _until(tester, find.text('Choose the account'));
+    await _until(tester, find.text('Choose the account'), patience: _toRead);
     await _tap(tester, find.text('Choose the account'));
     await _tap(tester, find.text(account));
     await _tap(tester, find.text('Continue'));
@@ -550,7 +550,7 @@ void main() {
     await _tap(tester, find.byTooltip('Add investment'));
     await _tap(tester, find.text('Import investments'));
     await _tap(tester, find.text('Choose file'));
-    await _until(tester, find.text('Choose the account'));
+    await _until(tester, find.text('Choose the account'), patience: _toRead);
     await _tap(tester, find.text('Choose the account'));
     await _tap(tester, find.text('Mutual funds'));
     await _until(tester, find.text('Import 1 stock'));
@@ -778,17 +778,27 @@ Future<void> _bring(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+/// Longer than the app gives its hidden page to start, so that what it says about a failure is seen.
+const _toRead = Duration(seconds: 45);
+
 /// A real server takes as long as it takes.
-Future<void> _until(WidgetTester tester, Finder finder, {bool isGone = false}) async {
-  for (var i = 0; i < 100; i++) {
+Future<void> _until(
+  WidgetTester tester,
+  Finder finder, {
+  bool isGone = false,
+  Duration patience = const Duration(seconds: 10),
+}) async {
+  final watch = Stopwatch()..start();
+  while (watch.elapsed < patience) {
     await tester.pump(const Duration(milliseconds: 100));
     if (finder.evaluate().isEmpty == isGone) {
+      if (patience == _toRead) debugPrint('Read after ${watch.elapsedMilliseconds} ms');
       await tester.pumpAndSettle();
       return;
     }
   }
   final shown = tester.allWidgets.whereType<Text>().map((text) => text.data).nonNulls.toSet();
-  fail('${isGone ? 'Still there' : 'Not found'} after 10 seconds: $finder\nOn the screen: $shown');
+  fail('${isGone ? 'Still there' : 'Not found'} after ${patience.inSeconds} seconds: $finder\nOn the screen: $shown');
 }
 
 /// It covers what is at the bottom of a real phone.
