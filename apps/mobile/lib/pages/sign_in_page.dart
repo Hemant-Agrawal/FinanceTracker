@@ -95,11 +95,15 @@ class _SignInPageState extends ConsumerState<SignInPage> {
     // The page is always dark, whatever the rest of the app is.
     const colors = AppColors.dark;
     final address = widget.session.address;
+    final home = widget.session.api.route.home?.address;
     return NightPage(
       title: texts.signInTitle(appName),
       text: texts.signInText,
       children: [
-        if (!address.isEncrypted) NightNote(texts.notEncrypted, color: colors.due, icon: LucideIcons.lockOpen),
+        if (!address.isEncrypted)
+          NightNote(texts.notEncrypted, color: colors.due, icon: LucideIcons.lockOpen)
+        else if (home != null && !home.isEncrypted)
+          NightNote(texts.homeSignIn(home.origin), color: colors.due, icon: LucideIcons.lockOpen),
         if (_failure case final failure?)
           NightNote(
             failure is SignInRefused ? signInText(texts, failure.problem) : failureText(texts, failure),

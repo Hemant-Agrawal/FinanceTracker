@@ -109,6 +109,17 @@ export interface ServerStatus {
   emailReady: boolean;
 }
 
+/** What the mobile app needs to recognise this server in the home network. */
+export interface HomeKey {
+  key: string;
+}
+
+export interface HomeProof {
+  /** The address the server goes by. It is the origin of every change, whichever way the request came. */
+  origin: string;
+  proof: string;
+}
+
 export interface Space {
   id: string;
   name: string;

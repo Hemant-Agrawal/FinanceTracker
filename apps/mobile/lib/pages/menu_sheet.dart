@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
+import 'package:richebutler/pages/home_network_page.dart';
 import 'package:richebutler/providers/look_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/theme/colors.dart';
@@ -95,6 +96,14 @@ class _MenuSheetState extends ConsumerState<MenuSheet> {
             onChanged: (_) => change.toggleAmounts(),
           ),
           const Divider(),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(LucideIcons.house, size: 18),
+            title: Text(texts.homeNetwork, style: context.styles.titleSmall),
+            subtitle: RouteText(session.api.route),
+            onTap: () =>
+                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => HomeNetworkPage(session.api.route))),
+          ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(LucideIcons.scale, size: 18),
