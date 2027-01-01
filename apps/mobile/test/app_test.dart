@@ -21,6 +21,7 @@ import 'package:richebutler/widgets/filter_pill.dart';
 import 'package:richebutler/widgets/line_chart.dart';
 import 'package:richebutler/widgets/money_input.dart';
 import 'package:richebutler/widgets/parts.dart';
+import 'package:richebutler/widgets/wealth_parts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_server.dart';
@@ -934,8 +935,10 @@ void main() {
     await _scrollTo(tester, find.text('All cards'));
     await _shoot(tester, 'accounts-cards');
     await _tap(tester, 'All cards');
-    expect(find.text('Ravi Rao shares this with you'), findsOneWidget);
+    await _scrollTo(tester, find.text('Ravi Rao shares this with you'));
     await _shoot(tester, 'cards');
+    await _toTop(tester);
+    await _scrollTo(tester, find.text('Travel card'));
     await _tap(tester, 'Travel card');
     expect(find.textContaining('4111'), findsNothing);
     String? copied;
@@ -986,6 +989,161 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, 'Delete'));
     await tester.pumpAndSettle();
     expect(find.text('Travel card'), findsNothing);
+  });
+
+  testWidgets('shows what a card gives back, and takes what came', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _tap(tester, 'Transactions');
+    expect(find.text('+30 points (1.6%)'), findsOneWidget);
+    await _shoot(tester, 'rewards-list');
+    await _tap(tester, 'Accounts');
+    await _scrollTo(tester, find.text('All cards'));
+    await _tap(tester, 'All cards');
+    await _pause(tester);
+    expect(find.textContaining('340 points left until the limit'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).hitTestable().first, 'Swiggy');
+    await _pause(tester);
+    final asked = server.requests.lastWhere((request) => request.url.path == '/api/rewards/best').url.queryParameters;
+    expect(asked, allOf(containsPair('text', 'Swiggy'), containsPair('amount', '100000')));
+    await _shoot(tester, 'rewards-best');
+    await _tap(tester, 'ICICI Credit Card  Best');
+    expect(find.text('₹8,450 not paid yet'), findsOneWidget);
+    await _shoot(tester, 'rewards-account');
+    await _tap(tester, 'Rewards');
+    expect(find.text('1,322 points'), findsOneWidget);
+    expect(find.text('10 points for every ₹150, at most 1,000 points'), findsOneWidget);
+    await _shoot(tester, 'rewards');
+    await _scrollTo(tester, find.text('Enter what came'));
+    expect(find.textContaining(': 1,540 points expected'), findsOneWidget);
+    await _tap(tester, 'Enter what came');
+    await tester.enterText(_field('reward'), '1500');
+    await _shoot(tester, 'rewards-received');
+    await _tap(tester, 'Save');
+    expect(
+      server.sent('POST', '/api/rewards/${FakeServer.card}/entries'),
+      allOf(containsPair('amount', 1500), containsPair('kind', 'received'), containsPair('cycle', isNotNull)),
+    );
+    expect(find.text('The bank gave 1,500 points, 40 points less'), findsWidgets);
+    await _scrollTo(tester, find.text('What you entered'));
+    await _scrollTo(tester, find.byTooltip('Remove').last);
+    await _shoot(tester, 'rewards-past');
+    await tester.tap(find.byTooltip('Remove').hitTestable().last);
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Remove');
+    expect(server.requests.where((request) => request.method == 'DELETE').single.url.path, '/api/rewards/entries/r1');
+    await _toTop(tester);
+    await _scrollTo(tester, find.text('I used some'));
+    await _tap(tester, 'I used some');
+    await _tap(tester, 'Save');
+    expect(find.text('Enter how many points you used.'), findsOneWidget);
+    await tester.enterText(_field('reward'), '2,000');
+    await _tap(tester, 'Save');
+    expect(
+      server.sent('POST', '/api/rewards/${FakeServer.card}/entries'),
+      allOf(containsPair('amount', 2000), containsPair('kind', 'used')),
+    );
+  });
+
+  testWidgets('takes the rates of a card, in percent or points', (tester) async {
+    final server = FakeServer()..rewardPlan = null;
+    await _home(tester, server);
+    await _tap(tester, 'Accounts');
+    await _scrollTo(tester, find.text('ICICI Credit Card'));
+    await _tap(tester, 'ICICI Credit Card');
+    await _tap(tester, 'Rewards');
+    await _shoot(tester, 'rewards-start');
+    await _tap(tester, 'Add rates');
+    expect(find.text('A payment of ₹1,000 gives ₹10 back.'), findsOneWidget);
+    await _scrollTo(tester, find.text('Add special rate'));
+    await _tap(tester, 'Add special rate');
+    await _tap(tester, 'Save rates');
+    expect(find.text('Enter the rate for each special rate.'), findsOneWidget);
+    await _scrollTo(tester, find.text('Groceries'));
+    await _tap(tester, 'Groceries');
+    final rate = find.widgetWithText(NumberField, '% back').hitTestable().last;
+    await tester.enterText(find.descendant(of: rate, matching: find.byType(EditableText)), '5');
+    await _shoot(tester, 'rewards-form');
+    await _tap(tester, 'Save rates');
+    expect(server.sent('PUT', '/api/rewards/${FakeServer.card}'), {
+      'kind': 'cashback',
+      'earn': 100,
+      'per': 10000,
+      'cap': null,
+      'statementDay': 15,
+      'pointValue': null,
+      'validMonths': null,
+      'rules': [
+        {
+          'earn': 500,
+          'per': 10000,
+          'label': 'Groceries',
+          'categories': ['Groceries'],
+          'texts': <String>[],
+          'cap': null,
+          'baseAfterCap': false,
+        },
+      ],
+    });
+    await tester.tap(find.byTooltip('Change rates'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Points');
+    await _tap(tester, 'Save rates');
+    expect(find.text('Enter what one point is worth, such as 0.25.'), findsOneWidget);
+    await _scrollTo(tester, find.text('Remove rates'));
+    await _tap(tester, 'Remove rates');
+    await tester.tap(find.widgetWithText(TextButton, 'Remove rates').hitTestable().last);
+    await tester.pumpAndSettle();
+    expect(find.text('Add rates'), findsOneWidget);
+  });
+
+  testWidgets('changes saved rates without losing anything', (tester) async {
+    final server = FakeServer();
+    final before = server.rewardPlan;
+    await _home(tester, server);
+    await _tap(tester, 'Accounts');
+    await _scrollTo(tester, find.text('ICICI Credit Card'));
+    await _tap(tester, 'ICICI Credit Card');
+    await _tap(tester, 'Rewards');
+    await tester.tap(find.byTooltip('Change rates'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Save rates');
+    expect(server.sent('PUT', '/api/rewards/${FakeServer.card}'), before);
+  });
+
+  testWidgets('shows the goals of a card, and sets up its bill and fee', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _tap(tester, 'Accounts');
+    await _scrollTo(tester, find.text('ICICI Credit Card'));
+    await _tap(tester, 'ICICI Credit Card');
+    await _tap(tester, 'Set due date');
+    expect(find.text('ICICI Credit Card bill'), findsOneWidget);
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Spending, fee and goals');
+    expect(find.text('2 domestic visits'), findsOneWidget);
+    expect(find.textContaining('₹38,000 more until'), findsOneWidget);
+    await _shoot(tester, 'card-goals');
+    await _scrollTo(tester, find.text('The card pays for itself'));
+    await _toTop(tester);
+    await tester.tap(find.byTooltip('Set up'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Bill is made on');
+    await _tap(tester, 'Last day of the month');
+    await tester.enterText(_field('fee'), '999');
+    await _shoot(tester, 'card-terms');
+    await _scrollTo(tester, find.text('Something else'));
+    await _tap(tester, 'Something else');
+    await _tap(tester, 'Save');
+    expect(find.text('Enter how much to spend for Something else.'), findsOneWidget);
+    await _scrollTo(tester, find.byTooltip('Remove Something else'));
+    await tester.tap(find.byTooltip('Remove Something else'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Save');
+    final sent = server.sent('PUT', '/api/rewards/${FakeServer.card}/terms');
+    expect(sent, allOf(containsPair('statementDay', null), containsPair('annualFee', 99900)));
+    expect(sent['goals'], hasLength(2));
   });
 
   testWidgets('keeps the bank details of an account', (tester) async {
@@ -1198,6 +1356,29 @@ void main() {
       await tester.tap(find.descendant(of: find.byType(AppBar), matching: find.byIcon(LucideIcons.plus)));
       await tester.pumpAndSettle();
       await look('card-form');
+      await close();
+      await close();
+      await _toTop(tester);
+      await _scrollTo(tester, find.text('ICICI Credit Card'));
+      await _tap(tester, 'ICICI Credit Card');
+      await look('credit-card');
+      for (final (icon, name) in [(LucideIcons.badgePercent, 'rewards'), (LucideIcons.goal, 'goals')]) {
+        final list = find.byType(Scrollable).hitTestable().last;
+        for (var i = 0; i < 4; i++) {
+          await tester.fling(list, const Offset(0, 500), 3000);
+          await tester.pumpAndSettle();
+        }
+        await tester.dragUntilVisible(find.byIcon(icon).hitTestable(), list, const Offset(0, -100));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byIcon(icon).hitTestable());
+        await tester.pumpAndSettle();
+        await look('card-$name');
+        await tester.tap(find.byIcon(LucideIcons.settings2));
+        await tester.pumpAndSettle();
+        await look('card-$name-form');
+        await close();
+        await close();
+      }
     });
   }
 

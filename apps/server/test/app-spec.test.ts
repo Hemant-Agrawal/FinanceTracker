@@ -313,6 +313,42 @@ describe('the app routes', () => {
     expect(access.length).toBeGreaterThan(2);
     check('removeVaultItem', await call('DELETE', `/api/vault/${cardId}`));
 
+    const visa = await open('Visa', { kind: 'card', openingBalance: 0 });
+    const rule = { label: 'Dining', categories: [names.expense[0]], texts: ['Swiggy'], earn: 4, per: 10_000 };
+    const plan = {
+      kind: 'points',
+      earn: 1,
+      per: 10_000,
+      statementDay: null,
+      cap: null,
+      pointValue: 2_500,
+      validMonths: 24,
+      rules: [{ ...rule, cap: 500, baseAfterCap: true }],
+    };
+    check('saveRewardPlan', await call('PUT', `/api/rewards/${visa}`, plan));
+    const visit = { kind: 'lounge', label: '2 visits', spend: 5_000_000, period: 'quarter', worth: null };
+    const terms = { statementDay: 15, annualFee: 50_000, feeDate: earlier, skipsUnrewarded: true, goals: [visit] };
+    check('saveCardTerms', await call('PUT', `/api/rewards/${visa}/terms`, terms));
+    await add({ ...expense, accountId: visa, amount: 100_000, category: names.expense[0] });
+    const welcome = { date: today, kind: 'received', amount: 500, cycle: null, expiresOn: null };
+    const { id: pointsId } = check<{ id: string }>(
+      'addRewardEntry',
+      await call('POST', `/api/rewards/${visa}/entries`, welcome)
+    );
+    check('listRewardEntries', await call('GET', `/api/rewards/${visa}/entries`));
+    const cards = check<Json[]>('listRewards', await call('GET', `/api/rewards?today=${today}`));
+    expect(cards.find(item => item.accountId === visa)).toMatchObject({
+      now: { earned: 40 },
+      points: { balance: 500, next: { amount: 500 } },
+    });
+    const overview = check<Json>('getCardOverview', await call('GET', `/api/rewards/${visa}/overview?today=${today}`));
+    expect(overview).toMatchObject({ goals: [{ isReached: false }] });
+    check('listRewardCycles', await call('GET', `/api/rewards/${visa}/cycles?today=${today}`));
+    const best = `/api/rewards/best?today=${today}&amount=100000&category=${encodeURIComponent(names.expense[0]!)}`;
+    expect(check<Json[]>('listBestCards', await call('GET', best))).toMatchObject([{ earned: 40, left: 460 }]);
+    check('removeRewardEntry', await call('DELETE', `/api/rewards/entries/${pointsId}`));
+    check('removeRewardPlan', await call('DELETE', `/api/rewards/${visa}`));
+
     // Mistakes are described too.
     for (const [status, answer] of [
       [400, await call('GET', '/api/today')],

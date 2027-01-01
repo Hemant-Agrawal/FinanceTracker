@@ -4,15 +4,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/pages/account_form.dart';
 import 'package:richebutler/pages/account_page.dart';
+import 'package:richebutler/pages/card_bill.dart';
 import 'package:richebutler/pages/cards_page.dart';
 import 'package:richebutler/providers/look_provider.dart';
 import 'package:richebutler/providers/money_provider.dart';
+import 'package:richebutler/providers/planning_provider.dart';
+import 'package:richebutler/providers/rewards_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/providers/vault_provider.dart';
 import 'package:richebutler/providers/wealth_provider.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/account_look.dart';
+import 'package:richebutler/utils/bill_look.dart';
 import 'package:richebutler/utils/failure_text.dart';
 import 'package:richebutler/utils/vault_look.dart';
 import 'package:richebutler/utils/wording.dart';
@@ -45,7 +49,10 @@ class AccountsPage extends ConsumerWidget {
       title: texts.accounts,
       error: accounts.hasValue ? accounts.error : null,
       onRefresh: () {
-        ref.invalidate(vaultProvider);
+        ref
+          ..invalidate(vaultProvider)
+          ..invalidate(billsProvider)
+          ..invalidate(rewardsProvider);
         return ref.refresh(accountsProvider.future);
       },
       children: switch (accounts) {
@@ -74,6 +81,7 @@ class AccountsPage extends ConsumerWidget {
         return bySpace != 0 ? bySpace : (_isOwed(a) ? 1 : 0) - (_isOwed(b) ? 1 : 0);
       });
     final hasVault = ref.watch(hasVaultProvider);
+    final hasCards = hasVault || (ref.watch(rewardsProvider).value?.any((card) => card.plan != null) ?? false);
     final cards = (ref.watch(vaultProvider).value ?? const []).where((item) => item.kind == VaultKind.card);
     final loose = cards.where((card) => card.isMine && owed.every((account) => account.id != card.accountId));
     final shared = cards.where((card) => !card.isMine).toList();
@@ -92,7 +100,7 @@ class AccountsPage extends ConsumerWidget {
       if (hasVault || owed.isNotEmpty)
         Section(
           title: texts.cardsAndLoans,
-          action: hasVault
+          action: hasCards
               ? TextButton(onPressed: () => openPage(context, const CardsPage()), child: Text(texts.allCards))
               : _Total(_sum(owed)),
           children: [
@@ -185,6 +193,7 @@ class _AccountRow extends ConsumerWidget {
       if (ending != null) ' •••• $ending',
       if (emi != null) texts.emiNote(isHidden ? '₹••••' : Amount.textOf(emi)),
     ];
+    final due = account.kind == AccountKind.card ? ref.watch(cardDuesProvider)[account.id] : null;
     return InkWell(
       onTap: () => openPage(context, AccountPage(accountId: account.id, name: account.name)),
       child: Padding(
@@ -205,6 +214,7 @@ class _AccountRow extends ConsumerWidget {
                   children: [
                     Text(account.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.styles.titleSmall),
                     Text(about.join(), style: context.styles.bodySmall),
+                    if (due != null) Text(dueText(texts, due), style: dueStyle(context, due)),
                   ],
                 ),
               ),

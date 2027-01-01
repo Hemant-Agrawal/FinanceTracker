@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:richebutler/providers/money_provider.dart';
 import 'package:richebutler/providers/planning_provider.dart';
+import 'package:richebutler/providers/rewards_provider.dart';
 import 'package:richebutler/providers/vault_provider.dart';
 import 'package:richebutler/providers/wealth_provider.dart';
 import 'package:richebutler/services/money_service.dart';
 import 'package:richebutler/services/planning_service.dart';
+import 'package:richebutler/services/rewards_service.dart';
 import 'package:richebutler/services/vault_service.dart';
 import 'package:richebutler/services/wealth_service.dart';
 
@@ -27,6 +29,9 @@ class Changes {
 
   Future<void> vault(Future<void> Function(VaultService service) change) =>
       _run(change(_ref.read(vaultServiceProvider)));
+
+  Future<void> rewards(Future<void> Function(RewardsService service) change) =>
+      _run(change(_ref.read(rewardsServiceProvider)));
 
   Future<void> _run(Future<void> change) async {
     await change;
@@ -57,6 +62,11 @@ class Changes {
       prepaymentProvider,
       vaultProvider,
       vaultAccessProvider,
+      rewardsProvider,
+      bestCardsProvider,
+      cardOverviewProvider,
+      rewardCyclesProvider,
+      rewardEntriesProvider,
     ]) {
       _ref.invalidate(provider);
     }

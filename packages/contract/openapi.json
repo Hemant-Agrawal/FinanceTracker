@@ -44,6 +44,9 @@
     },
     {
       "name": "Vault"
+    },
+    {
+      "name": "Rewards"
     }
   ],
   "paths": {
@@ -3885,6 +3888,515 @@
           }
         }
       }
+    },
+    "/api/rewards": {
+      "get": {
+        "operationId": "listRewards",
+        "tags": ["Rewards"],
+        "summary": "Every credit card, and what it gives back",
+        "parameters": [
+          {
+            "name": "space",
+            "in": "query",
+            "description": "`all`, or the id of a space.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "all"
+            }
+          },
+          {
+            "name": "today",
+            "in": "query",
+            "description": "The day it is where the person is, as YYYY-MM-DD.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RewardCard"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/rewards/best": {
+      "get": {
+        "operationId": "listBestCards",
+        "tags": ["Rewards"],
+        "summary": "Which card gives most for a payment, the best first",
+        "parameters": [
+          {
+            "name": "space",
+            "in": "query",
+            "description": "`all`, or the id of a space.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "all"
+            }
+          },
+          {
+            "name": "today",
+            "in": "query",
+            "description": "The day it is where the person is, as YYYY-MM-DD.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "description": "Only these categories, by their exact names.",
+            "required": false,
+            "schema": {
+              "default": "",
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "text",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "",
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "amount",
+            "in": "query",
+            "description": "In whole paise.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "maximum": 10000000000000,
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RewardOffer"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/rewards/{id}": {
+      "put": {
+        "operationId": "saveRewardPlan",
+        "tags": ["Rewards"],
+        "summary": "Save the rates of a card",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RewardPlanInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeRewardPlan",
+        "tags": ["Rewards"],
+        "summary": "Remove the rates of a card, and what was entered for it",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/rewards/{id}/overview": {
+      "get": {
+        "operationId": "getCardOverview",
+        "tags": ["Rewards"],
+        "summary": "The bills of a card, what was spent, and how far its goals are",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "today",
+            "in": "query",
+            "description": "The day it is where the person is, as YYYY-MM-DD.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardOverview"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/rewards/{id}/terms": {
+      "put": {
+        "operationId": "saveCardTerms",
+        "tags": ["Rewards"],
+        "summary": "Save the bill day, the yearly fee and the goals of a card",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardTermsInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/rewards/{id}/cycles": {
+      "get": {
+        "operationId": "listRewardCycles",
+        "tags": ["Rewards"],
+        "summary": "What each statement of a card gave",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "today",
+            "in": "query",
+            "description": "The day it is where the person is, as YYYY-MM-DD.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RewardCycle"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/rewards/{id}/entries": {
+      "get": {
+        "operationId": "listRewardEntries",
+        "tags": ["Rewards"],
+        "summary": "What the bank gave and what was used, as people entered it",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RewardEntry"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "post": {
+        "operationId": "addRewardEntry",
+        "tags": ["Rewards"],
+        "summary": "Say what the bank gave, or that points were used",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RewardEntryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Added"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/rewards/entries/{id}": {
+      "delete": {
+        "operationId": "removeRewardEntry",
+        "tags": ["Rewards"],
+        "summary": "Remove what was entered",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4795,9 +5307,299 @@
         },
         "required": ["month", "days", "items", "ahead", "everyday", "lowest", "short"]
       },
+      "CardBill": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "open": {
+            "type": "integer",
+            "description": "What is not paid yet.",
+            "format": "int64"
+          }
+        },
+        "required": ["on", "amount", "open"]
+      },
+      "CardGoal": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/CardGoalKind"
+          },
+          "label": {
+            "type": "string",
+            "description": "Can be empty for the fee."
+          },
+          "spend": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "period": {
+            "$ref": "#/components/schemas/CardGoalPeriod"
+          },
+          "worth": {
+            "nullable": true,
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["kind", "label", "spend", "period", "worth"]
+      },
+      "CardGoalInput": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/CardGoalKind"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "spend": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000000000000,
+            "format": "int64"
+          },
+          "period": {
+            "$ref": "#/components/schemas/CardGoalPeriod"
+          },
+          "worth": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "format": "int64"
+          }
+        },
+        "required": ["kind", "label", "spend", "period", "worth"]
+      },
+      "CardGoalKind": {
+        "type": "string",
+        "enum": ["fee", "lounge", "bonus", "other"]
+      },
+      "CardGoalPeriod": {
+        "type": "string",
+        "enum": ["month", "quarter", "year"]
+      },
+      "CardGoalProgress": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/CardGoalKind"
+          },
+          "label": {
+            "type": "string",
+            "description": "Can be empty for the fee."
+          },
+          "spend": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "period": {
+            "$ref": "#/components/schemas/CardGoalPeriod"
+          },
+          "worth": {
+            "nullable": true,
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "spent": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "left": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "isReached": {
+            "type": "boolean"
+          }
+        },
+        "required": ["kind", "label", "spend", "period", "worth", "from", "to", "spent", "left", "isReached"]
+      },
+      "CardOverview": {
+        "type": "object",
+        "properties": {
+          "terms": {
+            "$ref": "#/components/schemas/CardTerms"
+          },
+          "statement": {
+            "$ref": "#/components/schemas/CardSpent"
+          },
+          "billed": {
+            "$ref": "#/components/schemas/CardBill"
+          },
+          "month": {
+            "$ref": "#/components/schemas/CardSpent"
+          },
+          "quarter": {
+            "$ref": "#/components/schemas/CardSpent"
+          },
+          "year": {
+            "$ref": "#/components/schemas/CardSpent"
+          },
+          "financialYear": {
+            "$ref": "#/components/schemas/CardSpent"
+          },
+          "goals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardGoalProgress"
+            }
+          },
+          "value": {
+            "$ref": "#/components/schemas/CardValue"
+          }
+        },
+        "required": ["terms", "statement", "billed", "month", "quarter", "year", "financialYear", "goals", "value"]
+      },
+      "CardSpent": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "spent": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["from", "to", "spent"]
+      },
+      "CardTerms": {
+        "type": "object",
+        "properties": {
+          "statementDay": {
+            "nullable": true,
+            "description": "Day the bill is made. Empty for the last day of the month.",
+            "type": "integer",
+            "format": "int64"
+          },
+          "annualFee": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "feeDate": {
+            "nullable": true,
+            "description": "A day on which the fee was charged. Empty when it is not known.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "skipsUnrewarded": {
+            "type": "boolean",
+            "description": "Whether payments that earn nothing are left out of the goals."
+          },
+          "goals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardGoal"
+            }
+          }
+        },
+        "required": ["statementDay", "annualFee", "feeDate", "skipsUnrewarded", "goals"]
+      },
+      "CardTermsInput": {
+        "type": "object",
+        "properties": {
+          "statementDay": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 31,
+            "format": "int64"
+          },
+          "annualFee": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "format": "int64"
+          },
+          "feeDate": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "skipsUnrewarded": {
+            "type": "boolean"
+          },
+          "goals": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardGoalInput"
+            }
+          }
+        },
+        "required": ["statementDay", "annualFee", "feeDate", "skipsUnrewarded", "goals"]
+      },
       "CardType": {
         "type": "string",
         "enum": ["debit", "credit", "prepaid"]
+      },
+      "CardValue": {
+        "type": "object",
+        "properties": {
+          "earned": {
+            "nullable": true,
+            "description": "Worth of all rewards. Empty without rates.",
+            "type": "integer",
+            "format": "int64"
+          },
+          "goals": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "fee": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "isFeeWaived": {
+            "type": "boolean"
+          },
+          "net": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["earned", "goals", "fee", "isFeeWaived", "net"]
       },
       "CashInput": {
         "type": "object",
@@ -5172,6 +5974,21 @@
       "ExpectedKind": {
         "type": "string",
         "enum": ["income", "bill", "subscription", "emi", "insurance", "sip", "card", "deposit"]
+      },
+      "ExpiringPoints": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "on": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          }
+        },
+        "required": ["amount", "on"]
       },
       "FinishedInput": {
         "type": "object",
@@ -6381,6 +7198,30 @@
         },
         "required": ["toAccountId", "amount"]
       },
+      "PointsBalance": {
+        "type": "object",
+        "properties": {
+          "balance": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "worth": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "next": {
+            "nullable": true,
+            "description": "Those that expire first.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExpiringPoints"
+              }
+            ]
+          }
+        },
+        "required": ["balance", "worth", "next"]
+      },
       "Portfolio": {
         "type": "object",
         "properties": {
@@ -6680,9 +7521,441 @@
         },
         "required": ["timezone", "hour", "email", "showAmounts"]
       },
+      "RewardCard": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "account": {
+            "type": "string"
+          },
+          "spaceId": {
+            "type": "string"
+          },
+          "spaceName": {
+            "type": "string"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "plan": {
+            "nullable": true,
+            "description": "Empty until someone enters the rates.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RewardPlan"
+              }
+            ]
+          },
+          "now": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RewardCycle"
+              }
+            ]
+          },
+          "last": {
+            "nullable": true,
+            "description": "The statement before, to compare with what the bank gave.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RewardCycle"
+              }
+            ]
+          },
+          "points": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PointsBalance"
+              }
+            ]
+          }
+        },
+        "required": ["accountId", "account", "spaceId", "spaceName", "canEdit", "plan", "now", "last", "points"]
+      },
+      "RewardCycle": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "spent": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "earned": {
+            "type": "integer",
+            "description": "Paise for cashback, or points.",
+            "format": "int64"
+          },
+          "worth": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "lost": {
+            "type": "integer",
+            "description": "What the caps took away.",
+            "format": "int64"
+          },
+          "received": {
+            "nullable": true,
+            "description": "What the bank really gave. Empty when nobody entered it.",
+            "type": "integer",
+            "format": "int64"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RewardPart"
+            }
+          }
+        },
+        "required": ["from", "to", "spent", "earned", "worth", "lost", "received", "parts"]
+      },
+      "RewardEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RewardEntryKind"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Paise for cashback, or points.",
+            "format": "int64"
+          },
+          "cycle": {
+            "nullable": true,
+            "description": "Last day of the statement it is for.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "expiresOn": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          }
+        },
+        "required": ["id", "date", "kind", "amount", "cycle", "expiresOn"]
+      },
+      "RewardEntryInput": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RewardEntryKind"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "format": "int64"
+          },
+          "cycle": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "expiresOn": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": ["date", "kind", "amount", "cycle", "expiresOn"]
+      },
+      "RewardEntryKind": {
+        "type": "string",
+        "enum": ["received", "used"]
+      },
       "RewardKind": {
         "type": "string",
         "enum": ["cashback", "points"]
+      },
+      "RewardOffer": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "account": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RewardKind"
+          },
+          "earned": {
+            "type": "integer",
+            "description": "Paise for cashback, or points.",
+            "format": "int64"
+          },
+          "worth": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "label": {
+            "type": "string",
+            "description": "Which rate decides."
+          },
+          "left": {
+            "nullable": true,
+            "description": "What can still be earned in this statement. Empty without a cap.",
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": ["accountId", "account", "kind", "earned", "worth", "label", "left"]
+      },
+      "RewardPart": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "spent": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "earned": {
+            "type": "integer",
+            "description": "Paise for cashback, or points.",
+            "format": "int64"
+          },
+          "cap": {
+            "nullable": true,
+            "type": "integer",
+            "description": "Paise for cashback, or points.",
+            "format": "int64"
+          }
+        },
+        "required": ["label", "spent", "earned", "cap"]
+      },
+      "RewardPlan": {
+        "type": "object",
+        "properties": {
+          "earn": {
+            "type": "integer",
+            "description": "Paise for cashback, or points.",
+            "format": "int64"
+          },
+          "per": {
+            "type": "integer",
+            "description": "For how much spent.",
+            "format": "int64"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RewardKind"
+          },
+          "statementDay": {
+            "nullable": true,
+            "description": "Day the statement is made. Empty for the last day of the month.",
+            "type": "integer",
+            "format": "int64"
+          },
+          "cap": {
+            "nullable": true,
+            "description": "The most the whole card gives in one statement.",
+            "type": "integer",
+            "format": "int64"
+          },
+          "pointValue": {
+            "nullable": true,
+            "description": "What a point is worth, in hundredths of a paisa. Empty for cashback.",
+            "type": "integer",
+            "format": "int64"
+          },
+          "validMonths": {
+            "nullable": true,
+            "description": "How long points are valid. Empty when they do not expire.",
+            "type": "integer",
+            "format": "int64"
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RewardRule"
+            }
+          }
+        },
+        "required": ["earn", "per", "kind", "statementDay", "cap", "pointValue", "validMonths", "rules"]
+      },
+      "RewardPlanInput": {
+        "type": "object",
+        "properties": {
+          "earn": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
+            "format": "int64"
+          },
+          "per": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000000000000,
+            "format": "int64"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RewardKind"
+          },
+          "statementDay": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 31,
+            "format": "int64"
+          },
+          "cap": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000000000,
+            "format": "int64"
+          },
+          "pointValue": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 10000000,
+            "format": "int64"
+          },
+          "validMonths": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 120,
+            "format": "int64"
+          },
+          "rules": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RewardRuleInput"
+            }
+          }
+        },
+        "required": ["earn", "per", "kind", "statementDay", "cap", "pointValue", "validMonths", "rules"]
+      },
+      "RewardRule": {
+        "type": "object",
+        "properties": {
+          "earn": {
+            "type": "integer",
+            "description": "Paise for cashback, or points.",
+            "format": "int64"
+          },
+          "per": {
+            "type": "integer",
+            "description": "For how much spent.",
+            "format": "int64"
+          },
+          "label": {
+            "type": "string"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "texts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "It counts for payments that contain one of these too."
+          },
+          "cap": {
+            "nullable": true,
+            "description": "The most it gives in one statement.",
+            "type": "integer",
+            "format": "int64"
+          },
+          "baseAfterCap": {
+            "type": "boolean",
+            "description": "Whether payments above the cap still earn what every other payment does."
+          }
+        },
+        "required": ["earn", "per", "label", "categories", "texts", "cap", "baseAfterCap"]
+      },
+      "RewardRuleInput": {
+        "type": "object",
+        "properties": {
+          "earn": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
+            "format": "int64"
+          },
+          "per": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000000000000,
+            "format": "int64"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "categories": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          "texts": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 60
+            }
+          },
+          "cap": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000000000,
+            "format": "int64"
+          },
+          "baseAfterCap": {
+            "type": "boolean"
+          }
+        },
+        "required": ["earn", "per", "label", "categories", "texts", "cap", "baseAfterCap"]
       },
       "ServerRole": {
         "type": "string",

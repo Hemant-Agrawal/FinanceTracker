@@ -12,6 +12,11 @@ import type {
   Budget,
   CalendarDay,
   CalendarMonth,
+  CardGoal,
+  CardGoalKind,
+  CardOverview,
+  CardSpent,
+  CardTerms,
   CardType,
   Category,
   Contact,
@@ -49,7 +54,13 @@ import type {
   PurchaseCheck,
   Reconciliation,
   ReminderSettings,
+  RewardCard,
+  RewardCycle,
+  RewardEntry,
   RewardKind,
+  RewardOffer,
+  RewardPlan,
+  RewardRule,
   ServerRole,
   ServerStatus,
   Space,
@@ -906,3 +917,149 @@ const vaultAccessEntry = named<VaultAccess>()(
   })
 );
 export const vaultAccess = z.array(vaultAccessEntry);
+
+// What a card gives back. Cashback counts in paise, points as whole points.
+const reward = count.describe('Paise for cashback, or points.');
+const rewardRate = { earn: reward, per: paise.describe('For how much spent.') };
+const rewardRule = named<RewardRule>()(
+  'RewardRule',
+  z.object({
+    ...rewardRate,
+    label: text,
+    categories: z.array(text),
+    texts: z.array(text).describe('It counts for payments that contain one of these too.'),
+    cap: reward.nullable().describe('The most it gives in one statement.'),
+    baseAfterCap: flag.describe('Whether payments above the cap still earn what every other payment does.'),
+  })
+);
+const rewardPlan = named<RewardPlan>()(
+  'RewardPlan',
+  z.object({
+    ...rewardRate,
+    kind: rewardKind,
+    statementDay: count.nullable().describe('Day the statement is made. Empty for the last day of the month.'),
+    cap: reward.nullable().describe('The most the whole card gives in one statement.'),
+    pointValue: count.nullable().describe('What a point is worth, in hundredths of a paisa. Empty for cashback.'),
+    validMonths: count.nullable().describe('How long points are valid. Empty when they do not expire.'),
+    rules: z.array(rewardRule),
+  })
+);
+const rewardCycle = named<RewardCycle>()(
+  'RewardCycle',
+  z.object({
+    from: day,
+    to: day,
+    spent: paise,
+    earned: reward,
+    worth: paise,
+    lost: reward.describe('What the caps took away.'),
+    received: reward.nullable().describe('What the bank really gave. Empty when nobody entered it.'),
+    parts: z.array(
+      named<RewardCycle['parts'][number]>()(
+        'RewardPart',
+        z.object({ label: text, spent: paise, earned: reward, cap: reward.nullable() })
+      )
+    ),
+  })
+);
+export const rewardCycles = z.array(rewardCycle);
+type Points = NonNullable<RewardCard['points']>;
+const rewardCard = named<RewardCard>()(
+  'RewardCard',
+  z.object({
+    accountId: text,
+    account: text,
+    spaceId: text,
+    spaceName: text,
+    canEdit: flag,
+    plan: rewardPlan.nullable().describe('Empty until someone enters the rates.'),
+    now: rewardCycle.nullable(),
+    last: rewardCycle.nullable().describe('The statement before, to compare with what the bank gave.'),
+    points: named<Points>()(
+      'PointsBalance',
+      z.object({
+        balance: count,
+        worth: paise,
+        next: named<NonNullable<Points['next']>>()('ExpiringPoints', z.object({ amount: count, on: day }))
+          .nullable()
+          .describe('Those that expire first.'),
+      })
+    ).nullable(),
+  })
+);
+export const rewardCards = z.array(rewardCard);
+const rewardOffer = named<RewardOffer>()(
+  'RewardOffer',
+  z.object({
+    accountId: text,
+    account: text,
+    kind: rewardKind,
+    earned: reward,
+    worth: paise,
+    label: text.describe('Which rate decides.'),
+    left: reward.nullable().describe('What can still be earned in this statement. Empty without a cap.'),
+  })
+);
+export const rewardOffers = z.array(rewardOffer);
+const rewardEntry = named<RewardEntry>()(
+  'RewardEntry',
+  z.object({
+    id: text,
+    date: day,
+    kind: named<RewardEntry['kind']>()('RewardEntryKind', z.enum(['received', 'used'])),
+    amount: reward,
+    cycle: day.nullable().describe('Last day of the statement it is for.'),
+    expiresOn: day.nullable(),
+  })
+);
+export const rewardEntries = z.array(rewardEntry);
+
+const spentIn = { from: day, to: day, spent: paise };
+const cardSpent = named<CardSpent>()('CardSpent', z.object(spentIn));
+const cardGoal = {
+  kind: named<CardGoalKind>()('CardGoalKind', z.enum(['fee', 'lounge', 'bonus', 'other'])),
+  label: text.describe('Can be empty for the fee.'),
+  spend: paise,
+  period: named<CardGoal['period']>()('CardGoalPeriod', z.enum(['month', 'quarter', 'year'])),
+  worth: paise.nullable(),
+};
+export const cardOverview = named<CardOverview>()(
+  'CardOverview',
+  z.object({
+    terms: named<CardTerms>()(
+      'CardTerms',
+      z.object({
+        statementDay: count.nullable().describe('Day the bill is made. Empty for the last day of the month.'),
+        annualFee: paise,
+        feeDate: day.nullable().describe('A day on which the fee was charged. Empty when it is not known.'),
+        skipsUnrewarded: flag.describe('Whether payments that earn nothing are left out of the goals.'),
+        goals: z.array(named<CardGoal>()('CardGoal', z.object(cardGoal))),
+      })
+    ),
+    statement: cardSpent,
+    billed: named<CardOverview['billed']>()(
+      'CardBill',
+      z.object({ on: day, amount: paise, open: paise.describe('What is not paid yet.') })
+    ),
+    month: cardSpent,
+    quarter: cardSpent,
+    year: cardSpent,
+    financialYear: cardSpent,
+    goals: z.array(
+      named<CardOverview['goals'][number]>()(
+        'CardGoalProgress',
+        z.object({ ...cardGoal, ...spentIn, left: paise, isReached: flag })
+      )
+    ),
+    value: named<CardOverview['value']>()(
+      'CardValue',
+      z.object({
+        earned: paise.nullable().describe('Worth of all rewards. Empty without rates.'),
+        goals: paise,
+        fee: paise,
+        isFeeWaived: flag,
+        net: paise,
+      })
+    ),
+  })
+);

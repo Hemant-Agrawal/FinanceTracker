@@ -824,7 +824,6 @@
   },
   "whoReminders": "Who gets the reminders",
   "untilOptional": "Until (optional)",
-  "moreOptions": "More options",
   "payTitle": "Pay {name}",
   "@payTitle": {
     "placeholders": {
@@ -1168,7 +1167,6 @@
   },
   "afford": "Can I afford it?",
   "affordText": "Try a purchase next to your bills, income and usual spending.",
-  "tryIt": "Try it",
   "allAtOnce": "All at once",
   "countMonths": "{count} months",
   "@countMonths": {
@@ -1262,7 +1260,6 @@
   },
   "sharesWord": "shares",
   "unitsWord": "units",
-  "interestWord": "interest",
   "closedOnText": "closed on {closedOn}",
   "@closedOnText": {
     "placeholders": {
@@ -1369,7 +1366,6 @@
       }
     }
   },
-  "stocksHint": "From your broker’s file, or by hand",
   "groupSafe": "Deposits and safe savings",
   "groupOwn": "Things you own",
   "groupOwe": "Loans and money you owe",
@@ -1862,17 +1858,6 @@
     }
   },
   "lastDayStatement": "Last day of the statement",
-  "thenIn": "{word} then, in {currencyName}",
-  "@thenIn": {
-    "placeholders": {
-      "word": {
-        "type": "String"
-      },
-      "currencyName": {
-        "type": "String"
-      }
-    }
-  },
   "owedOnIt": "Owed on it",
   "balance": "Balance",
   "bothAgree": "Both agree.",
@@ -1906,7 +1891,6 @@
   "walletNow": "In your wallet now, in ₹",
   "cashInvalid": "Enter an amount of zero or more.",
   "cashHint": "Sets the balance. It counts as neither income nor spending.",
-  "savedDot": "Saved.",
   "bankMessages": "Bank messages",
   "lastDigits": "Last digits",
   "endingsInvalid": "Enter only the last 3 or 4 digits, such as 1234.",
@@ -1920,12 +1904,10 @@
       }
     }
   },
-  "addDetails": "Add details",
   "bankDetailsText": "Keep the account number, IFSC, branch and customer ID here. Encrypted, and only you see them.",
   "cards": "Cards",
   "saveCard": "Save a card",
   "addCard": "Add card",
-  "savedCards": "Saved cards",
   "storedEncrypted": "Stored encrypted, and shown only when you ask.",
   "vaultEmpty": "Never search for a card number again",
   "vaultEmptyText": "Save your cards here, and bank details such as IFSC under each account. Share one with family when they need it, and see every time someone looks.",
@@ -2123,9 +2105,491 @@
       }
     }
   },
-  "checkAgain": "Check again",
   "addTo": "Add to {name}",
   "@addTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "point": "point",
+  "pointsWord": "points",
+  "noReward": "No reward",
+  "everythingElse": "Everything else",
+  "ratesOf": "Rates of",
+  "gaveFor": "What the bank gave for",
+  "usePointsOf": "Use points of",
+  "rewards": "Rewards",
+  "changeRates": "Change rates",
+  "addRates": "Add rates",
+  "step1": "Enter the rates once",
+  "step1Text": "Choose Add rates on a card, and copy from the page of your bank: such as 1% on everything, 5% on eating out.",
+  "step2": "Pay as usual",
+  "step2Text": "Add or import your payments. Each one gets the rate of its category or shop by itself.",
+  "step3": "See what you earn",
+  "step3Text": "Each payment shows its cashback or points, and the card what a whole bill gives.",
+  "whichToUse": "Which card should I use?",
+  "forCategory": "For",
+  "anything": "Anything",
+  "atShop": "At (optional)",
+  "swiggy": "Swiggy",
+  "amountIn": "Amount, in ₹",
+  "compareMore": "Enter the rates of your other cards too, to compare them.",
+  "best": "Best",
+  "leftLimit": ", {reward} left until the limit",
+  "@leftLimit": {
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "earnedStatement": "Earned in this statement",
+  "cycleSpent": "{from} to {to}, {amount} spent",
+  "@cycleSpent": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "worthAbout": ", worth about {amount}",
+  "@worthAbout": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "lostLimits": "{reward} lost to limits. Another card may give more now.",
+  "@lostLimits": {
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "statementExpected": "Statement of {to}: {reward} expected",
+  "@statementExpected": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      },
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "enterCame": "Enter what came",
+  "toUse": "{reward} to use, worth {amount}",
+  "@toUse": {
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "expireOn": "{reward} expire on {on}",
+  "@expireOn": {
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      },
+      "on": {
+        "type": "String"
+      }
+    }
+  },
+  "usedSome": "I used some",
+  "pastStatements": "Past statements",
+  "addPoints": "Add points",
+  "pointsFor": "{points} for every {amount}",
+  "@pointsFor": {
+    "placeholders": {
+      "points": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "noCardPayment": "No payment with this card in this statement yet.",
+  "earned": "Earned",
+  "atMostReward": ", at most {reward}",
+  "@atMostReward": {
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "notCompared": "Not compared with the bank yet",
+  "bankGave": "The bank gave {reward}",
+  "@bankGave": {
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "rewardLess": ", {reward} less",
+  "@rewardLess": {
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "rewardMore": ", {reward} more",
+  "@rewardMore": {
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "numberOrZero": "Enter a number, or 0 if nothing came.",
+  "expectedFor": "Expected for the statement of {to}: {reward}",
+  "@expectedFor": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      },
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "bankGaveIn": "The bank gave, in ₹",
+  "pointsGot": "Points you got",
+  "forThatStatement": "They are for that statement",
+  "whenCame": "When did they come?",
+  "theyExpire": "They expire on (optional)",
+  "withoutDay": "Without a day, {validMonths} months after they came.",
+  "@withoutDay": {
+    "placeholders": {
+      "validMonths": {
+        "type": "String"
+      }
+    }
+  },
+  "toldBefore": "You are told a month before.",
+  "onlyCompares": "This only compares. It adds no transaction: cashback appears when you import the statement, or add it as income.",
+  "howManyPoints": "Enter how many points you used.",
+  "pointsUsed": "Points you used",
+  "firstExpire": "Those that expire first are taken first.",
+  "pastRates": "Past statements are worked out with the rates of today.",
+  "youEntered": "What you entered",
+  "usedWord": "Used",
+  "receivedEntry": "Received",
+  "validUntilDay": ", valid until {expiresOn}",
+  "@validUntilDay": {
+    "placeholders": {
+      "expiresOn": {
+        "type": "String"
+      }
+    }
+  },
+  "cashback": "Cashback",
+  "pointsKind": "Points",
+  "usualRateBad": "Enter the usual rate as a number, or 0 if there is none.",
+  "capBad": "Enter the limit of the card as a number, or leave it empty.",
+  "pointWorthBad": "Enter what one point is worth, such as 0.25.",
+  "rateBad": "Enter the rate for {name}.",
+  "@rateBad": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "eachSpecial": "each special rate",
+  "limitBad": "Enter the limit for {name} as a number, or leave it empty.",
+  "@limitBad": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "copyRates": "Copy the rates from your bank’s page about the card. Check them now and then, because banks change them.",
+  "whatGives": "What does it give?",
+  "onEverything": "On everything",
+  "givesBack": "A payment of {amount} gives {back} back.",
+  "@givesBack": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "back": {
+        "type": "String"
+      }
+    }
+  },
+  "givesPoints": "A payment of {amount} gives {points} points.",
+  "@givesPoints": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "pointWorth": "One point is worth, in ₹",
+  "pointsValid": "Points are valid for, in months",
+  "noEnd": "No end",
+  "specialRates": "Special rates",
+  "specialRatesText": "Such as 5% on eating out. Enter 0 for what earns nothing, often fuel, rent and wallets.",
+  "addSpecial": "Add special rate",
+  "mostInOne": "Most in one statement, {word}",
+  "@mostInOne": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "inRupees": "in ₹",
+  "inPoints": "in points",
+  "noLimit": "No limit",
+  "saveRates": "Save rates",
+  "removeRates": "Remove rates",
+  "removeRatesAsk": "Remove the rates of {account}, and what you entered as received or used?",
+  "@removeRatesAsk": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "percentBack": "% back",
+  "pointsEvery": "points for every ₹",
+  "specialNumber": "Special rate {number}",
+  "@specialNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "removeSpecial": "Remove special rate {number}",
+  "@removeSpecial": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "orShops": "Or at these shops",
+  "shopsExample": "Swiggy, Amazon",
+  "shopsHint": "A part of the name is enough. Use commas between them.",
+  "nameOptional": "Name (optional)",
+  "diningOffer": "Dining offer",
+  "aboveUsual": "Above that, the usual rate still counts",
+  "goalFee": "Yearly fee waived",
+  "goalLounge": "Lounge visits",
+  "goalBonus": "Bonus points or money",
+  "goalOther": "Something else",
+  "goalLoungeEx": "2 domestic visits",
+  "goalBonusEx": "5,000 bonus points",
+  "goalOtherEx": "Movie voucher",
+  "inAMonth": "In a month",
+  "inAQuarter": "In a quarter",
+  "inACardYear": "In a year of the card",
+  "lastBill": "Last bill, {on}",
+  "@lastBill": {
+    "placeholders": {
+      "on": {
+        "type": "String"
+      }
+    }
+  },
+  "notPaidYet": "{amount} not paid yet",
+  "@notPaidYet": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "nextBill": "Next bill, {on}",
+  "@nextBill": {
+    "placeholders": {
+      "on": {
+        "type": "String"
+      }
+    }
+  },
+  "spentSoFar": "spent so far",
+  "billDue": "Bill: {due}",
+  "@billDue": {
+    "placeholders": {
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "payOrChange": "Pay or change",
+  "noDueDate": "No due date yet",
+  "setDueDate": "Set due date",
+  "spendingGoals": "Spending, fee and goals",
+  "setUp": "Set up",
+  "thisQuarter": "This quarter",
+  "thisCardYear": "This year of the card",
+  "goalsEmptyCard": "Does the bank waive the yearly fee, or give lounge visits or bonus points, once you spent enough? Enter it under Set up, and see how much is missing.",
+  "paysItself": "The card pays for itself",
+  "costsMore": "The card costs more than it gives",
+  "cashbackSince": "Cashback and points since then",
+  "goalsReached": "Goals you reached",
+  "feeWaived": "Yearly fee, waived",
+  "yearlyFee": "Yearly fee",
+  "sinceDay": "Since {from}",
+  "@sinceDay": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "billFeeGoals": "Bill, fee and goals of {name}",
+  "@billFeeGoals": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "spentOf": "{spent} of {spend}",
+  "@spentOf": {
+    "placeholders": {
+      "spent": {
+        "type": "String"
+      },
+      "spend": {
+        "type": "String"
+      }
+    }
+  },
+  "feeReached": "Reached. The fee on {on} should not be charged.",
+  "@feeReached": {
+    "placeholders": {
+      "on": {
+        "type": "String"
+      }
+    }
+  },
+  "reachedUntil": "Reached, until {to}.",
+  "@reachedUntil": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "moreUntil": "{left} more until {to}, about {daily} a day.",
+  "@moreUntil": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "daily": {
+        "type": "String"
+      }
+    }
+  },
+  "moreToday": "{left} more, today is the last day.",
+  "@moreToday": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "savesWorth": "Saves {worth}.",
+  "@savesWorth": {
+    "placeholders": {
+      "worth": {
+        "type": "String"
+      }
+    }
+  },
+  "worthWorth": "Worth {worth}.",
+  "@worthWorth": {
+    "placeholders": {
+      "worth": {
+        "type": "String"
+      }
+    }
+  },
+  "feeBad": "Enter the yearly fee as a number, or leave it empty.",
+  "spendBad": "Enter how much to spend for {name}.",
+  "@spendBad": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worthBad": "Enter what {name} is worth, or leave it empty.",
+  "@worthBad": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "billMadeOn": "Bill is made on",
+  "limitsRestart": "Limits of rewards start again after it.",
+  "lastDayMonth": "Last day of the month",
+  "dayNumber": "Day {day}",
+  "@dayNumber": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "yearlyFeeIn": "Yearly fee, in ₹",
+  "noneWord": "None",
+  "feeWithTax": "With tax, as it is charged.",
+  "feeChargedOn": "Fee was charged on",
+  "cardYearStarts": "A year of the card starts then.",
+  "goalsGives": "What the bank gives once you spent enough with the card.",
+  "removeName": "Remove {name}",
+  "@removeName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "spendIn": "Spend, in ₹",
+  "whichTime": "In which time?",
+  "whatYouGet": "What you get",
+  "worthIn": "Worth, in ₹ (optional)",
+  "leaveUnrewarded": "Leave out payments that earn nothing",
+  "leaveUnrewardedText": "Most banks do not count fuel, rent and wallets. Give those a special rate of 0 under Rewards.",
+  "reward": "Reward",
+  "capOfCard": "Limit of the card",
+  "billPaid": "Paid",
+  "cardBillName": "{name} bill",
+  "@cardBillName": {
     "placeholders": {
       "name": {
         "type": "String"
