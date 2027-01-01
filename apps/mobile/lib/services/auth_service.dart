@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:richebutler/api/api.dart';
 import 'package:richebutler/api/request_failure.dart';
+import 'package:richebutler/version.dart';
 import 'package:richebutler_api/api.dart';
 
 /// Why someone did not get in. The messages of the login library are written for programmers, so the app has its own.
@@ -14,12 +16,20 @@ enum SignInProblem {
   codeTooLate,
   codeLocked,
   codeTooMany,
+  passwordWrong,
 }
 
 class SignInRefused implements Exception {
   const SignInRefused(this.problem);
 
   final SignInProblem problem;
+}
+
+/// The server has to be updated before the app can use it.
+class ServerTooOld implements Exception {
+  const ServerTooOld(this.version);
+
+  final String version;
 }
 
 class AuthService {
@@ -34,7 +44,16 @@ class AuthService {
     return answer.statusCode == 200 ? answer.bodyBytes : null;
   });
 
-  Future<Me> me() => _api.read(_api.login.getMe);
+  /// Looks at the version by hand first. The generated client cannot read what an older server leaves out.
+  Future<Me> me() async {
+    final answer = await _api.call(() async {
+      final answer = await _api.login.getMeWithHttpInfo();
+      if (answer.statusCode != 200) throw ApiException(answer.statusCode, answer.body);
+      return jsonDecode(utf8.decode(answer.bodyBytes));
+    });
+    if (answer case {'version': final String version} when isTooOld(version)) throw ServerTooOld(version);
+    return _api.read(() async => Me.fromJson(answer));
+  }
 
   /// Whether a code from an authenticator app is needed too. Until then, nobody is signed in.
   Future<bool> signIn(String email, String password) async {
@@ -59,7 +78,10 @@ class AuthService {
   Future<void> sendCode(String code, {required bool isBackup, required bool trustDevice}) async {
     final body = TwoFactorCode(code: code, trustDevice: trustDevice);
     try {
-      await _api.call(() => isBackup ? _api.login.verifyBackupCode(body) : _api.login.verifyTwoFactorCode(body));
+      await _api.call(
+        () => isBackup ? _api.login.verifyBackupCode(body) : _api.login.verifyTwoFactorCode(body),
+        isCode: true,
+      );
     } on RequestFailure catch (failure) {
       final problem = _codeProblem(failure);
       throw problem == null ? failure : SignInRefused(problem);
@@ -72,8 +94,50 @@ class AuthService {
     if (says('cookie|attempts. please request')) return SignInProblem.codeTooLate;
     if (says('locked')) return SignInProblem.codeLocked;
     if (failure.status == 429) return SignInProblem.codeTooMany;
-    return says('code') ? SignInProblem.codeWrong : null;
+    if (says('code')) return SignInProblem.codeWrong;
+    return says('password') ? SignInProblem.passwordWrong : null;
   }
+
+  /// Something about the own login, which asks for the password again.
+  Future<T> _own<T>(Future<T> Function() request) async {
+    try {
+      return await request();
+    } on RequestFailure catch (failure) {
+      final problem = _codeProblem(failure);
+      throw problem == null ? failure : SignInRefused(problem);
+    }
+  }
+
+  /// How many phones and computers are logged in, with this one.
+  Future<int> logins() async => (await _api.read(_api.login.listLogins)).length;
+
+  Future<void> endOtherLogins() => _api.call(_api.login.endOtherLogins);
+
+  /// The server also logs out all others.
+  Future<void> changePassword(String current, String next) => _own(
+    () => _api.call(
+      () => _api.login.changePassword(
+        PasswordChange(currentPassword: current, newPassword: next, revokeOtherSessions: true),
+      ),
+    ),
+  );
+
+  /// Nothing is asked for at the next login before [confirmTwoFactor].
+  Future<TwoFactorSetup> startTwoFactor(String password) =>
+      _own(() => _api.read(() => _api.login.startTwoFactor(OwnPassword(password: password))));
+
+  Future<void> confirmTwoFactor(String code) => sendCode(code, isBackup: false, trustDevice: false);
+
+  Future<List<String>> newBackupCodes(String password) async =>
+      (await _own(() => _api.read(() => _api.login.newBackupCodes(OwnPassword(password: password))))).backupCodes;
+
+  Future<void> stopTwoFactor(String password) =>
+      _own(() => _api.call(() => _api.login.stopTwoFactor(OwnPassword(password: password))));
+
+  Future<List<Passkey>> passkeys() => _api.read(_api.login.listPasskeys);
+
+  Future<void> removePasskey(String id, String password) =>
+      _own(() => _api.call(() => _api.login.removePasskey(PasskeyRemoval(id: id, password: password))));
 
   Future<void> signOut() async {
     try {

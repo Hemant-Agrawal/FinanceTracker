@@ -124,7 +124,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Containers are named `richebutler_server`, `richebutler_machine_learning` and `richebutler_database`. The volume is `postgres-data` and not `database` as in older files on purpose: otherwise the old and the new Postgres could run on the same data at once.
 - `docker compose up` starts the app with Postgres and text recognition. `DB_HOSTNAME`, `DB_USERNAME`, `DB_PASSWORD` and `DB_DATABASE_NAME` say where the database is, named as in Immich. `DATABASE_URL` still works and wins.
 - `docker-compose.yml` has no `${NAME:-default}` for ports and no profiles. Someone who wants another port or no text recognition changes the file, as in Immich.
-- `APP_URL` is optional. Without it, the app works at every address that leads to it: a change is accepted when the page and the request have the same host, so other sites stay out. Behind HTTPS it is needed, because only then are cookies marked as secure. Email needs it for its links. When set, no other address works.
+- `APP_URL` is optional. Without it, the app works at every address that leads to it: a change is accepted when the page and the request have the same host, so other sites stay out. Behind HTTPS it is needed, because only then are cookies marked as secure. Email in `SMTP_URL` needs it for its links. When set, no other address works.
 - All data stays on the server. S3-compatible storage is only an optional second place for backups.
 - Limits such as read-only containers and a network without internet are an optional file in the guide, under Security.
 - On startup the app takes a lock, applies pending migrations, then starts. If a migration fails, it refuses to start and shows why.
@@ -134,6 +134,9 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 - Email and password by default, through a maintained login library.
 - SMTP and single sign-on are optional.
+- An admin sets up the mail server in the app, as in Immich, and never has to edit a file. It is tried with an email to that admin first. The password is encrypted with `APP_SECRET`, never shown again, and only used for the server and login it was entered for. Other admins are told, because links that open a login go through it. `SMTP_URL` still works until something is saved in the app.
+- Without `APP_URL`, the admin enters where links in emails lead. It is never taken from a request, because a stranger could then send reset links to a site of their own.
+- Invites, password resets and payment reminders can get own words. Warnings about security and backups cannot, so nobody can make them say less.
 - Two-factor codes from an authenticator app are optional, and suggested to admins. Turning them on needs the password and one right code. Ten backup codes work once each. Ten wrong codes in a row lock the login for 15 minutes.
 - A device can be trusted for 30 days. A password reset ends that. Someone who lost everything is let back in by a server command only, never by an admin in the app.
 - Passkeys are optional. The device asks for a finger, face or PIN each time, so a passkey counts as both steps and needs no code. Adding or removing one takes the password. A password reset removes all of them, because one could have been added by whoever is being locked out. They need https and a name, so they do not work at a bare IP address, and stop working when the address of the server changes.
@@ -256,6 +259,18 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 - The newest import of an account can be undone.
 - Facts only. The app gives no investment advice.
 
+## Broker connections
+
+- Zerodha, Upstox, Groww and INDmoney, with a key each person makes for themselves at their broker. RicheButler has no key of its own, because brokers do not allow one to be shared, and there is no company behind it that could register.
+- It only reads what is held and the average price. There is no code that places an order.
+- Brokers end every access each night. So nothing runs by itself: the person taps Update, allows it at the broker, sees what would change, and saves it.
+- The key and secret are encrypted like cards, and belong to one person, also when the account is a family's. The token of the day is never stored. INDmoney needs a token that is pasted each time, because the other way would mean keeping someone's MPIN here.
+- A list counts shares like a demat statement, and follows the same rules: the next one follows, trades are never changed by it, and a full list of trades takes its place. It is dated the day before, because today's purchases are listed tomorrow.
+- The average price of the broker gives the cost, as long as the number of shares is the one it was for. There is no yearly return and no tax from it, because the days of purchase are missing.
+- One investment account holds one broker. An empty list is refused, because it would look as if everything had been sold.
+- KFintech is a registrar of mutual funds, not a broker, and has no access for programs like this one. MF Central stopped giving data to other apps in 2025. The CAS covers its funds.
+- Costs, as looked up in December 2026: Zerodha (Personal), Upstox and INDmoney are free, Groww charges ₹499 a month plus tax. A fixed internet address is not needed for reading this way.
+
 ## Rules and the review list
 
 - A rule says that whatever contains a text goes into a category, and can give it a better name. Each space has its own. The longest text that fits wins.
@@ -270,6 +285,9 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 - Codes, offers, requests and failed payments are ignored. Anything else that is not understood is ignored too, and nothing is made up.
 - The first message about new last digits asks for the account, and then remembers it. One about a day that was already checked against the bank waits until the account is unlocked.
 - A payment that was already typed by hand, of the same amount and within a day, is not added again.
+- Many banks print what is left in the account. The newest such balance of a bank account is kept, and compared with the app each time (`core/bank-balances.ts`). When they differ, the account says so. Nothing is corrected by itself, and no day is locked by it.
+- It also agrees when the app had that balance at any moment of that day, because the day goes on after a message. A limit left on a card is no balance and is left out.
+- There is no direct connection to banks. India's Account Aggregator network only gives data to companies under a financial regulator, and its rules for looking at one's own data forbid passing it on by itself. Checked in December 2026.
 
 ## Bank mail from Gmail
 
@@ -305,7 +323,7 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 
 ## On a phone
 
-- The web app can be installed from the browser, with a button under Settings where the browser allows it. The app for Android and iOS is not in any app store yet.
+- The web app can be installed from the browser, with a button under **Settings**, **Get the app** where the browser allows it. That page also leads to the Android app. The app for iOS is not in the App Store yet, and Apple allows no installing from a website.
 - Adding money without a connection is a switch for each device, off at first, because it keeps account names, balances and categories on that device. Turning it off or logging out deletes them.
 - Entries wait on the device and are sent when the server answers. Each has its id from the start, so sending twice adds it once. What the server refuses stays there with the reason. Entries that were not sent yet stay on the device after logging out, for the person who made them.
 - Only adding works without a connection, not looking things up, splitting or changing. It needs HTTPS.
@@ -314,11 +332,25 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 
 `apps/mobile` is an app for Android and iOS, made with Flutter. It talks to one server that the person types in, and needs no other service.
 
-- The first version has the server address, login with two-factor and backup codes, Today, accounts, the list of transactions with search and filters, and adding, changing and deleting one. Everything else is in the browser: passkeys, adding accounts, choosing a first password, undoing a delete.
+- The first version has the server address, login with two-factor and backup codes, Today, accounts, the list of transactions with search and filters, and adding, changing and deleting one. The other sections of the browser follow one by one, and open from the menu behind the picture of the person: budgets, bills, the calendar, goals, net worth, investments, loans, reports, custom dashboards, the bank check, importing statements of banks, cards and investments and files of Wallet, bank messages and mail, connected brokers, kept statements, categories, tags and rules, what is to check, splitting, family and friends, the family handover, and someone's profile, login, notifications, history, data, AI assistants and API keys are there. Cards, bank details and rewards open from the accounts. What only an admin of the server needs stays in the browser. So do adding a passkey, because phones tie those to the addresses an app was built for, notifications while the app is closed, because those of a phone go through Google or Apple and need a key that every server would share, and adding money without a connection.
+- A custom dashboard is the same one as in the browser. A phone shows its cards below each other, moves them with a menu, and offers four sizes. The exact place and size, and the width of the page, are only set in the browser, and the app keeps them.
+- Photos and files are chosen on the phone's own pages, so the app needs no access to all of them. A photo is made smaller and loses what the phone hides in it, such as the place, before it is sent. A statement or PDF opens in another app. That needs a copy on the phone, which is deleted before the next one, when the app starts and when someone signs out.
+- Statements and receipts are read on the phone by the code of the website, so a file gives the same rows in both, and a fix counts for both. `apps/web/src/phone-reader` packs it into `apps/mobile/assets/reader`, which a test keeps up to date. It runs in a web view that nobody sees, with a page that may not load anything. The file goes in and its rows come out.
+- The server speaks English. The app says its messages, and the lines of the history, in the chosen language with the translations of the website. `npm run words -w @richebutler/web` packs them into `apps/mobile/assets/words`, which a test keeps up to date.
+- Two-factor codes are turned on with a link that opens the authenticator app, because that is mostly on the same phone. The website shows a code to scan.
 - Rules stay on the server. The app shows what it returns, and only checks whether something was typed.
-- It logs in like the web app, with the same session cookie. That is in the Keychain of iOS or encrypted with the Keystore of Android, and left out of backups. It is only ever sent to the address that was typed. Changes carry that address as `Origin`, because the server refuses them otherwise.
+- It logs in like the web app, with the same session cookie. That is in the Keychain of iOS or encrypted with the Keystore of Android, and left out of backups. It is only ever sent to the address that was typed first, and to the one in the home network below. Changes carry the address the server goes by as `Origin`, because the server refuses them otherwise.
 - An address without `https://` is tried with encryption first. Plain http is allowed, because a server at home often has no certificate, and the login page warns about it. An invalid certificate is an error and never a reason to fall back to http.
+- A second address can be added for the home network, as in Immich. Immich goes by the name of the Wi-Fi, which needs the location permission and proves nothing, because anyone can name their Wi-Fi the same. Here the server proves itself instead (`core/home-network.ts`): the app sends a random value, and the server answers with an HMAC made with a key the phone got while signed in. Without the right answer, nothing else is sent there.
+- The server only proves itself to requests from a private network that no proxy passed on from outside. Otherwise a stranger's computer could fetch the answer from the real server. The proof counts for 10 seconds, because a phone can change its network at any time.
+- The answer also says which `Origin` the server expects. With `APP_URL`, that stays the main address, so the check on the server is the same for both ways.
+- A failed read is tried once more the other way. A change is not, because it may have arrived.
 - The client in `apps/mobile/openapi` is generated from `packages/contract/openapi.json` and never edited. A test fails when it is older than the description. Values that only a newer server knows do not stop the app.
+- The app has its own version and its own `CHANGELOG.md`, apart from those of the server. A tag such as `android-v0.1.0` releases it, and `v0.3.10` releases the server. Neither starts the other.
+- The Android app is an APK on GitHub, without the Play Store. The release `android-latest` always holds the newest one, so its address never changes. No release of the app may become the latest one of GitHub, because `install.sh` is downloaded from there.
+- All Android versions are signed with one key, which only the owner of the repository has. Phones refuse updates with another one. The release compares it with the version before.
+- `oldestServer` in `lib/version.dart` is the oldest server the app works with. It tells people to update an older one. CI checks that this server already sends everything the app requires.
+- Installed apps are not updated together with the server. So a route or field in `openapi.json` is never removed or given another meaning.
 - A new transaction gets its id on the phone, so sending it again after a lost connection does not add it twice.
 
 ## Loans and net worth
@@ -502,13 +534,14 @@ First step: app shell, today screen and transactions table on marked sample data
 
 ## Not planned
 
-Envelope budgeting, plugins, built-in chat, broker connections, tax reports, moving money, WhatsApp.
+Envelope budgeting, plugins, built-in chat, placing trades, tax reports, moving money, WhatsApp.
 
 ## Still open
 
 - CAS import is tested with made-up PDFs in the CAMS and KFintech layout, and with lines in the variants that others who read these files describe. It still has to be tried with real statements.
 - Usage terms for exchange price files need checking.
 - The account statement of HDFC, the card statements of HDFC, ICICI and Scapia, and the CAS of CDSL were tried once with real files, which are not kept. Statements of other banks, the CAS of NSDL, the EPF passbook and the NPS statement are tested only with made-up files in the usual layouts. Not read yet, but refused: statements with dates without a year or amounts without paise, such as the PDF of Paytm. Its Excel file works. In statements that centre each row, a part of a description can land at the row before. Amounts stay right.
+- Brokers are tested only with made-up answers in the documented form. Each still has to be tried with a real account, above all how pledged shares and those bought the day before are counted.
 - Bank mail was compared with real mails of HDFC, ICICI and Scapia Federal in December 2026, and the tests copy their wording. Other banks are tested only with made-up mails. Connecting to a real Google account and opening a real CAS from mail still have to be tried.
 - Excel files with a password cannot be opened.
 - Bank messages are read by the usual shapes, tested with made-up ones in the known wording of the larger banks. Real messages of each bank, with the details removed, still have to be tried.

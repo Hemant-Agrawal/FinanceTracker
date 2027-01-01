@@ -35,7 +35,9 @@ class TransactionSplit {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'groupId'] = this.groupId;
+
     json[r'name'] = this.name;
     return json;
   }

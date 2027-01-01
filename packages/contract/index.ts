@@ -31,6 +31,7 @@ export type FeatureKey =
   | 'reports'
   | 'rewards'
   | 'handover'
+  | 'brokers'
   | 'checks'
   | 'api';
 
@@ -103,10 +104,57 @@ export interface ServerInfo {
   jobs: Job[];
 }
 
+export interface EmailSettings {
+  isOn: boolean;
+  /** Such as smtp.example.com */
+  host: string;
+  port: number;
+  /** `tls` from the start, usually port 465. `starttls` after the greeting, usually 587. `none` only at home. */
+  security: 'tls' | 'starttls' | 'none';
+  /** For a mail server in the own network that made its certificate itself. */
+  ignoreCertificate: boolean;
+  /** Empty when the mail server asks for no login. */
+  user: string;
+  /** The sender, such as `RicheButler <money@example.com>`. */
+  from: string;
+  /** Where the links in emails lead. */
+  address: string;
+}
+
+export interface EmailSetup {
+  /** Saved in the app, or from SMTP_URL on the server. Empty when it was never set up. */
+  source: 'app' | 'server' | null;
+  settings: (EmailSettings & { hasPassword: boolean }) | null;
+  /** APP_URL, when it is set. Then it decides where links lead. */
+  fixedAddress: string | null;
+}
+
+export type EmailTemplateKey = 'invite' | 'reset' | 'reminder';
+
+export interface EmailTemplate {
+  key: EmailTemplateKey;
+  subject: string;
+  text: string;
+  /** What can stand in both as {name}, each with a made-up value for the preview. */
+  samples: Record<string, string>;
+  isChanged: boolean;
+}
+
 export interface ServerStatus {
   needsSetup: boolean;
   /** Whether the server can send email, such as a reset link from the sign-in page. */
   emailReady: boolean;
+}
+
+/** What the mobile app needs to recognise this server in the home network. */
+export interface HomeKey {
+  key: string;
+}
+
+export interface HomeProof {
+  /** The address the server goes by. It is the origin of every change, whichever way the request came. */
+  origin: string;
+  proof: string;
 }
 
 export interface Space {
@@ -1390,6 +1438,35 @@ export interface DematPreview {
   items: DematItem[];
 }
 
+export type Broker = 'zerodha' | 'upstox' | 'groww' | 'indmoney';
+
+/** A broker someone reads their own shares from. What was saved to log in there never leaves the server. */
+export interface BrokerConnection {
+  id: string;
+  broker: Broker;
+  accountId: string;
+  account: string;
+  lastReadAt: string | null;
+}
+
+export interface BrokerHolding {
+  isin: string;
+  symbol: string;
+  units: Units;
+  /** Empty when the broker does not say, for example for shares moved in from elsewhere. */
+  cost: Paise | null;
+  price: Price | null;
+}
+
+/** What a broker lists. Nothing of it is saved until the person has looked at it. */
+export interface BrokerReading {
+  /** The day before, because brokers add what was bought today only on the next day. */
+  date: Day;
+  holdings: BrokerHolding[];
+  /** Symbols of what came without an ISIN or a readable number. */
+  leftOut: string[];
+}
+
 export interface CasPreview {
   from: Day;
   to: Day;
@@ -1496,6 +1573,15 @@ export interface Reconciliation {
   date: Day;
   /** What the app has at the end of that day, in the account's own currency. */
   balance: Minor;
+}
+
+/** The newest balance that a bank message printed, next to what the app has. In rupees. */
+export interface BankBalance {
+  accountId: string;
+  date: Day;
+  bank: Paise;
+  app: Paise;
+  agrees: boolean;
 }
 
 /** Sorts what comes in by itself. The rule with the longest text wins. */

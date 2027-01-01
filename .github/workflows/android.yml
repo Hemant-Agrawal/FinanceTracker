@@ -61,6 +61,30 @@ jobs:
       - name: Go through the app
         working-directory: apps/mobile
         run: flutter test integration_test/real_server_test.dart -d emulator-5554
+      # Without what only a debug app has, and with unused code removed. That can break an app that passes every test.
+      - name: Open the app the way people download it
+        working-directory: apps/mobile
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          SIGNING_KEY_FOLDER="$RUNNER_TEMP/key" tool/create-signing-key.sh > /dev/null
+          export ANDROID_KEY_FILE="$RUNNER_TEMP/key/richebutler.p12"
+          ANDROID_KEY_PASSWORD=$(cat "$RUNNER_TEMP/key/password.txt")
+          export ANDROID_KEY_PASSWORD
+          tool/build-apk.sh "$RUNNER_TEMP/richebutler.apk" android-x64
+          adb uninstall app.richebutler || true
+          adb install "$RUNNER_TEMP/richebutler.apk"
+          adb shell am start -W -n app.richebutler/.MainActivity
+          for _ in $(seq 20); do
+            adb shell uiautomator dump /sdcard/screen.xml > /dev/null 2>&1 || true
+            if adb shell cat /sdcard/screen.xml | grep -q 'Connect to your server'; then exit 0; fi
+            sleep 3
+          done
+          adb shell cat /sdcard/screen.xml
+          adb logcat -d -t 200
+          exit 1
       - name: Show what the server and emulator said
         if: failure()
-        run: tail -n 40 "$RUNNER_TEMP"/*.log
+        run: |
+          tail -n 40 "$RUNNER_TEMP"/*.log
+          # The page that reads files is the only one that runs in a browser.
+          "$ANDROID_HOME/platform-tools/adb" logcat -d | grep -iE 'chromium|webview|cr_|lowmemory' | tail -n 80 || true

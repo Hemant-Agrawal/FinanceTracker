@@ -1,34 +1,57 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
+import 'package:richebutler/pages/account_form.dart';
+import 'package:richebutler/pages/split_form.dart';
+import 'package:richebutler/providers/changes_provider.dart';
+import 'package:richebutler/providers/import_provider.dart';
 import 'package:richebutler/providers/money_provider.dart';
-import 'package:richebutler/providers/session_provider.dart';
+import 'package:richebutler/providers/splitting_provider.dart';
 import 'package:richebutler/services/entry_draft.dart';
+import 'package:richebutler/services/phone_files.dart';
+import 'package:richebutler/services/statement_opener.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
-import 'package:richebutler/utils/account_look.dart';
 import 'package:richebutler/utils/day.dart';
 import 'package:richebutler/utils/failure_text.dart';
 import 'package:richebutler/utils/ids.dart';
 import 'package:richebutler/utils/money.dart';
 import 'package:richebutler/utils/wording.dart';
-import 'package:richebutler/widgets/amount.dart';
-import 'package:richebutler/widgets/category_icon.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
+import 'package:richebutler/widgets/form_tiles.dart';
 import 'package:richebutler/widgets/money_input.dart';
 import 'package:richebutler/widgets/parts.dart';
-import 'package:richebutler_api/api.dart' show Account, EntryType, Transaction;
+import 'package:richebutler/widgets/receipt_buttons.dart';
+import 'package:richebutler_api/api.dart' show Account, CategoryKind, EntryType, Transaction;
 
-Future<void> showAdd(BuildContext context, {EntryType type = EntryType.expense}) =>
-    Navigator.of(context).push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => EntryPage(type: type)));
+Future<void> showAdd(
+  BuildContext context, {
+  EntryType type = EntryType.expense,
+  Receipt? receipt,
+  PhoneFile? receiptFile,
+}) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    fullscreenDialog: true,
+    builder: (_) => EntryPage(type: type, receipt: receipt, receiptFile: receiptFile),
+  ),
+);
 
 /// Adds a transaction, or changes one.
 class EntryPage extends ConsumerStatefulWidget {
-  const EntryPage({this.row, this.type = EntryType.expense, super.key});
+  const EntryPage({this.row, this.type = EntryType.expense, this.accountId, this.receipt, this.receiptFile, super.key});
 
   final Transaction? row;
   final EntryType type;
+
+  /// Where a new one starts.
+  final String? accountId;
+
+  /// What was read from a bill that was chosen elsewhere, and the bill itself.
+  final Receipt? receipt;
+  final PhoneFile? receiptFile;
 
   @override
   ConsumerState<EntryPage> createState() => _EntryPageState();
@@ -36,8 +59,16 @@ class EntryPage extends ConsumerStatefulWidget {
 
 class _EntryPageState extends ConsumerState<EntryPage> {
   late EntryDraft _draft = widget.row == null
-      ? EntryDraft(type: widget.type, day: Day.today())
+      ? _filled(EntryDraft(type: widget.type, day: Day.today(), fromId: widget.accountId), widget.receipt)
       : EntryDraft.of(widget.row!);
+  late Receipt? _receipt = widget.receipt;
+
+  /// Kept with the transaction once it is saved.
+  late final _bills = [?widget.receiptFile];
+
+  /// A moment after the last letter, so not every letter asks the server for a category.
+  Timer? _typing;
+  late String _settled = _draft.description.trim();
 
   /// Made once, so pressing Save again after a lost connection does not add it twice.
   final _id = newId();
@@ -49,8 +80,47 @@ class _EntryPageState extends ConsumerState<EntryPage> {
 
   @override
   void dispose() {
+    _typing?.cancel();
     _description.dispose();
     super.dispose();
+  }
+
+  /// Only what was found on the bill. The rest stays as it is.
+  static EntryDraft _filled(EntryDraft draft, Receipt? receipt) =>
+      draft.copyWith(amount: receipt?.amount, description: receipt?.shop, day: receipt?.date);
+
+  /// Whoever takes a photo of a bill most likely wants to keep it.
+  void _readBill(Receipt receipt, PhoneFile file) {
+    _bills.add(file);
+    _receipt = receipt;
+    _change(_filled(_draft, receipt));
+    _description.text = _draft.description;
+    _settled = _draft.description.trim();
+  }
+
+  void _describe(String text) {
+    _change(_draft.copyWith(description: text));
+    _typing?.cancel();
+    _typing = Timer(const Duration(milliseconds: 400), () => setState(() => _settled = text.trim()));
+  }
+
+  /// From what was paid at this shop before. Only until someone chooses, and only one that is on the list.
+  String? _suggested(EntryAccounts accounts) {
+    final main = accounts.main;
+    if (widget.row != null || _draft.isMove || _draft.category != null || main == null || _settled.length < 3) {
+      return null;
+    }
+    final isIncome = _draft.type == EntryType.income;
+    final name = ref.watch(
+      suggestedCategoryProvider((
+        spaceId: main.spaceId,
+        kind: isIncome ? CategoryKind.income : CategoryKind.expense,
+        text: _settled,
+      )),
+    );
+    final categories = ref.watch(categoriesProvider(main.spaceId)).value;
+    final offered = isIncome ? categories?.income : categories?.expense;
+    return (offered?.contains(name.value) ?? false) ? name.value : null;
   }
 
   void _change(EntryDraft next) => setState(() {
@@ -79,24 +149,55 @@ class _EntryPageState extends ConsumerState<EntryPage> {
     if (chosen != null) _change(_draft.copyWith(day: Day.of(chosen)));
   }
 
-  Future<void> _save(List<Account> all) async {
+  /// Goes on in the form for splitting, with what was typed so far.
+  void _split() => Navigator.of(context).pushReplacement(
+    MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => SplitForm(
+        draft: (
+          amount: _draft.amount,
+          description: _draft.description,
+          day: _draft.day,
+          category: _draft.category,
+          accountId: _draft.fromId,
+        ),
+      ),
+    ),
+  );
+
+  /// The transaction is saved by now, so a bill that cannot be kept is only said.
+  Future<void> _keepBills(Changes changes) async {
+    if (_bills.isEmpty) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final texts = Texts.of(context);
+    try {
+      for (final bill in _bills) {
+        await changes.files((service) => service.add(_id, bill));
+      }
+    } on Exception catch (failure) {
+      messenger.showSnackBar(SnackBar(content: Text(texts.savedNotFiles(failureText(texts, failure)))));
+    }
+  }
+
+  Future<void> _save(List<Account> all, String? suggested) async {
     // From what is typed now, which can be newer than what was drawn last.
-    final accounts = _draft.among(all);
+    final accounts = _draft.copyWith(category: () => _draft.category ?? suggested).among(all);
     if (_isBusy || accounts.main == null) return;
     final navigator = Navigator.of(context);
-    final changes = ref.read(moneyChangesProvider);
+    final changes = ref.read(changesProvider);
     setState(() {
       _problem = null;
       _failure = null;
     });
     try {
       final send = widget.row == null
-          ? () => changes.add(accounts.toNew(_id))
-          : () => changes.update(widget.row!.id, accounts.toChanged());
+          ? () => changes.money((service) => service.add(accounts.toNew(_id)))
+          : () => changes.money((service) => service.update(widget.row!.id, accounts.toChanged()));
       // Reads what was typed first, so a mistake in it is said without asking the server.
       final sending = send();
       setState(() => _isBusy = true);
       await sending;
+      if (mounted && widget.row == null) await _keepBills(changes);
       if (mounted) navigator.pop();
     } on InvalidEntry catch (invalid) {
       setState(() => _problem = invalid.problem);
@@ -143,14 +244,11 @@ class _EntryPageState extends ConsumerState<EntryPage> {
     final accounts = _draft.among(all);
     final main = accounts.main;
     if (main == null) {
-      return Message(
-        icon: LucideIcons.landmark,
-        title: texts.startWithAccount,
-        text: texts.addAccountText(ref.watch(signedInProvider).address.origin),
-      );
+      return const StartWithAccount();
     }
     final isFixed = _draft.isFromBank || _draft.isDivided;
     final error = _errorText(texts, accounts);
+    final suggested = _suggested(accounts);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -174,7 +272,7 @@ class _EntryPageState extends ConsumerState<EntryPage> {
                   onTap: _draft.isFromBank ? null : _chooseDay,
                 ),
                 const SizedBox(height: Sizes.gap),
-                _AccountTile(
+                AccountTile(
                   label: _draft.type == EntryType.income ? texts.into : texts.from,
                   account: main,
                   accounts: accounts.usable,
@@ -186,7 +284,7 @@ class _EntryPageState extends ConsumerState<EntryPage> {
                 if (_draft.isMove) ...[
                   const SizedBox(height: Sizes.gap),
                   if (accounts.receiver case final receiver?)
-                    _AccountTile(
+                    AccountTile(
                       label: texts.to,
                       account: receiver,
                       accounts: accounts.receivers,
@@ -198,11 +296,22 @@ class _EntryPageState extends ConsumerState<EntryPage> {
                   if (accounts.crossesSpaces) _Note(texts.goesToSpace(spaceTitle(texts, accounts.receiver!.spaceName))),
                 ] else if (!_draft.isDivided) ...[
                   const SizedBox(height: Sizes.gap),
-                  _CategoryTile(
+                  CategoryTile(
                     spaceId: main.spaceId,
                     type: _draft.type,
-                    chosen: _draft.category,
+                    chosen: _draft.category ?? suggested,
                     onChosen: (name) => _change(_draft.copyWith(category: () => name)),
+                  ),
+                ],
+                if (row == null && _draft.type == EntryType.expense && ref.watch(hasSplittingProvider)) ...[
+                  const SizedBox(height: Sizes.gap),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: _split,
+                      icon: const Icon(LucideIcons.split, size: 16),
+                      label: Text(texts.splitThisExpense),
+                    ),
                   ),
                 ],
                 if (accounts.needsArrived) ...[
@@ -247,7 +356,9 @@ class _EntryPageState extends ConsumerState<EntryPage> {
                       ),
                     ),
                   FilledButton(
-                    onPressed: _isBusy || (_draft.isMove && accounts.receiver == null) ? null : () => _save(all),
+                    onPressed: _isBusy || (_draft.isMove && accounts.receiver == null)
+                        ? null
+                        : () => _save(all, suggested),
                     child: Text(_isBusy ? texts.saving : (row == null ? texts.save : texts.saveChanges)),
                   ),
                 ],
@@ -291,24 +402,28 @@ class _EntryPageState extends ConsumerState<EntryPage> {
               Expanded(
                 child: Semantics(
                   label: '${texts.amount}, ${accounts.currency}',
-                  child: MoneyInput(
-                    key: const Key('amount'),
-                    text: _draft.amount,
-                    currency: accounts.currency,
-                    decimals: accounts.decimals,
-                    isEnabled: !isFixed,
-                    autofocus: widget.row == null,
-                    style: context.styles.headlineLarge!.copyWith(color: color),
-                    decoration: InputDecoration(
-                      hintText: '0',
-                      hintStyle: context.styles.headlineLarge!.copyWith(color: colors.muted),
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      disabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      contentPadding: EdgeInsets.zero,
+                  // A new one with each bill, because a field never changes what stands in it.
+                  child: KeyedSubtree(
+                    key: ObjectKey(_receipt),
+                    child: MoneyInput(
+                      key: const Key('amount'),
+                      text: _draft.amount,
+                      currency: accounts.currency,
+                      decimals: accounts.decimals,
+                      isEnabled: !isFixed,
+                      autofocus: widget.row == null && _receipt == null,
+                      style: context.styles.headlineLarge!.copyWith(color: color),
+                      decoration: InputDecoration(
+                        hintText: '0',
+                        hintStyle: context.styles.headlineLarge!.copyWith(color: colors.muted),
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                      onChanged: (text) => _change(_draft.copyWith(amount: text)),
                     ),
-                    onChanged: (text) => _change(_draft.copyWith(amount: text)),
                   ),
                 ),
               ),
@@ -330,8 +445,26 @@ class _EntryPageState extends ConsumerState<EntryPage> {
                 _ => texts.whatFor,
               },
             ),
-            onChanged: (text) => _change(_draft.copyWith(description: text)),
+            onChanged: _describe,
           ),
+          if (widget.row == null && _draft.type == EntryType.expense && accounts.currency == rupee) ...[
+            ReceiptButtons(receipt: _receipt, onRead: _readBill),
+            for (final bill in _bills)
+              Row(
+                children: [
+                  Icon(LucideIcons.paperclip, size: 14, color: colors.muted),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(bill.name, style: context.styles.bodySmall, overflow: TextOverflow.ellipsis),
+                  ),
+                  IconButton(
+                    tooltip: texts.remove,
+                    onPressed: () => setState(() => _bills.remove(bill)),
+                    icon: const Icon(LucideIcons.x, size: 14),
+                  ),
+                ],
+              ),
+          ],
         ],
       ),
     );
@@ -409,103 +542,4 @@ class _AmountField extends StatelessWidget {
     ),
     onChanged: onChanged,
   );
-}
-
-class _AccountTile extends StatelessWidget {
-  const _AccountTile({
-    required this.label,
-    required this.account,
-    required this.accounts,
-    required this.isFixed,
-    required this.onChosen,
-  });
-
-  final String label;
-  final Account account;
-  final List<Account> accounts;
-  final bool isFixed;
-  final ValueChanged<String> onChosen;
-
-  @override
-  Widget build(BuildContext context) {
-    final texts = Texts.of(context);
-    Widget picture(Account account) {
-      final look = lookOf(texts, account);
-      return IconTile(icon: look.icon, tint: look.tint);
-    }
-
-    return ChoiceTile(
-      icon: picture(account),
-      label: label,
-      value: account.name,
-      onTap: isFixed
-          ? null
-          : () async {
-              final chosen = await chooseFrom<String>(
-                context,
-                title: label,
-                chosen: account.id,
-                choices: [
-                  for (final account in accounts)
-                    Choice(
-                      value: account.id,
-                      icon: picture(account),
-                      title: account.name,
-                      about: '${lookOf(texts, account).label}, ${spaceTitle(texts, account.spaceName)}',
-                      trailing: Amount(account.balance, foreign: account.foreign?.plain, format: AmountFormat.total),
-                    ),
-                ],
-              );
-              if (chosen != null) onChosen(chosen);
-            },
-    );
-  }
-}
-
-class _CategoryTile extends ConsumerWidget {
-  const _CategoryTile({required this.spaceId, required this.type, required this.chosen, required this.onChosen});
-
-  final String spaceId;
-  final EntryType type;
-  final String? chosen;
-  final ValueChanged<String> onChosen;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final texts = Texts.of(context);
-    final categories = ref.watch(categoriesProvider(spaceId));
-    if (categories.hasError && !categories.hasValue) {
-      return Problem(
-        text: failureText(texts, categories.error!),
-        onRetry: () => ref.invalidate(categoriesProvider(spaceId)),
-      );
-    }
-    final names = type == EntryType.income ? categories.value?.income : categories.value?.expense;
-    return ChoiceTile(
-      icon: chosen == null
-          ? const IconTile(icon: LucideIcons.tag, tint: 0)
-          : CategoryIcon(name: chosen!, spaceId: spaceId),
-      label: texts.category,
-      value: chosen == null ? texts.categoryQuestion : categoryTitle(texts, chosen!),
-      onTap: names == null
-          ? null
-          : () async {
-              final name = await chooseFrom<String>(
-                context,
-                title: texts.category,
-                chosen: chosen,
-                choices: [
-                  // One that is hidden by now is only offered to what already has it.
-                  for (final name in {...names, ?chosen})
-                    Choice(
-                      value: name,
-                      icon: CategoryIcon(name: name, spaceId: spaceId),
-                      title: categoryTitle(texts, name),
-                    ),
-                ],
-              );
-              if (name != null) onChosen(name);
-            },
-    );
-  }
 }

@@ -143,7 +143,9 @@ export async function getPortfolio(db: Queryable, actor: Actor, filter: SpaceFil
     const history = item.entries ?? historyOf.get(item.id) ?? [];
     const flows = flowsOf(history);
     allFlows.push(flows);
-    const invested = remainingCost(history) ?? item.statementCost;
+    // What a broker says about the cost only fits the number of shares it had listed.
+    const isCostKnown = item.kind === 'fund' || item.statementUnits === item.units;
+    const invested = remainingCost(history) ?? (isCostKnown ? item.statementCost : null);
     const account = accountOf.get(item.accountId)!;
     return {
       id: item.id,

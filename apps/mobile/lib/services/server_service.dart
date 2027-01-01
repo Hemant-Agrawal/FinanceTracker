@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:richebutler/api/api.dart';
+import 'package:richebutler/api/home_address.dart';
 import 'package:richebutler/api/request_failure.dart';
 import 'package:richebutler/api/server_address.dart';
 
@@ -15,6 +16,27 @@ class NeedsSetup implements Exception {
   const NeedsSetup(this.address);
 
   final ServerAddress address;
+}
+
+/// Why an address cannot be used in the home network.
+enum HomeProblem {
+  /// The server is too old to show who it is.
+  serverTooOld,
+
+  /// It is the address the app uses everywhere.
+  sameAddress,
+
+  /// The server was reached, but over the internet or a proxy.
+  notAtHome,
+
+  /// Something answers, but not this server.
+  otherServer,
+}
+
+class HomeRefused implements Exception {
+  const HomeRefused(this.problem);
+
+  final HomeProblem problem;
 }
 
 class ServerService {
@@ -36,6 +58,44 @@ class ServerService {
         // An answer that is not understood says more than no answer.
         if (first == null || first.kind == FailureKind.unreachable) first = failure;
       }
+    }
+    throw first!;
+  }
+
+  /// Finds the server of [api] behind an address in the home network. It has to answer there now.
+  Future<HomeAddress> findAtHome(String typed, Api api, String userId) async {
+    final candidates = ServerAddress.candidates(typed);
+    if (candidates.isEmpty) throw const InvalidAddress();
+    if (candidates.contains(api.address)) throw const HomeRefused(HomeProblem.sameAddress);
+    final String key;
+    try {
+      key = (await api.read(api.server.getHomeKey)).key;
+    } on RequestFailure catch (failure) {
+      throw failure.status == 404 ? const HomeRefused(HomeProblem.serverTooOld) : failure;
+    }
+    final http = _newClient();
+    Exception? first;
+    try {
+      for (final address in candidates) {
+        final home = HomeAddress(address: address, userId: userId, key: key);
+        try {
+          await Api.askHome(home, http);
+          return home;
+        } on RequestFailure catch (failure) {
+          switch (failure.kind) {
+            case FailureKind.certificate:
+              rethrow;
+            case FailureKind.unreachable:
+              first ??= failure;
+            case FailureKind.refused when failure.status == 403:
+              throw const HomeRefused(HomeProblem.notAtHome);
+            case FailureKind.refused || FailureKind.notUnderstood:
+              first = const HomeRefused(HomeProblem.otherServer);
+          }
+        }
+      }
+    } finally {
+      http.close();
     }
     throw first!;
   }

@@ -25,7 +25,7 @@ import { listVault, revealVaultItem } from '@/core/vault';
 import { connect, runMigrations, type Database } from '@/db/client';
 import { auditLog, authSession } from '@/db/schema';
 import type { Email } from '@/email';
-import { createAdmin, createDatabase, createMember, openAccount, privateSpace } from './helpers';
+import { createAdmin, createDatabase, createMember, openAccount, privateSpace, mailBy, noMail } from './helpers';
 
 let folder: string;
 let url: string;
@@ -163,7 +163,7 @@ async function restoreTo(databaseUrl: string, path: string, key: string, waitSec
 }
 
 async function makeBackup() {
-  const service = new BackupService(configFor(), db, null, () => clock);
+  const service = new BackupService(configFor(), db, noMail, () => clock);
   const { key, recipient } = await service.createKey(admin);
   await service.enable(admin, recipient);
   await service.runNow(admin);
@@ -337,7 +337,7 @@ describe('which backups are kept', () => {
 describe('schedule and alerts', () => {
   it('is for admins only', async () => {
     const member = await createMember(db, admin, 'member');
-    const service = new BackupService(configFor(), db, null);
+    const service = new BackupService(configFor(), db, noMail);
     for (const attempt of [
       () => service.status(member),
       () => service.createKey(member),
@@ -354,7 +354,7 @@ describe('schedule and alerts', () => {
     const sent: Email[] = [];
     const mail = async (email: Email) => void sent.push(email);
     const make = (dir: string) =>
-      new BackupService({ ...configFor(), DATABASE_URL: ownUrl, BACKUP_DIR: dir }, own, mail, () => clock);
+      new BackupService({ ...configFor(), DATABASE_URL: ownUrl, BACKUP_DIR: dir }, own, mailBy(mail), () => clock);
     const works = make(join(folder, 'daily'));
     const blocker = join(folder, 'a-file');
     await writeFile(blocker, '');
@@ -449,7 +449,7 @@ describe('off-server copy', () => {
     for (let i = 0; i < 8; i++) files.set(fileNameFor(new Date(Date.UTC(2026, 9, 1 + i * 7))), Buffer.from('weekly'));
     later(24);
     const config = configFor(storage);
-    const service = new BackupService(config, db, null, () => clock);
+    const service = new BackupService(config, db, noMail, () => clock);
     const { key, recipient } = await service.createKey(admin);
     await service.enable(admin, recipient);
     await service.runNow(admin);
@@ -466,7 +466,7 @@ describe('off-server copy', () => {
   it('reports a failed upload, but still keeps the local backup', async () => {
     refuse = true;
     later(24);
-    const service = new BackupService(configFor(storage), db, null, () => clock);
+    const service = new BackupService(configFor(storage), db, noMail, () => clock);
     await service.runNow(admin);
     const { warning, runs } = await service.status(admin);
     expect(runs[0]!.succeeded).toBe(false);

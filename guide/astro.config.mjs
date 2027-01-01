@@ -44,10 +44,10 @@ export default defineConfig({
           'export',
         ]),
         group('Plan ahead', 'plan', ['bills-and-sips', 'calendar', 'budgets', 'goals']),
-        group('Everything you own', 'wealth', ['net-worth', 'loans', 'mutual-funds', 'stocks', 'demat']),
+        group('Everything you own', 'wealth', ['net-worth', 'loans', 'mutual-funds', 'stocks', 'brokers', 'demat']),
         group('Cards', 'cards', ['card-details', 'card-rewards']),
         group('Family and friends', 'together', ['family-spaces', 'friends', 'splitting', 'handover', 'history']),
-        group('Phone', 'phone', ['install-on-phone']),
+        group('Phone', 'phone', ['get-the-app', 'install-on-phone']),
         group('AI assistants', 'assistants', ['connect', 'what-they-can-do']),
         group('Run the server', 'server', [
           'settings',

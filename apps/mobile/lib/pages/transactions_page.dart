@@ -3,20 +3,22 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/providers/money_provider.dart';
+import 'package:richebutler/providers/review_provider.dart';
 import 'package:richebutler/services/transaction_filter.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/failure_text.dart';
 import 'package:richebutler/widgets/page_list.dart';
 import 'package:richebutler/widgets/parts.dart';
+import 'package:richebutler/widgets/to_check.dart';
 import 'package:richebutler/widgets/transaction_filters.dart';
 import 'package:richebutler/widgets/transaction_row.dart';
 
-class TransactionsPage extends StatelessWidget {
+class TransactionsPage extends ConsumerWidget {
   const TransactionsPage({super.key});
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context, WidgetRef ref) => LayoutBuilder(
     // A phone held sideways has little room, and even less with its keyboard open.
     builder: (context, size) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -31,7 +33,15 @@ class TransactionsPage extends StatelessWidget {
           const SizedBox(height: 8),
         SearchBarAndFilters(hasPills: size.maxHeight > 260),
         const Divider(),
-        const Expanded(child: TransactionList(hasFilters: true)),
+        Expanded(
+          child: TransactionList(
+            hasFilters: true,
+            header: switch (ref.watch(reviewCountProvider).value) {
+              final count? when count > 0 => ToCheck(count),
+              _ => null,
+            },
+          ),
+        ),
       ],
     ),
   );
@@ -124,7 +134,7 @@ class TransactionList extends ConsumerWidget {
                             ? Center(child: CircularProgressIndicator(semanticsLabel: texts.loading))
                             : null,
                       )
-                    : const SizedBox(height: 24),
+                    : SizedBox(height: accountId == null ? 24 : 88),
               ),
             ] else
               SliverPadding(

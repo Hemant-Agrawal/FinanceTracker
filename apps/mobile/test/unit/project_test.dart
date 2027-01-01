@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:richebutler/theme/colors.dart';
+import 'package:richebutler/version.dart';
 
 /// Things that would drift apart without anyone noticing.
 void main() {
@@ -15,6 +16,19 @@ void main() {
       '${sha256.convert(spec)}',
       reason: 'Run tool/generate-client.sh and commit what it changes.',
     );
+  });
+
+  test('the version is that of pubspec.yaml', () {
+    expect(File('pubspec.yaml').readAsStringSync(), contains(RegExp('^version: $appVersion\\+', multiLine: true)));
+  });
+
+  test('knows which servers are too old', () {
+    expect(isTooOld(oldestServer), isFalse);
+    expect(isTooOld('0.3.10'), isFalse);
+    expect(isTooOld('1.0.0'), isFalse);
+    expect(isTooOld('0.3.8'), isTrue);
+    expect(isTooOld('0.2.12'), isTrue);
+    expect(isTooOld('develop'), isFalse);
   });
 
   test('the colours are those of docs/DESIGN.md', () {
@@ -38,6 +52,11 @@ void main() {
     for (final (index, role) in roles.indexed) {
       expect((of(AppColors.light)[index], of(AppColors.dark)[index]), design[role], reason: role);
     }
+  });
+
+  test('the colours of charts are those of the browser', () {
+    final series = RegExp(r'--series-\d: #(\w{6});').allMatches(File('../web/src/styles.css').readAsStringSync());
+    expect([...AppColors.light.series, ...AppColors.dark.series], series.map((match) => _color(match[1]!)));
   });
 
   group('the texts', () {

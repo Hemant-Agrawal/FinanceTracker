@@ -48,9 +48,13 @@ class RefundedExpense {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'id'] = this.id;
+
     json[r'description'] = this.description;
+
     json[r'date'] = this.date;
+
     json[r'amount'] = this.amount;
     return json;
   }

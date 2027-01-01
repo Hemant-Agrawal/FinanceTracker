@@ -4,7 +4,21 @@ What people notice in each version. The release takes its notes from here, and t
 
 ## Unreleased
 
-Nothing yet.
+## 0.3.11
+
+### New
+
+- **Brokers:** read your shares and what you paid from Zerodha, Upstox, Groww or INDmoney, without a file. You allow each update, and see what would change before it is saved. Tested only with made-up answers so far, so compare the first update with your broker's app.
+- **Mobile app:** the app for Android and iOS has its own version now, and [its own list of what is new](https://github.com/Hemant-Agrawal/RicheButler/blob/master/apps/mobile/CHANGELOG.md). It opens most of the website, from budgets, bills and goals to investments, splitting and family.
+- **A second address for home:** the app for Android and iOS can go straight to your server in your home network, and use its usual address everywhere else. It switches by itself, and needs neither your location nor the name of your Wi-Fi. Set it under **Home network** in the menu of the app. See [HTTPS and a domain](https://hemant-agrawal.github.io/RicheButler/docs/server/https/).
+- **Get the app** under **Settings** downloads the app for Android, and shows how to add the website to the home screen of an iPhone. The app has its own version, apart from that of the server.
+- **Email is set up in the app:** an admin enters the mail server under **Email and status**, instead of editing files on the server. A test email is sent before anything is saved, and changes count without a restart. `SMTP_URL` still works until you save something there.
+- **Email templates:** an admin can write own words for invites, password resets and payment reminders, also in another language, with a preview while typing.
+- **Balance from bank messages:** when a text message of your bank names what is left in the account, the app compares it and says so when a payment may be missing.
+
+### Fixed
+
+- **First start:** the app no longer stops and starts again when its new database takes a moment longer. This is in the new `docker-compose.yml`. A server that already runs does not need it.
 
 ## 0.3.10
 

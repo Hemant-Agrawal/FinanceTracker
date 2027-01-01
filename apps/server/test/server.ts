@@ -5,9 +5,13 @@ import type { z } from 'zod';
 import { createApp } from '@/app';
 import { BackupService } from '@/backup/service';
 import { readConfig } from '@/config';
+import { loadMail as loadSavedMail, type ConnectMail } from '@/core/email-settings';
+import type { Gmail } from '@/core/gmail';
+import { FieldCipher } from '@/core/secrets';
 import type { SendEmail } from '@/email';
+import type { AskModel } from '@/core/file-reader';
 import { createJobs } from '@/jobs';
-import { APP_URL, createDatabase, newUser, tokenOf } from './helpers';
+import { APP_URL, createDatabase, mailBy, newUser, tokenOf } from './helpers';
 
 export interface Answer {
   status: number;
@@ -18,19 +22,50 @@ export interface Answer {
 }
 export type Call = (method: string, path: string, body?: unknown) => Promise<Answer>;
 
+interface Around {
+  /** Where text recognition answers. */
+  ML_URL?: string;
+  askModel?: AskModel;
+  /** With it, email goes the way an admin sets it up in the app. */
+  connectMail?: ConnectMail;
+  /** Answers like Google. */
+  gmail?: Gmail;
+}
+
 /** The real server on a free port, with a first admin who is logged in. */
-export async function startServer(sendEmail: SendEmail | null = null) {
+export async function startServer(
+  sendEmail: SendEmail | null = null,
+  { askModel, connectMail, gmail, ...around }: Around = {}
+) {
   const { url, db } = await createDatabase();
-  const config = readConfig({ DATABASE_URL: url, APP_SECRET: 'x'.repeat(32), APP_URL, REQUESTS_PER_MINUTE: '0' });
-  const backups = new BackupService(config, db, null);
+  const own = { DATABASE_URL: url, APP_SECRET: 'x'.repeat(32), APP_URL, REQUESTS_PER_MINUTE: '0' };
+  const config = readConfig({ ...own, ...around });
+  const cipher = new FieldCipher(config.APP_SECRET);
+  const loadMail = connectMail ? () => loadSavedMail(db, cipher, connectMail, config) : mailBy(sendEmail);
+  const backups = new BackupService(config, db, loadMail);
   const jobs = createJobs(db, {
     checkBackups: async () => {},
-    sendEmail,
+    loadMail,
     sendPush: async () => 'sent',
     appUrl: APP_URL,
     readGmail: async () => {},
   });
-  const app = await createApp({ config, db, backups, jobs, sendEmail, loadReleases: async () => [] });
+  // No test asks a real broker.
+  const askBroker = async () => [
+    { isin: 'INE000X01AA1', symbol: 'DEMOBANK', quantity: 5, averagePrice: 100, price: 120 },
+  ];
+  const app = await createApp({
+    config,
+    db,
+    backups,
+    jobs,
+    askModel,
+    loadMail,
+    connectMail,
+    askBroker,
+    gmail,
+    loadReleases: async () => [],
+  });
   await app.listen(0, '127.0.0.1');
   const base = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`;
 

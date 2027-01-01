@@ -42,10 +42,11 @@ npm run dev:seed
 - **Secrets, amounts and personal details** never go into logs, errors or notifications.
 - **The database:** never edit a migration that was released. Change `apps/server/src/db/schema.ts`, then add one with `npm run db:generate -w @richebutler/server`.
 - **Routes for the mobile app** are described in `packages/contract/openapi.json`. Never edit that file. When a test says it is out of date, run `npm run api:spec`, then `apps/mobile/tool/generate-client.sh`.
+- **Reading of files:** the mobile app uses the website's code for it. When a test says that `apps/mobile/assets/reader` is out of date, run `npm run reader -w @richebutler/web`.
 - **The mobile app** has its own checks and commands, see [apps/mobile](apps/mobile/README.md).
 - **Imports** from `src/` use the `@/` alias, such as `@/ui/button`.
 - **Libraries:** only add one when it is really needed, and only with a permissive licence such as MIT, Apache-2.0, BSD or ISC. Say in the pull request why it is worth it.
-- **Outside services:** the app calls none by itself, except for two public price lists that an admin can turn off. Google is only asked for the mail of people who connected their Gmail. No tracking of any kind.
+- **Outside services:** the app calls none by itself, except for two public price lists that an admin can turn off. Google is only asked for the mail of people who connected their Gmail. Brokers are asked only when someone taps Update. No tracking of any kind.
 - **Words on screen** are short and plain. Say what happened and what to do next.
 - **Screens** have to work from 320 pixels wide, with a keyboard, in light and dark.
 

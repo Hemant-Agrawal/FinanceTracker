@@ -10,7 +10,7 @@ import type { Database } from '@/db/client';
 import { authRateLimit, authSession, authUser, notification } from '@/db/schema';
 import { visitorOf } from '@/http/limits';
 import { createJobs } from '@/jobs';
-import { APP_URL, createDatabase, newUser } from './helpers';
+import { APP_URL, createDatabase, newUser, noMail } from './helpers';
 
 const PER_MINUTE = 100;
 const user = newUser('admin');
@@ -31,12 +31,12 @@ beforeAll(async () => {
   });
   const jobs = createJobs(db, {
     checkBackups: async () => {},
-    sendEmail: null,
+    loadMail: noMail,
     sendPush: async () => 'sent',
     appUrl: APP_URL,
     readGmail: async () => {},
   });
-  app = await createApp({ config, db, backups: new BackupService(config, db, null), jobs, sendEmail: null });
+  app = await createApp({ config, db, backups: new BackupService(config, db, noMail), jobs, loadMail: noMail });
   await app.listen(0, '127.0.0.1');
   port = (app.getHttpServer().address() as AddressInfo).port;
   expect((await call('203.0.113.1', '/api/setup', user)).status).toBe(204);

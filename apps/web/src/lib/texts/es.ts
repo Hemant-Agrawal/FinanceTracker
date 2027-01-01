@@ -495,8 +495,6 @@ export default {
   'What you owe, by loan': 'Lo que debes, por préstamo',
   'What you will still pay': 'Lo que aún pagarás',
   'Where everyone stands': 'Cómo está cada uno',
-  'Whether this server can send email, and what it does by itself.':
-    'Si este servidor puede enviar correos, y lo que hace por sí solo.',
   'Who owes what': 'Quién debe qué',
   'Who paid?': '¿Quién pagó?',
   With: 'Con',
@@ -1288,14 +1286,6 @@ export default {
   editor: 'editor',
   'Education loan': 'Préstamo de estudios',
   Email: 'Correo',
-  'Email alerts are off until SMTP is set up on the server.':
-    'Los avisos por correo están desactivados hasta que se configure SMTP en el servidor.',
-  'Email is not set up. Add SMTP_URL and SMTP_FROM on the server.':
-    'El correo no está configurado. Añade SMTP_URL y SMTP_FROM en el servidor.',
-  'Email is not set up. Add SMTP_URL and SMTP_FROM to the server settings to get backup warnings by email.':
-    'El correo no está configurado. Añade SMTP_URL y SMTP_FROM a los ajustes del servidor para recibir por correo los avisos de las copias de seguridad.',
-  'Email is set up. It is used to warn admins when backups stop working.':
-    'El correo está configurado. Se usa para avisar a los admins cuando las copias de seguridad dejan de funcionar.',
   'Email or password is not right. Check both and try again.':
     'El correo o la contraseña no son correctos. Revisa ambos e inténtalo de nuevo.',
   'EMI each month': 'EMI al mes',
@@ -1605,7 +1595,6 @@ export default {
   Install: 'Instalar',
   'Install an automation app that can react to text messages and send web requests, such as MacroDroid.':
     'Instala una app de automatización que pueda reaccionar a mensajes de texto y enviar solicitudes web, como MacroDroid.',
-  'Install as an app': 'Instalar como app',
   Insurance: 'Seguro',
   Insurer: 'Aseguradora',
   'Interest, % a year': 'Interés, % al año',
@@ -1738,6 +1727,7 @@ export default {
   'Loans and money you owe': 'Préstamos y dinero que debes',
   'Lock up to this day': 'Bloquear hasta este día',
   'Log in first.': 'Primero inicia sesión.',
+  'This only works inside your home network.': 'Esto solo funciona en tu red de casa.',
   'Log in with your finger, face or screen lock instead of your password.':
     'Inicia sesión con tu huella, tu cara o el bloqueo de pantalla en vez de tu contraseña.',
   'Log out': 'Cerrar sesión',
@@ -1989,8 +1979,6 @@ export default {
   On: 'Activados',
   'On {date}': 'El {date}',
   'on {date} the statement says {amount}': 'el {date} el extracto indica {amount}',
-  'On an iPhone, open the share menu in Safari and choose “Add to Home Screen”. On Android, open the menu of Chrome and choose “Install app”.':
-    'En un iPhone, abre el menú de compartir en Safari y elige “Añadir a pantalla de inicio”. En Android, abre el menú de Chrome y elige “Instalar aplicación”.',
   'On everything': 'En todo',
   'On the day only': 'Solo el mismo día',
   'On this device': 'En este dispositivo',
@@ -2063,8 +2051,6 @@ export default {
   'Open: {title}': 'Abrir: {title}',
   'Opening balance': 'Saldo inicial',
   'Opening the file': 'Abriendo el archivo',
-  'Opens from its own icon, without the bars of the browser.':
-    'Se abre desde su propio icono, sin las barras del navegador.',
   'Or at these shops': 'O en estas tiendas',
   'Or people': 'O personas',
   Other: 'Otros',
@@ -2567,8 +2553,6 @@ export default {
     'La fecha, el importe y la cuenta vienen de tu banco, por eso no se pueden cambiar. Para cambiarlos, elimina este movimiento.',
   'the day': 'el día',
   'The day of this statement could not be read.': 'No se pudo leer la fecha de este extracto.',
-  'The email could not be sent. Check SMTP_URL, and that the server can reach it.':
-    'No se pudo enviar el correo. Revisa SMTP_URL y que el servidor pueda conectar.',
   'The end date is before the next payment.': 'La fecha de fin es anterior al próximo pago.',
   'The file has no text.': 'El archivo no tiene texto.',
   'The file is empty.': 'El archivo está vacío.',
@@ -3645,6 +3629,92 @@ export default {
     'Esto lo deciden los ajustes de este servidor. Cámbialo allí.',
   'Decided by {name} in the settings of this server.': 'Lo decide {name} en los ajustes de este servidor.',
   '₹1,25,000 a year is free, over everything you sell.': '₹1,25,000 al año están libres, sobre todo lo que vendas.',
+  'API secret': 'Secreto de la API',
+  'Access token from INDstocks': 'Token de acceso de INDstocks',
+  'Access token': 'Token de acceso',
+  'Approve the key {link} first, once a day.': 'Primero aprueba la clave {link}, una vez al día.',
+  Broker: 'Bróker',
+  Brokers: 'Brókeres',
+  'Connect a broker': 'Conectar un bróker',
+  'Connected a broker': 'Conectó un bróker',
+  'Create a token at {link} and paste it here. It is used once and not saved.':
+    'Crea un token en {link} y pégalo aquí. Se usa una vez y no se guarda.',
+  'Create an app of the type Personal, which is free. Enter the address below as its redirect URL.':
+    'Crea una app de tipo Personal, que es gratuita. Pon la dirección de abajo como URL de redirección.',
+  'Create an app, which is free. Enter the address below as its redirect URL.':
+    'Crea una app, que es gratuita. Pon la dirección de abajo como URL de redirección.',
+  'Disconnect {name}? The saved key is deleted. Your shares stay.':
+    '¿Desconectar {name}? Se borra la clave guardada. Tus acciones se quedan.',
+  'Disconnected a broker': 'Desconectó un bróker',
+  'Each broker goes into an investment account of its own.': 'Cada bróker va en su propia cuenta de inversión.',
+  'Enter it at the broker exactly like this. Always open this app at the same address.':
+    'Ponla en el bróker exactamente así. Abre esta app siempre en la misma dirección.',
+  'Enter the key and the secret.': 'Introduce la clave y el secreto.',
+  'From your broker': 'Desde tu bróker',
+  'Groww did not allow this. Approve the key on its page for API keys, which it wants every day, and check that your API subscription is active.':
+    'Groww no lo permitió. Aprueba la clave en su página de claves de API, lo pide cada día, y comprueba que tu suscripción a la API está activa.',
+  'Into {account}, last read {time}': 'En {account}, última lectura {time}',
+  'Into {account}, not read yet': 'En {account}, aún sin leer',
+  'Log in at your broker first.': 'Primero inicia sesión en tu bróker.',
+  'No broker yet': 'Aún no hay bróker',
+  'No price came along. Enter it under Update prices.': 'No llegó ningún precio. Introdúcelo en Actualizar precios.',
+  'Not readable, so left as they are: {names}.': 'No se pudieron leer, así que quedan como están: {names}.',
+  'Read shares': 'Leer acciones',
+  'Read your shares and what you paid from your broker, instead of a file. This app only reads and never trades. Brokers end the access every night, so you allow each update yourself.':
+    'Lee tus acciones y lo que pagaste desde tu bróker, en vez de un archivo. Esta app solo lee y nunca opera. Los brókeres cortan el acceso cada noche, así que tú permites cada actualización.',
+  'Redirect URL': 'URL de redirección',
+  'Saved encrypted on your server. It could also be used to trade, so give it to nobody.':
+    'Se guarda cifrado en tu servidor. Con él también se podría operar, así que no se lo des a nadie.',
+  'Single trades are not part of it. For returns and tax, also {trades}. Mutual funds, also those at KFintech, come from {cas}.':
+    'No incluye cada operación. Para rentabilidad e impuestos, también {trades}. Los fondos, también los de KFintech, vienen de {cas}.',
+  'import your trades': 'importa tus operaciones',
+  'your CAS': 'tu CAS',
+  'The login at your broker was not finished. Choose Update to try again.':
+    'No se completó el inicio de sesión en tu bróker. Elige Actualizar para volver a intentarlo.',
+  'This account already holds shares from {v1}. Connect {v2} to another investment account.':
+    'Esta cuenta ya tiene acciones de {v1}. Conecta {v2} a otra cuenta de inversión.',
+  'This broker is not connected.': 'Este bróker no está conectado.',
+  'This broker needs no login from here.': 'Este bróker no necesita iniciar sesión desde aquí.',
+  'This is free. Nothing is saved here: you copy a new access token from INDstocks for each update.':
+    'Es gratis. Aquí no se guarda nada: copias un token de acceso nuevo de INDstocks para cada actualización.',
+  'This needs the paid API subscription of Groww. Create an API key with a secret, not one with TOTP.':
+    'Necesita la suscripción de pago a la API de Groww. Crea una clave de API con secreto, no con TOTP.',
+  'Update from {name}': 'Actualizar desde {name}',
+  Update: 'Actualizar',
+  'Updated shares from a broker': 'Actualizó acciones desde un bróker',
+  'Use one that has nothing else in it, or already has the shares of this broker.':
+    'Usa una que no tenga nada más, o que ya tenga las acciones de este bróker.',
+  'What you held at the end of {date}. Trades of today follow tomorrow.':
+    'Lo que tenías al final del {date}. Las operaciones de hoy llegan mañana.',
+  'You already connected a broker to this account. Remove that one first.':
+    'Ya conectaste un bróker a esta cuenta. Quita ese primero.',
+  'Zerodha, Upstox, Groww or INDmoney': 'Zerodha, Upstox, Groww o INDmoney',
+  'at Groww': 'en Groww',
+  '{name} into {account}': '{name} en {account}',
+  '{units} at your broker.': '{units} en tu bróker.',
+  '{v1} answered in a way this app does not know. Nothing was changed.':
+    '{v1} respondió de una forma que esta app no conoce. No se cambió nada.',
+  '{v1} cannot be reached right now. Try again later.': 'Ahora no se puede contactar con {v1}. Inténtalo más tarde.',
+  '{v1} did not allow this. Log in there again, and check the key and the secret.':
+    '{v1} no lo permitió. Vuelve a iniciar sesión allí y comprueba la clave y el secreto.',
+  '{v1} is asked too often right now. Try again in a minute.':
+    'Se está consultando {v1} demasiado. Inténtalo en un minuto.',
+  '{v1} lists no shares. Nothing was changed.': '{v1} no muestra acciones. No se cambió nada.',
+  'Later sales here need more shares than your broker lists. Check those sales first.':
+    'Ventas posteriores aquí necesitan más acciones de las que muestra tu bróker. Revisa primero esas ventas.',
+  'At your broker': 'En tu bróker',
+  'Changed at your broker': 'Cambió en tu bróker',
+  'Broker connections': 'Conexiones con brókeres',
+  'People can read their own shares from Zerodha, Upstox, Groww or INDmoney. The server asks the broker only when they tap Update, and never trades.':
+    'Cada persona puede leer sus propias acciones de Zerodha, Upstox, Groww o INDmoney. El servidor solo consulta al bróker cuando pulsa Actualizar, y nunca opera.',
+  'Read shares from a broker': 'Leyó acciones desde un bróker',
+  'A message from your bank said {bank} on {day}. The app agrees.':
+    'Un mensaje de tu banco indicó {bank} el {day}. La app coincide.',
+  'A message from your bank said {bank} on {day}, but the app has {app}. A payment may be missing, or there twice. {link}':
+    'Un mensaje de tu banco indicó {bank} el {day}, pero la app tiene {app}. Puede que falte un pago o que esté dos veces. {link}',
+  'Not what your bank says': 'No es lo que dice tu banco',
+  'The last message from your bank named another balance. Open the account to compare.':
+    'El último mensaje de tu banco indicó otro saldo. Abre la cuenta para comparar.',
   'Bank mail': 'Correo del banco',
   'Set up bank mail': 'Configurar el correo del banco',
   'Your bank sends an email for each payment. This server looks for them in your Gmail every 15 minutes and writes the payments down. It may only read, asks for nothing but mail of banks and investment statements, and keeps the payment but not the mail.':
@@ -3722,6 +3792,32 @@ export default {
     'Gmail no respondió. Activa primero la API de Gmail en tu proyecto de Google.',
   'The client ID ends with .apps.googleusercontent.com.': 'El ID de cliente termina en .apps.googleusercontent.com.',
   'Enter the client secret.': 'Introduce el secreto del cliente.',
+  'Get the app': 'Obtener la app',
+  'iPhone and iPad': 'iPhone y iPad',
+  Android: 'Android',
+  'The app is not in the App Store yet. Until then, add this website to your home screen:':
+    'La app aún no está en el App Store. Mientras tanto, añade este sitio web a tu pantalla de inicio:',
+  'Open this page in Safari.': 'Abre esta página en Safari.',
+  'Open the share menu and choose “Add to Home Screen”.':
+    'Abre el menú de compartir y elige «Añadir a pantalla de inicio».',
+  'Your money in an app on your phone. The app only talks to your server.':
+    'Tu dinero en una app en tu móvil. La app solo habla con tu servidor.',
+  'Download for Android': 'Descargar para Android',
+  'Open this page on your phone and download the app. It comes from GitHub, not from the Play Store.':
+    'Abre esta página en tu teléfono y descarga la app. Viene de GitHub, no de Play Store.',
+  'Open the file. If your phone asks, allow your browser to install apps.':
+    'Abre el archivo. Si tu teléfono lo pregunta, permite que tu navegador instale apps.',
+  'Open RicheButler and type the address of your server.': 'Abre RicheButler y escribe la dirección de tu servidor.',
+  'Address of your server': 'Dirección de tu servidor',
+  'For a newer version, download it here again and install it over the old one. You stay logged in.':
+    'Para una versión más nueva, descárgala aquí de nuevo e instálala sobre la anterior. Tu sesión sigue abierta.',
+  'Newest version and what is new in it': 'La versión más nueva y sus novedades',
+  'Help with installing': 'Ayuda para instalar',
+  'This website as an app': 'Este sitio web como app',
+  'Has everything, on phones and computers. Opens from its own icon, without the bars of the browser.':
+    'Lo tiene todo, en teléfonos y ordenadores. Se abre desde su propio icono, sin las barras del navegador.',
+  'On Android, open the menu of Chrome and choose “Install app”.':
+    'En Android, abre el menú de Chrome y elige «Instalar aplicación».',
   Statements: 'Extractos',
   'The file is opened on this device. After the import, the PDF is kept on your server as it came, encrypted and only for you.':
     'El archivo se abre en este dispositivo. Después de importar, el PDF se guarda tal como llegó en tu servidor, cifrado y solo para ti.',
@@ -3810,4 +3906,88 @@ export default {
   'Password not found.': 'Contraseña no encontrada.',
   'Keep the original file': 'Guardar el archivo original',
   'until {to}': 'hasta el {to}',
+  'How this server sends email, and what it does by itself.': 'Cómo envía correo este servidor y qué hace por sí solo.',
+  'Email alerts are off until email is set up.':
+    'Los avisos por correo están desactivados hasta que se configure el correo.',
+  'Saved. A test went to {email}. If it does not arrive, look in spam.':
+    'Guardado. Se envió una prueba a {email}. Si no llega, mira en spam.',
+  'Forget what was saved here? SMTP_URL on the server counts again, if it is set.':
+    '¿Olvidar lo guardado aquí? Volverá a valer SMTP_URL del servidor, si está definido.',
+  'Forget what was saved here? This server then sends no email.':
+    '¿Olvidar lo guardado aquí? Este servidor dejará de enviar correo.',
+  'Send email': 'Enviar correo',
+  'For invites, forgotten passwords, reminders and warnings.':
+    'Para invitaciones, contraseñas olvidadas, recordatorios y avisos.',
+  'Email is set up by SMTP_URL on the server. What you save here takes its place.':
+    'El correo está configurado con SMTP_URL en el servidor. Lo que guardes aquí ocupará su lugar.',
+  'Mail server': 'Servidor de correo',
+  Port: 'Puerto',
+  Encryption: 'Cifrado',
+  'Only for a mail server in your own network.': 'Solo para un servidor de correo en tu propia red.',
+  'STARTTLS, usually port 587': 'STARTTLS, normalmente el puerto 587',
+  'TLS, usually port 465': 'TLS, normalmente el puerto 465',
+  'User name': 'Nombre de usuario',
+  'Often your email address. Leave it empty if the mail server asks for no login.':
+    'A menudo tu dirección de correo. Déjalo vacío si el servidor de correo no pide iniciar sesión.',
+  'Gmail and some others need an app password here. It is stored encrypted.':
+    'Gmail y algunos otros necesitan aquí una contraseña de aplicación. Se guarda cifrada.',
+  Sender: 'Remitente',
+  'Links in emails lead to {address}, because APP_URL says so.':
+    'Los enlaces de los correos llevan a {address}, porque así lo indica APP_URL.',
+  'Address for links in emails': 'Dirección para los enlaces de los correos',
+  'Where people open the app. It has to work on their devices too, so localhost does not.':
+    'Donde se abre la app. Tiene que funcionar también en otros dispositivos, así que localhost no sirve.',
+  'Accept any certificate': 'Aceptar cualquier certificado',
+  'Only for a mail server in your own network that made its certificate itself. Nobody then checks that it is the right one.':
+    'Solo para un servidor de correo de tu propia red que creó su certificado él mismo. Entonces nadie comprueba que sea el correcto.',
+  'Sending a test. This can take half a minute.': 'Enviando una prueba. Puede tardar medio minuto.',
+  'Send a test and save': 'Enviar una prueba y guardar',
+  'Undo changes': 'Deshacer los cambios',
+  'Reset to default': 'Volver a lo predeterminado',
+  'When an admin invites someone by email.': 'Cuando un administrador invita a alguien por correo.',
+  'When someone forgot their password.': 'Cuando alguien olvidó su contraseña.',
+  'Payment reminder': 'Recordatorio de pagos',
+  'The daily summary of bills and SIPs that are due.': 'El resumen diario de facturas y SIP que vencen.',
+  'Email templates': 'Plantillas de correo',
+  'Your own words': 'Texto propio',
+  Subject: 'Asunto',
+  'Filled in when it is sent: {places}': 'Se rellena al enviar: {places}',
+  'Email is not set up. An admin can do that under Email and status.':
+    'El correo no está configurado. Un administrador puede hacerlo en «Correo y estado».',
+  'Enter only the name of the mail server, such as smtp.example.com.':
+    'Escribe solo el nombre del servidor de correo, como smtp.example.com.',
+  'Outside your own network, the connection to the mail server has to be encrypted.':
+    'Fuera de tu propia red, la conexión con el servidor de correo tiene que estar cifrada.',
+  'Outside your own network, the certificate of the mail server has to be valid.':
+    'Fuera de tu propia red, el certificado del servidor de correo tiene que ser válido.',
+  'Enter the sender as money@example.com, or RicheButler <money@example.com>.':
+    'Escribe el remitente como money@example.com o RicheButler <money@example.com>.',
+  'Enter the whole address people open, such as https://money.example.com.':
+    'Escribe la dirección completa que se abre, como https://money.example.com.',
+  'The mail server refused the user name or password.':
+    'El servidor de correo rechazó el nombre de usuario o la contraseña.',
+  'The mail server refused the sender, or your own address.':
+    'El servidor de correo rechazó el remitente o tu propia dirección.',
+  'No secure connection to the mail server. Check the port and the encryption.':
+    'No hay conexión segura con el servidor de correo. Revisa el puerto y el cifrado.',
+  'The mail server does not answer. Check its name and the port.':
+    'El servidor de correo no responde. Revisa su nombre y el puerto.',
+  'The email could not be sent. Check the settings, and that the server can reach it.':
+    'No se pudo enviar el correo. Revisa los ajustes y que el servidor pueda conectar.',
+  'Enter the password of the mail server.': 'Escribe la contraseña del servidor de correo.',
+  'There is no place named {v1} in this email. Check how it is written.':
+    'En este correo no hay ningún campo llamado {v1}. Revisa cómo está escrito.',
+  'The text needs the place {v1}, in curly brackets.': 'El texto necesita el campo {v1}, entre llaves.',
+  'Enter the name of the mail server.': 'Escribe el nombre del servidor de correo.',
+  'Enter the port.': 'Escribe el puerto.',
+  'Enter the sender.': 'Escribe el remitente.',
+  'Enter a subject.': 'Escribe un asunto.',
+  'Enter a text.': 'Escribe un texto.',
+  '{name} changed how this server sends email': '{name} cambió cómo envía correo este servidor',
+  'Leave it empty to keep the saved password.': 'Déjalo vacío para conservar la contraseña guardada.',
+  'Changed how this server sends email': 'Cambió cómo envía correo este servidor',
+  'Forgot the mail server that was set up in the app': 'Quitó el servidor de correo configurado en la app',
+  'Changed the words of an email': 'Cambió el texto de un correo',
+  Preview: 'Vista previa',
+  'With made-up names and links.': 'Con nombres y enlaces inventados.',
 } satisfies Texts;

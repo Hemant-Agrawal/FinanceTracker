@@ -73,7 +73,7 @@ function Overview({ status, creating, onCreateKey }: OverviewProps) {
             {status.offServer ? t('A copy is kept off this server. ') : ''}
             {status.emailsAlerts
               ? t('Admins get an email if backups stop working.')
-              : t('Email alerts are off until SMTP is set up on the server.')}
+              : t('Email alerts are off until email is set up.')}
           </span>
         </p>
         <Problem error={backUpNow.error} />

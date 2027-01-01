@@ -528,6 +528,300 @@ class TransactionsApi {
     return null;
   }
 
+  /// Take a tag off everything that has it
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  Future<Response> removeTagWithHttpInfo(
+    String id, {
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/tags/{id}'.replaceAll('{id}', id);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'DELETE',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Take a tag off everything that has it
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  Future<void> removeTag(
+    String id, {
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await removeTagWithHttpInfo(
+      id,
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
+  /// Rename a tag
+  ///
+  /// With the name of another tag, the two become one.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  ///
+  /// * [TagInput] tagInput (required):
+  Future<Response> renameTagWithHttpInfo(
+    String id,
+    TagInput tagInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/tags/{id}'.replaceAll('{id}', id);
+
+    // ignore: prefer_final_locals
+    Object? postBody = tagInput;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'PATCH',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Rename a tag
+  ///
+  /// With the name of another tag, the two become one.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  ///
+  /// * [TagInput] tagInput (required):
+  Future<void> renameTag(
+    String id,
+    TagInput tagInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await renameTagWithHttpInfo(
+      id,
+      tagInput,
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
+  /// Say that a transaction paid a loan, or that it did not
+  ///
+  /// A `kind` of null takes back what was said.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  ///
+  /// * [LoanPaymentInput] loanPaymentInput (required):
+  Future<Response> setLoanPaymentWithHttpInfo(
+    String id,
+    LoanPaymentInput loanPaymentInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/transactions/{id}/loan-payment'.replaceAll('{id}', id);
+
+    // ignore: prefer_final_locals
+    Object? postBody = loanPaymentInput;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'PUT',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Say that a transaction paid a loan, or that it did not
+  ///
+  /// A `kind` of null takes back what was said.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  ///
+  /// * [LoanPaymentInput] loanPaymentInput (required):
+  Future<void> setLoanPayment(
+    String id,
+    LoanPaymentInput loanPaymentInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await setLoanPaymentWithHttpInfo(
+      id,
+      loanPaymentInput,
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
+  /// Count an own expense for a family
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  ///
+  /// * [FamilyInput] familyInput (required):
+  Future<Response> shareWithFamilyWithHttpInfo(
+    String id,
+    FamilyInput familyInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/transactions/{id}/family'.replaceAll('{id}', id);
+
+    // ignore: prefer_final_locals
+    Object? postBody = familyInput;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'PUT',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Count an own expense for a family
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  ///
+  /// * [FamilyInput] familyInput (required):
+  Future<void> shareWithFamily(
+    String id,
+    FamilyInput familyInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await shareWithFamilyWithHttpInfo(
+      id,
+      familyInput,
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
+  /// Make it an own expense again
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  Future<Response> takeBackFromFamilyWithHttpInfo(
+    String id, {
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/transactions/{id}/family'.replaceAll('{id}', id);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+    return apiClient.invokeAPI(
+      path,
+      'DELETE',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Make it an own expense again
+  ///
+  /// Parameters:
+  ///
+  /// * [String] id (required):
+  Future<void> takeBackFromFamily(
+    String id, {
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await takeBackFromFamilyWithHttpInfo(
+      id,
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
   /// Replace a transaction
   ///
   /// Send every field again, also those that stay the same. Only tags stay when they are left out.

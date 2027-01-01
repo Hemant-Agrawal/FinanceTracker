@@ -1,0 +1,31 @@
+# Changelog of the mobile app
+
+What people notice in each version of the app for Android and iOS. It has its own version, apart from that of the server. The release takes its notes from here.
+
+## Unreleased
+
+- Reports, your own dashboards with charts, and a check of what your bank charges and pays.
+- Check payments that came in by themselves, open the statements you imported, and keep photos and PDFs with a transaction.
+- Import statements of your bank or card from PDF, CSV or Excel files and photos, and scan a bill while you add an expense.
+- Import your investments: a CAS of funds or demat accounts, an EPF passbook, an NPS statement, or the trades of your broker.
+- Connect a broker and read your shares from it, without a file.
+- Connect your Gmail for payments and investment statements. Statements that do not fit wait under To check.
+- Bring in everything from Wallet by BudgetBakers.
+- Your own categories with pictures, tags, and rules that sort payments by themselves.
+- Set up a phone that passes on the text messages of your bank.
+- Your profile with a picture, your password, two-factor codes, and logging out your other devices.
+- Notifications, and a history of who changed what.
+- AI assistants and API keys, with every change an assistant asks for.
+- Take all your data along as CSV or JSON.
+- Messages of the server are in the language of the app.
+
+## 0.1.0
+
+The first version. It needs a RicheButler server with version 0.3.9 or newer.
+
+- See what is left this month, what is due soon, your net worth and your accounts.
+- Search and filter your transactions, and add, change and delete them.
+- Budgets, bills, the calendar and goals, net worth, investments and loans, cards and rewards.
+- Split expenses with friends, share a space with your family, and write down what they need to know if something happens to you.
+- Log in with your password and a two-factor or backup code.
+- Light and dark, in English, Hindi, German, Spanish and French.

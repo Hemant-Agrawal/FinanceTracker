@@ -41,6 +41,28 @@ class Amount extends ConsumerWidget {
   }
 }
 
+/// A sentence with amounts in it. The one who writes it gets a way to show an amount that is hidden when it should be.
+class AmountText extends ConsumerWidget {
+  const AmountText(this.write, {this.style, this.foreign, super.key});
+
+  final String Function(String Function(int value) show) write;
+  final TextStyle? style;
+
+  /// Makes an amount of the currency it is in. Empty for rupees.
+  final ForeignAmount? Function(int value)? foreign;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isHidden = ref.watch(lookProvider.select((look) => look.hidesAmounts));
+    return Text(
+      write(
+        (value) => isHidden ? '₹••••' : Amount.textOf(value, foreign: foreign?.call(value), format: AmountFormat.total),
+      ),
+      style: style,
+    );
+  }
+}
+
 /// Green for money that came, red for money that went, blue for money that only moved. The sign says the same.
 class TransactionAmount extends StatelessWidget {
   const TransactionAmount(this.row, {this.accountId, this.style, super.key});

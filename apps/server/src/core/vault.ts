@@ -42,10 +42,14 @@ export function networkOf(digits: string): string | null {
   return /^(60|65|81|82|508|353|356)/.test(digits) ? 'RuPay' : null;
 }
 
-/** Tidies up what was typed, and refuses what cannot be right. */
+const CARD_ONLY = ['number', 'expiry'];
+const CARD_FIELDS = [...CARD_ONLY, 'holderName', 'note'];
+
+/** Tidies up what was typed, and refuses what cannot be right. What does not fit the kind is left out. */
 function clean(input: VaultInput): VaultFields {
+  const fits = (name: string) => (input.kind === 'card' ? CARD_FIELDS.includes(name) : !CARD_ONLY.includes(name));
   const fields = Object.fromEntries(
-    Object.entries(input.fields).flatMap(([name, value]) => (value?.trim() ? [[name, value.trim()]] : []))
+    Object.entries(input.fields).flatMap(([name, value]) => (value?.trim() && fits(name) ? [[name, value.trim()]] : []))
   ) as VaultFields;
   if (input.kind === 'card') {
     const digits = (fields.number ?? '').replace(/[\s-]/g, '');

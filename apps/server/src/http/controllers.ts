@@ -23,6 +23,8 @@ import type {
   Contact,
   CreatedLink,
   Currency,
+  HomeKey,
+  HomeProof,
   Invitation,
   LinkInfo,
   Me,
@@ -45,12 +47,14 @@ import * as access from '@/core/access';
 import { requestReset, sendInvite, sendResetLink } from '@/core/access-emails';
 import * as categories from '@/core/categories';
 import * as connections from '@/core/connections';
+import type { LoadMail } from '@/core/email-settings';
 import * as currency from '@/core/currency';
 import type { Actor } from '@/core/actor';
 import { updateEntry } from '@/core/edit';
 import { exportEverything, exportTransactions } from '@/core/export';
 import { CoreError } from '@/core/errors';
 import { readFeatures } from '@/core/features';
+import { homeKey, homeProof, isFromHome } from '@/core/home-network';
 import * as invitations from '@/core/invitations';
 import { addForFamily, addTransaction, shareWithFamily, takeBackFromFamily } from '@/core/moves';
 import { withRewards } from '@/core/rewards';
@@ -61,14 +65,13 @@ import * as spaces from '@/core/spaces';
 import { getToday } from '@/core/today';
 import type { Database } from '@/db/client';
 import { authUser } from '@/db/schema';
-import type { SendEmail } from '@/email';
-import { fixedAddress } from '@/http/address';
+import { addressOf, passedAddresses } from '@/http/address';
 import { BeforeOwnPassword, CurrentActor, OpenedAt, Public } from '@/http/guards';
 import * as input from '@/http/input';
 import { Limiter, visitorOf } from '@/http/limits';
 import { sendFile } from '@/http/tags-controller';
 import { setReminderSettings } from '@/reminders';
-import { BACKUPS, CONFIG, DATABASE, MAILER } from '@/http/tokens';
+import { BACKUPS, CONFIG, DATABASE, LOAD_MAIL } from '@/http/tokens';
 import { version } from '../../package.json';
 
 const Id = (name: string) => Param(name, new input.Check(input.uuid));
@@ -82,13 +85,31 @@ export class AccessController {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     @Inject(CONFIG) private readonly config: Config,
-    @Inject(MAILER) private readonly sendEmail: SendEmail | null
+    @Inject(LOAD_MAIL) private readonly loadMail: LoadMail
   ) {}
 
   @Public()
   @Get('status')
   async status(): Promise<ServerStatus> {
-    return { needsSetup: await access.needsSetup(this.db), emailReady: this.sendEmail !== null };
+    return { needsSetup: await access.needsSetup(this.db), emailReady: (await this.loadMail()) !== null };
+  }
+
+  @Public()
+  @Get('home-proof')
+  homeProof(
+    @Req() { socket, headers }: Request,
+    @Query(new input.Check(input.homeProofQuery)) { user, nonce }: z.infer<typeof input.homeProofQuery>
+  ): HomeProof {
+    if (!isFromHome(passedAddresses(socket.remoteAddress, headers))) {
+      throw new CoreError('forbidden', 'This only works inside your home network.');
+    }
+    const origin = new URL(addressOf(this.config, headers.host)).origin;
+    return { origin, proof: homeProof(this.config.APP_SECRET, user, nonce, origin) };
+  }
+
+  @Get('home-key')
+  homeKey(@CurrentActor() actor: Actor): HomeKey {
+    return { key: homeKey(this.config.APP_SECRET, actor.userId) };
   }
 
   @Public()
@@ -126,17 +147,18 @@ export class AccessController {
   @Public()
   @Post('forgot')
   @HttpCode(204)
-  forgot(
+  async forgot(
     @Req() request: Request,
     @Body(new input.Check(input.resetLinkInput)) body: z.infer<typeof input.resetLinkInput>
-  ): void {
-    if (!this.sendEmail) {
-      throw new CoreError('invalid', 'Email is not set up. Add SMTP_URL and SMTP_FROM on the server.');
+  ): Promise<void> {
+    const mail = await this.loadMail();
+    if (!mail) {
+      throw new CoreError('invalid', 'Email is not set up. An admin can do that under Email and status.');
     }
     if (!this.forgotLimiter.allows(visitorOf(request.ip))) {
       throw new CoreError('conflict', 'That was a lot at once. Wait a minute.');
     }
-    requestReset(this.db, fixedAddress(this.config), this.sendEmail, body.email).catch((error: unknown) =>
+    requestReset(this.db, mail, body.email).catch((error: unknown) =>
       console.error('A reset link could not be made:', (error as { code?: string }).code ?? 'unknown reason')
     );
   }
@@ -151,12 +173,13 @@ export class AccessController {
   }
 
   @Post('invites')
-  invite(
+  async invite(
     @CurrentActor() actor: Actor,
     @OpenedAt() address: string,
     @Body(new input.Check(input.inviteInput)) body: z.infer<typeof input.inviteInput>
   ): Promise<CreatedLink> {
-    return sendInvite(this.db, actor, address, this.sendEmail, body);
+    const mail = await this.loadMail();
+    return sendInvite(this.db, actor, body.email && mail ? mail.appUrl : address, mail?.send ?? null, body);
   }
 
   @Get('contacts')
@@ -190,12 +213,13 @@ export class AccessController {
   }
 
   @Post('reset-links')
-  resetLink(
+  async resetLink(
     @CurrentActor() actor: Actor,
     @OpenedAt() address: string,
     @Body(new input.Check(input.resetLinkInput)) body: z.infer<typeof input.resetLinkInput>
   ): Promise<CreatedLink> {
-    return sendResetLink(this.db, actor, address, this.sendEmail, body.email);
+    const mail = await this.loadMail();
+    return sendResetLink(this.db, actor, mail?.appUrl ?? address, mail?.send ?? null, body.email);
   }
 
   @BeforeOwnPassword()

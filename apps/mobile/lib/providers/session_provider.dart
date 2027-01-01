@@ -1,9 +1,12 @@
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:richebutler/api/api.dart';
+import 'package:richebutler/api/home_address.dart';
 import 'package:richebutler/api/request_failure.dart';
 import 'package:richebutler/api/server_address.dart';
 import 'package:richebutler/providers/look_provider.dart';
+import 'package:richebutler/providers/phone_files_provider.dart';
 import 'package:richebutler/services/auth_service.dart';
 import 'package:richebutler/services/server_service.dart';
 import 'package:richebutler_api/api.dart' show Me;
@@ -62,18 +65,19 @@ class SessionNotifier extends AsyncNotifier<Session> {
   Future<Session> build() async {
     final saved = await ref.read(storageProvider).readServer();
     if (saved == null) return const NoServer();
-    final api = _open(saved.address, saved.cookies);
+    final api = _open(saved.address, saved.cookies, saved.home);
     return saved.cookies.isEmpty ? SignedOut(api) : _whoIsHere(api);
   }
 
-  Api _open(ServerAddress address, Map<String, String> cookies) {
+  Api _open(ServerAddress address, Map<String, String> cookies, [HomeAddress? home]) {
     final storage = ref.read(storageProvider);
     late final Api api;
     api = Api(
       address: address,
       cookies: cookies,
+      home: home,
       http: ref.read(httpProvider)(),
-      onCookies: (cookies) => storage.writeServer(address, cookies),
+      onCookies: (cookies) => storage.writeServer(address, cookies, home: api.route.home),
       onSignedOut: () {
         // Only the one in use. An answer that comes late must not sign out someone who just signed in.
         if (state.value case SignedIn(api: final current) when identical(current, api)) {
@@ -82,6 +86,9 @@ class SessionNotifier extends AsyncNotifier<Session> {
       },
     );
     ref.onDispose(api.close);
+    // While the app was away, the phone may have been carried into another network.
+    final listener = AppLifecycleListener(onResume: api.route.recheck);
+    ref.onDispose(listener.dispose);
     return api;
   }
 
@@ -114,6 +121,22 @@ class SessionNotifier extends AsyncNotifier<Session> {
     state = AsyncData(await _whoIsHere(session.api));
   }
 
+  /// For a login an admin made. Everything opens after that.
+  Future<void> chooseOwnPassword(String given, String own) async {
+    final session = _connected;
+    await _auth(session).changePassword(given, own);
+    state = AsyncData(await _whoIsHere(session.api));
+  }
+
+  /// Asks again who is here, after someone joined or left a space. The session stays the same, and so do the open pages.
+  Future<void> refresh() async {
+    final session = state.value;
+    if (session is! SignedIn) return;
+    final me = await _auth(session).me();
+    // They may have signed out in the meantime.
+    if (identical(state.value, session)) state = AsyncData(SignedIn(session.api, me));
+  }
+
   /// Back from the second step or from a session that is not usable yet.
   void startOver() => state = AsyncData(SignedOut(_connected.api));
 
@@ -121,7 +144,22 @@ class SessionNotifier extends AsyncNotifier<Session> {
   Future<void> signOut() async {
     final session = _connected;
     await _auth(session).signOut();
+    await ref.read(phoneFilesProvider).forgetOpened();
     state = AsyncData(SignedOut(session.api));
+  }
+
+  /// Uses a second address whenever the server answers there, which is in the home network.
+  Future<void> addHome(String typed) async {
+    final SignedIn(:api, :me) = state.requireValue as SignedIn;
+    await _keepHome(api, await ServerService(ref.read(httpProvider)).findAtHome(typed, api, me.id));
+  }
+
+  Future<void> removeHome() => _keepHome(_connected.api, null);
+
+  Future<void> _keepHome(Api api, HomeAddress? home) async {
+    await ref.read(storageProvider).writeServer(api.address, api.cookies, home: home);
+    api.route.home = home;
+    if (home != null) await api.route.pick();
   }
 
   Future<void> forgetServer() async {

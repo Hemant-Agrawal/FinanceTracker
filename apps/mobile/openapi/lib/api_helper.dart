@@ -73,11 +73,80 @@ String parameterToString(dynamic value) {
   if (value is AddedBy) {
     return AddedByTypeTransformer().encode(value).toString();
   }
+  if (value is AiAccess) {
+    return AiAccessTypeTransformer().encode(value).toString();
+  }
+  if (value is AiRequestStatus) {
+    return AiRequestStatusTypeTransformer().encode(value).toString();
+  }
+  if (value is ApiAccess) {
+    return ApiAccessTypeTransformer().encode(value).toString();
+  }
+  if (value is AssetKind) {
+    return AssetKindTypeTransformer().encode(value).toString();
+  }
+  if (value is BankFindingKind) {
+    return BankFindingKindTypeTransformer().encode(value).toString();
+  }
   if (value is BillKind) {
     return BillKindTypeTransformer().encode(value).toString();
   }
+  if (value is Broker) {
+    return BrokerTypeTransformer().encode(value).toString();
+  }
+  if (value is CardGoalKind) {
+    return CardGoalKindTypeTransformer().encode(value).toString();
+  }
+  if (value is CardGoalPeriod) {
+    return CardGoalPeriodTypeTransformer().encode(value).toString();
+  }
+  if (value is CardGroup) {
+    return CardGroupTypeTransformer().encode(value).toString();
+  }
+  if (value is CardLook) {
+    return CardLookTypeTransformer().encode(value).toString();
+  }
+  if (value is CardMeasure) {
+    return CardMeasureTypeTransformer().encode(value).toString();
+  }
+  if (value is CardSource) {
+    return CardSourceTypeTransformer().encode(value).toString();
+  }
+  if (value is CardSplit) {
+    return CardSplitTypeTransformer().encode(value).toString();
+  }
+  if (value is CardType) {
+    return CardTypeTypeTransformer().encode(value).toString();
+  }
+  if (value is CardUnit) {
+    return CardUnitTypeTransformer().encode(value).toString();
+  }
   if (value is CategoryKind) {
     return CategoryKindTypeTransformer().encode(value).toString();
+  }
+  if (value is ChangedVia) {
+    return ChangedViaTypeTransformer().encode(value).toString();
+  }
+  if (value is ChartRange) {
+    return ChartRangeTypeTransformer().encode(value).toString();
+  }
+  if (value is CurrencyCode) {
+    return CurrencyCodeTypeTransformer().encode(value).toString();
+  }
+  if (value is DashboardPeriod) {
+    return DashboardPeriodTypeTransformer().encode(value).toString();
+  }
+  if (value is DashboardSpacing) {
+    return DashboardSpacingTypeTransformer().encode(value).toString();
+  }
+  if (value is DashboardWidth) {
+    return DashboardWidthTypeTransformer().encode(value).toString();
+  }
+  if (value is DateOrder) {
+    return DateOrderTypeTransformer().encode(value).toString();
+  }
+  if (value is DematStatus) {
+    return DematStatusTypeTransformer().encode(value).toString();
   }
   if (value is EntryType) {
     return EntryTypeTypeTransformer().encode(value).toString();
@@ -85,17 +154,89 @@ String parameterToString(dynamic value) {
   if (value is EntryTypeFilter) {
     return EntryTypeFilterTypeTransformer().encode(value).toString();
   }
+  if (value is ExpectedKind) {
+    return ExpectedKindTypeTransformer().encode(value).toString();
+  }
+  if (value is Frequency) {
+    return FrequencyTypeTransformer().encode(value).toString();
+  }
+  if (value is GmailProblem) {
+    return GmailProblemTypeTransformer().encode(value).toString();
+  }
+  if (value is GroupKind) {
+    return GroupKindTypeTransformer().encode(value).toString();
+  }
+  if (value is HandoverState) {
+    return HandoverStateTypeTransformer().encode(value).toString();
+  }
+  if (value is HoldingEntryType) {
+    return HoldingEntryTypeTypeTransformer().encode(value).toString();
+  }
+  if (value is HoldingKind) {
+    return HoldingKindTypeTransformer().encode(value).toString();
+  }
+  if (value is ImportAction) {
+    return ImportActionTypeTransformer().encode(value).toString();
+  }
+  if (value is ImportStatus) {
+    return ImportStatusTypeTransformer().encode(value).toString();
+  }
+  if (value is LinkKind) {
+    return LinkKindTypeTransformer().encode(value).toString();
+  }
   if (value is LoanPaymentKind) {
     return LoanPaymentKindTypeTransformer().encode(value).toString();
   }
+  if (value is MailedStatus) {
+    return MailedStatusTypeTransformer().encode(value).toString();
+  }
+  if (value is MessageDoubt) {
+    return MessageDoubtTypeTransformer().encode(value).toString();
+  }
+  if (value is MilestoneKind) {
+    return MilestoneKindTypeTransformer().encode(value).toString();
+  }
+  if (value is MoneyDirection) {
+    return MoneyDirectionTypeTransformer().encode(value).toString();
+  }
+  if (value is NetWorthKey) {
+    return NetWorthKeyTypeTransformer().encode(value).toString();
+  }
+  if (value is NewAccountKind) {
+    return NewAccountKindTypeTransformer().encode(value).toString();
+  }
+  if (value is NewWalletKind) {
+    return NewWalletKindTypeTransformer().encode(value).toString();
+  }
   if (value is NotificationCategory) {
     return NotificationCategoryTypeTransformer().encode(value).toString();
+  }
+  if (value is OwnMoneyState) {
+    return OwnMoneyStateTypeTransformer().encode(value).toString();
+  }
+  if (value is PaymentStatus) {
+    return PaymentStatusTypeTransformer().encode(value).toString();
+  }
+  if (value is PrepaymentKeep) {
+    return PrepaymentKeepTypeTransformer().encode(value).toString();
+  }
+  if (value is ReadingStatus) {
+    return ReadingStatusTypeTransformer().encode(value).toString();
+  }
+  if (value is ReportPeriod) {
+    return ReportPeriodTypeTransformer().encode(value).toString();
+  }
+  if (value is RewardEntryKind) {
+    return RewardEntryKindTypeTransformer().encode(value).toString();
   }
   if (value is RewardKind) {
     return RewardKindTypeTransformer().encode(value).toString();
   }
   if (value is ServerRole) {
     return ServerRoleTypeTransformer().encode(value).toString();
+  }
+  if (value is SharedEntryKind) {
+    return SharedEntryKindTypeTransformer().encode(value).toString();
   }
   if (value is SortDirection) {
     return SortDirectionTypeTransformer().encode(value).toString();
@@ -109,11 +250,26 @@ String parameterToString(dynamic value) {
   if (value is SpaceRole) {
     return SpaceRoleTypeTransformer().encode(value).toString();
   }
+  if (value is StatementDoubt) {
+    return StatementDoubtTypeTransformer().encode(value).toString();
+  }
+  if (value is TaxKind) {
+    return TaxKindTypeTransformer().encode(value).toString();
+  }
   if (value is TransactionMark) {
     return TransactionMarkTypeTransformer().encode(value).toString();
   }
   if (value is TransactionType) {
     return TransactionTypeTypeTransformer().encode(value).toString();
+  }
+  if (value is VaultAction) {
+    return VaultActionTypeTransformer().encode(value).toString();
+  }
+  if (value is VaultKind) {
+    return VaultKindTypeTransformer().encode(value).toString();
+  }
+  if (value is WorthOf) {
+    return WorthOfTypeTransformer().encode(value).toString();
   }
   return value.toString();
 }

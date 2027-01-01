@@ -38,7 +38,9 @@ class ServerStatus {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'needsSetup'] = this.needsSetup;
+
     json[r'emailReady'] = this.emailReady;
     return json;
   }

@@ -1,0 +1,84 @@
+# Pushing a tag such as android-v0.1.0 tests the code, and publishes the Android app for download. The server has its
+# own version and tags such as v0.2.0, so neither starts the release of the other.
+# Needs the secrets ANDROID_KEY and ANDROID_KEY_PASSWORD, see apps/mobile/README.md.
+name: Android release
+on:
+  push:
+    tags: ['android-v*']
+
+permissions:
+  contents: read
+
+# Two at once could leave the older one as the newest.
+concurrency:
+  group: android-release
+
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      FLUTTER_VERSION: 3.50.4
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag must match the version of the app, and the changelog must say what is new
+        run: |
+          version="${GITHUB_REF_NAME#android-v}"
+          grep -qE "^version: ${version//./\\.}(\+[0-9]+)?$" pubspec.yaml
+          grep -qxF "## $version" CHANGELOG.md
+          awk -v version="## $version" '$0 == version { found = 1; next } /^## / { found = 0 } found' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Get Flutter
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Build and sign the app
+        env:
+          ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_FILE: ${{ runner.temp }}/richebutler.p12
+        run: |
+          test -n "$ANDROID_KEY" || { echo "The secret ANDROID_KEY is missing, see apps/mobile/README.md."; exit 1; }
+          trap 'rm -f "$ANDROID_KEY_FILE"' EXIT
+          echo "$ANDROID_KEY" | base64 --decode > "$ANDROID_KEY_FILE"
+          mkdir "$RUNNER_TEMP/release"
+          tool/build-apk.sh "$RUNNER_TEMP/release/richebutler.apk"
+      # Phones refuse an update with another key or a lower number. People would have to delete the app first.
+      - name: Phones with the last version must accept this one
+        run: |
+          if gh release view android-latest > /dev/null 2>&1; then
+            gh release download android-latest --pattern richebutler.apk --dir "$RUNNER_TEMP/last"
+            tool/check-update.sh "$RUNNER_TEMP/last/richebutler.apk" "$RUNNER_TEMP/release/richebutler.apk"
+          fi
+      # Never the latest one of GitHub. That is always the server, because install.sh is downloaded from there.
+      - name: Publish it
+        run: |
+          version="${GITHUB_REF_NAME#android-v}"
+          # gh only works inside the repository, and the name in the checksum has to stand without a folder.
+          files="$RUNNER_TEMP/release"
+          (cd "$files" && sha256sum richebutler.apk > richebutler.apk.sha256)
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" "$files"/* --verify-tag --latest=false \
+              --title "Android app $version" --notes-file "$RUNNER_TEMP/notes.md"
+          # Always holds the newest app, so its address can stand in the app and the guide. Its tag stands on the
+          # default branch, because this token may not put one on a commit with other workflows.
+          gh release view android-latest > /dev/null 2>&1 ||
+            gh release create android-latest --latest=false \
+              --title "Android app, newest version" --notes "The newest Android app."
+          gh release upload android-latest "$files"/* --clobber
+          gh release edit android-latest --latest=false \
+            --notes "This is version $version. [What is new]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$GITHUB_REF_NAME)"
