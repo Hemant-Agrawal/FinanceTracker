@@ -556,7 +556,7 @@ class ImportsApi {
 
   /// The funds in a CAS, and what of it is new
   ///
-  /// `rows` are the lines of the PDF, without personal details. Nothing is saved.
+  /// `rows` are the lines of the PDF, without personal details. Funds go into `accountId`, or into `newAccount`, which the import then makes. Nothing is saved.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -593,7 +593,7 @@ class ImportsApi {
 
   /// The funds in a CAS, and what of it is new
   ///
-  /// `rows` are the lines of the PDF, without personal details. Nothing is saved.
+  /// `rows` are the lines of the PDF, without personal details. Funds go into `accountId`, or into `newAccount`, which the import then makes. Nothing is saved.
   ///
   /// Parameters:
   ///

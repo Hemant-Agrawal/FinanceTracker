@@ -666,6 +666,8 @@ class ApiClient {
           return NewMemberInput.fromJson(value);
         case 'NewMessageKey':
           return NewMessageKey.fromJson(value);
+        case 'NewPlaceInput':
+          return NewPlaceInput.fromJson(value);
         case 'NewSpaceInput':
           return NewSpaceInput.fromJson(value);
         case 'NewTransactionInput':

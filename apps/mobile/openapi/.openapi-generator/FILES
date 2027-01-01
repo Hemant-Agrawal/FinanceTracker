@@ -269,6 +269,7 @@ lib/model/new_api_key.dart
 lib/model/new_goal_input.dart
 lib/model/new_member_input.dart
 lib/model/new_message_key.dart
+lib/model/new_place_input.dart
 lib/model/new_space_input.dart
 lib/model/new_transaction_input.dart
 lib/model/new_wallet_account_input.dart

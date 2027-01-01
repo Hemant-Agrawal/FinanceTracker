@@ -49,7 +49,7 @@ class BrokersPage extends ConsumerWidget {
             child: Message(
               icon: LucideIcons.plug,
               title: texts.noBroker,
-              text: texts.brokerOwnAccount,
+              text: texts.noBrokerText,
               action: FilledButton(onPressed: connect, child: Text(texts.connectBroker)),
             ),
           )

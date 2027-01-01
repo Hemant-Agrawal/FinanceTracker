@@ -4,6 +4,11 @@ What people notice in each version. The release takes its notes from here, and t
 
 ## Unreleased
 
+### Changed
+
+- **Investments need no account any more:** import a CAS, trades or a demat statement, connect a broker, or add a stock or SIP, and the app makes what it needs. Accounts you added yourself stay as they are.
+- **Accounts:** the row **Others** now shows your investments by category, such as mutual funds, stocks, deposits and gold, each with its total.
+
 ## 0.3.11
 
 ### New

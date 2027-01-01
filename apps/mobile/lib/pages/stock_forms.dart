@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/providers/changes_provider.dart';
@@ -11,10 +10,10 @@ import 'package:richebutler/utils/wealth_look.dart';
 import 'package:richebutler/widgets/filter_pill.dart';
 import 'package:richebutler/widgets/form_page.dart';
 import 'package:richebutler/widgets/form_tiles.dart';
-import 'package:richebutler/widgets/parts.dart';
+import 'package:richebutler/widgets/investment_place.dart';
 import 'package:richebutler/widgets/wealth_parts.dart';
 import 'package:richebutler_api/api.dart'
-    show Account, AccountHolds, AccountKind, HandEntryInput, HandTarget, Holding, PriceInput, PricesInput;
+    show Account, AccountHolds, HandEntryInput, HandTarget, Holding, PriceInput, PricesInput;
 
 /// The names are those of the server.
 enum _Trade { buy, sell, split, bonus, payout }
@@ -213,7 +212,7 @@ class NewStockForm extends ConsumerStatefulWidget {
 class _NewStockFormState extends ConsumerState<NewStockForm> with Sending {
   final _draft = _TradeDraft();
   final _symbol = TextEditingController();
-  String? _accountId;
+  Account? _account;
 
   @override
   void dispose() {
@@ -227,7 +226,7 @@ class _NewStockFormState extends ConsumerState<NewStockForm> with Sending {
       final symbol = _symbol.text.trim();
       if (symbol.isEmpty) throw FormProblem(texts.nameMissing);
       final entry = _draft.read(texts);
-      final target = HandTarget(accountId: account.id, symbol: symbol);
+      final target = HandTarget(accountId: account.placeId, newAccount: account.newPlace, symbol: symbol);
       return ref.read(changesProvider).wealth((service) => service.addTrade(target, entry));
     });
     if (isAdded && mounted) navigator.pop(true);
@@ -237,47 +236,35 @@ class _NewStockFormState extends ConsumerState<NewStockForm> with Sending {
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
     final accounts = ref.watch(accountsProvider);
-    final usable = [
-      for (final account in accounts.value ?? const <Account>[])
-        if (account.canEdit &&
-            account.kind == AccountKind.investment &&
-            (account.holds == null || account.holds == AccountHolds.stock))
-          account,
-    ];
-    final account = usable.where((account) => account.id == _accountId).firstOrNull ?? usable.firstOrNull;
+    final places = placesFor(ref, accounts.value, AccountHolds.stock, texts.stocksAccount);
+    final account =
+        _account ??
+        places.where((place) => place.holds != null && place is! NewAccount).firstOrNull ??
+        soleBeginning(places);
     return FormPage(
       title: texts.addStockByHand,
       action: texts.add,
       isBusy: isBusy,
       failure: failure ?? (accounts.hasValue ? null : accounts.error),
       onSave: account == null ? null : () => _save(texts, account),
-      children: account == null
-          ? [
-              if (accounts.hasValue)
-                Message(
-                  icon: LucideIcons.chartCandlestick,
-                  title: texts.investmentFirst,
-                  text: texts.investmentFirstText,
-                ),
-            ]
-          : [
-              AccountTile(
-                label: texts.investmentAccount,
-                account: account,
-                accounts: usable,
-                onChosen: (id) => setState(() => _accountId = id),
-              ),
-              Text(texts.investmentAccountHint, style: context.styles.bodySmall),
-              WordField(
-                key: const Key('symbol'),
-                label: texts.symbol,
-                controller: _symbol,
-                maxLength: 50,
-                example: 'INFY',
-                hint: texts.symbolHint,
-              ),
-              ..._draft.fields(context, setState),
-            ],
+      children: [
+        PlaceTile(
+          label: texts.investmentAccount,
+          hint: texts.investmentAccountHint,
+          place: account,
+          places: places,
+          onChosen: (place) => setState(() => _account = place),
+        ),
+        WordField(
+          key: const Key('symbol'),
+          label: texts.symbol,
+          controller: _symbol,
+          maxLength: 50,
+          example: 'INFY',
+          hint: texts.symbolHint,
+        ),
+        ..._draft.fields(context, setState),
+      ],
     );
   }
 }

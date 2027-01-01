@@ -114,9 +114,10 @@ export function TradesPage() {
                 label={t('Choose file')}
                 accept={TABLE_FILES}
                 busy={reading}
+                disabled={!place}
                 onPick={picked => void openFile(picked)}
               />
-              <Button onClick={() => setAdding(true)}>
+              <Button disabled={!place} onClick={() => setAdding(true)}>
                 <Plus size={16} />
                 {t('Add a stock by hand')}
               </Button>

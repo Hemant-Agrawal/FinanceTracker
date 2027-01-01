@@ -13,12 +13,27 @@ part of openapi.api;
 class DematInput {
   /// Returns a new [DematInput] instance.
   DematInput({
-    required this.accountId,
+    this.accountId,
+    this.newAccount,
     this.rows = const [],
     required this.ending,
   });
 
-  String accountId;
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? accountId;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  NewPlaceInput? newAccount;
 
   List<String> rows;
 
@@ -29,21 +44,29 @@ class DematInput {
       identical(this, other) ||
       other is DematInput &&
           other.accountId == accountId &&
+          other.newAccount == newAccount &&
           _deepEquality.equals(other.rows, rows) &&
           other.ending == ending;
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
-      (accountId.hashCode) + (rows.hashCode) + (ending.hashCode);
+      (accountId == null ? 0 : accountId!.hashCode) +
+      (newAccount == null ? 0 : newAccount!.hashCode) +
+      (rows.hashCode) +
+      (ending.hashCode);
 
   @override
-  String toString() => 'DematInput[accountId=$accountId, rows=$rows, ending=$ending]';
+  String toString() => 'DematInput[accountId=$accountId, newAccount=$newAccount, rows=$rows, ending=$ending]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
-
-    json[r'accountId'] = this.accountId;
+    if (this.accountId != null) {
+      json[r'accountId'] = this.accountId;
+    }
+    if (this.newAccount != null) {
+      json[r'newAccount'] = this.newAccount;
+    }
 
     json[r'rows'] = this.rows;
 
@@ -62,8 +85,6 @@ class DematInput {
       // Note 1: the values aren't checked for validity beyond being non-null.
       // Note 2: this code is stripped in release mode!
       assert(() {
-        assert(json.containsKey(r'accountId'), 'Required key "DematInput[accountId]" is missing from JSON.');
-        assert(json[r'accountId'] != null, 'Required key "DematInput[accountId]" has a null value in JSON.');
         assert(json.containsKey(r'rows'), 'Required key "DematInput[rows]" is missing from JSON.');
         assert(json[r'rows'] != null, 'Required key "DematInput[rows]" has a null value in JSON.');
         assert(json.containsKey(r'ending'), 'Required key "DematInput[ending]" is missing from JSON.');
@@ -72,7 +93,8 @@ class DematInput {
       }());
 
       return DematInput(
-        accountId: mapValueOfType<String>(json, r'accountId')!,
+        accountId: mapValueOfType<String>(json, r'accountId'),
+        newAccount: NewPlaceInput.fromJson(json[r'newAccount']),
         rows: json[r'rows'] is Iterable ? (json[r'rows'] as Iterable).cast<String>().toList(growable: false) : const [],
         ending: mapValueOfType<String>(json, r'ending')!,
       );
@@ -131,7 +153,6 @@ class DematInput {
 
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
-    'accountId',
     'rows',
     'ending',
   };
