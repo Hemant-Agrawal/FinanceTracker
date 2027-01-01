@@ -460,6 +460,55 @@ void main() {
     await _shoot(tester, 'tablet-add');
   });
 
+  testWidgets('goes straight to the server in the home network, and only after it showed who it is', (tester) async {
+    final server = FakeServer(origin: 'https://money.example.com');
+    await _home(tester, server);
+    await tester.tap(find.byType(OwnAvatar).last);
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'menu');
+    await _tap(tester, 'Home network');
+    Future<void> save(String address, String answer) async {
+      await tester.enterText(find.byType(TextField), address);
+      await _tap(tester, 'Save');
+      expect(find.textContaining(answer), findsOneWidget, reason: answer);
+    }
+
+    await save('money.example.com', 'already uses this address');
+    await save('192.168.1.20:7227', 'No server answers');
+    server
+      ..isAtHome = true
+      ..isStranger = true;
+    await save('192.168.1.20:7227', 'not your server');
+    await _shoot(tester, 'home-network-wrong');
+    server.knowsHome = false;
+    await save('192.168.1.20:7227', 'newer version');
+    server
+      ..knowsHome = true
+      ..isStranger = false;
+    expect(server.atHome.where((request) => request.headers.containsKey('cookie')), isEmpty);
+    await save('192.168.1.20:7227', 'Connected in your home network');
+    await _shoot(tester, 'home-network');
+
+    // Opened again later, at home and somewhere else.
+    for (final isAtHome in [true, false]) {
+      await tester.pumpWidget(const SizedBox());
+      server
+        ..isAtHome = isAtHome
+        ..requests.clear();
+      await _open(tester, server);
+      expect(find.byType(HomePage), findsOneWidget);
+      final used = server.requests.lastWhere((request) => request.url.path == '/api/me').url.origin;
+      expect(used, isAtHome ? server.homeOrigin : server.origin);
+    }
+
+    server.isSessionOver = true;
+    await tester.tap(find.byType(OwnAvatar).last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Connected through https://money.example.com'), findsOneWidget);
+    await _tap(tester, 'Log out');
+    expect(find.textContaining('password goes to http://192.168.1.20:7227'), findsOneWidget);
+  });
+
   testWidgets('hides every amount when asked to', (tester) async {
     await _home(tester, FakeServer());
     await tester.tap(find.byTooltip('Hide amounts'));

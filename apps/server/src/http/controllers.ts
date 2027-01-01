@@ -23,6 +23,8 @@ import type {
   Contact,
   CreatedLink,
   Currency,
+  HomeKey,
+  HomeProof,
   Invitation,
   LinkInfo,
   Me,
@@ -40,6 +42,7 @@ import type { Request, Response } from 'express';
 import { hashPassword } from 'better-auth/crypto';
 import type { z } from 'zod';
 import type { BackupService } from '@/backup/service';
+import type { Config } from '@/config';
 import * as access from '@/core/access';
 import { requestReset, sendInvite, sendResetLink } from '@/core/access-emails';
 import * as categories from '@/core/categories';
@@ -51,6 +54,7 @@ import { updateEntry } from '@/core/edit';
 import { exportEverything, exportTransactions } from '@/core/export';
 import { CoreError } from '@/core/errors';
 import { readFeatures } from '@/core/features';
+import { homeKey, homeProof, isFromHome } from '@/core/home-network';
 import * as invitations from '@/core/invitations';
 import { addForFamily, addTransaction, shareWithFamily, takeBackFromFamily } from '@/core/moves';
 import { withRewards } from '@/core/rewards';
@@ -61,12 +65,13 @@ import * as spaces from '@/core/spaces';
 import { getToday } from '@/core/today';
 import type { Database } from '@/db/client';
 import { authUser } from '@/db/schema';
+import { addressOf, passedAddresses } from '@/http/address';
 import { BeforeOwnPassword, CurrentActor, OpenedAt, Public } from '@/http/guards';
 import * as input from '@/http/input';
 import { Limiter, visitorOf } from '@/http/limits';
 import { sendFile } from '@/http/tags-controller';
 import { setReminderSettings } from '@/reminders';
-import { BACKUPS, DATABASE, LOAD_MAIL } from '@/http/tokens';
+import { BACKUPS, CONFIG, DATABASE, LOAD_MAIL } from '@/http/tokens';
 import { version } from '../../package.json';
 
 const Id = (name: string) => Param(name, new input.Check(input.uuid));
@@ -79,6 +84,7 @@ export class AccessController {
 
   constructor(
     @Inject(DATABASE) private readonly db: Database,
+    @Inject(CONFIG) private readonly config: Config,
     @Inject(LOAD_MAIL) private readonly loadMail: LoadMail
   ) {}
 
@@ -86,6 +92,24 @@ export class AccessController {
   @Get('status')
   async status(): Promise<ServerStatus> {
     return { needsSetup: await access.needsSetup(this.db), emailReady: (await this.loadMail()) !== null };
+  }
+
+  @Public()
+  @Get('home-proof')
+  homeProof(
+    @Req() { socket, headers }: Request,
+    @Query(new input.Check(input.homeProofQuery)) { user, nonce }: z.infer<typeof input.homeProofQuery>
+  ): HomeProof {
+    if (!isFromHome(passedAddresses(socket.remoteAddress, headers))) {
+      throw new CoreError('forbidden', 'This only works inside your home network.');
+    }
+    const origin = new URL(addressOf(this.config, headers.host)).origin;
+    return { origin, proof: homeProof(this.config.APP_SECRET, user, nonce, origin) };
+  }
+
+  @Get('home-key')
+  homeKey(@CurrentActor() actor: Actor): HomeKey {
+    return { key: homeKey(this.config.APP_SECRET, actor.userId) };
   }
 
   @Public()

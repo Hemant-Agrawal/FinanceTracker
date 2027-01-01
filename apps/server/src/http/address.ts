@@ -28,3 +28,12 @@ export function wrongOrigin(
   // Behind a proxy with https, cookies must be marked as secure, and only APP_URL tells the server so.
   return 'This address does not lead straight to the server. If it is the right one, set APP_URL to it on the server.';
 }
+
+/** Headers in which proxies and tunnels write who asked them. */
+const PASSED_ON = ['x-forwarded-for', 'x-real-ip', 'cf-connecting-ip', 'true-client-ip', 'forwarded'];
+
+/** Every address a request says it came through. A visitor can add some, but not take away what a proxy wrote. */
+export const passedAddresses = (direct: string | undefined, headers: IncomingHttpHeaders): string[] => [
+  direct ?? '',
+  ...PASSED_ON.flatMap(name => [headers[name] ?? []].flat()).flatMap(value => value.split(',')),
+];
