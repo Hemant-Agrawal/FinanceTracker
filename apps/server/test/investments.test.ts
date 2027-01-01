@@ -245,7 +245,7 @@ describe('importing a statement', () => {
     const { actor, preview, run, portfolio, balance } = await person('asha');
     expect(await preview(FULL)).toMatchObject({
       from: '2026-04-01',
-      schemes: [{ folio: '0001', newEntries: 8, value: 44_216_24, problem: null }],
+      schemes: [{ folio: '0001', newEntries: 8, before: null, after: 7_590_770, value: 44_216_24, problem: null }],
     });
     expect((await portfolio()).holdings).toEqual([]);
     expect(await run(FULL)).toMatchObject({ funds: 1, entries: 8 });
@@ -268,12 +268,15 @@ describe('importing a statement', () => {
   it('adds nothing twice, also when statements overlap', async () => {
     const { preview, run, portfolio } = await person('bala');
     await run([...HEAD('01-Apr-2026', '30-Jun-2026'), ...fund('0.000', [...APR, ...MAY], '591.233')]);
-    expect((await preview(FULL)).schemes[0]).toMatchObject({ newEntries: 4, problem: null });
+    const change = { before: 5_912_330, after: 7_590_770 };
+    expect((await preview(FULL)).schemes[0]).toMatchObject({ newEntries: 4, problem: null, ...change });
     await run(FULL);
     expect((await preview(FULL)).schemes[0]).toMatchObject({ newEntries: 0, problem: null });
     await run(FULL);
     // An old statement again, after newer lines are there.
-    await run([...HEAD('01-Apr-2026', '30-Jun-2026'), ...fund('0.000', [...APR, ...MAY], '591.233', '1.0000')]);
+    const old = [...HEAD('01-Apr-2026', '30-Jun-2026'), ...fund('0.000', [...APR, ...MAY], '591.233', '1.0000')];
+    expect((await preview(old)).schemes[0]).toMatchObject({ before: 7_590_770, after: 7_590_770, problem: null });
+    await run(old);
     const { holdings } = await portfolio();
     expect(holdings).toHaveLength(1);
     expect(holdings[0]).toMatchObject({ units: 7_590_770, price: 582_500, statementTo: '2026-12-24' });

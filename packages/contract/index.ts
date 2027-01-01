@@ -523,6 +523,10 @@ export interface WalletCheck {
     decimals: number;
     like: { date: Day; description: string };
   }[];
+  /** How many of the added ones go into each account of the file. Moved money counts in both. */
+  accounts?: { key: string; added: number }[];
+  /** Categories that would be made. */
+  newCategories?: string[];
 }
 
 /** Where files can be sent to be read by AI, once an admin set that up. */
@@ -1351,6 +1355,10 @@ export interface CasScheme {
   price: Price | null;
   value: Paise | null;
   newEntries: number;
+  /** Held here now. Empty for a fund that is not here yet, and not sent by servers up to 0.3.11. */
+  before?: Units | null;
+  /** Held here after the import. An older statement does not take away what was bought later. */
+  after?: Units;
   /** Why it cannot be imported. */
   problem: string | null;
 }
@@ -1405,6 +1413,8 @@ export interface TradePreview {
     isin: string | null;
     trades: number;
     newTrades: number;
+    /** Shares held now. Empty for a stock that is not here yet, and not sent by servers up to 0.3.11. */
+    before?: Units | null;
     /** Shares held after the import. */
     units: Units;
     problem: string | null;

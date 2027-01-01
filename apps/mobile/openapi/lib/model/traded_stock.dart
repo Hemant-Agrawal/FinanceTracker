@@ -18,6 +18,7 @@ class TradedStock {
     required this.isin,
     required this.trades,
     required this.newTrades,
+    this.before,
     required this.units,
     required this.problem,
   });
@@ -33,6 +34,9 @@ class TradedStock {
 
   int newTrades;
 
+  /// Held here now. Empty for a stock that is not here yet.
+  int? before;
+
   /// Held after the import, in ten-thousandths.
   int units;
 
@@ -47,6 +51,7 @@ class TradedStock {
           other.isin == isin &&
           other.trades == trades &&
           other.newTrades == newTrades &&
+          other.before == before &&
           other.units == units &&
           other.problem == problem;
 
@@ -58,12 +63,13 @@ class TradedStock {
       (isin == null ? 0 : isin!.hashCode) +
       (trades.hashCode) +
       (newTrades.hashCode) +
+      (before == null ? 0 : before!.hashCode) +
       (units.hashCode) +
       (problem == null ? 0 : problem!.hashCode);
 
   @override
   String toString() =>
-      'TradedStock[key=$key, symbol=$symbol, isin=$isin, trades=$trades, newTrades=$newTrades, units=$units, problem=$problem]';
+      'TradedStock[key=$key, symbol=$symbol, isin=$isin, trades=$trades, newTrades=$newTrades, before=$before, units=$units, problem=$problem]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -80,6 +86,9 @@ class TradedStock {
     json[r'trades'] = this.trades;
 
     json[r'newTrades'] = this.newTrades;
+    if (this.before != null) {
+      json[r'before'] = this.before;
+    }
 
     json[r'units'] = this.units;
     if (this.problem != null) {
@@ -122,6 +131,7 @@ class TradedStock {
         isin: mapValueOfType<String>(json, r'isin'),
         trades: mapValueOfType<int>(json, r'trades')!,
         newTrades: mapValueOfType<int>(json, r'newTrades')!,
+        before: mapValueOfType<int>(json, r'before'),
         units: mapValueOfType<int>(json, r'units')!,
         problem: mapValueOfType<String>(json, r'problem'),
       );

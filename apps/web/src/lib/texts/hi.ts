@@ -789,7 +789,6 @@ export default {
   'Add details': 'जानकारी जोड़ें',
   'Add expense': 'खर्च जोड़ें',
   'Add goal': 'लक्ष्य जोड़ें',
-  'Add investment': 'निवेश जोड़ें',
   'Add it as an expense': 'इसे खर्च के रूप में जोड़ें',
   'Add money without a connection': 'बिना इंटरनेट के भी एंट्री जोड़ें',
   'Add payment {v1}': 'पेमेंट {v1} जोड़ें',
@@ -1426,7 +1425,6 @@ export default {
     'Claude Console से मिलती है। पढ़ी जाने वाली हर फ़ाइल का वहाँ थोड़ा खर्च लगता है। कुंजी एन्क्रिप्ट करके रखी जाती है।',
   'From whom?': 'किससे?',
   'From your account': 'आपके किस खाते से',
-  'From your broker’s file, or by hand': 'आपके ब्रोकर की फ़ाइल से, या खुद लिखकर',
   'From your CAS, one PDF for all': 'आपके CAS से, सबके लिए एक ही PDF',
   fund: 'फ़ंड',
   'Fund prices': 'फ़ंड की कीमतें',
@@ -1434,7 +1432,6 @@ export default {
   'Fund prices come from your last statement. A server admin can turn on daily updates. ':
     'फ़ंड की कीमतें आपके पिछले स्टेटमेंट से हैं। सर्वर एडमिन रोज़ के अपडेट चालू कर सकता है। ',
   funds: 'फ़ंड',
-  'Funds in this statement': 'इस स्टेटमेंट के फ़ंड',
   'Funds need an account of their own, apart from shares.': 'फ़ंड के लिए शेयर से अलग, अपना खाता चाहिए।',
   'Give at least one person a part.': 'कम से कम एक व्यक्ति को हिस्सा दें।',
   'Give each rate a name.': 'हर दर को एक नाम दें।',
@@ -1470,7 +1467,6 @@ export default {
   'Have your NPS transaction statement as a PDF? It can fill this in.':
     'आपके पास NPS के लेन-देन स्टेटमेंट की PDF है? उससे यह अपने आप भर सकता है।',
   Height: 'ऊँचाई',
-  'Here {unitsText}, will be {unitsText2}': 'यहाँ {unitsText}, अब {unitsText2} हो जाएँगे',
   'Here {unitsText}. Not changed, because your trades say otherwise. Add what is missing there.':
     'यहाँ {unitsText}। बदला नहीं गया, क्योंकि आपके ट्रेड कुछ और बताते हैं। जो छूटा है उसे वहाँ जोड़ें।',
   Hidden: 'छिपी हुई',
@@ -2378,7 +2374,6 @@ export default {
   stocks: 'शेयर',
   Stocks: 'शेयर',
   'Stocks and ETFs': 'शेयर और ETF',
-  'Stocks in this file': 'इस फ़ाइल के शेयर',
   'Stop showing only': 'सिर्फ़ यह दिखाना बंद करें:',
   'Stored encrypted, and shown only when you ask.': 'एन्क्रिप्ट करके रखी जाती है, और सिर्फ़ आपके कहने पर दिखाई जाती है।',
   Studies: 'पढ़ाई',
@@ -3641,8 +3636,6 @@ export default {
   'Should these be added?': 'क्या इन्हें जोड़ें?',
   'It could not be confirmed who sent it. Compare the address with an earlier one first.':
     'भेजने वाला पक्का नहीं हो सका। पहले पता किसी पुराने ईमेल से मिलाएँ।',
-  'Choose once which account it goes into. The next one goes there by itself.':
-    'एक बार चुनें कि यह किस खाते में जाए। अगला अपने आप वहीं जाएगा।',
   'It has something that was not here before.': 'इसमें कुछ ऐसा है जो पहले यहाँ नहीं था।',
   'Something that is here is missing in it.': 'यहाँ मौजूद कोई चीज़ इसमें नहीं है।',
   'Its numbers do not fit what is here.': 'इसके आँकड़े यहाँ मौजूद जानकारी से मेल नहीं खाते।',
@@ -3868,4 +3861,25 @@ export default {
   'Changed the words of an email': 'एक ईमेल के शब्द बदले',
   Preview: 'पूर्वावलोकन',
   'With made-up names and links.': 'बनाए हुए नामों और लिंक के साथ।',
+  'From the file of your broker': 'आपके ब्रोकर की फ़ाइल से',
+  'EPF passbook or NPS statement': 'EPF पासबुक या NPS स्टेटमेंट',
+  'Reads the value from the PDF': 'PDF से कीमत पढ़ता है',
+  'What do you want to import?': 'आप क्या इंपोर्ट करना चाहते हैं?',
+  'You see what is new and what changes before anything is saved.':
+    'कुछ भी सेव होने से पहले आप देखते हैं कि क्या नया है और क्या बदलेगा।',
+  'Shares and funds': 'शेयर और फ़ंड',
+  'Mutual funds come from your CAS. Choose Import for that.': 'म्यूचुअल फ़ंड आपके CAS से आते हैं। इसके लिए “इंपोर्ट करें” चुनें।',
+  '{name} is {before} now, as of {day}. It will be {after}, as of {newDay}.':
+    '{name}: अभी {before}, {day} को। अब {after} हो जाएगा, {newDay} को।',
+  'No change': 'कोई बदलाव नहीं',
+  'Here {before}, will be {after} ({difference})': 'यहाँ {before}, अब {after} हो जाएँगे ({difference})',
+  'What will change': 'क्या बदलेगा',
+  'Already here': 'पहले से मौजूद',
+  'Left out': 'छोड़े गए',
+  'Balance of {name}: {before} now, {after} after the import.': '{name} का बैलेंस: अभी {before}, इंपोर्ट के बाद {after}।',
+  'Choose which account it goes into.': 'चुनें कि यह किस खाते में जाए।',
+  'It fits what is here. Open it to see what changes, then import it.':
+    'यह यहाँ मौजूद चीज़ों से मेल खाता है। इसे खोलकर देखें कि क्या बदलेगा, फिर इंपोर्ट करें।',
+  'From {name}': '{name} से',
+  'New categories: {names}': 'नई श्रेणियाँ: {names}',
 } satisfies Texts;

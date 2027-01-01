@@ -430,6 +430,7 @@ part 'model/vault_shares_input.dart';
 part 'model/waiting_message.dart';
 part 'model/wallet_account.dart';
 part 'model/wallet_account_input.dart';
+part 'model/wallet_added.dart';
 part 'model/wallet_category.dart';
 part 'model/wallet_category_input.dart';
 part 'model/wallet_check.dart';

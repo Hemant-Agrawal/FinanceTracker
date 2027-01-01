@@ -816,7 +816,6 @@ export default {
   'Add details': 'Ajouter les données',
   'Add expense': 'Ajouter une dépense',
   'Add goal': 'Ajouter un objectif',
-  'Add investment': 'Ajouter un placement',
   'Add it as an expense': 'L’ajouter comme dépense',
   'Add money without a connection': 'Saisir sans connexion',
   'Add payment {v1}': 'Ajouter le paiement {v1}',
@@ -1491,7 +1490,6 @@ export default {
     'Depuis la Claude Console. Chaque fichier lu y coûte un peu. Elle est stockée chiffrée.',
   'From whom?': 'À qui ?',
   'From your account': 'Depuis votre compte',
-  'From your broker’s file, or by hand': 'Depuis le fichier de votre courtier, ou à la main',
   'From your CAS, one PDF for all': 'Depuis votre CAS, un seul PDF pour tout',
   fund: 'fonds',
   'Fund prices': 'Prix des fonds',
@@ -1500,7 +1498,6 @@ export default {
   'Fund prices come from your last statement. A server admin can turn on daily updates. ':
     'Les prix des fonds viennent de votre dernier relevé. Un admin du serveur peut activer l’actualisation quotidienne. ',
   funds: 'fonds',
-  'Funds in this statement': 'Fonds de ce relevé',
   'Funds need an account of their own, apart from shares.':
     'Les fonds ont besoin de leur propre compte, séparé des actions.',
   'Give at least one person a part.': 'Donnez une part à au moins une personne.',
@@ -1538,7 +1535,6 @@ export default {
   'Have your NPS transaction statement as a PDF? It can fill this in.':
     'Vous avez votre relevé d’opérations NPS en PDF ? Il peut remplir ces champs.',
   Height: 'Hauteur',
-  'Here {unitsText}, will be {unitsText2}': 'Ici {unitsText}, passera à {unitsText2}',
   'Here {unitsText}. Not changed, because your trades say otherwise. Add what is missing there.':
     'Ici {unitsText}. Pas modifié, car vos ordres disent autre chose. Ajoutez-y ce qui manque.',
   Hidden: 'Masquée',
@@ -2472,7 +2468,6 @@ export default {
   stocks: 'actions',
   Stocks: 'Actions',
   'Stocks and ETFs': 'Actions et ETF',
-  'Stocks in this file': 'Actions de ce fichier',
   'Stop showing only': 'Ne plus afficher seulement',
   'Stored encrypted, and shown only when you ask.': 'Stockées chiffrées, et affichées seulement à votre demande.',
   Studies: 'Études',
@@ -3787,8 +3782,6 @@ export default {
   'Should these be added?': 'Faut-il les ajouter ?',
   'It could not be confirmed who sent it. Compare the address with an earlier one first.':
     'L’expéditeur n’a pas pu être confirmé. Comparez d’abord l’adresse avec une précédente.',
-  'Choose once which account it goes into. The next one goes there by itself.':
-    'Choisissez une fois le compte où il va. Le suivant ira là tout seul.',
   'It has something that was not here before.': 'Il contient quelque chose qui n’était pas ici avant.',
   'Something that is here is missing in it.': 'Il manque quelque chose qui est ici.',
   'Its numbers do not fit what is here.': 'Ses chiffres ne correspondent pas à ce qui est ici.',
@@ -4029,4 +4022,27 @@ export default {
   'Changed the words of an email': 'A changé le texte d’un e-mail',
   Preview: 'Aperçu',
   'With made-up names and links.': 'Avec des noms et des liens inventés.',
+  'From the file of your broker': 'Depuis le fichier de votre courtier',
+  'EPF passbook or NPS statement': 'Livret EPF ou relevé NPS',
+  'Reads the value from the PDF': 'Lit la valeur dans le PDF',
+  'What do you want to import?': 'Que voulez-vous importer ?',
+  'You see what is new and what changes before anything is saved.':
+    'Vous voyez ce qui est nouveau et ce qui change avant tout enregistrement.',
+  'Shares and funds': 'Actions et fonds',
+  'Mutual funds come from your CAS. Choose Import for that.':
+    'Les fonds viennent de votre CAS. Choisissez pour cela Importer.',
+  '{name} is {before} now, as of {day}. It will be {after}, as of {newDay}.':
+    '{name} : {before} actuellement, au {day}. Passera à {after}, au {newDay}.',
+  'No change': 'Aucun changement',
+  'Here {before}, will be {after} ({difference})': 'Ici {before}, passera à {after} ({difference})',
+  'What will change': 'Ce qui va changer',
+  'Already here': 'Déjà présent',
+  'Left out': 'Ignoré',
+  'Balance of {name}: {before} now, {after} after the import.':
+    'Solde de {name} : {before} actuellement, {after} après l’import.',
+  'Choose which account it goes into.': 'Choisissez le compte où il va.',
+  'It fits what is here. Open it to see what changes, then import it.':
+    'Il correspond à ce qui est ici. Ouvrez-le pour voir ce qui change, puis importez-le.',
+  'From {name}': 'De {name}',
+  'New categories: {names}': 'Nouvelles catégories : {names}',
 } satisfies Texts;

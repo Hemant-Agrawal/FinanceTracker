@@ -414,6 +414,7 @@ lib/model/vault_shares_input.dart
 lib/model/waiting_message.dart
 lib/model/wallet_account.dart
 lib/model/wallet_account_input.dart
+lib/model/wallet_added.dart
 lib/model/wallet_category.dart
 lib/model/wallet_category_input.dart
 lib/model/wallet_check.dart

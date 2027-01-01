@@ -19,6 +19,7 @@ import { isDemat } from '@/lib/demat-rows';
 import { readPdf } from '@/lib/open-pdf';
 import { usePassedFile } from '@/lib/passed-file';
 import { withoutPersonalDetails } from '@/lib/pdf-rows';
+import { changeOf, HoldingChanges, UnitsLine } from '@/pages/import-summary';
 import { PasswordHints, RememberPassword } from '@/pages/file-parts';
 import { KeepFile } from '@/pages/kept-files';
 import { NotFoundPage } from '@/pages/not-found';
@@ -284,18 +285,19 @@ function Review({ input, preview, account, onClose, onDone }: ReviewProps) {
           ))}
         </Section>
       )}
-      {ready.length > 0 && (
-        <Section title={t('Funds in this statement')}>
-          {ready.map(item => (
-            <SchemeRow
-              key={item.index}
-              item={item}
-              checked={chosen.has(item.index)}
-              onChange={() => toggle(item.index)}
-            />
-          ))}
-        </Section>
-      )}
+      <HoldingChanges
+        items={ready}
+        stuck={stuck.length}
+        changeOf={changeIn}
+        row={item => (
+          <SchemeRow
+            key={item.index}
+            item={item}
+            checked={chosen.has(item.index)}
+            onChange={() => toggle(item.index)}
+          />
+        )}
+      />
       <Problem error={run.error} />
       <div className="flex flex-wrap gap-2">
         <Button
@@ -311,6 +313,9 @@ function Review({ input, preview, account, onClose, onDone }: ReviewProps) {
   );
 }
 
+const changeIn = ({ before, after, units, newEntries }: CasScheme) =>
+  changeOf({ before, after: after ?? units, added: newEntries });
+
 function SchemeRow({ item, checked, onChange }: { item: CasScheme; checked: boolean; onChange: () => void }) {
   return (
     <label className="flex cursor-pointer items-center gap-3 px-4 py-2 hover:bg-hover">
@@ -323,6 +328,7 @@ function SchemeRow({ item, checked, onChange }: { item: CasScheme; checked: bool
             word: item.newEntries > 0 ? plural(item.newEntries, t('new line'), t('new lines')) : t('nothing new'),
           })}
         </span>
+        <UnitsLine before={item.before} after={item.after ?? item.units} unit={t('units')} />
       </span>
       {item.units > 0 && item.value !== null ? (
         <Amount value={item.value} className="shrink-0 font-semibold" />

@@ -2493,8 +2493,9 @@ export const OPERATIONS: Operation[] = [
     method: 'post',
     path: '/api/gmail/statements/{id}/read',
     tag: 'Mail',
-    summary: 'Import one when it fits what is here',
-    description: '`rows` are the lines of the PDF, without personal details. What does not fit waits for the person.',
+    summary: 'Say what is new, missing or odd in one',
+    description:
+      '`rows` are the lines of the PDF, without personal details. Nothing is imported: each statement waits until the person has seen what it changes.',
     body: input.dematRows,
     answer: answer.statementReading,
     status: 200,

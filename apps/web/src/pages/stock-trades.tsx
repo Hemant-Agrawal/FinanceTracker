@@ -1,5 +1,5 @@
 import type { Account, DateOrder, StockExtra, TradeMapping, TradePreview } from '@richebutler/contract';
-import { CircleCheck, FileUp, Plus, TriangleAlert } from 'lucide-react';
+import { CircleCheck, FileUp, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import {
@@ -14,10 +14,11 @@ import {
 import { formatFullDay } from '@/lib/date';
 import { openTable, TABLE_FILES } from '@/lib/open-table';
 import { PickFile } from '@/pages/file-parts';
+import { changeOf, HoldingChanges, UnitsLine } from '@/pages/import-summary';
 import { KeepFile } from '@/pages/kept-files';
 import { NotFoundPage } from '@/pages/not-found';
 import { PastHoldingImports } from '@/pages/past-holding-imports';
-import { EntryForm, NewStockForm } from '@/pages/stock-forms';
+import { EntryForm } from '@/pages/stock-forms';
 import { Button } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
 import { Problem, SelectField } from '@/ui/field';
@@ -48,7 +49,6 @@ export function TradesPage() {
   const [seen, setSeen] = useState<TradePreview>();
   const [problem, setProblem] = useState<string>();
   const [result, setResult] = useState<Done>();
-  const [adding, setAdding] = useState(false);
   const [reading, setReading] = useState(false);
   if (!features.investments) return <NotFoundPage />;
 
@@ -128,18 +128,12 @@ export function TradesPage() {
                 ))}
               </SelectField>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <PickFile
-                label={t('Choose file')}
-                accept={TABLE_FILES}
-                busy={reading}
-                onPick={picked => void openFile(picked)}
-              />
-              <Button onClick={() => setAdding(true)}>
-                <Plus size={16} />
-                {t('Add a stock by hand')}
-              </Button>
-            </div>
+            <PickFile
+              label={t('Choose file')}
+              accept={TABLE_FILES}
+              busy={reading}
+              onPick={picked => void openFile(picked)}
+            />
             <Problem error={problem} />
           </div>
         </Section>
@@ -176,9 +170,6 @@ export function TradesPage() {
         </>
       )}
       {!file && <PastHoldingImports title={t('Past imports')} items={past.data} />}
-      <Dialog title={t('Add a stock by hand')} open={adding} onOpenChange={setAdding}>
-        {account && <NewStockForm accountId={account.id} onDone={() => setAdding(false)} />}
-      </Dialog>
     </div>
   );
 }
@@ -250,8 +241,11 @@ function Review({ file, preview, account, isReading, isBroken, onChange, onDone 
         </Section>
       )}
       {ready.length > 0 && (
-        <Section title={t('Stocks in this file')}>
-          {ready.map(item => (
+        <HoldingChanges
+          items={ready}
+          stuck={stuck.length}
+          changeOf={({ before, units, newTrades }) => changeOf({ before, after: units, added: newTrades })}
+          row={item => (
             <label key={item.key} className="flex cursor-pointer items-center gap-3 px-4 py-2 hover:bg-hover">
               <input
                 type="checkbox"
@@ -268,13 +262,14 @@ function Review({ file, preview, account, isReading, isBroken, onChange, onDone 
                 <span className="block text-small text-muted">
                   {item.newTrades > 0 ? plural(item.newTrades, t('new trade'), t('new trades')) : t('nothing new')}
                 </span>
+                <UnitsLine before={item.before} after={item.units} unit={t('shares')} />
               </span>
               <span className="shrink-0 text-muted">
                 {item.units > 0 ? plural(item.units / 10_000, t('share'), t('shares')) : t('Sold')}
               </span>
             </label>
-          ))}
-        </Section>
+          )}
+        />
       )}
       <Problem error={run.error} />
       <div className="flex flex-wrap items-center gap-3">

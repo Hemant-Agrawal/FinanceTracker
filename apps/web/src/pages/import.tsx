@@ -43,6 +43,7 @@ import { toCsv } from '@/lib/spreadsheet';
 import { accountFor, passwordLabel, recognise, type Recognised, type StatementKind } from '@/lib/statement-kind';
 import { AiReading } from '@/pages/ai-reading';
 import { PasswordForm, PickFile } from '@/pages/file-parts';
+import { ImportSummary } from '@/pages/import-summary';
 import { KeepFile, OriginalButton } from '@/pages/kept-files';
 import { PassbookDialog } from '@/pages/passbook-dialog';
 import type { GivenPassbook } from '@/pages/passbook-fill';
@@ -892,8 +893,18 @@ function Review({ file, busy, account, accounts, preview, onDone }: ReviewProps)
   }
 
   const isAllIncluded = included.length === open.length;
+  const now = account.foreign?.amount ?? account.balance;
+  // With the balance kept, older rows are already part of it.
+  const moved = added.reduce((sum, row) => sum + (keepBalance && row.beforeBalance ? 0 : row.amount), 0);
   return (
     <>
+      <ImportSummary
+        counts={[
+          { label: t('New'), count: added.length },
+          { label: t('Already here'), count: imported + included.length - added.length },
+          { label: t('Left out'), count: preview.leftOut + open.length - included.length },
+        ]}
+      />
       <div className="rounded-card border border-line bg-surface">
         <p className="px-4 py-3">
           <strong>{rich('{rowsText} to check.', { rowsText: rowsText(open.length) })}</strong>{' '}
@@ -907,6 +918,17 @@ function Review({ file, busy, account, accounts, preview, onDone }: ReviewProps)
               })}
           </span>
         </p>
+        {added.length > 0 && (
+          <p className="border-t border-line px-4 py-3">
+            {rich('Balance of {name}: {before} now, {after} after the import.', {
+              name: account.name,
+              before: <Amount value={now} foreign={foreignOf(now)} format="total" className="font-semibold" />,
+              after: (
+                <Amount value={now + moved} foreign={foreignOf(now + moved)} format="total" className="font-semibold" />
+              ),
+            })}
+          </p>
+        )}
         {older.length > 0 && (
           <div className="border-t border-line">
             <SwitchRow

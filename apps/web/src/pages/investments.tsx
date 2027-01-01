@@ -1,12 +1,12 @@
 import type { Asset, Holding } from '@richebutler/contract';
-import { ChartCandlestick, Plus, TrendingUp } from 'lucide-react';
+import { ChartCandlestick, FileUp, Plus, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
 import { useAssets, useCurrentUser, usePortfolio } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
 import { formatFullDay } from '@/lib/date';
 import { t } from '@/lib/i18n';
 import { slugOf } from '@/lib/slug';
-import { AddWorth } from '@/pages/add-worth';
+import { AddWorth, ImportWorth } from '@/pages/add-worth';
 import { ASSET_KINDS, isLoan } from '@/pages/asset-parts';
 import { UnitCount } from '@/pages/holding-parts';
 import { useWorthChart } from '@/pages/worth-chart';
@@ -44,6 +44,7 @@ export function InvestmentsPage() {
   const [everyHolding, everyAsset] = [usePortfolio('all').data?.holdings, useAssets('all').data];
   const [pricing, setPricing] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
   if (!features.investments) return <NotFoundPage />;
 
   const error = portfolio.error ?? assets.error;
@@ -123,10 +124,16 @@ export function InvestmentsPage() {
         <div className="flex gap-2">
           {stocks.length > 0 && <Button onClick={() => setPricing(true)}>{t('Update prices')}</Button>}
           {canAdd && (
-            <Button look="main" onClick={() => setAdding(true)}>
-              <Plus size={16} />
-              {t('Add investment')}
-            </Button>
+            <>
+              <Button onClick={() => setImporting(true)}>
+                <FileUp size={16} />
+                {t('Import')}
+              </Button>
+              <Button look="main" onClick={() => setAdding(true)}>
+                <Plus size={16} />
+                {t('Add')}
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -205,7 +212,8 @@ export function InvestmentsPage() {
           </p>
         </>
       )}
-      <AddWorth open={adding} onClose={() => setAdding(false)} />
+      <AddWorth only="investments" open={adding} onClose={() => setAdding(false)} />
+      <ImportWorth open={importing} onClose={() => setImporting(false)} />
       <Dialog title={t('Update prices')} open={pricing} onOpenChange={setPricing}>
         <PricesForm stocks={stocks} onDone={() => setPricing(false)} />
       </Dialog>

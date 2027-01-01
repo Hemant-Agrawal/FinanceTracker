@@ -182,9 +182,13 @@ async function plan(db: Queryable, file: ParsedWallet, choices: WalletChoices, h
 /** Says what would be added with these choices. Nothing is saved. */
 export async function checkWallet(db: Database, actor: Actor, choices: WalletChoices): Promise<WalletCheck> {
   const { file } = await open(db, actor, choices.spaceId, choices.text);
-  const { rows, moves, known, similar } = await plan(db, file, choices, await accountsOf(db, choices.spaceId));
+  const here = await accountsOf(db, choices.spaceId);
+  const { rows, moves, known, similar } = await plan(db, file, choices, here);
   const units = [...rows.map(row => [row]), ...moves.map(move => [move.out, move.into])];
-  const result: WalletCheck = { added: 0, imported: 0, similar: [] };
+  const result = { added: 0, imported: 0, similar: [] as WalletCheck['similar'] };
+  const into = new Map(choices.accounts.flatMap(({ key, to }) => (to ? [[key, 0]] : [])));
+  const names = new Map(choices.categories.map(item => [item.key, item.name]));
+  const made = new Map<string, string>();
   for (const unit of units) {
     const match = unit.find(row => similar.has(row));
     if (unit.some(row => known.has(row))) result.imported++;
@@ -200,10 +204,21 @@ export async function checkWallet(db: Database, actor: Actor, choices: WalletCho
         decimals: decimalsOf(currency),
         like: similar.get(match)!,
       });
-    } else result.added++;
+    } else {
+      result.added++;
+      for (const row of unit) into.set(row.account, (into.get(row.account) ?? 0) + 1);
+      const [row, name] = [unit[0]!, names.get(categoryKey(unit[0]!))];
+      const isCategory = unit.length === 1 && name;
+      if (isCategory && !here.some(item => item.kind === kindOf(row) && sameName(item.name, name)))
+        made.set(`${kindOf(row)}:${name.toLowerCase()}`, name);
+    }
   }
   result.similar.sort((a, b) => b.date.localeCompare(a.date) || a.line - b.line);
-  return result;
+  return {
+    ...result,
+    accounts: [...into].map(([key, added]) => ({ key, added })),
+    newCategories: [...new Set(made.values())],
+  };
 }
 
 /**

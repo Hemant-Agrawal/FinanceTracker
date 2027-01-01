@@ -956,6 +956,8 @@ class ApiClient {
           return WalletAccount.fromJson(value);
         case 'WalletAccountInput':
           return WalletAccountInput.fromJson(value);
+        case 'WalletAdded':
+          return WalletAdded.fromJson(value);
         case 'WalletCategory':
           return WalletCategory.fromJson(value);
         case 'WalletCategoryInput':

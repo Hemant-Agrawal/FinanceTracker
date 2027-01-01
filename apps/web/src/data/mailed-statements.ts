@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 import { readMailedStatement, useCloseMailedStatement, useCurrentUser, useMailedStatements } from '@/data/api';
-import { keepStatement, useFilePasswords } from '@/data/statements';
+import { useFilePasswords } from '@/data/statements';
 import { withPassword } from '@/lib/with-password';
 import { dematRows, isDemat } from '@/lib/demat-rows';
 import { requestFile } from '@/lib/http';
@@ -20,8 +20,8 @@ const fetchFile = (id: string) => requestFile(`/gmail/statements/${id}/file`, 'C
 const tried = new Set<string>();
 
 /**
- * Reads new investment statements from Gmail while the app is open, with the passwords that were saved. The
- * server decides whether one fits what is here, and holds it otherwise.
+ * Reads new investment statements from Gmail while the app is open, with the passwords that were saved. The server says
+ * what is new or odd in one. It is imported only after the person has seen what it changes.
  */
 export function useMailedStatementReader(): void {
   const { features } = useCurrentUser();
@@ -43,8 +43,7 @@ export function useMailedStatementReader(): void {
           const { content: all } = await withPassword(password => readPdf(file, password), '');
           const rows = isDemat(all) ? dematRows(all) : withoutPersonalDetails(all);
           if (rows.length === 0) continue;
-          const { imports } = await readMailedStatement(item.id, rows);
-          for (const id of imports) await keepStatement(file, { holdings: id });
+          await readMailedStatement(item.id, rows);
           await client.invalidateQueries();
         } catch {
           // Without a password that fits, it stays under To check, where it is asked for.
