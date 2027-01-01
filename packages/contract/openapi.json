@@ -7779,6 +7779,412 @@
           }
         }
       }
+    },
+    "/api/investments/statements": {
+      "get": {
+        "operationId": "listCasImports",
+        "tags": ["Imports"],
+        "summary": "CAS statements of funds that were imported, newest first",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PastHoldingImport"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      },
+      "post": {
+        "operationId": "importCas",
+        "tags": ["Imports"],
+        "summary": "Import the funds that were chosen",
+        "description": "`indexes` come from the preview.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CasImportInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CasResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/investments/statements/preview": {
+      "post": {
+        "operationId": "previewCas",
+        "tags": ["Imports"],
+        "summary": "The funds in a CAS, and what of it is new",
+        "description": "`rows` are the lines of the PDF, without personal details. Nothing is saved.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CasInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CasPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/investments/statements/demat/read": {
+      "post": {
+        "operationId": "readDemat",
+        "tags": ["Imports"],
+        "summary": "The demat accounts and folios in a CAS from NSDL or CDSL",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DematRowsInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DematStatement"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/investments/statements/demat/preview": {
+      "post": {
+        "operationId": "previewDemat",
+        "tags": ["Imports"],
+        "summary": "What importing one demat account of a CAS would change",
+        "description": "Nothing is saved.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DematInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DematPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/investments/statements/demat": {
+      "post": {
+        "operationId": "importDemat",
+        "tags": ["Imports"],
+        "summary": "Import one demat account of a CAS",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DematInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DematResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/investments/trades": {
+      "get": {
+        "operationId": "listTradeImports",
+        "tags": ["Imports"],
+        "summary": "Trades and demat statements that were imported, newest first",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PastHoldingImport"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      },
+      "post": {
+        "operationId": "importTrades",
+        "tags": ["Imports"],
+        "summary": "Import the stocks that were chosen",
+        "description": "`keys` come from the preview.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TradesImportInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradesResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/investments/trades/preview": {
+      "post": {
+        "operationId": "previewTrades",
+        "tags": ["Imports"],
+        "summary": "The stocks in the file of a broker, and what of it is new",
+        "description": "`text` is the file as CSV. `extras` are what the person added because it is missing there. Nothing is saved.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TradesInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradePreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/investments/imports/{id}": {
+      "delete": {
+        "operationId": "undoHoldingImport",
+        "tags": ["Imports"],
+        "summary": "Take everything back that an import of funds or stocks added",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -9342,6 +9748,140 @@
         },
         "required": ["earned", "goals", "fee", "isFeeWaived", "net"]
       },
+      "CasImportInput": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rows": {
+            "minItems": 1,
+            "maxItems": 50000,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 1000
+            }
+          },
+          "indexes": {
+            "maxItems": 5000,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "format": "int64"
+            }
+          }
+        },
+        "required": ["accountId", "rows", "indexes"]
+      },
+      "CasInput": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rows": {
+            "minItems": 1,
+            "maxItems": 50000,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 1000
+            }
+          }
+        },
+        "required": ["accountId", "rows"]
+      },
+      "CasPreview": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "schemes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CasScheme"
+            }
+          }
+        },
+        "required": ["from", "to", "schemes"]
+      },
+      "CasResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "funds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "entries": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": ["id", "funds", "entries"]
+      },
+      "CasScheme": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "description": "Its place in the statement, which names it in the import.",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isin": {
+            "nullable": true,
+            "type": "string"
+          },
+          "folio": {
+            "type": "string",
+            "description": "Last digits only."
+          },
+          "units": {
+            "type": "integer",
+            "description": "In ten-thousandths, so 105000 is 10.5.",
+            "format": "int64"
+          },
+          "price": {
+            "nullable": true,
+            "type": "integer",
+            "description": "Rupees in ten-thousandths, so 1505000 is ₹150.50.",
+            "format": "int64"
+          },
+          "value": {
+            "nullable": true,
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "newEntries": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "problem": {
+            "nullable": true,
+            "description": "Why it cannot be imported.",
+            "type": "string"
+          }
+        },
+        "required": ["index", "name", "isin", "folio", "units", "price", "value", "newEntries", "problem"]
+      },
       "CashInput": {
         "type": "object",
         "properties": {
@@ -10058,6 +10598,174 @@
           }
         },
         "required": ["from", "to", "amount"]
+      },
+      "DematAccount": {
+        "type": "object",
+        "properties": {
+          "ending": {
+            "type": "string",
+            "description": "Last four characters of its number."
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "value": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["ending", "count", "value"]
+      },
+      "DematFolios": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "value": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["count", "value"]
+      },
+      "DematInput": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rows": {
+            "minItems": 1,
+            "maxItems": 50000,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 1000
+            }
+          },
+          "ending": {
+            "type": "string",
+            "pattern": "^\\w{0,4}$"
+          }
+        },
+        "required": ["accountId", "rows", "ending"]
+      },
+      "DematItem": {
+        "type": "object",
+        "properties": {
+          "isin": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "units": {
+            "type": "integer",
+            "description": "In ten-thousandths, so 105000 is 10.5.",
+            "format": "int64"
+          },
+          "before": {
+            "type": "integer",
+            "description": "In ten-thousandths, so 105000 is 10.5.",
+            "format": "int64"
+          },
+          "value": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "status": {
+            "description": "`differs`: the trades here lead to another number, so nothing is changed.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DematStatus"
+              }
+            ]
+          }
+        },
+        "required": ["isin", "name", "units", "before", "value", "status"]
+      },
+      "DematPreview": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DematItem"
+            }
+          }
+        },
+        "required": ["date", "items"]
+      },
+      "DematResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": ["id", "count"]
+      },
+      "DematRowsInput": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "minItems": 1,
+            "maxItems": 50000,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 1000
+            }
+          }
+        },
+        "required": ["rows"]
+      },
+      "DematStatement": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "demats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DematAccount"
+            }
+          },
+          "folios": {
+            "$ref": "#/components/schemas/DematFolios"
+          },
+          "unread": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Names of securities that could not be read."
+          }
+        },
+        "required": ["date", "demats", "folios", "unread"]
+      },
+      "DematStatus": {
+        "type": "string",
+        "enum": ["new", "same", "changed", "differs"]
       },
       "DueDateInput": {
         "type": "object",
@@ -12505,6 +13213,35 @@
         "type": "string",
         "enum": ["none", "todo", "done"]
       },
+      "PastHoldingImport": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "account": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          },
+          "canUndo": {
+            "type": "boolean"
+          },
+          "fileId": {
+            "nullable": true,
+            "description": "The original, for whoever sent it.",
+            "type": "string"
+          }
+        },
+        "required": ["id", "account", "to", "createdAt", "canUndo", "fileId"]
+      },
       "PaymentInput": {
         "type": "object",
         "properties": {
@@ -14352,6 +15089,20 @@
         },
         "required": ["statement"]
       },
+      "StockExtraInput": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "entry": {
+            "$ref": "#/components/schemas/HandEntryInput"
+          }
+        },
+        "required": ["key", "entry"]
+      },
       "SuggestInput": {
         "type": "object",
         "properties": {
@@ -14564,6 +15315,233 @@
           }
         },
         "required": ["token"]
+      },
+      "TradeMapping": {
+        "type": "object",
+        "properties": {
+          "headerLine": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000,
+            "format": "int64"
+          },
+          "date": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200,
+            "format": "int64"
+          },
+          "dateOrder": {
+            "$ref": "#/components/schemas/DateOrder"
+          },
+          "symbol": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200,
+            "format": "int64"
+          },
+          "isin": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200,
+            "format": "int64"
+          },
+          "side": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200,
+            "format": "int64"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200,
+            "format": "int64"
+          },
+          "price": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200,
+            "format": "int64"
+          },
+          "amount": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200,
+            "format": "int64"
+          },
+          "charges": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200,
+            "format": "int64"
+          },
+          "tradeId": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200,
+            "format": "int64"
+          }
+        },
+        "required": [
+          "headerLine",
+          "date",
+          "dateOrder",
+          "symbol",
+          "isin",
+          "side",
+          "quantity",
+          "price",
+          "amount",
+          "charges",
+          "tradeId"
+        ]
+      },
+      "TradePreview": {
+        "type": "object",
+        "properties": {
+          "mapping": {
+            "$ref": "#/components/schemas/TradeMapping"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "leftOut": {
+            "type": "integer",
+            "description": "Rows that are not a purchase or sale of a share.",
+            "format": "int64"
+          },
+          "stocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TradedStock"
+            }
+          }
+        },
+        "required": ["mapping", "columns", "leftOut", "stocks"]
+      },
+      "TradedStock": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Names it in the import."
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "isin": {
+            "nullable": true,
+            "type": "string"
+          },
+          "trades": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "newTrades": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "units": {
+            "type": "integer",
+            "description": "Held after the import, in ten-thousandths.",
+            "format": "int64"
+          },
+          "problem": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": ["key", "symbol", "isin", "trades", "newTrades", "units", "problem"]
+      },
+      "TradesImportInput": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000000
+          },
+          "mapping": {
+            "$ref": "#/components/schemas/TradeMapping"
+          },
+          "extras": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockExtraInput"
+            }
+          },
+          "keys": {
+            "maxItems": 5000,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        },
+        "required": ["accountId", "text", "mapping", "extras", "keys"]
+      },
+      "TradesInput": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000000
+          },
+          "mapping": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TradeMapping"
+              }
+            ]
+          },
+          "extras": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockExtraInput"
+            }
+          }
+        },
+        "required": ["accountId", "text", "extras"]
+      },
+      "TradesResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "stocks": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "trades": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": ["id", "stocks", "trades"]
       },
       "Transaction": {
         "type": "object",

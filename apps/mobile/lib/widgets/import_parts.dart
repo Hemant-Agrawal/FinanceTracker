@@ -135,10 +135,13 @@ class _FilePasswordFormState extends ConsumerState<FilePasswordForm> {
 
 /// Keeps the original after an import, and says so. The import itself is done, whatever happens here.
 class KeepFile extends ConsumerStatefulWidget {
-  const KeepFile(this.file, {this.import, this.accountId, super.key});
+  const KeepFile(this.file, {this.import, this.holdings, this.accountId, super.key});
 
   final PhoneFile file;
   final String? import;
+
+  /// An import of funds or stocks.
+  final String? holdings;
   final String? accountId;
 
   @override
@@ -159,7 +162,14 @@ class _KeepFileState extends ConsumerState<KeepFile> with Sending {
     final kept = await send(
       () => ref
           .read(changesProvider)
-          .files((service) => service.keepStatement(widget.file, import: widget.import, accountId: widget.accountId)),
+          .files(
+            (service) => service.keepStatement(
+              widget.file,
+              import: widget.import,
+              holdings: widget.holdings,
+              accountId: widget.accountId,
+            ),
+          ),
     );
     if (kept && mounted) setState(() => _isKept = true);
   }

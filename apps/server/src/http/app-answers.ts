@@ -1,4 +1,11 @@
 import type {
+  CasPreview,
+  CasScheme,
+  DematItem,
+  DematPreview,
+  DematStatement,
+  PastHoldingImport,
+  TradePreview,
   FileReader,
   ImportBatch,
   ImportPreview,
@@ -117,7 +124,7 @@ import type {
 import { z } from 'zod';
 import * as boards from '@/core/dashboard-input';
 import type { listCategories } from '@/core/ledger';
-import { importInput } from '@/http/input';
+import { importInput, tradesImportInput } from '@/http/input';
 
 // What the routes of the app answer, for the description in app-spec.ts. The server never runs answers through these.
 
@@ -1651,4 +1658,112 @@ export const importResult = named<ImportResult>()(
 export const suggestedCategory = named<{ category: string | null }>()(
   'SuggestedCategory',
   z.object({ category: text.nullable() })
+);
+
+export const pastHoldingImports = z.array(
+  named<PastHoldingImport>()(
+    'PastHoldingImport',
+    z.object({
+      id: text,
+      account: text,
+      to: day,
+      createdAt: moment,
+      canUndo: flag,
+      fileId: text.nullable().describe('The original, for whoever sent it.'),
+    })
+  )
+);
+
+export const casPreview = named<CasPreview>()(
+  'CasPreview',
+  z.object({
+    from: day,
+    to: day,
+    schemes: z.array(
+      named<CasScheme>()(
+        'CasScheme',
+        z.object({
+          index: count.describe('Its place in the statement, which names it in the import.'),
+          name: text,
+          isin: text.nullable(),
+          folio: text.describe('Last digits only.'),
+          units,
+          price: unitPrice.nullable(),
+          value: paise.nullable(),
+          newEntries: count,
+          problem: text.nullable().describe('Why it cannot be imported.'),
+        })
+      )
+    ),
+  })
+);
+export const casResult = named<{ id: string; funds: number; entries: number }>()(
+  'CasResult',
+  z.object({ id: text, funds: count, entries: count })
+);
+
+const part = { count, value: paise };
+export const dematStatement = named<DematStatement>()(
+  'DematStatement',
+  z.object({
+    date: day,
+    demats: z.array(
+      named<DematStatement['demats'][number]>()(
+        'DematAccount',
+        z.object({ ending: text.describe('Last four characters of its number.'), ...part })
+      )
+    ),
+    folios: named<DematStatement['folios']>()('DematFolios', z.object(part)),
+    unread: z.array(text).describe('Names of securities that could not be read.'),
+  })
+);
+export const dematPreview = named<DematPreview>()(
+  'DematPreview',
+  z.object({
+    date: day,
+    items: z.array(
+      named<DematItem>()(
+        'DematItem',
+        z.object({
+          isin: text,
+          name: text,
+          units,
+          before: units,
+          value: paise,
+          status: named<DematItem['status']>()('DematStatus', z.enum(['new', 'same', 'changed', 'differs'])).describe(
+            '`differs`: the trades here lead to another number, so nothing is changed.'
+          ),
+        })
+      )
+    ),
+  })
+);
+export const dematResult = named<{ id: string; count: number }>()('DematResult', z.object({ id: text, count }));
+
+answerNames.add(tradesImportInput.shape.mapping, { id: 'TradeMapping' });
+export const tradePreview = named<TradePreview>()(
+  'TradePreview',
+  z.object({
+    mapping: tradesImportInput.shape.mapping,
+    columns: z.array(text),
+    leftOut: count.describe('Rows that are not a purchase or sale of a share.'),
+    stocks: z.array(
+      named<TradePreview['stocks'][number]>()(
+        'TradedStock',
+        z.object({
+          key: text.describe('Names it in the import.'),
+          symbol: text,
+          isin: text.nullable(),
+          trades: count,
+          newTrades: count,
+          units: units.describe('Held after the import, in ten-thousandths.'),
+          problem: text.nullable(),
+        })
+      )
+    ),
+  })
+);
+export const tradesResult = named<{ id: string; stocks: number; trades: number }>()(
+  'TradesResult',
+  z.object({ id: text, stocks: count, trades: count })
 );

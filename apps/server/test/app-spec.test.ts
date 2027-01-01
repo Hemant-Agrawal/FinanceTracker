@@ -669,6 +669,73 @@ describe('the app routes', () => {
     check('undoImport', await call('DELETE', `/api/imports/${done.batchId}`));
   });
 
+  it('read and import files of investments as described', async () => {
+    const { spaceId, call } = server.admin;
+    const add = async (name: string) => {
+      const account = { spaceId, name, kind: 'investment', openingBalance: 0, date: '2026-04-01' };
+      return ((await call('POST', '/api/accounts', account)).body as { id: string }).id;
+    };
+    const funds = await add('Funds from a file');
+    const shares = await add('Shares from a file');
+    const broker = await add('Trades from a file');
+    const undo = async (id: string) =>
+      check('undoHoldingImport', await call('DELETE', `/api/investments/imports/${id}`));
+
+    const cas = [
+      'Consolidated Account Statement',
+      '01-Apr-2026 To 24-Dec-2026',
+      'Folio No: 10000001 / 23',
+      'EX01-Example Flexi Cap Fund - Direct Plan - Growth (Advisor: DIRECT) - ISIN: INF000X01AA1 Registrar : CAMS',
+      'Opening Unit Balance: 0.000',
+      '05-Apr-2026 Purchase 15,000.00 300.000 50.0000 300.000',
+      'Closing Unit Balance: 300.000 NAV on 24-Dec-2026: INR 58.2500 Total Cost Value: 15,000.00 Market Value on 24-Dec-2026: INR 17,475.00',
+    ];
+    const ofFunds = { accountId: funds, rows: cas };
+    const seen = check<{ schemes: Json[] }>(
+      'previewCas',
+      await call('POST', '/api/investments/statements/preview', ofFunds)
+    );
+    expect(seen.schemes).toMatchObject([{ index: 0, problem: null, value: 17_475_00, newEntries: 1 }]);
+    const got = await call('POST', '/api/investments/statements', { ...ofFunds, indexes: [0] });
+    const { id: casId } = check<{ id: string }>('importCas', got);
+    expect(check<Json[]>('listCasImports', await call('GET', '/api/investments/statements'))).toHaveLength(1);
+    await undo(casId);
+
+    const rows = [
+      'DEMAT CAS AS ON 30-Nov-2026',
+      'DEMAT ACCOUNT 5678',
+      'INE000X01AA1 DEMO BANK LIMITED 1.00 10 410.50 4,105.00',
+      'DEMOBANK.NSE',
+    ];
+    const all = check('readDemat', await call('POST', '/api/investments/statements/demat/read', { rows }));
+    expect(all).toMatchObject({ date: '2026-11-30', demats: [{ ending: '5678', count: 1 }], folios: { count: 0 } });
+    const ofShares = { accountId: shares, rows, ending: '5678' };
+    const look = await call('POST', '/api/investments/statements/demat/preview', ofShares);
+    expect(check<{ items: Json[] }>('previewDemat', look).items).toMatchObject([{ status: 'new', units: 10_0000 }]);
+    const demat = check<{ id: string }>(
+      'importDemat',
+      await call('POST', '/api/investments/statements/demat', ofShares)
+    );
+    await undo(demat.id);
+
+    const text = 'Symbol,Trade Date,Trade Type,Quantity,Price\nTCS,2026-12-01,buy,2,100\nTCS,2026-12-02,sell,4,110\n';
+    type Seen = { mapping: Json; stocks: { key: string; problem: string | null }[] };
+    const trades = { accountId: broker, text, extras: [] as Json[] };
+    const before = check<Seen>('previewTrades', await call('POST', '/api/investments/trades/preview', trades));
+    const { key, problem } = before.stocks[0]!;
+    expect(problem).not.toBeNull();
+    trades.extras = [{ key, entry: { type: 'buy', date: '2026-11-02', units: 10_0000, price: 90_0000 } }];
+    const after = check<Seen>('previewTrades', await call('POST', '/api/investments/trades/preview', trades));
+    expect(after.stocks).toMatchObject([{ problem: null, units: 8_0000 }]);
+    const run = await call('POST', '/api/investments/trades', { ...trades, mapping: after.mapping, keys: [key] });
+    const done = check<{ id: string }>('importTrades', run);
+    expect(check<Json[]>('listTradeImports', await call('GET', '/api/investments/trades'))[0]).toMatchObject({
+      id: done.id,
+      canUndo: true,
+    });
+    await undo(done.id);
+  });
+
   it('sign in and out as described, also with a code', async () => {
     const withCookies = async (cookie: string, path: string, body?: Json) => {
       const response = await fetch(server.base + path, {

@@ -99,11 +99,12 @@ export const reminderInput = z.object({
 });
 
 const column = z.number().int().min(0).max(200);
+const dateOrder = z.enum(['dmy', 'mdy', 'ymd']);
 const mapping = z
   .object({
     headerLine: z.number().int().min(0).max(1000),
     date: column,
-    dateOrder: z.enum(['dmy', 'mdy', 'ymd']),
+    dateOrder,
     description: column,
     moneyOut: column.nullable(),
     moneyIn: column.nullable(),
@@ -216,7 +217,7 @@ const tradeMapping = z
   .object({
     headerLine: z.number().int().min(0).max(1000),
     date: column,
-    dateOrder: z.enum(['dmy', 'mdy', 'ymd']),
+    dateOrder,
     symbol: column,
     isin: column.nullable(),
     side: column.nullable(),

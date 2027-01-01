@@ -35,6 +35,36 @@ describe('what the mobile app reads files with', () => {
     expect(pictures).toEqual([]);
   });
 
+  it('leaves what is personal out of a CAS, and reads passbooks and trades', async () => {
+    const drawn = async (rows: string[]) =>
+      new File([(await drawPdf(rows.map(row => [[30, row]]))) as BlobPart], 'a.pdf');
+    const demat = await drawn([
+      'NSDL Consolidated Account Statement as on 30-Nov-2026',
+      'MR TEST PERSON PAN AAAPA0000A',
+      'DP ID IN300000 Client ID 10005678',
+      'INE000X01AA1 DEMO BANK LIMITED 1.00 10 410.50 4,105.00',
+    ]);
+    const found = await tasks.recognise(demat, { passwords: [''], accounts });
+    expect(found.kind).toBe('demat');
+    expect(await tasks.holdings(demat, { password: '', kind: 'demat' })).toEqual([
+      'DEMAT CAS AS ON 30-Nov-2026',
+      'DEMAT ACCOUNT 5678',
+      expect.stringContaining('DEMO BANK LIMITED'),
+    ]);
+    const pension = await drawn([
+      'National Pension System. Holdings as on March 31, 2026',
+      '5,12,345.67 60 4,20,000.00 10,000.00 1,02,345.67 0.00',
+    ]);
+    expect((await tasks.recognise(pension, { passwords: [''], accounts })).kind).toBe('nps');
+    const value = { day: '2026-03-31', value: 5_12_345_67, invested: 4_10_000_00 };
+    expect(await tasks.passbook(pension, { password: '', kind: 'nps' })).toEqual(value);
+    expect(await tasks.trades(new File(['Symbol,Quantity\nTCS,2\n'], 'trades.csv'))).toContain('TCS,2');
+    const none = await tasks
+      .holdings(new File([(await drawPdf([])) as BlobPart], 'b.pdf'), { password: '', kind: 'cas' })
+      .catch(problemOf);
+    expect(none).toMatchObject({ kind: 'other' });
+  });
+
   it('tells apart what the app has to', async () => {
     const weekly = await tasks.recognise(new File(['x'], 'WFL_1.pdf'), { passwords: [''], accounts });
     expect(weekly.kind).toBe('upstoxFunds');
