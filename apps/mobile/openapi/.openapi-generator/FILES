@@ -271,7 +271,7 @@ lib/model/new_member_input.dart
 lib/model/new_message_key.dart
 lib/model/new_place_input.dart
 lib/model/new_space_input.dart
-lib/model/new_statement_account.dart
+lib/model/new_statement_account_input.dart
 lib/model/new_transaction_input.dart
 lib/model/new_wallet_account_input.dart
 lib/model/new_wallet_kind.dart

@@ -18,6 +18,7 @@ class TradedStock {
     required this.isin,
     required this.trades,
     required this.newTrades,
+    this.isNew,
     this.before,
     required this.units,
     required this.problem,
@@ -33,6 +34,15 @@ class TradedStock {
   int trades;
 
   int newTrades;
+
+  /// Not here yet.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  bool? isNew;
 
   /// Held here now. Empty for a stock that is not here yet.
   int? before;
@@ -51,6 +61,7 @@ class TradedStock {
           other.isin == isin &&
           other.trades == trades &&
           other.newTrades == newTrades &&
+          other.isNew == isNew &&
           other.before == before &&
           other.units == units &&
           other.problem == problem;
@@ -63,13 +74,14 @@ class TradedStock {
       (isin == null ? 0 : isin!.hashCode) +
       (trades.hashCode) +
       (newTrades.hashCode) +
+      (isNew == null ? 0 : isNew!.hashCode) +
       (before == null ? 0 : before!.hashCode) +
       (units.hashCode) +
       (problem == null ? 0 : problem!.hashCode);
 
   @override
   String toString() =>
-      'TradedStock[key=$key, symbol=$symbol, isin=$isin, trades=$trades, newTrades=$newTrades, before=$before, units=$units, problem=$problem]';
+      'TradedStock[key=$key, symbol=$symbol, isin=$isin, trades=$trades, newTrades=$newTrades, isNew=$isNew, before=$before, units=$units, problem=$problem]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -86,6 +98,9 @@ class TradedStock {
     json[r'trades'] = this.trades;
 
     json[r'newTrades'] = this.newTrades;
+    if (this.isNew != null) {
+      json[r'isNew'] = this.isNew;
+    }
     if (this.before != null) {
       json[r'before'] = this.before;
     }
@@ -131,6 +146,7 @@ class TradedStock {
         isin: mapValueOfType<String>(json, r'isin'),
         trades: mapValueOfType<int>(json, r'trades')!,
         newTrades: mapValueOfType<int>(json, r'newTrades')!,
+        isNew: mapValueOfType<bool>(json, r'isNew'),
         before: mapValueOfType<int>(json, r'before'),
         units: mapValueOfType<int>(json, r'units')!,
         problem: mapValueOfType<String>(json, r'problem'),

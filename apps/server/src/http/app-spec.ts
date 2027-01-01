@@ -148,7 +148,7 @@ inputNames
   .add(input.importInput.shape.choices.element.shape.target.unwrap(), { id: 'ImportTargetInput' })
   .add(input.suggestInput, { id: 'SuggestInput' })
   .add(input.newPlace, { id: 'NewPlaceInput' })
-  .add(input.newStatementAccount, { id: 'NewStatementAccount' })
+  .add(input.newStatementAccount, { id: 'NewStatementAccountInput' })
   .add(input.newStatementAccount.shape.kind, { id: 'StatementAccountKind' })
   .add(input.casInput, { id: 'CasInput' })
   .add(input.casImportInput, { id: 'CasImportInput' })

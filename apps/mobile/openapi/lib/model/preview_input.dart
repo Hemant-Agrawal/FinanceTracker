@@ -33,7 +33,7 @@ class PreviewInput {
   /// source code must fall back to having a nullable type.
   /// Consider adding a "default:" property in the specification file to hide this note.
   ///
-  NewStatementAccount? newAccount;
+  NewStatementAccountInput? newAccount;
 
   String text;
 
@@ -99,7 +99,7 @@ class PreviewInput {
 
       return PreviewInput(
         accountId: mapValueOfType<String>(json, r'accountId'),
-        newAccount: NewStatementAccount.fromJson(json[r'newAccount']),
+        newAccount: NewStatementAccountInput.fromJson(json[r'newAccount']),
         text: mapValueOfType<String>(json, r'text')!,
         mapping: StatementMapping.fromJson(json[r'mapping']),
       );

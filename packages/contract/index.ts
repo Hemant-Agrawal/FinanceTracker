@@ -1438,7 +1438,9 @@ export interface TradePreview {
     isin: string | null;
     trades: number;
     newTrades: number;
-    /** Shares held now. Empty for a stock that is not here yet, and not sent by servers up to 0.3.11. */
+    /** Not here yet. This and `before` are not sent by servers up to 0.3.11. */
+    isNew?: boolean;
+    /** Shares held now. Empty for a stock that is not here yet. */
     before?: Units | null;
     /** Shares held after the import. */
     units: Units;

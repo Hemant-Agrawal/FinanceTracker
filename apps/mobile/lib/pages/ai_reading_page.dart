@@ -6,11 +6,12 @@ import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/providers/import_provider.dart';
 import 'package:richebutler/services/phone_files.dart';
 import 'package:richebutler/services/statement_opener.dart';
+import 'package:richebutler/services/statement_target.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/failure_text.dart';
 import 'package:richebutler/widgets/form_page.dart';
 import 'package:richebutler/widgets/parts.dart';
-import 'package:richebutler_api/api.dart' show Account, AiReader;
+import 'package:richebutler_api/api.dart' show AiReader;
 
 /// Shows exactly what would be sent and to whom, and sends it only after a tap. Closes with what was read.
 class AiReadingPage extends ConsumerStatefulWidget {
@@ -24,7 +25,7 @@ class AiReadingPage extends ConsumerStatefulWidget {
 
   final PhoneFile file;
   final String password;
-  final Account account;
+  final StatementTarget account;
   final AiReader model;
 
   @override
@@ -70,7 +71,7 @@ class _AiReadingPageState extends ConsumerState<AiReadingPage> with Sending {
     final reading = _reading ??= AiReading(
       ref.read(fileReaderProvider(texts.localeName)),
       ref.read(importServiceProvider),
-      accountId: widget.account.id,
+      into: widget.account,
       model: widget.model,
     );
     final navigator = Navigator.of(context);

@@ -176,12 +176,13 @@ export async function previewTrades(db: Database, actor: Actor, input: TradesInp
       mapping,
       columns,
       leftOut,
-      stocks: steps.map(({ stock, isNew, before, units, problem }) => ({
+      stocks: steps.map(({ stock, existing, isNew, before, units, problem }) => ({
         key: stock.key,
         symbol: stock.symbol,
         isin: stock.isin,
         trades: stock.trades.length,
         newTrades: isNew,
+        isNew: !existing,
         before,
         units,
         problem,

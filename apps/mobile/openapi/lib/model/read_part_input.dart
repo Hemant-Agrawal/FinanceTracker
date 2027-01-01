@@ -33,7 +33,7 @@ class ReadPartInput {
   /// source code must fall back to having a nullable type.
   /// Consider adding a "default:" property in the specification file to hide this note.
   ///
-  NewStatementAccount? newAccount;
+  NewStatementAccountInput? newAccount;
 
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
@@ -104,7 +104,7 @@ class ReadPartInput {
 
       return ReadPartInput(
         accountId: mapValueOfType<String>(json, r'accountId'),
-        newAccount: NewStatementAccount.fromJson(json[r'newAccount']),
+        newAccount: NewStatementAccountInput.fromJson(json[r'newAccount']),
         text: mapValueOfType<String>(json, r'text'),
         picture: mapValueOfType<String>(json, r'picture'),
       );

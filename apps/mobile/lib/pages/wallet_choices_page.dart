@@ -158,6 +158,11 @@ class _WalletChoicesPageState extends ConsumerState<WalletChoicesPage> with Send
     );
   }
 
+  String? _nameOf(String? accountId) => [
+    for (final account in ref.read(accountsProvider).value ?? const <Account>[])
+      if (account.id == accountId) account.name,
+  ].firstOrNull;
+
   List<Widget> _checked(Texts texts, WalletCheck check) => [
     Semantics(
       liveRegion: true,
@@ -180,6 +185,27 @@ class _WalletChoicesPageState extends ConsumerState<WalletChoicesPage> with Send
               ],
             ),
           ),
+          for (final draft in _drafts)
+            if (check.accounts.where((one) => one.key == draft.account.key).firstOrNull case final into?)
+              FoundRow(
+                name: switch (draft.target) {
+                  WalletTarget.create => draft.name.trim(),
+                  _ => _nameOf(draft.accountId) ?? draft.account.name,
+                },
+                about: [
+                  if (draft.target == WalletTarget.create) texts.accountNew else texts.accountYouHave,
+                  texts.fromAccount(draft.account.name),
+                ].join(', '),
+                trailing: _entries(texts, into.added),
+              ),
+          if (check.newCategories.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Sizes.side, vertical: 8),
+              child: Text(
+                texts.newCategories(check.newCategories.map((name) => categoryTitle(texts, name)).join(', ')),
+                style: context.styles.bodyMedium,
+              ),
+            ),
           for (final item in check.similar.take(_shown))
             FoundRow(
               name: item.description,

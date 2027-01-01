@@ -15379,7 +15379,7 @@
           "newAccount": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/NewStatementAccount"
+                "$ref": "#/components/schemas/NewStatementAccountInput"
               }
             ]
           },
@@ -16445,7 +16445,7 @@
         },
         "required": ["name"]
       },
-      "NewStatementAccount": {
+      "NewStatementAccountInput": {
         "type": "object",
         "properties": {
           "spaceId": {
@@ -17015,7 +17015,7 @@
           "newAccount": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/NewStatementAccount"
+                "$ref": "#/components/schemas/NewStatementAccountInput"
               }
             ]
           },
@@ -17187,7 +17187,7 @@
           "newAccount": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/NewStatementAccount"
+                "$ref": "#/components/schemas/NewStatementAccountInput"
               }
             ]
           },
@@ -19207,6 +19207,10 @@
           "newTrades": {
             "type": "integer",
             "format": "int64"
+          },
+          "isNew": {
+            "description": "Not here yet.",
+            "type": "boolean"
           },
           "before": {
             "description": "Held here now. Empty for a stock that is not here yet.",

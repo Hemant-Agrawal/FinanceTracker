@@ -105,6 +105,17 @@ class _TradesImportPageState extends ConsumerState<TradesImportPage> with Sendin
     _ => '${texts.boughtWord} ${sharesOf(texts, entry.units!)}',
   };
 
+  Widget _row(Texts texts, TradedStock stock) => FoundRow(
+    name: stock.symbol,
+    about: [
+      if (stock.newTrades > 0) countOf(stock.newTrades, texts.newTradeWord, texts.newTradesWord) else texts.nothingNew,
+      ?unitsChange(texts, stock.before, stock.units),
+    ].join('\n'),
+    trailing: stock.units > 0 ? sharesOf(texts, stock.units) : texts.tradeSold,
+    isChosen: !_left.contains(stock.key),
+    onChanged: isBusy ? null : (isChosen) => setState(() => isChosen ? _left.remove(stock.key) : _left.add(stock.key)),
+  );
+
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
@@ -230,23 +241,15 @@ class _TradesImportPageState extends ConsumerState<TradesImportPage> with Sendin
                   ),
               ],
             ),
-          if (ready.isNotEmpty)
-            Section(
-              title: texts.stocksInFile,
-              children: [
-                for (final stock in ready)
-                  FoundRow(
-                    name: stock.symbol,
-                    about: stock.newTrades > 0
-                        ? countOf(stock.newTrades, texts.newTradeWord, texts.newTradesWord)
-                        : texts.nothingNew,
-                    trailing: stock.units > 0 ? sharesOf(texts, stock.units) : texts.tradeSold,
-                    isChosen: !_left.contains(stock.key),
-                    onChanged: isBusy
-                        ? null
-                        : (isChosen) => setState(() => isChosen ? _left.remove(stock.key) : _left.add(stock.key)),
-                  ),
-              ],
+          // A server of an older version does not say what is here already.
+          if (ready.any((stock) => stock.isNew == null))
+            Section(title: texts.stocksInFile, children: [for (final stock in ready) _row(texts, stock)])
+          else
+            ...changeSections(
+              texts,
+              ready,
+              changeOf: (stock) => changeOf(before: stock.before, after: stock.units, entries: stock.newTrades),
+              row: (stock) => _row(texts, stock),
             ),
           Text(texts.tradesNotSaved(account?.name ?? ''), style: context.styles.bodySmall),
         ],

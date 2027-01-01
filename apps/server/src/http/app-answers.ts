@@ -1778,6 +1778,7 @@ export const tradePreview = named<TradePreview>()(
           isin: text.nullable(),
           trades: count,
           newTrades: count,
+          isNew: flag.optional().describe('Not here yet.'),
           before: units.nullable().optional().describe('Held here now. Empty for a stock that is not here yet.'),
           units: units.describe('Held after the import, in ten-thousandths.'),
           problem: text.nullable(),

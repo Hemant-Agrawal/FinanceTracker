@@ -670,8 +670,8 @@ class ApiClient {
           return NewPlaceInput.fromJson(value);
         case 'NewSpaceInput':
           return NewSpaceInput.fromJson(value);
-        case 'NewStatementAccount':
-          return NewStatementAccount.fromJson(value);
+        case 'NewStatementAccountInput':
+          return NewStatementAccountInput.fromJson(value);
         case 'NewTransactionInput':
           return NewTransactionInput.fromJson(value);
         case 'NewWalletAccountInput':

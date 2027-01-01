@@ -10,9 +10,9 @@
 
 part of openapi.api;
 
-class NewStatementAccount {
-  /// Returns a new [NewStatementAccount] instance.
-  NewStatementAccount({
+class NewStatementAccountInput {
+  /// Returns a new [NewStatementAccountInput] instance.
+  NewStatementAccountInput({
     required this.spaceId,
     required this.name,
     required this.kind,
@@ -38,7 +38,7 @@ class NewStatementAccount {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is NewStatementAccount &&
+      other is NewStatementAccountInput &&
           other.spaceId == spaceId &&
           other.name == name &&
           other.kind == kind &&
@@ -50,7 +50,7 @@ class NewStatementAccount {
       (spaceId.hashCode) + (name.hashCode) + (kind.hashCode) + (balance == null ? 0 : balance!.hashCode);
 
   @override
-  String toString() => 'NewStatementAccount[spaceId=$spaceId, name=$name, kind=$kind, balance=$balance]';
+  String toString() => 'NewStatementAccountInput[spaceId=$spaceId, name=$name, kind=$kind, balance=$balance]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -66,10 +66,10 @@ class NewStatementAccount {
     return json;
   }
 
-  /// Returns a new [NewStatementAccount] instance and imports its values from
+  /// Returns a new [NewStatementAccountInput] instance and imports its values from
   /// [value] if it's a [Map], null otherwise.
   // ignore: prefer_constructors_over_static_methods
-  static NewStatementAccount? fromJson(dynamic value) {
+  static NewStatementAccountInput? fromJson(dynamic value) {
     if (value is Map) {
       final json = value.cast<String, dynamic>();
 
@@ -77,16 +77,16 @@ class NewStatementAccount {
       // Note 1: the values aren't checked for validity beyond being non-null.
       // Note 2: this code is stripped in release mode!
       assert(() {
-        assert(json.containsKey(r'spaceId'), 'Required key "NewStatementAccount[spaceId]" is missing from JSON.');
-        assert(json[r'spaceId'] != null, 'Required key "NewStatementAccount[spaceId]" has a null value in JSON.');
-        assert(json.containsKey(r'name'), 'Required key "NewStatementAccount[name]" is missing from JSON.');
-        assert(json[r'name'] != null, 'Required key "NewStatementAccount[name]" has a null value in JSON.');
-        assert(json.containsKey(r'kind'), 'Required key "NewStatementAccount[kind]" is missing from JSON.');
-        assert(json[r'kind'] != null, 'Required key "NewStatementAccount[kind]" has a null value in JSON.');
+        assert(json.containsKey(r'spaceId'), 'Required key "NewStatementAccountInput[spaceId]" is missing from JSON.');
+        assert(json[r'spaceId'] != null, 'Required key "NewStatementAccountInput[spaceId]" has a null value in JSON.');
+        assert(json.containsKey(r'name'), 'Required key "NewStatementAccountInput[name]" is missing from JSON.');
+        assert(json[r'name'] != null, 'Required key "NewStatementAccountInput[name]" has a null value in JSON.');
+        assert(json.containsKey(r'kind'), 'Required key "NewStatementAccountInput[kind]" is missing from JSON.');
+        assert(json[r'kind'] != null, 'Required key "NewStatementAccountInput[kind]" has a null value in JSON.');
         return true;
       }());
 
-      return NewStatementAccount(
+      return NewStatementAccountInput(
         spaceId: mapValueOfType<String>(json, r'spaceId')!,
         name: mapValueOfType<String>(json, r'name')!,
         kind: StatementAccountKind.fromJson(json[r'kind'])!,
@@ -96,14 +96,14 @@ class NewStatementAccount {
     return null;
   }
 
-  static List<NewStatementAccount> listFromJson(
+  static List<NewStatementAccountInput> listFromJson(
     dynamic json, {
     bool growable = false,
   }) {
-    final result = <NewStatementAccount>[];
+    final result = <NewStatementAccountInput>[];
     if (json is List && json.isNotEmpty) {
       for (final row in json) {
-        final value = NewStatementAccount.fromJson(row);
+        final value = NewStatementAccountInput.fromJson(row);
         if (value != null) {
           result.add(value);
         }
@@ -112,12 +112,12 @@ class NewStatementAccount {
     return result.toList(growable: growable);
   }
 
-  static Map<String, NewStatementAccount> mapFromJson(dynamic json) {
-    final map = <String, NewStatementAccount>{};
+  static Map<String, NewStatementAccountInput> mapFromJson(dynamic json) {
+    final map = <String, NewStatementAccountInput>{};
     if (json is Map && json.isNotEmpty) {
       json = json.cast<String, dynamic>(); // ignore: parameter_assignments
       for (final entry in json.entries) {
-        final value = NewStatementAccount.fromJson(entry.value);
+        final value = NewStatementAccountInput.fromJson(entry.value);
         if (value != null) {
           map[entry.key] = value;
         }
@@ -126,17 +126,17 @@ class NewStatementAccount {
     return map;
   }
 
-  // maps a json object with a list of NewStatementAccount-objects as value to a dart map
-  static Map<String, List<NewStatementAccount>> mapListFromJson(
+  // maps a json object with a list of NewStatementAccountInput-objects as value to a dart map
+  static Map<String, List<NewStatementAccountInput>> mapListFromJson(
     dynamic json, {
     bool growable = false,
   }) {
-    final map = <String, List<NewStatementAccount>>{};
+    final map = <String, List<NewStatementAccountInput>>{};
     if (json is Map && json.isNotEmpty) {
       // ignore: parameter_assignments
       json = json.cast<String, dynamic>();
       for (final entry in json.entries) {
-        map[entry.key] = NewStatementAccount.listFromJson(
+        map[entry.key] = NewStatementAccountInput.listFromJson(
           entry.value,
           growable: growable,
         );

@@ -54,6 +54,23 @@ class _CasImportPageState extends ConsumerState<CasImportPage> with Sending {
     }),
   );
 
+  Widget _row(Texts texts, CasScheme scheme) => FoundRow(
+    name: scheme.name,
+    about: [
+      texts.folioWith(
+        scheme.folio,
+        scheme.newEntries > 0 ? countOf(scheme.newEntries, texts.newLineWord, texts.newLinesWord) : texts.nothingNew,
+      ),
+      if (scheme.after case final after?) ?unitsChange(texts, scheme.before, after),
+    ].join('\n'),
+    value: scheme.units > 0 ? scheme.value : null,
+    trailing: texts.tradeSold,
+    isChosen: !_left.contains(scheme.index),
+    onChanged: isBusy
+        ? null
+        : (isChosen) => setState(() => isChosen ? _left.remove(scheme.index) : _left.add(scheme.index)),
+  );
+
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
@@ -137,27 +154,15 @@ class _CasImportPageState extends ConsumerState<CasImportPage> with Sending {
                 for (final scheme in stuck) FoundRow(name: scheme.name, about: scheme.problem!, isWarning: true),
               ],
             ),
-          if (ready.isNotEmpty)
-            Section(
-              title: texts.fundsInStatement,
-              children: [
-                for (final scheme in ready)
-                  FoundRow(
-                    name: scheme.name,
-                    about: texts.folioWith(
-                      scheme.folio,
-                      scheme.newEntries > 0
-                          ? countOf(scheme.newEntries, texts.newLineWord, texts.newLinesWord)
-                          : texts.nothingNew,
-                    ),
-                    value: scheme.units > 0 ? scheme.value : null,
-                    trailing: texts.tradeSold,
-                    isChosen: !_left.contains(scheme.index),
-                    onChanged: isBusy
-                        ? null
-                        : (isChosen) => setState(() => isChosen ? _left.remove(scheme.index) : _left.add(scheme.index)),
-                  ),
-              ],
+          // A server of an older version does not say what is here already.
+          if (ready.any((scheme) => scheme.after == null))
+            Section(title: texts.fundsInStatement, children: [for (final scheme in ready) _row(texts, scheme)])
+          else
+            ...changeSections(
+              texts,
+              ready,
+              changeOf: (scheme) => changeOf(before: scheme.before, after: scheme.after!, entries: scheme.newEntries),
+              row: (scheme) => _row(texts, scheme),
             ),
         ],
       ],

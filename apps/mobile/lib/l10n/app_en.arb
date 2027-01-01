@@ -3816,8 +3816,6 @@
   "importText": "Download the statement from your bank or card as CSV, Excel or PDF, and check it here before anything is saved.",
   "originalIsKept": "After the import, the original file is kept on your server, encrypted and only for you.",
   "scanByServer": "A scan or photo is read by your server.",
-  "addAccountFirst": "Add an account first",
-  "statementNeedsAccount": "Every statement belongs to one account.",
   "chooseTheFile": "Choose the file",
   "findFromFile": "Find it from the file",
   "chooseFile": "Choose file",
@@ -5391,5 +5389,120 @@
       }
     }
   },
-  "searchWord": "Search"
+  "searchWord": "Search",
+  "changedGroup": "Changed",
+  "unchangedGroup": "No change",
+  "unitsChange": "Here {before}, will be {after} ({difference})",
+  "@unitsChange": {
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      },
+      "difference": {
+        "type": "String"
+      }
+    }
+  },
+  "balanceAfter": "Balance of {name}: {before} now, {after} after the import.",
+  "@balanceAfter": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "newCategories": "New categories: {names}",
+  "@newCategories": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "valueChange": "{name} is {before} now, as of {day}. It will be {after}, as of {newDay}.",
+  "@valueChange": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "before": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      },
+      "newDay": {
+        "type": "String"
+      }
+    }
+  },
+  "fundsFromCas": "Mutual funds come from your CAS. Choose Import for that.",
+  "createAccount": "Create a new account",
+  "accountNotHere": "This account is not in the app yet. It is created together with the rows you import.",
+  "nameFinds": "With the bank and the last digits in it, the next statement finds it by itself.",
+  "makesAccount": "This import also makes a new account, {name}. Its balance will be {amount}.",
+  "@makesAccount": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "balanceOnStatement": "That is the balance on the statement, on {date}.",
+  "@balanceOnStatement": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "owedOnEnd": "Owed on {date}, if you know it",
+  "@owedOnEnd": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "balanceOn": "Balance on {date}, if you know it",
+  "@balanceOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "balanceNotPrinted": "The statement does not print it. Without it, the account starts at zero before the first row.",
+  "nameTaken": "This space already has an account called {name}.",
+  "@nameTaken": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fromAccount": "From {name}",
+  "@fromAccount": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountYouHave": "An account you have"
 }
