@@ -96,6 +96,8 @@ lib/model/holding.dart
 lib/model/holding_entry.dart
 lib/model/holding_entry_type.dart
 lib/model/holding_kind.dart
+lib/model/home_key.dart
+lib/model/home_proof.dart
 lib/model/last_payment.dart
 lib/model/later_prepayment.dart
 lib/model/loan_item.dart

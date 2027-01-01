@@ -103,8 +103,7 @@ void main() {
     await _until(tester, find.text('$name b').hitTestable());
     await _delete(tester, '$name b');
 
-    await _tap(tester, find.byType(OwnAvatar));
-    await _tap(tester, find.text('Log out'));
+    await _logOut(tester);
     await _until(tester, find.text('Password'));
   });
 
@@ -412,8 +411,7 @@ void main() {
     final code = codeOf(secret);
     await send('${code.substring(0, 3)} ${code.substring(3)}', find.byType(HomePage));
 
-    await _tap(tester, find.byType(OwnAvatar));
-    await _tap(tester, find.text('Log out'));
+    await _logOut(tester);
     await _until(tester, find.text('Password'));
     await _signIn(tester, _ravi, expected: find.text('Use a backup code'));
     await _tap(tester, find.text('Use a backup code'));
@@ -551,7 +549,21 @@ Future<void> _closeKeyboard(WidgetTester tester) async {
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await _closeKeyboard(tester);
-  await _until(tester, finder.hitTestable());
+  // The page can still move after it was found, such as while the keyboard closes.
+  for (var i = 0; i == 0 || (i < 10 && finder.hitTestable().evaluate().isEmpty); i++) {
+    await _until(tester, finder.hitTestable());
+  }
   await tester.tap(finder.hitTestable().last);
   await tester.pumpAndSettle();
+}
+
+/// It stands at the end of the menu, which can be longer than the screen.
+Future<void> _logOut(WidgetTester tester) async {
+  await _tap(tester, find.byType(OwnAvatar));
+  final entry = find.text('Log out');
+  for (var i = 0; i < 20 && entry.hitTestable().evaluate().isEmpty; i++) {
+    await tester.drag(find.byType(ListView).hitTestable().last, const Offset(0, -200));
+    await tester.pumpAndSettle();
+  }
+  await _tap(tester, entry);
 }

@@ -36,6 +36,8 @@ import type {
   HoldingKind,
   LoanItem,
   LoanPayment,
+  HomeKey,
+  HomeProof,
   LoanPaymentKind,
   LoansPage,
   LoanStep,
@@ -118,6 +120,18 @@ export const serverStatus = named<ServerStatus>()(
   z.object({
     needsSetup: flag.describe('Nobody has a login yet. The first one is created in the browser.'),
     emailReady: flag.describe('The server can send email, such as a link for someone who forgot their password.'),
+  })
+);
+
+export const homeKey = named<HomeKey>()(
+  'HomeKey',
+  z.object({ key: text.describe('Keep it as safe as the login. It is not the login, and opens nothing.') })
+);
+export const homeProof = named<HomeProof>()(
+  'HomeProof',
+  z.object({
+    origin: text.describe('Send this as `Origin` with every change, also when the request goes to another address.'),
+    proof: text.describe('HMAC-SHA256 of the nonce, a line break and `origin`, made with the key, as base64url.'),
   })
 );
 

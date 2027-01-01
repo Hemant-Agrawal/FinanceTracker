@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -11,9 +12,23 @@ class FakeServer {
   final bool needsCode;
   bool mustChangePassword;
   bool needsSetup = false;
+  String version = '0.3.9';
   bool isOff = false;
   bool isSessionOver = false;
   bool hasPlans = true;
+
+  /// Where it answers in the home network, and whether the phone is there. Elsewhere nothing answers at that address.
+  String homeOrigin = 'http://192.168.1.20:7227';
+  bool isAtHome = false;
+
+  /// Another computer has the address of home.
+  bool isStranger = false;
+  bool knowsHome = true;
+  static const homeKey = 'made-up-key';
+  List<http.Request> get atHome => [
+    for (final request in requests)
+      if (request.url.origin == homeOrigin) request,
+  ];
 
   /// Of the person who is signed in.
   List<int>? picture;
@@ -153,7 +168,14 @@ class FakeServer {
 
   http.Response _answer(http.Request request) {
     final path = request.url.path;
-    if (request.url.origin != origin) return refuse(404, 'Not here');
+    final isHome = request.url.origin == homeOrigin && homeOrigin != origin;
+    if (isHome ? !isAtHome : request.url.origin != origin) throw http.ClientException('nothing there');
+    if (path == '/api/home-proof' && knowsHome) {
+      if (!isHome) return refuse(403, 'This only works inside your home network.');
+      final key = utf8.encode(isStranger ? 'another-key' : homeKey);
+      final text = utf8.encode('${request.url.queryParameters['nonce']}\n$origin');
+      return json({'origin': origin, 'proof': base64Url.encode(Hmac(sha256, key).convert(text).bytes)});
+    }
     // As version 0.3.8 answers, which does not know every field of today.
     if (path == '/api/status') return json({'needsSetup': needsSetup});
     if (request.method != 'GET' && request.headers['origin'] != origin) return refuse(403, 'Wrong origin');
@@ -191,7 +213,9 @@ class FakeServer {
         return json({'success': true}, 200, {'set-cookie': 'ft.session=; Max-Age=0; Path=/'});
     }
     if (isSessionOver || !cookies.contains('ft.session=whole%3D')) return refuse(401, 'Log in first.');
-    if (path == '/api/me') return json(_me);
+    if (path == '/api/home-key' && knowsHome) return json({'key': homeKey});
+    // One that is too old also leaves out fields the app needs.
+    if (path == '/api/me') return json(version == '0.3.8' ? {'version': version} : _me);
     if (mustChangePassword) return refuse(403, 'Choose your own password first.');
     if (path == '/api/pictures/u1' && picture != null) return http.Response.bytes(picture!, 200);
     return switch ((request.method, path)) {
@@ -1049,7 +1073,7 @@ class FakeServer {
   }
 
   Map<String, Object?> get _me => {
-    'version': '0.3.8',
+    'version': version,
     'id': 'u1',
     'name': 'Asha Rao',
     'email': 'asha@example.test',
