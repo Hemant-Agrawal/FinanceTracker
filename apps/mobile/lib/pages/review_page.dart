@@ -2,9 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
+import 'package:richebutler/pages/file_recognising.dart';
+import 'package:richebutler/pages/gmail_page.dart';
+import 'package:richebutler/pages/import_page.dart';
 import 'package:richebutler/providers/changes_provider.dart';
+import 'package:richebutler/providers/import_provider.dart';
+import 'package:richebutler/providers/mail_provider.dart';
 import 'package:richebutler/providers/money_provider.dart';
 import 'package:richebutler/providers/review_provider.dart';
+import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/day.dart';
@@ -17,7 +23,17 @@ import 'package:richebutler/widgets/form_tiles.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler/widgets/section_page.dart';
 import 'package:richebutler_api/api.dart'
-    show Account, AccountKind, EntryType, MessageDoubt, Transaction, TransactionType, WaitingMessage;
+    show
+        Account,
+        AccountKind,
+        EntryType,
+        MailedStatement,
+        MailedStatus,
+        MessageDoubt,
+        StatementDoubt,
+        Transaction,
+        TransactionType,
+        WaitingMessage;
 
 /// What came in by itself and was not sure. One look each, and a rule makes sure it is not asked again.
 class ReviewPage extends ConsumerStatefulWidget {
@@ -38,6 +54,8 @@ class _ReviewPageState extends ConsumerState<ReviewPage> with Sending {
     final texts = Texts.of(context);
     final unsure = ref.watch(unsureProvider);
     final waiting = ref.watch(waitingMessagesProvider);
+    final mailed = ref.watch(mailedStatementsProvider).value ?? const <MailedStatement>[];
+    final hasMail = ref.watch(signedInProvider).me.features['gmail'] ?? false;
     final rows = unsure.value?.rows.where((row) => row.canEdit).toList() ?? const <Transaction>[];
     final total = unsure.value?.total ?? 0;
     final messages = waiting.value ?? const <WaitingMessage>[];
@@ -51,6 +69,7 @@ class _ReviewPageState extends ConsumerState<ReviewPage> with Sending {
       onRefresh: () => Future.wait([
         ref.refresh(unsureProvider.future),
         ref.refresh(waitingMessagesProvider.future),
+        ref.refresh(mailedStatementsProvider.future),
         ref.refresh(reviewCountProvider.future),
       ]),
       children: [
@@ -64,9 +83,33 @@ class _ReviewPageState extends ConsumerState<ReviewPage> with Sending {
           )
         else if (!isThere)
           const Skeleton(height: 240)
-        else if (rows.isEmpty && messages.isEmpty)
+        else if (rows.isEmpty && messages.isEmpty && mailed.isEmpty)
           Panel(
-            child: Message(icon: LucideIcons.circleCheck, title: texts.nothingToCheck, text: texts.nothingToCheckText),
+            child: Message(
+              icon: LucideIcons.circleCheck,
+              title: texts.nothingToCheck,
+              text: texts.nothingToCheckText,
+              action: Wrap(
+                spacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  OutlinedButton(
+                    onPressed: () => openPage(context, const ImportPage()),
+                    child: Text(texts.importStatement),
+                  ),
+                  if (hasMail)
+                    OutlinedButton(
+                      onPressed: () => openPage(context, const GmailPage()),
+                      child: Text(texts.setUpBankMail),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        if (mailed.isNotEmpty)
+          Section(
+            title: texts.mailedTitle,
+            children: [for (final item in mailed) _Mailed(item, key: ValueKey(item.id))],
           ),
         if (held.isNotEmpty)
           Section(
@@ -205,6 +248,74 @@ class _UnsureState extends ConsumerState<_Unsure> with Sending {
             icon: const Icon(LucideIcons.check, size: 16),
             label: Text(texts.right, semanticsLabel: texts.rightNamed(name)),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// An investment statement from the mail that was not imported by itself.
+class _Mailed extends ConsumerStatefulWidget {
+  const _Mailed(this.item, {super.key});
+
+  final MailedStatement item;
+
+  @override
+  ConsumerState<_Mailed> createState() => _MailedState();
+}
+
+class _MailedState extends ConsumerState<_Mailed> with Sending, Recognising {
+  Future<void> _close({required bool isImported}) =>
+      ref.read(changesProvider).mail((service) => service.close(widget.item.id, isImported: isImported));
+
+  Future<void> _open() => send(() async {
+    final texts = Texts.of(context);
+    final file = await ref.read(mailServiceProvider).file(widget.item.id);
+    if (!mounted) return;
+    final found = await recognise(file, accounts: const <Account>[]);
+    if (found == null || !mounted) return;
+    final isOpen = await openInvestments(file, found, onImported: () => _close(isImported: true));
+    if (!isOpen) throw FormProblem(texts.notInvestments);
+  });
+
+  static String? _doubt(Texts texts, StatementDoubt doubt) => switch (doubt) {
+    StatementDoubt.sender => texts.mailedSender,
+    StatementDoubt.account => texts.mailedAccount,
+    StatementDoubt.new_ => texts.mailedNew,
+    StatementDoubt.gone => texts.mailedGone,
+    StatementDoubt.differs => texts.mailedDiffers,
+    StatementDoubt.unread => texts.mailedUnread,
+    _ => null,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    final item = widget.item;
+    // Stays while this page is open, with the file in it.
+    ref.watch(statementOpenerProvider(texts.localeName));
+    return _Asked(
+      icon: const IconTile(icon: LucideIcons.fileText, tint: 3),
+      title: texts.casFrom(item.sender),
+      about: momentText(item.receivedAt, texts.localeName),
+      amount: const SizedBox.shrink(),
+      children: [
+        if (item.status == MailedStatus.found) Text(texts.notOpenedYet, style: context.styles.bodyMedium),
+        for (final doubt in item.doubts)
+          if (_doubt(texts, doubt) case final text?)
+            Text(text, style: context.styles.bodyMedium!.copyWith(color: context.colors.due)),
+        FailureLine(failure),
+        Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton(
+              onPressed: isBusy ? null : () => send(() => _close(isImported: false)),
+              child: Text(texts.leaveOut),
+            ),
+            FilledButton(onPressed: isBusy ? null : _open, child: Text(isBusy ? texts.reading : texts.openIt)),
+          ],
         ),
       ],
     );

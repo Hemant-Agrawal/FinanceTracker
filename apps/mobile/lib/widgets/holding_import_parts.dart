@@ -18,13 +18,22 @@ import 'package:richebutler/widgets/amount.dart';
 import 'package:richebutler/widgets/form_page.dart';
 import 'package:richebutler/widgets/import_parts.dart';
 import 'package:richebutler/widgets/parts.dart';
-import 'package:richebutler_api/api.dart' show Account, AccountHolds, AccountKind, PastHoldingImport;
+import 'package:richebutler_api/api.dart'
+    show Account, AccountHolds, AccountKind, DematItem, DematStatus, PastHoldingImport;
 
 /// 1 fund, or 1,234 funds.
 String countOf(int count, String one, String many) => '${groupDigits('$count')} ${count == 1 ? one : many}';
 
 /// 1 share, or 2.5 shares.
 String sharesOf(Texts texts, int units) => '${fineText(units)} ${units == 10000 ? texts.shareWord : texts.sharesWord}';
+
+/// What importing a holding would do to what is here.
+String dematStatus(Texts texts, DematItem item) => switch (item.status) {
+  DematStatus.new_ => texts.newStatus,
+  DematStatus.changed => texts.dematChanged(fineText(item.before), fineText(item.units)),
+  DematStatus.differs => texts.dematDiffers(fineText(item.before)),
+  _ => texts.dematSame,
+};
 
 /// The accounts that funds or stocks can go into. Those that hold some already come first.
 List<Account> accountsFor(WidgetRef ref, AccountHolds holds) {
@@ -121,11 +130,13 @@ class FoundRow extends StatelessWidget {
 
 /// What came of an import of funds or stocks, with the way back. The original is kept meanwhile.
 class HoldingsDone extends ConsumerStatefulWidget {
-  const HoldingsDone({required this.id, required this.text, required this.file, required this.onUndone, super.key});
+  const HoldingsDone({required this.id, required this.text, required this.onUndone, this.file, super.key});
 
   final String id;
   final String text;
-  final PhoneFile file;
+
+  /// Empty when it did not come from a file.
+  final PhoneFile? file;
   final VoidCallback onUndone;
 
   @override
@@ -158,7 +169,7 @@ class _HoldingsDoneState extends ConsumerState<HoldingsDone> with Sending {
             ],
           ),
           FailureLine(failure),
-          KeepFile(widget.file, holdings: widget.id),
+          if (widget.file case final file?) KeepFile(file, holdings: widget.id),
         ],
       ),
     );

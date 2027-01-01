@@ -143,6 +143,22 @@ inputNames
   .add(input.tradesImportInput, { id: 'TradesImportInput' })
   .add(input.tradesImportInput.shape.mapping, { id: 'TradeMapping' })
   .add(input.suggestInput.shape.kind, { id: 'CategoryKind' })
+  .add(input.walletFileInput, { id: 'WalletFileInput' })
+  .add(input.walletChoices, { id: 'WalletChoicesInput' })
+  .add(input.walletInput, { id: 'WalletInput' })
+  .add(input.walletChoices.shape.accounts.element, { id: 'WalletAccountInput' })
+  .add(input.walletChoices.shape.accounts.element.shape.to.unwrap(), { id: 'WalletTargetInput' })
+  .add(input.newWalletAccount, { id: 'NewWalletAccountInput' })
+  .add(input.newWalletAccount.shape.kind, { id: 'NewWalletKind' })
+  .add(input.walletChoices.shape.categories.element, { id: 'WalletCategoryInput' })
+  .add(input.brokerInput, { id: 'BrokerInput' })
+  .add(input.brokerLoginInput, { id: 'BrokerLoginInput' })
+  .add(input.brokerReadInput, { id: 'BrokerReadInput' })
+  .add(input.brokerCountInput, { id: 'BrokerCountInput' })
+  .add(input.brokerCountInput.shape.holdings.element, { id: 'BrokerHoldingInput' })
+  .add(input.gmailInput, { id: 'GmailInput' })
+  .add(input.gmailAnswer, { id: 'GmailAnswerInput' })
+  .add(input.closeStatementInput, { id: 'CloseStatementInput' })
   // These become single parameters, not classes.
   .add(input.fileQuery, { id: 'FileQuery' })
   .add(input.statementQuery, { id: 'StatementQuery' })
@@ -335,6 +351,8 @@ const TAGS = [
   'Review',
   'Files',
   'Imports',
+  'Brokers',
+  'Mail',
 ] as const;
 
 export interface Operation {
@@ -2252,6 +2270,212 @@ export const OPERATIONS: Operation[] = [
     summary: 'Take everything back that an import of funds or stocks added',
     status: 204,
     errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'readWallet',
+    method: 'post',
+    path: '/api/imports/wallet/read',
+    tag: 'Imports',
+    summary: 'The accounts and categories in a file of Wallet by BudgetBakers',
+    description: '`text` is the file as CSV. Nothing is saved.',
+    body: input.walletFileInput,
+    answer: answer.walletFile,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'checkWallet',
+    method: 'post',
+    path: '/api/imports/wallet/check',
+    tag: 'Imports',
+    summary: 'What importing it with these choices would add',
+    description: 'Nothing is saved.',
+    body: input.walletChoices,
+    answer: answer.walletCheck,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'importWallet',
+    method: 'post',
+    path: '/api/imports/wallet',
+    tag: 'Imports',
+    summary: 'Import it. Undo it like a statement',
+    description: '`addAnyway` are lines that the check called similar.',
+    body: input.walletInput,
+    answer: answer.importResult,
+    status: 201,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'listBrokers',
+    method: 'get',
+    path: '/api/brokers',
+    tag: 'Brokers',
+    summary: 'The brokers this person connected',
+    answer: answer.brokerConnections,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'connectBroker',
+    method: 'post',
+    path: '/api/brokers',
+    tag: 'Brokers',
+    summary: 'Connect one to an investment account',
+    description: '`key` and `secret` are needed for all but INDmoney. They are never sent back.',
+    body: input.brokerInput,
+    answer: answer.added,
+    status: 201,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'disconnectBroker',
+    method: 'delete',
+    path: '/api/brokers/{id}',
+    tag: 'Brokers',
+    summary: 'Delete the connection and its key. The shares stay',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'startBrokerLogin',
+    method: 'post',
+    path: '/api/brokers/{id}/login',
+    tag: 'Brokers',
+    summary: 'The page where the person logs in at the broker',
+    description:
+      'The broker then opens `/investments/brokers` of this server, with the same `state` and a `request_token` or `code`.',
+    body: input.brokerLoginInput,
+    answer: answer.webAddress,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'readBroker',
+    method: 'post',
+    path: '/api/brokers/{id}/read',
+    tag: 'Brokers',
+    summary: 'The shares at the broker',
+    description: '`pass` is the code of the login, or a token the person copied. It works once. Nothing is saved.',
+    body: input.brokerReadInput,
+    answer: answer.brokerReading,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'previewBroker',
+    method: 'post',
+    path: '/api/brokers/{id}/preview',
+    tag: 'Brokers',
+    summary: 'What saving them would change',
+    body: input.brokerCountInput,
+    answer: answer.dematPreview,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'importBroker',
+    method: 'post',
+    path: '/api/brokers/{id}/import',
+    tag: 'Brokers',
+    summary: 'Save them. Undo it like an import of holdings',
+    body: input.brokerCountInput,
+    answer: answer.dematResult,
+    status: 201,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'getGmail',
+    method: 'get',
+    path: '/api/gmail',
+    tag: 'Mail',
+    summary: 'The Gmail this person connected',
+    answer: answer.gmail,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'startGmail',
+    method: 'post',
+    path: '/api/gmail',
+    tag: 'Mail',
+    summary: 'The page where Google asks for a yes',
+    description: 'Google then opens an address on which nothing answers. It goes to `finishGmail`.',
+    body: input.gmailInput,
+    answer: answer.webAddress,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'finishGmail',
+    method: 'post',
+    path: '/api/gmail/finish',
+    tag: 'Mail',
+    summary: 'Finish it with the address Google opened',
+    body: input.gmailAnswer,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'syncGmail',
+    method: 'post',
+    path: '/api/gmail/sync',
+    tag: 'Mail',
+    summary: 'Look for new mail now',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'removeGmail',
+    method: 'delete',
+    path: '/api/gmail',
+    tag: 'Mail',
+    summary: 'Disconnect it. What was read stays',
+    status: 204,
+    errors: [401, 403],
+  },
+  {
+    id: 'listMailedStatements',
+    method: 'get',
+    path: '/api/gmail/statements',
+    tag: 'Mail',
+    summary: 'Investment statements found in the mail that were not imported yet',
+    answer: answer.mailedStatements,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'fetchMailedStatement',
+    method: 'get',
+    path: '/api/gmail/statements/{id}/file',
+    tag: 'Mail',
+    summary: 'The PDF, still protected by its password',
+    status: 200,
+    file: 'application/octet-stream',
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'readMailedStatement',
+    method: 'post',
+    path: '/api/gmail/statements/{id}/read',
+    tag: 'Mail',
+    summary: 'Import one when it fits what is here',
+    description: '`rows` are the lines of the PDF, without personal details. What does not fit waits for the person.',
+    body: input.dematRows,
+    answer: answer.statementReading,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'closeMailedStatement',
+    method: 'post',
+    path: '/api/gmail/statements/{id}/close',
+    tag: 'Mail',
+    summary: 'Say that it was imported by hand, or leave it out',
+    body: input.closeStatementInput,
+    status: 204,
+    errors: [400, 401, 403, 404],
   },
 ];
 

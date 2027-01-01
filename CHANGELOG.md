@@ -28,6 +28,9 @@ What people notice in each version. The release takes its notes from here, and t
   - **Statements**, with the original files you imported and the passwords that open them.
   - **Import a statement** of your bank or card, as PDF, CSV or Excel, or as a photo when your server can read those. Files are read on the phone, and you check every row before it is saved. An import can be undone.
   - **Import investments:** the CAS of CAMS, KFintech, NSDL and CDSL, EPF passbooks, NPS statements, and trades of your broker as CSV or Excel. The app finds out what a file is, and says what would change before it is saved.
+  - **Brokers:** connect Zerodha, Upstox, Groww or INDmoney, log in at your broker inside the app, and see what would change before it is saved.
+  - **Bank mail:** connect your Gmail from the phone. Investment statements that arrive there are read while the app is open, and wait under To check when they do not fit.
+  - **Wallet by BudgetBakers:** bring in all accounts, categories and transfers from its file.
   - **Scan a bill** while you add an expense, and amount, day and shop are filled in.
   - **Photos and PDFs** of a transaction, from the camera, your photos or your files. Where a photo was taken is not sent along.
 - **A second address for home:** the app for Android and iOS can go straight to your server in your home network, and use its usual address everywhere else. It switches by itself, and needs neither your location nor the name of your Wi-Fi. Set it under **Home network** in the menu of the app. See [HTTPS and a domain](https://hemant-agrawal.github.io/RicheButler/docs/server/https/).

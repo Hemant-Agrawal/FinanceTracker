@@ -12,6 +12,7 @@ import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/widgets/avatar.dart';
+import 'package:richebutler/widgets/mailed_statements.dart';
 import 'package:richebutler/widgets/night.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler_api/api.dart' show SpaceRole;
@@ -47,13 +48,15 @@ class HomePage extends ConsumerWidget {
             : null,
         body: SafeArea(
           bottom: false,
-          child: IndexedStack(
-            index: chosen.index,
-            children: [
-              TodayPage(onSeeAll: () => open(HomeTab.transactions)),
-              const TransactionsPage(),
-              const AccountsPage(),
-            ],
+          child: MailedStatements(
+            child: IndexedStack(
+              index: chosen.index,
+              children: [
+                TodayPage(onSeeAll: () => open(HomeTab.transactions)),
+                const TransactionsPage(),
+                const AccountsPage(),
+              ],
+            ),
           ),
         ),
         bottomNavigationBar: Material(

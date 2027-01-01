@@ -240,6 +240,24 @@ class ApiClient {
           return BillKindTypeTransformer().decode(value);
         case 'BillMatch':
           return BillMatch.fromJson(value);
+        case 'Broker':
+          return BrokerTypeTransformer().decode(value);
+        case 'BrokerConnection':
+          return BrokerConnection.fromJson(value);
+        case 'BrokerCountInput':
+          return BrokerCountInput.fromJson(value);
+        case 'BrokerHolding':
+          return BrokerHolding.fromJson(value);
+        case 'BrokerHoldingInput':
+          return BrokerHoldingInput.fromJson(value);
+        case 'BrokerInput':
+          return BrokerInput.fromJson(value);
+        case 'BrokerLoginInput':
+          return BrokerLoginInput.fromJson(value);
+        case 'BrokerReadInput':
+          return BrokerReadInput.fromJson(value);
+        case 'BrokerReading':
+          return BrokerReading.fromJson(value);
         case 'Budget':
           return Budget.fromJson(value);
         case 'BudgetInput':
@@ -316,6 +334,8 @@ class ApiClient {
           return ChartRangeTypeTransformer().decode(value);
         case 'CloseInput':
           return CloseInput.fromJson(value);
+        case 'CloseStatementInput':
+          return CloseStatementInput.fromJson(value);
         case 'CompanyInput':
           return CompanyInput.fromJson(value);
         case 'ConnectInput':
@@ -426,6 +446,16 @@ class ApiClient {
           return FriendEntryPage.fromJson(value);
         case 'FriendGroup':
           return FriendGroup.fromJson(value);
+        case 'Gmail':
+          return Gmail.fromJson(value);
+        case 'GmailAnswerInput':
+          return GmailAnswerInput.fromJson(value);
+        case 'GmailConnection':
+          return GmailConnection.fromJson(value);
+        case 'GmailInput':
+          return GmailInput.fromJson(value);
+        case 'GmailProblem':
+          return GmailProblemTypeTransformer().decode(value);
         case 'Goal':
           return Goal.fromJson(value);
         case 'GoalAccount':
@@ -548,6 +578,10 @@ class ApiClient {
           return LoansPage.fromJson(value);
         case 'LockInput':
           return LockInput.fromJson(value);
+        case 'MailedStatement':
+          return MailedStatement.fromJson(value);
+        case 'MailedStatus':
+          return MailedStatusTypeTransformer().decode(value);
         case 'Me':
           return Me.fromJson(value);
         case 'Member':
@@ -586,6 +620,10 @@ class ApiClient {
           return NewSpaceInput.fromJson(value);
         case 'NewTransactionInput':
           return NewTransactionInput.fromJson(value);
+        case 'NewWalletAccountInput':
+          return NewWalletAccountInput.fromJson(value);
+        case 'NewWalletKind':
+          return NewWalletKindTypeTransformer().decode(value);
         case 'NotificationCategory':
           return NotificationCategoryTypeTransformer().decode(value);
         case 'OpenedPassword':
@@ -638,6 +676,8 @@ class ApiClient {
           return ReadRow.fromJson(value);
         case 'Readers':
           return Readers.fromJson(value);
+        case 'ReadingStatus':
+          return ReadingStatusTypeTransformer().decode(value);
         case 'Reconciliation':
           return Reconciliation.fromJson(value);
         case 'RefundedExpense':
@@ -716,6 +756,10 @@ class ApiClient {
           return SignInAnswer.fromJson(value);
         case 'SimilarEntry':
           return SimilarEntry.fromJson(value);
+        case 'SimilarRecord':
+          return SimilarRecord.fromJson(value);
+        case 'SimilarTo':
+          return SimilarTo.fromJson(value);
         case 'SortDirection':
           return SortDirectionTypeTransformer().decode(value);
         case 'SortKey':
@@ -744,12 +788,16 @@ class ApiClient {
           return SplitPerson.fromJson(value);
         case 'StatementAccount':
           return StatementAccount.fromJson(value);
+        case 'StatementDoubt':
+          return StatementDoubtTypeTransformer().decode(value);
         case 'StatementFile':
           return StatementFile.fromJson(value);
         case 'StatementMapping':
           return StatementMapping.fromJson(value);
         case 'StatementOfEntry':
           return StatementOfEntry.fromJson(value);
+        case 'StatementReading':
+          return StatementReading.fromJson(value);
         case 'StockExtraInput':
           return StockExtraInput.fromJson(value);
         case 'SuggestInput':
@@ -824,6 +872,28 @@ class ApiClient {
           return VaultSharesInput.fromJson(value);
         case 'WaitingMessage':
           return WaitingMessage.fromJson(value);
+        case 'WalletAccount':
+          return WalletAccount.fromJson(value);
+        case 'WalletAccountInput':
+          return WalletAccountInput.fromJson(value);
+        case 'WalletCategory':
+          return WalletCategory.fromJson(value);
+        case 'WalletCategoryInput':
+          return WalletCategoryInput.fromJson(value);
+        case 'WalletCheck':
+          return WalletCheck.fromJson(value);
+        case 'WalletChoicesInput':
+          return WalletChoicesInput.fromJson(value);
+        case 'WalletFile':
+          return WalletFile.fromJson(value);
+        case 'WalletFileInput':
+          return WalletFileInput.fromJson(value);
+        case 'WalletInput':
+          return WalletInput.fromJson(value);
+        case 'WalletTargetInput':
+          return WalletTargetInput.fromJson(value);
+        case 'WebAddress':
+          return WebAddress.fromJson(value);
         case 'WorthOf':
           return WorthOfTypeTransformer().decode(value);
         default:

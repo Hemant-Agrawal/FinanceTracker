@@ -34,6 +34,26 @@ class ImportService {
 
   Future<void> undo(String id) => _api.call(() => _api.imports.undoImport(id));
 
+  /// A file of Wallet by BudgetBakers, as CSV.
+  Future<WalletFile> readWallet(String spaceId, String text) =>
+      _api.read(() => _api.imports.readWallet(WalletFileInput(spaceId: spaceId, text: text)));
+
+  Future<WalletCheck> checkWallet(WalletChoicesInput choices) => _api.read(() => _api.imports.checkWallet(choices));
+
+  /// [anyway] are lines that look like something that is there already.
+  Future<ImportResult> importWallet(WalletChoicesInput choices, String fileName, List<int> anyway) => _api.read(
+    () => _api.imports.importWallet(
+      WalletInput(
+        spaceId: choices.spaceId,
+        text: choices.text,
+        accounts: choices.accounts,
+        categories: choices.categories,
+        fileName: fileName,
+        addAnyway: anyway,
+      ),
+    ),
+  );
+
   /// Files of funds and stocks, newest first.
   Future<List<PastHoldingImport>> pastHoldings() async {
     final both = await Future.wait([_api.read(_api.imports.listCasImports), _api.read(_api.imports.listTradeImports)]);

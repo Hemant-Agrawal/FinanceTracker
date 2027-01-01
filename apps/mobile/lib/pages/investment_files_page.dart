@@ -29,7 +29,7 @@ class _InvestmentFilesPageState extends ConsumerState<InvestmentFilesPage> with 
     if (file == null || !mounted) return;
     if (file.isPicture) throw FormProblem(texts.importInvestmentsText);
     if (!file.name.toLowerCase().endsWith('.pdf')) {
-      final text = await opener.trades(file);
+      final text = await opener.table(file);
       if (mounted) await openForm<void>(context, TradesImportPage(file: file, text: text));
       return;
     }

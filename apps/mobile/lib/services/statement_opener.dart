@@ -218,8 +218,8 @@ class StatementOpener {
     );
   }
 
-  /// The trades of a broker as CSV.
-  Future<String> trades(PhoneFile file) async => '${await _reader.run('trades', {}, file: file)}';
+  /// A table of another app or a broker as CSV.
+  Future<String> table(PhoneFile file) async => '${await _reader.run('trades', {}, file: file)}';
 
   Future<Receipt> receipt(PhoneFile file) async {
     final pictures = (await contentOf(file, '', asPictures: true)).pictures;

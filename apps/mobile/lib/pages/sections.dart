@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/pages/bank_check_page.dart';
 import 'package:richebutler/pages/bills_page.dart';
+import 'package:richebutler/pages/brokers_page.dart';
 import 'package:richebutler/pages/budgets_page.dart';
 import 'package:richebutler/pages/calendar_page.dart';
 import 'package:richebutler/pages/dashboards_page.dart';
+import 'package:richebutler/pages/gmail_page.dart';
 import 'package:richebutler/pages/goals_page.dart';
 import 'package:richebutler/pages/handover_page.dart';
 import 'package:richebutler/pages/import_page.dart';
@@ -31,6 +33,7 @@ List<(String, List<AppSection>)> sectionsOf(Texts texts, Me me) {
       <AppSection>[
         (label: texts.importStatement, icon: LucideIcons.fileUp, tint: 3, page: (_) => const ImportPage()),
         (label: texts.statements, icon: LucideIcons.fileText, tint: 0, page: (_) => const StatementsPage()),
+        if (isOn('gmail')) (label: texts.bankMail, icon: LucideIcons.mail, tint: 2, page: (_) => const GmailPage()),
         if (isOn('splitting'))
           (label: texts.splitting, icon: LucideIcons.split, tint: 1, page: (_) => const SplittingPage()),
       ],
@@ -52,6 +55,8 @@ List<(String, List<AppSection>)> sectionsOf(Texts texts, Me me) {
         (label: texts.netWorth, icon: LucideIcons.scale, tint: 1, page: (_) => const NetWorthPage()),
         if (isOn('investments')) ...[
           (label: texts.investments, icon: LucideIcons.trendingUp, tint: 3, page: (_) => const InvestmentsPage()),
+          if (isOn('brokers'))
+            (label: texts.brokers, icon: LucideIcons.plug, tint: 1, page: (_) => const BrokersPage()),
           (label: texts.worthLoans, icon: LucideIcons.handCoins, tint: 4, page: (_) => const LoansPage()),
         ],
       ],

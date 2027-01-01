@@ -6,6 +6,7 @@ import { createApp } from '@/app';
 import { BackupService } from '@/backup/service';
 import { readConfig } from '@/config';
 import { loadMail as loadSavedMail, type ConnectMail } from '@/core/email-settings';
+import type { Gmail } from '@/core/gmail';
 import { FieldCipher } from '@/core/secrets';
 import type { SendEmail } from '@/email';
 import type { AskModel } from '@/core/file-reader';
@@ -27,12 +28,14 @@ interface Around {
   askModel?: AskModel;
   /** With it, email goes the way an admin sets it up in the app. */
   connectMail?: ConnectMail;
+  /** Answers like Google. */
+  gmail?: Gmail;
 }
 
 /** The real server on a free port, with a first admin who is logged in. */
 export async function startServer(
   sendEmail: SendEmail | null = null,
-  { askModel, connectMail, ...around }: Around = {}
+  { askModel, connectMail, gmail, ...around }: Around = {}
 ) {
   const { url, db } = await createDatabase();
   const own = { DATABASE_URL: url, APP_SECRET: 'x'.repeat(32), APP_URL, REQUESTS_PER_MINUTE: '0' };
@@ -60,6 +63,7 @@ export async function startServer(
     loadMail,
     connectMail,
     askBroker,
+    gmail,
     loadReleases: async () => [],
   });
   await app.listen(0, '127.0.0.1');

@@ -15,6 +15,73 @@ class ImportsApi {
 
   final ApiClient apiClient;
 
+  /// What importing it with these choices would add
+  ///
+  /// Nothing is saved.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [WalletChoicesInput] walletChoicesInput (required):
+  Future<Response> checkWalletWithHttpInfo(
+    WalletChoicesInput walletChoicesInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/imports/wallet/check';
+
+    // ignore: prefer_final_locals
+    Object? postBody = walletChoicesInput;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// What importing it with these choices would add
+  ///
+  /// Nothing is saved.
+  ///
+  /// Parameters:
+  ///
+  /// * [WalletChoicesInput] walletChoicesInput (required):
+  Future<WalletCheck?> checkWallet(
+    WalletChoicesInput walletChoicesInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await checkWalletWithHttpInfo(
+      walletChoicesInput,
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'WalletCheck',
+      ) as WalletCheck;
+    }
+    return null;
+  }
+
   /// What this server can read by itself or with AI
   ///
   /// Note: This method returns the HTTP [Response].
@@ -260,6 +327,73 @@ class ImportsApi {
         await _decodeBodyBytes(response),
         'TradesResult',
       ) as TradesResult;
+    }
+    return null;
+  }
+
+  /// Import it. Undo it like a statement
+  ///
+  /// `addAnyway` are lines that the check called similar.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [WalletInput] walletInput (required):
+  Future<Response> importWalletWithHttpInfo(
+    WalletInput walletInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/imports/wallet';
+
+    // ignore: prefer_final_locals
+    Object? postBody = walletInput;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Import it. Undo it like a statement
+  ///
+  /// `addAnyway` are lines that the check called similar.
+  ///
+  /// Parameters:
+  ///
+  /// * [WalletInput] walletInput (required):
+  Future<ImportResult?> importWallet(
+    WalletInput walletInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await importWalletWithHttpInfo(
+      walletInput,
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'ImportResult',
+      ) as ImportResult;
     }
     return null;
   }
@@ -814,6 +948,73 @@ class ImportsApi {
         await _decodeBodyBytes(response),
         'ReadResult',
       ) as ReadResult;
+    }
+    return null;
+  }
+
+  /// The accounts and categories in a file of Wallet by BudgetBakers
+  ///
+  /// `text` is the file as CSV. Nothing is saved.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [WalletFileInput] walletFileInput (required):
+  Future<Response> readWalletWithHttpInfo(
+    WalletFileInput walletFileInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/api/imports/wallet/read';
+
+    // ignore: prefer_final_locals
+    Object? postBody = walletFileInput;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// The accounts and categories in a file of Wallet by BudgetBakers
+  ///
+  /// `text` is the file as CSV. Nothing is saved.
+  ///
+  /// Parameters:
+  ///
+  /// * [WalletFileInput] walletFileInput (required):
+  Future<WalletFile?> readWallet(
+    WalletFileInput walletFileInput, {
+    Future<void>? abortTrigger,
+  }) async {
+    final response = await readWalletWithHttpInfo(
+      walletFileInput,
+      abortTrigger: abortTrigger,
+    );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(
+        await _decodeBodyBytes(response),
+        'WalletFile',
+      ) as WalletFile;
     }
     return null;
   }

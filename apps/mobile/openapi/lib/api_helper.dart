@@ -82,6 +82,9 @@ String parameterToString(dynamic value) {
   if (value is BillKind) {
     return BillKindTypeTransformer().encode(value).toString();
   }
+  if (value is Broker) {
+    return BrokerTypeTransformer().encode(value).toString();
+  }
   if (value is CardGoalKind) {
     return CardGoalKindTypeTransformer().encode(value).toString();
   }
@@ -145,6 +148,9 @@ String parameterToString(dynamic value) {
   if (value is Frequency) {
     return FrequencyTypeTransformer().encode(value).toString();
   }
+  if (value is GmailProblem) {
+    return GmailProblemTypeTransformer().encode(value).toString();
+  }
   if (value is GroupKind) {
     return GroupKindTypeTransformer().encode(value).toString();
   }
@@ -169,6 +175,9 @@ String parameterToString(dynamic value) {
   if (value is LoanPaymentKind) {
     return LoanPaymentKindTypeTransformer().encode(value).toString();
   }
+  if (value is MailedStatus) {
+    return MailedStatusTypeTransformer().encode(value).toString();
+  }
   if (value is MessageDoubt) {
     return MessageDoubtTypeTransformer().encode(value).toString();
   }
@@ -184,6 +193,9 @@ String parameterToString(dynamic value) {
   if (value is NewAccountKind) {
     return NewAccountKindTypeTransformer().encode(value).toString();
   }
+  if (value is NewWalletKind) {
+    return NewWalletKindTypeTransformer().encode(value).toString();
+  }
   if (value is NotificationCategory) {
     return NotificationCategoryTypeTransformer().encode(value).toString();
   }
@@ -195,6 +207,9 @@ String parameterToString(dynamic value) {
   }
   if (value is PrepaymentKeep) {
     return PrepaymentKeepTypeTransformer().encode(value).toString();
+  }
+  if (value is ReadingStatus) {
+    return ReadingStatusTypeTransformer().encode(value).toString();
   }
   if (value is ReportPeriod) {
     return ReportPeriodTypeTransformer().encode(value).toString();
@@ -222,6 +237,9 @@ String parameterToString(dynamic value) {
   }
   if (value is SpaceRole) {
     return SpaceRoleTypeTransformer().encode(value).toString();
+  }
+  if (value is StatementDoubt) {
+    return StatementDoubtTypeTransformer().encode(value).toString();
   }
   if (value is TaxKind) {
     return TaxKindTypeTransformer().encode(value).toString();

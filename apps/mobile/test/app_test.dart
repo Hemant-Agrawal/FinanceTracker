@@ -10,8 +10,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/app.dart';
 import 'package:richebutler/pages/bank_check_page.dart';
+import 'package:richebutler/pages/broker_login_page.dart';
+import 'package:richebutler/pages/brokers_page.dart';
 import 'package:richebutler/pages/dashboard_forms.dart';
 import 'package:richebutler/pages/dashboards_page.dart';
+import 'package:richebutler/pages/gmail_page.dart';
 import 'package:richebutler/pages/handover_forms.dart';
 import 'package:richebutler/pages/handover_page.dart';
 import 'package:richebutler/pages/handover_reader.dart';
@@ -31,6 +34,7 @@ import 'package:richebutler/pages/split_people_page.dart';
 import 'package:richebutler/pages/splitting_page.dart';
 import 'package:richebutler/pages/statements_page.dart';
 import 'package:richebutler/providers/import_provider.dart';
+import 'package:richebutler/providers/link_provider.dart';
 import 'package:richebutler/providers/look_provider.dart';
 import 'package:richebutler/providers/phone_files_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
@@ -55,6 +59,7 @@ import 'package:richebutler_api/api.dart'
     show CardGroup, CardLook, CardSplit, DashboardPeriod, Space, SpaceKind, SpaceRole;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fake_outside.dart';
 import 'fake_server.dart';
 
 /// Where to put pictures of the screens: PICTURES=/tmp/pictures flutter test test/app_test.dart
@@ -2270,6 +2275,192 @@ void main() {
     expect(server.sent('POST', '/api/investments/statements')['indexes'], [0, 1]);
   });
 
+  testWidgets('brings in a file of Wallet, with what was chosen for each account', (tester) async {
+    final server = FakeServer()..phone.statement = fileNamed('wallet.csv');
+    await _home(tester, server);
+    await _openSection(tester, 'Import a statement');
+    await _scrollTo(tester, find.text('Wallet by BudgetBakers'));
+    await _tap(tester, 'Wallet by BudgetBakers');
+    await _tap(tester, 'Choose file');
+    expect(find.text('3,610 rows from 4 Jan 2021 to 30 Dec 2026'), findsOneWidget);
+    await _shoot(tester, 'wallet');
+    await _scrollTo(tester, find.text('What do you owe on it today?'));
+    await _shoot(tester, 'wallet-2');
+    await _scrollTo(tester, find.text('New: Pets'));
+    await _tap(tester, 'New: Pets');
+    await _tap(tester, 'Groceries');
+    await _tap(tester, 'Check what is new');
+    final sent = server.sent('POST', '/api/imports/wallet/check');
+    expect(sent['accounts'], [
+      {
+        'key': 'savings',
+        'to': {'accountId': FakeServer.bank},
+      },
+      {
+        'key': 'visa card',
+        'to': {
+          'create': {'name': 'Visa card', 'kind': 'card', 'balance': -250000},
+        },
+      },
+      {
+        'key': 'travel',
+        'to': {
+          'create': {'name': 'Travel', 'kind': 'bank', 'balance': 5000, 'rate': 92900000},
+        },
+      },
+    ]);
+    expect(sent['categories'], [
+      {'key': 'pets', 'name': 'Groceries'},
+      {'key': 'moved', 'name': 'Other spending'},
+    ]);
+    await _scrollTo(tester, find.textContaining('Like Swiggy'));
+    await tester.tap(find.textContaining('Like Swiggy'));
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'wallet-check');
+    await _tap(tester, 'Import 3,501 transactions');
+    expect(
+      server.sent('POST', '/api/imports/wallet'),
+      allOf(containsPair('fileName', 'wallet.csv'), containsPair('addAnyway', [14])),
+    );
+    expect(find.textContaining('3,501 rows'), findsOneWidget);
+    await _tap(tester, 'Undo import');
+    expect(server.log, contains('DELETE /api/imports/w1'));
+  });
+
+  testWidgets('connects a broker, and saves what it says after a login', (tester) async {
+    final server = FakeServer();
+    server.accounts.add(FakeServer.account('upstox', 'Upstox shares', 'investment', 0));
+    server.outside.brokers = [FakeOutside.broker('b1', 'zerodha'), FakeOutside.broker('b2', 'indmoney')];
+    await _home(tester, server);
+    await _openSection(tester, 'Brokers');
+    await _shoot(tester, 'brokers');
+    await tester.tap(find.byTooltip('Connect a broker'));
+    await tester.pumpAndSettle();
+    expect(find.text('${server.origin}/investments/brokers'), findsOneWidget);
+    await _shoot(tester, 'broker-connect');
+    await tester.enterText(_field('key'), 'made-up-key');
+    await tester.enterText(_field('secret'), 'made-up-secret');
+    await _scrollTo(tester, find.text('Choose the account'));
+    await _tap(tester, 'Choose the account');
+    expect(find.text('Zerodha').hitTestable(), findsNothing, reason: 'another broker is in it');
+    await _tap(tester, 'Upstox shares');
+    await _tap(tester, 'Connect');
+    expect(server.sent('POST', '/api/brokers'), {
+      'broker': 'zerodha',
+      'accountId': 'upstox',
+      'key': 'made-up-key',
+      'secret': 'made-up-secret',
+    });
+
+    server.phone.brokerAnswer = null;
+    await tester.tap(find.text('Update').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('was not finished'), findsOneWidget);
+    expect(server.log, isNot(contains('POST /api/brokers/b1/read')));
+    server.phone.brokerAnswer = 'once';
+    await tester.tap(find.text('Update').first);
+    await tester.pumpAndSettle();
+    expect(server.sent('POST', '/api/brokers/b1/login')['state'], matches(RegExp(r'^[0-9a-f]{32}$')));
+    expect(server.sent('POST', '/api/brokers/b1/read'), {'pass': 'once'});
+    expect(find.textContaining('5 at your broker. New\nNo price came along.'), findsOneWidget);
+    await _shoot(tester, 'broker-review');
+    await _tap(tester, 'Save');
+    expect(server.sent('POST', '/api/brokers/b1/import')['holdings'], [
+      {'isin': 'INE000X01AA1', 'symbol': 'DEMOBANK', 'units': 50000, 'cost': 50000, 'price': null},
+    ]);
+    await _tap(tester, 'Undo import');
+    expect(server.log, contains('DELETE /api/investments/imports/h8'));
+
+    await tester.tap(find.text('Update').at(1));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Open www.indstocks.com');
+    expect(server.phone.links.single.host, 'www.indstocks.com');
+    await tester.enterText(find.byType(TextField), 'token from there');
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Read shares');
+    expect(server.sent('POST', '/api/brokers/b2/read'), {'pass': 'token from there'});
+    await tester.tap(find.byType(CloseButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Disconnect').first);
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Disconnect');
+    expect(server.log, contains('DELETE /api/brokers/b1'));
+  });
+
+  test('takes the code of a broker only for the login that was begun', () {
+    final address = Uri.parse('https://money.example.test/investments/brokers?state=mine&request_token=once');
+    expect(brokerCode(address, 'mine'), 'once');
+    expect(brokerCode(address, 'other'), isNull);
+    expect(brokerCode(Uri.parse('https://money.example.test/investments/brokers?state=mine&code=two'), 'mine'), 'two');
+  });
+
+  testWidgets('connects Gmail with the address Google ends at, looks for mail, and disconnects', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _openSection(tester, 'Bank mail');
+    await _shoot(tester, 'gmail');
+    await tester.enterText(_field('client'), 'made-up.apps.googleusercontent.com');
+    await tester.enterText(_field('secret'), 'made-up-secret');
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Continue'));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Open Google');
+    expect(server.phone.links.single.host, 'accounts.google.com');
+    await _shoot(tester, 'gmail-agree');
+    await tester.enterText(_field('address'), 'http://127.0.0.1:47227/?state=made-up&code=abc');
+    await _scrollTo(tester, find.text('Connect'));
+    await _tap(tester, 'Connect');
+    expect(server.sent('POST', '/api/gmail/finish'), {'address': 'http://127.0.0.1:47227/?state=made-up&code=abc'});
+    expect(find.text('asha@example.test'), findsOneWidget);
+    await _shoot(tester, 'gmail-connected');
+    await _tap(tester, 'Look now');
+    expect(server.log, contains('POST /api/gmail/sync'));
+    await _tap(tester, 'Disconnect');
+    await _tap(tester, 'Disconnect');
+    expect(server.log, contains('DELETE /api/gmail'));
+  });
+
+  testWidgets('imports a statement from the mail by itself when a saved password opens it', (tester) async {
+    final server = FakeServer()..files.kept();
+    server.outside.mailed = [FakeOutside.statement()];
+    server.imports.reader
+      ..kind = 'demat'
+      ..password = 'made-up 12';
+    await _home(tester, server);
+    expect(server.sent('POST', '/api/gmail/statements/m1/read'), {
+      'rows': ['MADE UP demat'],
+    });
+    final kept = server.requests.lastWhere((request) => request.url.path == '/api/statements');
+    expect(kept.url.queryParameters, {'name': 'CAS.pdf', 'holdings': 'h7'});
+  });
+
+  testWidgets('shows a statement from the mail that does not fit, and opens it', (tester) async {
+    final server = FakeServer()
+      ..outside.mailed = [
+        FakeOutside.statement(status: 'held', doubts: ['gone']),
+      ];
+    server.accounts.add(FakeServer.account('funds', 'Parag Parikh', 'investment', 0));
+    server.imports.reader.kind = 'cas';
+    await _home(tester, server);
+    expect(server.log, isNot(contains('GET /api/gmail/statements/m1/file')));
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .push(MaterialPageRoute<void>(builder: (_) => const ReviewPage()));
+    await tester.pumpAndSettle();
+    expect(find.text('CAS from cdslstatement.com'), findsOneWidget);
+    expect(find.text('Something that is here is missing in it.'), findsOneWidget);
+    await _shoot(tester, 'mailed');
+    await _tap(tester, 'Open it');
+    await _tap(tester, 'Choose the account');
+    await _tap(tester, 'Parag Parikh');
+    await _tap(tester, 'Import 2 funds');
+    expect(server.sent('POST', '/api/gmail/statements/m1/close'), {'imported': true});
+    await _tap(tester, 'Done');
+    expect(find.text('CAS from cdslstatement.com'), findsNothing);
+  });
+
   testWidgets('imports trades, with a split that the file does not have', (tester) async {
     final server = FakeServer()..phone.statement = fileNamed('trades.csv');
     await _home(tester, server);
@@ -2543,12 +2734,19 @@ void main() {
       server.files
         ..waiting()
         ..kept();
+      server.outside
+        ..mailed = [
+          FakeOutside.statement(status: 'held', doubts: ['account', 'differs']),
+        ]
+        ..brokers = [FakeOutside.broker('b1', 'groww')];
       await _home(tester, server, size: const Size(320, 568));
       for (final (name, page) in [
         ('review', const ReviewPage()),
         ('statements', const StatementsPage()),
         ('import', const ImportPage()),
         ('investment-files', const InvestmentFilesPage()),
+        ('brokers', const BrokersPage()),
+        ('gmail', const GmailPage()),
       ]) {
         tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: (_) => page));
         await tester.pumpAndSettle();
@@ -2604,6 +2802,11 @@ Future<void> _open(WidgetTester tester, FakeServer server, {Size size = const Si
           httpProvider.overrideWithValue(server.client),
           phoneFilesProvider.overrideWithValue(server.phone),
           fileReaderProvider.overrideWith((_, _) => server.imports.reader),
+          openLinkProvider.overrideWithValue((address) async {
+            server.phone.links.add(address);
+            return true;
+          }),
+          logInAtBrokerProvider.overrideWithValue((_, page, state) async => server.phone.logIn(page, state)),
         ],
       ),
     ),

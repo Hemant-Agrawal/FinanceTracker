@@ -4511,5 +4511,329 @@
   "dematTitle": "CAS of demat accounts",
   "tradesTitle": "Trades of stocks",
   "fromFiles": "CAS, passbook or trades from a file",
-  "notPassbook": "This is a CAS. Import it under Import investments."
+  "notPassbook": "This is a CAS. Import it under Import investments.",
+  "oneTransaction": "1 transaction",
+  "manyTransactions": "{count} transactions",
+  "@manyTransactions": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "walletTitle": "Import from Wallet by BudgetBakers",
+  "walletText": "In Wallet, open the list of records and export all of them as CSV or Excel. Here you choose where each account and category goes, before anything is saved.",
+  "sharedSees": "Everyone in a shared space sees everything that is imported.",
+  "nameFor": "Enter a name for {name}.",
+  "@nameFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "balanceFor": "Enter the balance of {name} as a number, such as 25,000.",
+  "@balanceFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseOneAccount": "Choose at least one account.",
+  "checkNew": "Check what is new",
+  "whereGoes": "Where {name} goes",
+  "@whereGoes": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountNew": "New account",
+  "walletBalanceHint": "All rows added up. Correct it, because Wallet leaves out what the account started with.",
+  "categoriesTitle": "Categories",
+  "movedAlone": "Moved, without the other side",
+  "spentWord": "spent",
+  "categoryNew": "New: {name}",
+  "@categoryNew": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "whatHappens": "What will happen",
+  "nothingIsNew": "Nothing is new.",
+  "showMore": "Show more",
+  "zerodhaSteps": "Create an app of the type Personal, which is free. Enter the address below as its redirect URL.",
+  "upstoxSteps": "Create an app, which is free. Enter the address below as its redirect URL.",
+  "growwSteps": "This needs the paid API subscription of Groww. Create an API key with a secret, not one with TOTP.",
+  "indmoneySteps": "This is free. Nothing is saved here: you copy a new access token from INDstocks for each update.",
+  "loginNotFinished": "The login at your broker was not finished. Choose Update to try again.",
+  "brokers": "Brokers",
+  "connectBroker": "Connect a broker",
+  "brokersText": "Read your shares and what you paid from your broker, instead of a file. This app only reads and never trades. Brokers end the access every night, so you allow each update yourself.",
+  "noBroker": "No broker yet",
+  "brokerOwnAccount": "Each broker goes into an investment account of its own.",
+  "tokenTitle": "Access token from INDstocks",
+  "lastReadInto": "Into {account}, last read {time}",
+  "@lastReadInto": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "notReadInto": "Into {account}, not read yet",
+  "@notReadInto": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "disconnectNamed": "Disconnect {name}",
+  "@disconnectNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "updateFrom": "Update from {name}",
+  "@updateFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "updateWord": "Update",
+  "brokerWord": "Broker",
+  "redirectUrl": "Redirect URL",
+  "apiKey": "API key",
+  "apiSecret": "API secret",
+  "apiSecretHint": "Saved encrypted on your server. It could also be used to trade, so give it to nobody.",
+  "brokerAccountHint": "Use one that has nothing else in it, or already has the shares of this broker.",
+  "accessToken": "Access token",
+  "readShares": "Read shares",
+  "nameInto": "{name} into {account}",
+  "@nameInto": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "heldAtEnd": "What you held at the end of {date}. Trades of today follow tomorrow.",
+  "@heldAtEnd": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "notReadableLeft": "Not readable, so left as they are: {names}.",
+  "@notReadableLeft": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "unitsAtBroker": "{units} at your broker.",
+  "@unitsAtBroker": {
+    "placeholders": {
+      "units": {
+        "type": "String"
+      }
+    }
+  },
+  "noPriceCame": "No price came along. Enter it under Update prices.",
+  "bankMail": "Bank mail",
+  "bankMailText": "Your bank sends an email for each payment. This server looks for them in your Gmail every 15 minutes and writes the payments down. It may only read, asks for nothing but mail of banks and investment statements, and keeps the payment but not the mail.",
+  "bankMailOnce": "A payment that also came as a text message, or that you typed yourself, is added only once. Mail with an unconfirmed sender, a second mail that looks the same, and unusually large payments wait for your approval.",
+  "gmailDisconnectAsk": "Disconnect Gmail? Payments that were read stay.",
+  "lastLooked": "Last looked {time}",
+  "@lastLooked": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "newMailOnly": "New mail is read from now on.",
+  "gmailSilent": "Gmail did not answer the last time. It is tried again by itself.",
+  "lookNow": "Look now",
+  "gmailEnded": "Google ended the access, so no new payments are read. Connect again below.",
+  "connectGmail": "Connect Gmail",
+  "showSteps": "Show me each step",
+  "clientId": "Client ID",
+  "clientSecret": "Client secret",
+  "keptEncrypted": "Kept encrypted on this server.",
+  "agreeAtGoogle": "Agree at Google",
+  "openGoogle": "Open Google",
+  "addressOfPage": "Address of that page",
+  "setUpBankMail": "Set up bank mail",
+  "mailedTitle": "Investment statements from your mail",
+  "mailedSender": "It could not be confirmed who sent it. Compare the address with an earlier one first.",
+  "mailedAccount": "Choose once which account it goes into. The next one goes there by itself.",
+  "mailedNew": "It has something that was not here before.",
+  "mailedGone": "Something that is here is missing in it.",
+  "mailedDiffers": "Its numbers do not fit what is here.",
+  "mailedUnread": "A part of it could not be read.",
+  "casFrom": "CAS from {sender}",
+  "@casFrom": {
+    "placeholders": {
+      "sender": {
+        "type": "String"
+      }
+    }
+  },
+  "notOpenedYet": "It has not been opened yet.",
+  "openIt": "Open it",
+  "importCountOf": "Import {entries}",
+  "@importCountOf": {
+    "placeholders": {
+      "entries": {
+        "type": "String"
+      }
+    }
+  },
+  "lookingNow": "Looking…",
+  "fileSpan": "{rows} from {from} to {to}",
+  "@fileSpan": {
+    "placeholders": {
+      "rows": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "rowsUnusable": "Left out, without a usable date or amount: {rows}.",
+  "@rowsUnusable": {
+    "placeholders": {
+      "rows": {
+        "type": "String"
+      }
+    }
+  },
+  "rowsLabelled": "With labels: {rows}. They are not brought over as tags.",
+  "@rowsLabelled": {
+    "placeholders": {
+      "rows": {
+        "type": "String"
+      }
+    }
+  },
+  "rowsIn": "{rows}, in {currency}",
+  "@rowsIn": {
+    "placeholders": {
+      "rows": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "movedToCheck": "They go to your list to check.",
+  "belowZero": "It is below zero",
+  "willBeAdded": "New: {entries}.",
+  "@willBeAdded": {
+    "placeholders": {
+      "entries": {
+        "type": "String"
+      }
+    }
+  },
+  "cameInBefore": "Came in before: {entries}.",
+  "@cameInBefore": {
+    "placeholders": {
+      "entries": {
+        "type": "String"
+      }
+    }
+  },
+  "looksKnown": "Left out, because it looks like something you already have: {entries}. Tick what is different.",
+  "@looksKnown": {
+    "placeholders": {
+      "entries": {
+        "type": "String"
+      }
+    }
+  },
+  "similarLine": "{date}, {account}. Like {description}, {otherDate}",
+  "@similarLine": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "account": {
+        "type": "String"
+      },
+      "description": {
+        "type": "String"
+      },
+      "otherDate": {
+        "type": "String"
+      }
+    }
+  },
+  "growwFirst": "Approve the key at Groww first, once a day.",
+  "openSite": "Open {site}",
+  "@openSite": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "redirectHint": "Enter it at the broker exactly like this.",
+  "tokenText": "Create a token at {site} and paste it here. It is used once and not saved.",
+  "@tokenText": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "brokersNotTrades": "Single trades are not part of it. For returns and tax, also import your trades. Mutual funds come from your CAS.",
+  "noSuchPage": "The phone could not open this address.",
+  "gmailClient": "Google asks you to make a client of your own first. It is free and takes about ten minutes. That is easiest on a computer.",
+  "googleStep": "Open Google, choose your account and allow reading your mail. Then come back here.",
+  "googlePaste": "If it is still not connected, your browser shows a page that cannot be reached. Copy the whole address of that page and paste it here.",
+  "backToApp": "You can go back to RicheButler.",
+  "brokerDisconnectAsk": "Disconnect {name}? The saved key is deleted. Your shares stay.",
+  "@brokerDisconnectAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "waitsUnder": "What waits for you is under {link}",
+  "@waitsUnder": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "otherApps": "Coming from another app?",
+  "walletName": "Wallet by BudgetBakers",
+  "walletBrings": "Brings in all accounts, categories and transfers from one file.",
+  "fromTheBroker": "Without a file, for Zerodha, Upstox, Groww and INDmoney"
 }
