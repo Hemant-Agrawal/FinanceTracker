@@ -1,6 +1,6 @@
 import type { Account, DematItem, DematStatement } from '@richebutler/contract';
 import { CircleCheck, FileUp, TriangleAlert } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
   useAccounts,
@@ -34,8 +34,8 @@ import { spaceTitle } from '@/lib/wording';
 
 const LINK = 'font-semibold text-accent underline underline-offset-4';
 const count = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 4 });
-const unitsText = (units: number) => count.format(units / 10_000);
-const plural = (number: number, one: string, many: string) => `${number} ${number === 1 ? one : many}`;
+export const unitsText = (units: number) => count.format(units / 10_000);
+export const plural = (number: number, one: string, many: string) => `${number} ${number === 1 ? one : many}`;
 
 /** The monthly CAS of NSDL or CDSL: what is held on one day, in all demat accounts and folios. */
 export function DematPage() {
@@ -208,7 +208,7 @@ function useChosenAccount(accounts: Account[], name: string, isOnly: boolean) {
   return { id, field };
 }
 
-function NoAccount({ children }: { children: string }) {
+export function NoAccount({ children }: { children: string }) {
   return (
     <Message
       icon={FileUp}
@@ -224,7 +224,7 @@ function NoAccount({ children }: { children: string }) {
   );
 }
 
-const STATUS: Record<DematItem['status'], (item: DematItem) => string> = {
+export const STATUS: Record<DematItem['status'], (item: DematItem) => string> = {
   new: () => t('New'),
   same: () => t('Same as here, updates the price'),
   changed: item =>
@@ -237,6 +237,20 @@ const STATUS: Record<DematItem['status'], (item: DematItem) => string> = {
       unitsText: unitsText(item.before),
     }),
 };
+
+/** One security that is counted, and what would happen to it. */
+export function CountedRow({ item, text }: { item: DematItem; text: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3 px-4 py-2">
+      {item.status === 'differs' && <TriangleAlert size={16} aria-hidden="true" className="shrink-0 text-due" />}
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold break-words">{item.name}</p>
+        <p className="text-small text-muted">{text}</p>
+      </div>
+      <Amount value={item.value} className="shrink-0 font-semibold" />
+    </div>
+  );
+}
 
 function DematPart({
   ending,
@@ -282,21 +296,14 @@ function DematPart({
             <div className="max-w-96">{field}</div>
           </div>
           {data?.items.map(item => (
-            <div key={item.isin} className="flex items-center gap-3 px-4 py-2">
-              {item.status === 'differs' && (
-                <TriangleAlert size={16} aria-hidden="true" className="shrink-0 text-due" />
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold break-words">{item.name}</p>
-                <p className="text-small text-muted">
-                  {rich('{unitsText} in the statement. {value}', {
-                    unitsText: unitsText(item.units),
-                    value: STATUS[item.status](item),
-                  })}
-                </p>
-              </div>
-              <Amount value={item.value} className="shrink-0 font-semibold" />
-            </div>
+            <CountedRow
+              key={item.isin}
+              item={item}
+              text={rich('{unitsText} in the statement. {value}', {
+                unitsText: unitsText(item.units),
+                value: STATUS[item.status](item),
+              })}
+            />
           ))}
           <div className="flex flex-col items-start gap-3 px-4 py-3">
             <Problem error={error ?? run.error} />
@@ -405,7 +412,8 @@ function FolioPart({ source, rows, accounts, onDone }: PartProps) {
 }
 
 interface ImportedProps {
-  source: File;
+  /** The file it came from, to keep it. A broker sends none. */
+  source?: File;
   id: string;
   text: string;
   busy: boolean;
@@ -413,7 +421,7 @@ interface ImportedProps {
   onUndo: () => void;
 }
 
-function Imported({ source, id, text, busy, error, onUndo }: ImportedProps) {
+export function Imported({ source, id, text, busy, error, onUndo }: ImportedProps) {
   return (
     <div role="status" className="flex flex-wrap items-center gap-3 px-4 py-3">
       <CircleCheck size={16} aria-hidden="true" className="shrink-0 text-gain" />
@@ -424,9 +432,11 @@ function Imported({ source, id, text, busy, error, onUndo }: ImportedProps) {
       <Button small disabled={busy} onClick={onUndo}>
         {t('Undo')}
       </Button>
-      <div className="w-full">
-        <KeepFile file={source} link={{ holdings: id }} />
-      </div>
+      {source && (
+        <div className="w-full">
+          <KeepFile file={source} link={{ holdings: id }} />
+        </div>
+      )}
       <Problem error={error} />
     </div>
   );

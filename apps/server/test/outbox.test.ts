@@ -1,6 +1,5 @@
 import { createServer, type AddressInfo, type Server } from 'node:net';
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
-import { readConfig } from '@/config';
 import { emailOutbox } from '@/db/schema';
 import type { Database } from '@/db/client';
 import { createMailer } from '@/email';
@@ -24,16 +23,7 @@ afterEach(() => void server?.close());
 
 const waiting = () => db.select().from(emailOutbox).orderBy(emailOutbox.to);
 const problem = (code: string) => Object.assign(new Error(code), { code });
-const mailerFor = (port: number) =>
-  createMailer(
-    readConfig({
-      DATABASE_URL: 'postgres://x',
-      APP_SECRET: 'x'.repeat(32),
-      APP_URL: 'http://localhost:3000',
-      SMTP_URL: `smtp://me:wrong@127.0.0.1:${port}`,
-      SMTP_FROM: 'money@example.test',
-    })
-  )!;
+const mailerFor = (port: number) => createMailer(`smtp://me:wrong@127.0.0.1:${port}`, 'money@example.test');
 
 it('asks a server that is down only once, and tries everything again later', async () => {
   let tries = 0;

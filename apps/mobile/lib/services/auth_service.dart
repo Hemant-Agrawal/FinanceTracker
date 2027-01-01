@@ -16,6 +16,7 @@ enum SignInProblem {
   codeTooLate,
   codeLocked,
   codeTooMany,
+  passwordWrong,
 }
 
 class SignInRefused implements Exception {
@@ -77,7 +78,10 @@ class AuthService {
   Future<void> sendCode(String code, {required bool isBackup, required bool trustDevice}) async {
     final body = TwoFactorCode(code: code, trustDevice: trustDevice);
     try {
-      await _api.call(() => isBackup ? _api.login.verifyBackupCode(body) : _api.login.verifyTwoFactorCode(body));
+      await _api.call(
+        () => isBackup ? _api.login.verifyBackupCode(body) : _api.login.verifyTwoFactorCode(body),
+        isCode: true,
+      );
     } on RequestFailure catch (failure) {
       final problem = _codeProblem(failure);
       throw problem == null ? failure : SignInRefused(problem);
@@ -90,8 +94,50 @@ class AuthService {
     if (says('cookie|attempts. please request')) return SignInProblem.codeTooLate;
     if (says('locked')) return SignInProblem.codeLocked;
     if (failure.status == 429) return SignInProblem.codeTooMany;
-    return says('code') ? SignInProblem.codeWrong : null;
+    if (says('code')) return SignInProblem.codeWrong;
+    return says('password') ? SignInProblem.passwordWrong : null;
   }
+
+  /// Something about the own login, which asks for the password again.
+  Future<T> _own<T>(Future<T> Function() request) async {
+    try {
+      return await request();
+    } on RequestFailure catch (failure) {
+      final problem = _codeProblem(failure);
+      throw problem == null ? failure : SignInRefused(problem);
+    }
+  }
+
+  /// How many phones and computers are logged in, with this one.
+  Future<int> logins() async => (await _api.read(_api.login.listLogins)).length;
+
+  Future<void> endOtherLogins() => _api.call(_api.login.endOtherLogins);
+
+  /// The server also logs out all others.
+  Future<void> changePassword(String current, String next) => _own(
+    () => _api.call(
+      () => _api.login.changePassword(
+        PasswordChange(currentPassword: current, newPassword: next, revokeOtherSessions: true),
+      ),
+    ),
+  );
+
+  /// Nothing is asked for at the next login before [confirmTwoFactor].
+  Future<TwoFactorSetup> startTwoFactor(String password) =>
+      _own(() => _api.read(() => _api.login.startTwoFactor(OwnPassword(password: password))));
+
+  Future<void> confirmTwoFactor(String code) => sendCode(code, isBackup: false, trustDevice: false);
+
+  Future<List<String>> newBackupCodes(String password) async =>
+      (await _own(() => _api.read(() => _api.login.newBackupCodes(OwnPassword(password: password))))).backupCodes;
+
+  Future<void> stopTwoFactor(String password) =>
+      _own(() => _api.call(() => _api.login.stopTwoFactor(OwnPassword(password: password))));
+
+  Future<List<Passkey>> passkeys() => _api.read(_api.login.listPasskeys);
+
+  Future<void> removePasskey(String id, String password) =>
+      _own(() => _api.call(() => _api.login.removePasskey(PasskeyRemoval(id: id, password: password))));
 
   Future<void> signOut() async {
     try {

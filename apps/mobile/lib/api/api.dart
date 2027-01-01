@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
@@ -79,16 +80,25 @@ class Api {
   late final rewards = RewardsApi(_client);
   late final splitting = SplittingApi(_client);
   late final handover = HandoverApi(_client);
+  late final insights = InsightsApi(_client);
+  late final review = ReviewApi(_client);
+  late final files = FilesApi(_client);
+  late final imports = ImportsApi(_client);
+  late final brokers = BrokersApi(_client);
+  late final mail = MailApi(_client);
+  late final person = PersonApi(_client);
+  late final assistants = AssistantsApi(_client);
 
-  /// Runs a request of the generated client. Whatever goes wrong comes out as a [RequestFailure].
-  Future<T> call<T>(Future<T> Function() request) async {
+  /// Runs a request of the generated client. Whatever goes wrong comes out as a [RequestFailure]. The server also says
+  /// 401 about a wrong code, which does not end a session: [isCode].
+  Future<T> call<T>(Future<T> Function() request, {bool isCode = false}) async {
     try {
       return await request();
     } on ApiException catch (error) {
       final inner = error.innerException;
       if (inner is RequestFailure) throw inner;
       if (inner != null) throw const RequestFailure(FailureKind.notUnderstood);
-      if (error.code == HttpStatus.unauthorized) onSignedOut?.call();
+      if (error.code == HttpStatus.unauthorized && !isCode) onSignedOut?.call();
       final message = _messageIn(error.message);
       throw RequestFailure(
         message == null ? FailureKind.notUnderstood : FailureKind.refused,
@@ -107,6 +117,13 @@ class Api {
   /// For requests that always have an answer.
   Future<T> read<T extends Object>(Future<T?> Function() request) =>
       call(() async => await request() ?? (throw const RequestFailure(FailureKind.notUnderstood)));
+
+  /// For a file. The generated methods make text of it, so this takes the answer as it came.
+  Future<Uint8List> bytes(Future<http.Response> Function() request) => call(() async {
+    final answer = await request();
+    if (answer.statusCode != HttpStatus.ok) throw ApiException(answer.statusCode, answer.body);
+    return answer.bodyBytes;
+  });
 
   static String? _messageIn(String? body) {
     try {

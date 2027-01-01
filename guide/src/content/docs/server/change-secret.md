@@ -3,7 +3,7 @@ title: 'Change APP_SECRET'
 description: 'Encrypt saved cards again with a new secret, or go on after losing the old one.'
 ---
 
-Do this when someone else may have seen your `APP_SECRET`, for example because `.env` was shared by mistake. Saved cards, bank details, handover notes, kept statements, passwords of files and two-factor codes are then encrypted again. Everything else stays as it is.
+Do this when someone else may have seen your `APP_SECRET`, for example because `.env` was shared by mistake. Saved cards, bank details, broker keys, handover notes, kept statements, passwords of files and two-factor codes are then encrypted again. Everything else stays as it is.
 
 :::danger
 Never just replace `APP_SECRET`. The app then does not start, because it could not read what was saved with the old one.

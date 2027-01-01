@@ -38,6 +38,7 @@ Turn parts of the app on or off for everyone. Turning one off hides it. Nothing 
 | Bank mail from Gmail      | On       | Asks Google only for people who [connected it](../../money/bank-mail/) |
 | Card rewards              | On       |                                                                        |
 | Family handover           | On       | Requests stand still while it is off                                   |
+| Broker connections        | On       | Asks a broker only when someone taps **Update**                        |
 | Bank check                | On       |                                                                        |
 | Access for other programs | On       | Off stops every [API key](../../server/api/)                           |
 | Daily exchange rates      | On       | Downloads rates from the European Central Bank                         |
@@ -51,4 +52,4 @@ A switch that cannot be moved is decided by a line such as `FEATURE_REWARDS=0` i
 
 - **[Backups](../../server/backups/)**
 - **Reading files:** [text recognition](../../money/read-scans/) and [AI for reading files](../../money/read-with-ai/)
-- **Email and status:** a test email, background work and the version
+- **Email and status:** [set up email](../../server/settings/#email), its texts, background work and the version

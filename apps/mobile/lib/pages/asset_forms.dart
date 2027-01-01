@@ -2,8 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
+import 'package:richebutler/pages/file_recognising.dart';
 import 'package:richebutler/providers/changes_provider.dart';
+import 'package:richebutler/providers/import_provider.dart';
 import 'package:richebutler/providers/money_provider.dart';
+import 'package:richebutler/providers/phone_files_provider.dart';
+import 'package:richebutler/services/phone_files.dart';
+import 'package:richebutler/services/statement_opener.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/day.dart';
 import 'package:richebutler/utils/money.dart';
@@ -12,6 +17,7 @@ import 'package:richebutler/utils/wording.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
 import 'package:richebutler/widgets/form_page.dart';
 import 'package:richebutler/widgets/form_tiles.dart';
+import 'package:richebutler/widgets/import_parts.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler/widgets/wealth_parts.dart';
 import 'package:richebutler_api/api.dart'
@@ -116,9 +122,10 @@ class _Details {
   }
 }
 
-Widget _investedField(BuildContext context, String text, ValueChanged<String> onChanged) {
+/// A new [source] brings its own text.
+Widget _investedField(BuildContext context, String text, Object? source, ValueChanged<String> onChanged) {
   final texts = Texts.of(context);
-  return NumberField(
+  final field = NumberField(
     key: const Key('invested'),
     label: texts.putInSoFar,
     text: text,
@@ -126,19 +133,91 @@ Widget _investedField(BuildContext context, String text, ValueChanged<String> on
     hint: Text(texts.putInHint, style: context.styles.bodySmall),
     onChanged: onChanged,
   );
+  return KeyedSubtree(key: ObjectKey((source, 'invested')), child: field);
+}
+
+/// What a passbook says, and the file it is from.
+typedef GivenPassbook = ({PhoneFile file, PassbookValue value});
+
+/// For the forms that an EPF passbook or NPS statement can fill in. The file is kept once the value is saved.
+mixin _FromPassbook<T extends ConsumerStatefulWidget> on ConsumerState<T>, Sending<T>, Recognising<T> {
+  GivenPassbook? passbook;
+
+  /// The value is saved, and only the file is not. Then the button tries that again, and adds nothing twice.
+  String? _savedId;
+
+  void fill(PassbookValue value);
+
+  Future<void> _read(AssetKind kind) => send(() async {
+    final texts = Texts.of(context);
+    final file = await ref.read(phoneFilesProvider).choosePdf();
+    if (file == null || !mounted) return;
+    final found = await recognise(file, accounts: const <Account>[]);
+    if (found == null || !mounted) return;
+    if (holdingFiles.contains(found.kind)) throw FormProblem(texts.notPassbook);
+    final value = await opener.passbook(file, password: found.password, kind: kind);
+    if (mounted) setState(() => _take((file: file, value: value)));
+  });
+
+  void _take(GivenPassbook given) {
+    passbook = given;
+    fill(given.value);
+  }
+
+  /// Saves the value with [save], which answers with the account, and then keeps the file.
+  Future<void> saveWithFile(Future<String> Function() save) async {
+    final id = _savedId ?? await save();
+    _savedId = id;
+    if (passbook case final given?) {
+      await ref.read(changesProvider).files((service) => service.keepStatement(given.file, accountId: id));
+    }
+  }
+
+  List<Widget> passbookFields(BuildContext context, AssetKind kind) {
+    if (!passbooks.containsValue(kind)) return const [];
+    final texts = Texts.of(context);
+    // Keeps the reader, and with it the file, while the form is open.
+    ref.watch(statementOpenerProvider(texts.localeName));
+    final given = passbook;
+    return [
+      if (given != null)
+        Notice(texts.filledFor(given.value.day.full(texts.localeName)), isGood: true)
+      else
+        Panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [
+              Text(
+                texts.keptOnSave(kind == AssetKind.epf ? texts.epfFromPdf : texts.npsFromPdf),
+                style: context.styles.bodySmall,
+              ),
+              OutlinedButton.icon(
+                onPressed: isBusy ? null : () => _read(kind),
+                icon: const Icon(LucideIcons.fileUp, size: 16),
+                label: Text(texts.readFromPdf),
+              ),
+            ],
+          ),
+        ),
+    ];
+  }
 }
 
 /// Adds something owned or a loan. Answers true once it is there.
 class AddAssetForm extends ConsumerStatefulWidget {
-  const AddAssetForm(this.kind, {super.key});
+  const AddAssetForm(this.kind, {this.given, super.key});
 
   final AssetKind kind;
+
+  /// Already read from a file.
+  final GivenPassbook? given;
 
   @override
   ConsumerState<AddAssetForm> createState() => _AddAssetFormState();
 }
 
-class _AddAssetFormState extends ConsumerState<AddAssetForm> with Sending {
+class _AddAssetFormState extends ConsumerState<AddAssetForm> with Sending, Recognising, _FromPassbook {
   late final _name = TextEditingController();
   final _holder = TextEditingController();
   final _details = _Details();
@@ -150,6 +229,19 @@ class _AddAssetFormState extends ConsumerState<AddAssetForm> with Sending {
 
   /// An account that is there already. Empty for a new one.
   String? _accountId;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.given case final given?) _take(given);
+  }
+
+  @override
+  void fill(PassbookValue value) {
+    _worth = typedMoney(value.value);
+    _day = value.day;
+    if (value.invested case final invested?) _invested = typedMoney(invested);
+  }
 
   @override
   void didChangeDependencies() {
@@ -187,7 +279,11 @@ class _AddAssetFormState extends ConsumerState<AddAssetForm> with Sending {
         value: value,
         invested: widget.kind.isLoan ? null : _optional(texts, _invested),
       );
-      return ref.read(changesProvider).wealth((service) => service.addAsset(asset));
+      return saveWithFile(() async {
+        late String id;
+        await ref.read(changesProvider).wealth((service) async => id = await service.addAsset(asset));
+        return id;
+      });
     });
     if (isAdded && mounted) navigator.pop(true);
   }
@@ -210,8 +306,10 @@ class _AddAssetFormState extends ConsumerState<AddAssetForm> with Sending {
       failure: failure ?? (accounts.hasValue ? null : accounts.error),
       onSave: accounts.hasValue ? () => _save(texts) : null,
       children: [
+        ...passbookFields(context, kind),
         const SizedBox.shrink(),
         BigAmount(
+          key: ObjectKey(passbook),
           label: kind.isLoan ? texts.stillOwe : texts.worthToday,
           text: _worth,
           onChanged: (text) {
@@ -228,7 +326,7 @@ class _AddAssetFormState extends ConsumerState<AddAssetForm> with Sending {
             decoration: InputDecoration(hintText: assetAsks(texts, kind).example, counterText: ''),
             onChanged: (_) => clearFailure(),
           ),
-        if (!kind.isLoan) _investedField(context, _invested, (text) => _invested = text),
+        if (!kind.isLoan) _investedField(context, _invested, passbook, (text) => _invested = text),
         ..._details.fields(texts, kind, () => setState(() {})),
         if (free.isNotEmpty) ...[
           OptionTile<String?>(
@@ -263,20 +361,53 @@ class _AddAssetFormState extends ConsumerState<AddAssetForm> with Sending {
   }
 }
 
-/// Enters what something is worth, or what is still owed, on a day.
+/// Enters what something is worth, or what is still owed, on a day. Answers true once it is saved.
 class ValueForm extends ConsumerStatefulWidget {
-  const ValueForm(this.item, {super.key});
+  const ValueForm(this.item, {this.given, super.key});
 
   final Asset item;
+
+  /// Already read from a file.
+  final GivenPassbook? given;
 
   @override
   ConsumerState<ValueForm> createState() => _ValueFormState();
 }
 
-class _ValueFormState extends ConsumerState<ValueForm> with Sending {
+class _ValueFormState extends ConsumerState<ValueForm> with Sending, Recognising, _FromPassbook {
   String _worth = '';
   late String _invested = widget.item.invested == null ? '' : typedMoney(widget.item.invested!);
   Day _day = Day.today();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.given case final given?) _take(given);
+  }
+
+  @override
+  void fill(PassbookValue value) {
+    _worth = typedMoney(value.value);
+    _day = value.day;
+    if (value.invested case final invested?) _invested = typedMoney(invested);
+  }
+
+  Future<void> _save(Texts texts) async {
+    final navigator = Navigator.of(context);
+    final isSaved = await send(() {
+      final value = AssetValueInput(
+        date: _day,
+        value: _value(texts, _worth),
+        invested: widget.item.kind.isLoan ? null : _optional(texts, _invested),
+      );
+      return saveWithFile(() async {
+        final id = widget.item.accountId;
+        await ref.read(changesProvider).wealth((service) => service.setAssetValue(id, value));
+        return id;
+      });
+    });
+    if (isSaved && mounted) navigator.pop(true);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -287,17 +418,12 @@ class _ValueFormState extends ConsumerState<ValueForm> with Sending {
       action: texts.saveValue,
       isBusy: isBusy,
       failure: failure,
-      onSave: () => sendAndClose(() {
-        final value = AssetValueInput(
-          date: _day,
-          value: _value(texts, _worth),
-          invested: isLoan ? null : _optional(texts, _invested),
-        );
-        return ref.read(changesProvider).wealth((service) => service.setAssetValue(widget.item.accountId, value));
-      }),
+      onSave: () => _save(texts),
       children: [
+        ...passbookFields(context, widget.item.kind),
         const SizedBox.shrink(),
         BigAmount(
+          key: ObjectKey(passbook),
           label: isLoan ? texts.stillOwe : texts.worthNow,
           text: _worth,
           onChanged: (text) {
@@ -306,7 +432,7 @@ class _ValueFormState extends ConsumerState<ValueForm> with Sending {
           },
         ),
         DayTile(label: texts.onWhichDay, day: _day, last: Day.today(), onChosen: (day) => setState(() => _day = day)),
-        if (!isLoan) _investedField(context, _invested, (text) => _invested = text),
+        if (!isLoan) _investedField(context, _invested, passbook, (text) => _invested = text),
       ],
     );
   }

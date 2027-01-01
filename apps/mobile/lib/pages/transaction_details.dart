@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/pages/entry_page.dart';
+import 'package:richebutler/pages/history_page.dart';
 import 'package:richebutler/providers/changes_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/theme/colors.dart';
@@ -11,6 +12,8 @@ import 'package:richebutler/utils/day.dart';
 import 'package:richebutler/utils/failure_text.dart';
 import 'package:richebutler/utils/wording.dart';
 import 'package:richebutler/widgets/amount.dart';
+import 'package:richebutler/widgets/attached_files.dart';
+import 'package:richebutler/widgets/form_page.dart';
 import 'package:richebutler/widgets/loan_payment.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler/widgets/reward_text.dart';
@@ -166,6 +169,16 @@ class _TransactionDetailsState extends ConsumerState<TransactionDetails> {
                 if (row.acrossSpaces && row.family == null && row.split == null) Text(texts.acrossNote, style: muted),
                 ShareActions(row),
                 LoanPaymentPart(row),
+                AttachedFiles(row),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: () =>
+                        openPage(context, HistoryOfPage(id: row.id, name: fixedName(texts, row.description))),
+                    icon: const Icon(LucideIcons.history, size: 16),
+                    label: Text(texts.history),
+                  ),
+                ),
                 if (_failure case final failure?) ...[
                   const SizedBox(height: 12),
                   Semantics(

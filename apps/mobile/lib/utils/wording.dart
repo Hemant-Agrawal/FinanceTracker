@@ -1,3 +1,4 @@
+import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler_api/api.dart';
 
@@ -20,6 +21,9 @@ String categoryTitle(Texts texts, String name) => switch (name) {
   _ => name,
 };
 
+/// For a name in the middle of a sentence. German keeps its capitals there.
+String lowered(Texts texts, String text) => texts.localeName == 'de' ? text : text.toLowerCase();
+
 /// Several categories in one text, such as the name of a rate that counts for two of them.
 String categoryTitles(Texts texts, String names) =>
     names.split(', ').map((name) => categoryTitle(texts, name)).join(', ');
@@ -29,6 +33,13 @@ String categoryNames(Texts texts, String titles) => titles
     .split(', ')
     .map((title) => _translated.where((name) => categoryTitle(texts, name) == title).firstOrNull ?? title)
     .join(', ');
+
+/// The same for one that someone typed, with capitals or without.
+String typedCategory(Texts texts, String typed) {
+  final title = typed.trim();
+  final word = title.toLowerCase();
+  return _translated.where((name) => categoryTitle(texts, name).toLowerCase() == word).firstOrNull ?? title;
+}
 
 /// What a splitting group owes someone has a place in the books, named after the group.
 const _place = 'Splitting: ';
@@ -65,6 +76,20 @@ String fixedName(Texts texts, String name) => switch (name) {
   'Another space' => texts.anotherSpace,
   _ => name.startsWith(_place) ? name.substring(_place.length) : name,
 };
+
+/// Words in the middle of a sentence that stand out.
+List<TextSpan> strongIn(String Function(String strong) sentence, String strong) {
+  const place = '\u0000';
+  final [before, after] = sentence(place).split(place);
+  return [
+    TextSpan(text: before),
+    TextSpan(
+      text: strong,
+      style: const TextStyle(fontWeight: FontWeight.w700),
+    ),
+    TextSpan(text: after),
+  ];
+}
 
 String spaceTitle(Texts texts, String name) => name == 'Private' ? texts.private : name;
 

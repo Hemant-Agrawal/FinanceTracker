@@ -5,6 +5,7 @@ import { BackupService } from '@/backup/service';
 import { readConfig } from '@/config';
 import { needsSetup } from '@/core/access';
 import { createAdminFromSettings } from '@/core/first-admin';
+import { loadMail as loadSavedMail } from '@/core/email-settings';
 import { syncGmail } from '@/core/gmail';
 import { FieldCipher } from '@/core/secrets';
 import { requireSameSecret } from '@/core/secret-change';
@@ -24,17 +25,18 @@ async function start() {
   if (await createAdminFromSettings(db, config, hashPassword)) {
     console.log('Created the first admin from ADMIN_EMAIL. ADMIN_PASSWORD is not needed any more, so remove it.');
   }
-  const sendEmail = createMailer(config);
-  const backups = new BackupService(config, db, sendEmail);
+  const cipher = new FieldCipher(config.APP_SECRET);
+  const loadMail = () => loadSavedMail(db, cipher, createMailer, config);
+  const backups = new BackupService(config, db, loadMail);
   const jobs = createJobs(db, {
     checkBackups: () => backups.tick(),
-    sendEmail,
+    loadMail,
     sendPush: createPushSender(config.APP_SECRET),
     appUrl: fixedAddress(config),
-    readGmail: () => syncGmail(db, new FieldCipher(config.APP_SECRET), gmailApi),
+    readGmail: () => syncGmail(db, cipher, gmailApi),
   });
   const webFolder = fileURLToPath(new URL('../../web/dist', import.meta.url));
-  const app = await createApp({ config, db, backups, jobs, sendEmail, webFolder });
+  const app = await createApp({ config, db, backups, jobs, loadMail, webFolder });
   await app.listen(config.PORT);
   jobs.start();
   // After the last answer was sent. Open connections would keep the process alive until Docker kills it.

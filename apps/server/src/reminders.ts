@@ -4,6 +4,7 @@ import { type Actor, refuseAi } from '@/core/actor';
 import { LOAN_KINDS } from '@/core/asset-kinds';
 import { listBudgets } from '@/core/budgets';
 import { openPayments } from '@/core/bills';
+import { writeEmail } from '@/core/email-templates';
 import { CoreError } from '@/core/errors';
 import { readFeatures } from '@/core/features';
 import { notify } from '@/core/notifications';
@@ -150,11 +151,8 @@ async function remind(
     });
     const link = new URL('/bills', appUrl).href;
     const settings = new URL('/settings', appUrl).href;
-    await queueEmail(tx, {
-      to: user.email,
-      subject: title,
-      text: `${list.join('\n')}\n\nMark them as paid: ${link}\nChange or stop these emails: ${settings}\n`,
-    });
+    const words = await writeEmail(tx, 'reminder', { title, list: list.join('\n'), link, settings });
+    await queueEmail(tx, { to: user.email, ...words });
   });
 }
 

@@ -1,6 +1,12 @@
 # Generated from packages/contract/openapi.json by apps/mobile/tool/generate-client.sh
 /apps/mobile/openapi
 
+# Generated from apps/web/src/phone-reader by: npm run reader -w @richebutler/web
+/apps/mobile/assets/reader
+
+# Generated from apps/web/src/lib/texts by: npm run words -w @richebutler/web
+/apps/mobile/assets/words
+
 # Written by Flutter and Xcode
 /apps/mobile/.dart_tool
 /apps/mobile/build

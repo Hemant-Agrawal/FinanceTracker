@@ -495,8 +495,6 @@ export default {
   'What you owe, by loan': 'Ce que vous devez, par prêt',
   'What you will still pay': 'Ce qu’il vous reste à payer',
   'Where everyone stands': 'Où en est chacun',
-  'Whether this server can send email, and what it does by itself.':
-    'Si ce serveur peut envoyer des e-mails, et ce qu’il fait tout seul.',
   'Who owes what': 'Qui doit quoi',
   'Who paid?': 'Qui a payé ?',
   With: 'Avec',
@@ -1300,14 +1298,6 @@ export default {
   editor: 'éditeur',
   'Education loan': 'Prêt étudiant',
   Email: 'E-mail',
-  'Email alerts are off until SMTP is set up on the server.':
-    'Les alertes par e-mail sont désactivées tant que SMTP n’est pas configuré sur le serveur.',
-  'Email is not set up. Add SMTP_URL and SMTP_FROM on the server.':
-    'L’e-mail n’est pas configuré. Ajoutez SMTP_URL et SMTP_FROM sur le serveur.',
-  'Email is not set up. Add SMTP_URL and SMTP_FROM to the server settings to get backup warnings by email.':
-    'L’e-mail n’est pas configuré. Ajoutez SMTP_URL et SMTP_FROM aux réglages du serveur pour recevoir les alertes de sauvegarde par e-mail.',
-  'Email is set up. It is used to warn admins when backups stop working.':
-    'L’e-mail est configuré. Il sert à prévenir les admins quand les sauvegardes ne marchent plus.',
   'Email or password is not right. Check both and try again.':
     'L’e-mail ou le mot de passe est incorrect. Vérifiez les deux et réessayez.',
   'EMI each month': 'EMI par mois',
@@ -2586,8 +2576,6 @@ export default {
     'La date, le montant et le compte viennent de votre banque, ils restent donc tels quels. Pour les changer, supprimez cette opération.',
   'the day': 'le jour',
   'The day of this statement could not be read.': 'La date de ce relevé n’a pas pu être lue.',
-  'The email could not be sent. Check SMTP_URL, and that the server can reach it.':
-    'L’e-mail n’a pas pu être envoyé. Vérifiez SMTP_URL, et que le serveur peut l’atteindre.',
   'The end date is before the next payment.': 'La date de fin est avant le prochain paiement.',
   'The file has no text.': 'Le fichier ne contient pas de texte.',
   'The file is empty.': 'Le fichier est vide.',
@@ -3675,6 +3663,93 @@ export default {
     'Ce sont les réglages de ce serveur qui en décident. Modifiez-le là-bas.',
   'Decided by {name} in the settings of this server.': 'Décidé par {name} dans les réglages de ce serveur.',
   '₹1,25,000 a year is free, over everything you sell.': '₹1,25,000 par an sont exonérés, sur tout ce que vous vendez.',
+  'API secret': 'Secret d’API',
+  'Access token from INDstocks': 'Jeton d’accès INDstocks',
+  'Access token': 'Jeton d’accès',
+  'Approve the key {link} first, once a day.': 'Approuvez d’abord la clé {link}, une fois par jour.',
+  Broker: 'Courtier',
+  Brokers: 'Courtiers',
+  'Connect a broker': 'Connecter un courtier',
+  'Connected a broker': 'A connecté un courtier',
+  'Create a token at {link} and paste it here. It is used once and not saved.':
+    'Créez un jeton sur {link} et collez-le ici. Il sert une fois et n’est pas enregistré.',
+  'Create an app of the type Personal, which is free. Enter the address below as its redirect URL.':
+    'Créez une application de type Personal, gratuite. Indiquez l’adresse ci-dessous comme URL de redirection.',
+  'Create an app, which is free. Enter the address below as its redirect URL.':
+    'Créez une application, c’est gratuit. Indiquez l’adresse ci-dessous comme URL de redirection.',
+  'Disconnect {name}? The saved key is deleted. Your shares stay.':
+    'Déconnecter {name} ? La clé enregistrée est supprimée. Vos actions restent.',
+  'Disconnected a broker': 'A déconnecté un courtier',
+  'Each broker goes into an investment account of its own.': 'Chaque courtier a son propre compte d’investissement.',
+  'Enter it at the broker exactly like this. Always open this app at the same address.':
+    'Saisissez-la chez le courtier exactement ainsi. Ouvrez toujours cette application à la même adresse.',
+  'Enter the key and the secret.': 'Saisissez la clé et le secret.',
+  'From your broker': 'Depuis votre courtier',
+  'Groww did not allow this. Approve the key on its page for API keys, which it wants every day, and check that your API subscription is active.':
+    'Groww ne l’a pas permis. Approuvez la clé sur sa page des clés d’API, c’est demandé chaque jour, et vérifiez que votre abonnement à l’API est actif.',
+  'Into {account}, last read {time}': 'Dans {account}, dernière lecture {time}',
+  'Into {account}, not read yet': 'Dans {account}, pas encore lu',
+  'Log in at your broker first.': 'Connectez-vous d’abord chez votre courtier.',
+  'No broker yet': 'Pas encore de courtier',
+  'No price came along. Enter it under Update prices.':
+    'Aucun cours n’a été fourni. Saisissez-le sous Actualiser les prix.',
+  'Not readable, so left as they are: {names}.': 'Illisibles, donc laissés tels quels : {names}.',
+  'Read shares': 'Lire les actions',
+  'Read your shares and what you paid from your broker, instead of a file. This app only reads and never trades. Brokers end the access every night, so you allow each update yourself.':
+    'Lisez vos actions et ce que vous avez payé depuis votre courtier, au lieu d’un fichier. Cette application ne fait que lire et ne passe jamais d’ordre. Les courtiers coupent l’accès chaque nuit, vous autorisez donc chaque mise à jour.',
+  'Redirect URL': 'URL de redirection',
+  'Saved encrypted on your server. It could also be used to trade, so give it to nobody.':
+    'Enregistré chiffré sur votre serveur. Il permettrait aussi de passer des ordres, ne le donnez donc à personne.',
+  'Single trades are not part of it. For returns and tax, also {trades}. Mutual funds, also those at KFintech, come from {cas}.':
+    'Les opérations une par une n’en font pas partie. Pour le rendement et l’impôt, il faut aussi {trades}. Les fonds, y compris ceux chez KFintech, viennent de {cas}.',
+  'import your trades': 'importer vos opérations',
+  'your CAS': 'votre CAS',
+  'The login at your broker was not finished. Choose Update to try again.':
+    'La connexion chez votre courtier n’a pas abouti. Choisissez Mettre à jour pour réessayer.',
+  'This account already holds shares from {v1}. Connect {v2} to another investment account.':
+    'Ce compte contient déjà des actions de {v1}. Connectez {v2} à un autre compte d’investissement.',
+  'This broker is not connected.': 'Ce courtier n’est pas connecté.',
+  'This broker needs no login from here.': 'Ce courtier ne demande pas de connexion depuis ici.',
+  'This is free. Nothing is saved here: you copy a new access token from INDstocks for each update.':
+    'C’est gratuit. Rien n’est enregistré ici : vous copiez un nouveau jeton d’accès depuis INDstocks à chaque mise à jour.',
+  'This needs the paid API subscription of Groww. Create an API key with a secret, not one with TOTP.':
+    'Il faut l’abonnement payant à l’API de Groww. Créez une clé d’API avec un secret, pas avec TOTP.',
+  'Update from {name}': 'Mettre à jour depuis {name}',
+  Update: 'Mettre à jour',
+  'Updated shares from a broker': 'A mis à jour des actions depuis un courtier',
+  'Use one that has nothing else in it, or already has the shares of this broker.':
+    'Prenez-en un qui ne contient rien d’autre, ou déjà les actions de ce courtier.',
+  'What you held at the end of {date}. Trades of today follow tomorrow.':
+    'Ce que vous déteniez à la fin du {date}. Les opérations d’aujourd’hui suivront demain.',
+  'You already connected a broker to this account. Remove that one first.':
+    'Vous avez déjà connecté un courtier à ce compte. Retirez-le d’abord.',
+  'Zerodha, Upstox, Groww or INDmoney': 'Zerodha, Upstox, Groww ou INDmoney',
+  'at Groww': 'chez Groww',
+  '{name} into {account}': '{name} dans {account}',
+  '{units} at your broker.': '{units} chez votre courtier.',
+  '{v1} answered in a way this app does not know. Nothing was changed.':
+    '{v1} a répondu d’une façon que cette application ne connaît pas. Rien n’a été changé.',
+  '{v1} cannot be reached right now. Try again later.': '{v1} est injoignable pour le moment. Réessayez plus tard.',
+  '{v1} did not allow this. Log in there again, and check the key and the secret.':
+    '{v1} ne l’a pas permis. Reconnectez-vous là-bas et vérifiez la clé et le secret.',
+  '{v1} is asked too often right now. Try again in a minute.':
+    '{v1} est trop sollicité en ce moment. Réessayez dans une minute.',
+  '{v1} lists no shares. Nothing was changed.': '{v1} n’indique aucune action. Rien n’a été changé.',
+  'Later sales here need more shares than your broker lists. Check those sales first.':
+    'Des ventes ultérieures ici demandent plus d’actions que votre courtier n’en indique. Vérifiez d’abord ces ventes.',
+  'At your broker': 'Chez votre courtier',
+  'Changed at your broker': 'Modifié chez votre courtier',
+  'Broker connections': 'Connexions aux courtiers',
+  'People can read their own shares from Zerodha, Upstox, Groww or INDmoney. The server asks the broker only when they tap Update, and never trades.':
+    'Chacun peut lire ses propres actions depuis Zerodha, Upstox, Groww ou INDmoney. Le serveur n’interroge le courtier que lorsqu’on touche Mettre à jour, et ne passe jamais d’ordre.',
+  'Read shares from a broker': 'A lu des actions chez un courtier',
+  'A message from your bank said {bank} on {day}. The app agrees.':
+    'Un message de votre banque indiquait {bank} au {day}. L’application est d’accord.',
+  'A message from your bank said {bank} on {day}, but the app has {app}. A payment may be missing, or there twice. {link}':
+    'Un message de votre banque indiquait {bank} au {day}, mais l’application a {app}. Un paiement manque peut-être, ou y est deux fois. {link}',
+  'Not what your bank says': 'Différent de votre banque',
+  'The last message from your bank named another balance. Open the account to compare.':
+    'Le dernier message de votre banque indiquait un autre solde. Ouvrez le compte pour comparer.',
   'Bank mail': 'E-mails de la banque',
   'Set up bank mail': 'Configurer les e-mails de la banque',
   'Your bank sends an email for each payment. This server looks for them in your Gmail every 15 minutes and writes the payments down. It may only read, asks for nothing but mail of banks and investment statements, and keeps the payment but not the mail.':
@@ -3869,4 +3944,89 @@ export default {
   'Password not found.': 'Mot de passe introuvable.',
   'Keep the original file': 'Conserver le fichier d’origine',
   'until {to}': 'jusqu’au {to}',
+  'How this server sends email, and what it does by itself.':
+    'Comment ce serveur envoie des e-mails, et ce qu’il fait tout seul.',
+  'Email alerts are off until email is set up.':
+    'Les alertes par e-mail sont désactivées tant que l’e-mail n’est pas configuré.',
+  'Saved. A test went to {email}. If it does not arrive, look in spam.':
+    'Enregistré. Un test a été envoyé à {email}. S’il n’arrive pas, regardez dans les spams.',
+  'Forget what was saved here? SMTP_URL on the server counts again, if it is set.':
+    'Oublier ce qui a été enregistré ici ? SMTP_URL du serveur s’applique à nouveau, s’il est défini.',
+  'Forget what was saved here? This server then sends no email.':
+    'Oublier ce qui a été enregistré ici ? Ce serveur n’enverra alors plus d’e-mails.',
+  'Send email': 'Envoyer des e-mails',
+  'For invites, forgotten passwords, reminders and warnings.':
+    'Pour les invitations, les mots de passe oubliés, les rappels et les alertes.',
+  'Email is set up by SMTP_URL on the server. What you save here takes its place.':
+    'L’e-mail est configuré par SMTP_URL sur le serveur. Ce que vous enregistrez ici le remplace.',
+  'Mail server': 'Serveur de messagerie',
+  Port: 'Port',
+  Encryption: 'Chiffrement',
+  'Only for a mail server in your own network.': 'Seulement pour un serveur de messagerie de votre propre réseau.',
+  'STARTTLS, usually port 587': 'STARTTLS, en général le port 587',
+  'TLS, usually port 465': 'TLS, en général le port 465',
+  'User name': 'Nom d’utilisateur',
+  'Often your email address. Leave it empty if the mail server asks for no login.':
+    'Souvent votre adresse e-mail. Laissez vide si le serveur de messagerie ne demande pas de connexion.',
+  'Gmail and some others need an app password here. It is stored encrypted.':
+    'Gmail et quelques autres demandent ici un mot de passe d’application. Il est enregistré chiffré.',
+  Sender: 'Expéditeur',
+  'Links in emails lead to {address}, because APP_URL says so.':
+    'Les liens des e-mails mènent à {address}, car APP_URL l’indique.',
+  'Address for links in emails': 'Adresse pour les liens des e-mails',
+  'Where people open the app. It has to work on their devices too, so localhost does not.':
+    'Là où l’on ouvre l’app. Elle doit aussi marcher sur les autres appareils, donc pas localhost.',
+  'Accept any certificate': 'Accepter tout certificat',
+  'Only for a mail server in your own network that made its certificate itself. Nobody then checks that it is the right one.':
+    'Seulement pour un serveur de votre propre réseau qui a créé lui-même son certificat. Personne ne vérifie alors que c’est le bon.',
+  'Sending a test. This can take half a minute.': 'Envoi d’un test. Cela peut prendre une demi-minute.',
+  'Send a test and save': 'Envoyer un test et enregistrer',
+  'Undo changes': 'Annuler les modifications',
+  'Reset to default': 'Rétablir par défaut',
+  'When an admin invites someone by email.': 'Quand un admin invite quelqu’un par e-mail.',
+  'When someone forgot their password.': 'Quand quelqu’un a oublié son mot de passe.',
+  'Payment reminder': 'Rappel de paiement',
+  'The daily summary of bills and SIPs that are due.': 'Le résumé quotidien des factures et SIP à payer.',
+  'Email templates': 'Modèles d’e-mail',
+  'Your own words': 'Votre propre texte',
+  Subject: 'Objet',
+  'Filled in when it is sent: {places}': 'Rempli à l’envoi : {places}',
+  'Email is not set up. An admin can do that under Email and status.':
+    'L’e-mail n’est pas configuré. Un admin peut le faire sous « E-mail et état ».',
+  'Enter only the name of the mail server, such as smtp.example.com.':
+    'Saisissez seulement le nom du serveur de messagerie, comme smtp.example.com.',
+  'Outside your own network, the connection to the mail server has to be encrypted.':
+    'Hors de votre propre réseau, la connexion au serveur de messagerie doit être chiffrée.',
+  'Outside your own network, the certificate of the mail server has to be valid.':
+    'Hors de votre propre réseau, le certificat du serveur de messagerie doit être valide.',
+  'Enter the sender as money@example.com, or RicheButler <money@example.com>.':
+    'Saisissez l’expéditeur sous la forme money@example.com ou RicheButler <money@example.com>.',
+  'Enter the whole address people open, such as https://money.example.com.':
+    'Saisissez l’adresse complète que l’on ouvre, comme https://money.example.com.',
+  'The mail server refused the user name or password.':
+    'Le serveur de messagerie a refusé le nom d’utilisateur ou le mot de passe.',
+  'The mail server refused the sender, or your own address.':
+    'Le serveur de messagerie a refusé l’expéditeur ou votre propre adresse.',
+  'No secure connection to the mail server. Check the port and the encryption.':
+    'Pas de connexion sécurisée au serveur de messagerie. Vérifiez le port et le chiffrement.',
+  'The mail server does not answer. Check its name and the port.':
+    'Le serveur de messagerie ne répond pas. Vérifiez son nom et le port.',
+  'The email could not be sent. Check the settings, and that the server can reach it.':
+    'L’e-mail n’a pas pu être envoyé. Vérifiez les réglages, et que le serveur peut l’atteindre.',
+  'Enter the password of the mail server.': 'Saisissez le mot de passe du serveur de messagerie.',
+  'There is no place named {v1} in this email. Check how it is written.':
+    'Cet e-mail n’a pas de champ nommé {v1}. Vérifiez l’orthographe.',
+  'The text needs the place {v1}, in curly brackets.': 'Le texte a besoin du champ {v1}, entre accolades.',
+  'Enter the name of the mail server.': 'Saisissez le nom du serveur de messagerie.',
+  'Enter the port.': 'Saisissez le port.',
+  'Enter the sender.': 'Saisissez l’expéditeur.',
+  'Enter a subject.': 'Saisissez un objet.',
+  'Enter a text.': 'Saisissez un texte.',
+  '{name} changed how this server sends email': '{name} a changé la façon dont ce serveur envoie des e-mails',
+  'Leave it empty to keep the saved password.': 'Laissez vide pour garder le mot de passe enregistré.',
+  'Changed how this server sends email': 'A changé la façon dont ce serveur envoie des e-mails',
+  'Forgot the mail server that was set up in the app': 'A retiré le serveur de messagerie configuré dans l’app',
+  'Changed the words of an email': 'A changé le texte d’un e-mail',
+  Preview: 'Aperçu',
+  'With made-up names and links.': 'Avec des noms et des liens inventés.',
 } satisfies Texts;

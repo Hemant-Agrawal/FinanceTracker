@@ -2,13 +2,13 @@ import type { Job } from '@richebutler/contract';
 import { and, isNotNull, lt, or, sql } from 'drizzle-orm';
 import type { Database } from '@/db/client';
 import { accessLink, authRateLimit, authSession, jobStatus, notification } from '@/db/schema';
-import type { SendEmail } from '@/email';
 import { updateRates } from '@/exchange-rates';
 import { updatePrices } from '@/fund-prices';
 import { checkForUpdates } from '@/updates';
 import { sendQueued } from '@/outbox';
 import { sendPushes, type SendPush } from '@/push';
 import { sendReminders } from '@/reminders';
+import type { LoadMail } from '@/core/email-settings';
 import { runHandovers } from '@/core/handover';
 
 const MINUTE = 60_000;
@@ -99,35 +99,38 @@ export async function cleanUp(db: Database, now = new Date()): Promise<void> {
 
 interface JobParts {
   checkBackups: () => Promise<void>;
-  sendEmail: SendEmail | null;
+  loadMail: LoadMail;
   sendPush: SendPush;
   appUrl: string;
   readGmail: () => Promise<void>;
 }
 
-export function createJobs(db: Database, { checkBackups, sendEmail, sendPush, appUrl, readGmail }: JobParts): Jobs {
-  const emailReady = sendEmail !== null;
+export function createJobs(db: Database, { checkBackups, loadMail, sendPush, appUrl, readGmail }: JobParts): Jobs {
+  const mailOptions = async () => {
+    const mail = await loadMail();
+    return { appUrl: mail?.appUrl ?? appUrl, emailReady: mail !== null };
+  };
   return new Jobs(db, [
     {
       name: 'reminders',
       label: 'Payment reminders',
       every: 'every 5 minutes',
       intervalMs: 5 * MINUTE,
-      run: () => sendReminders(db, { appUrl, emailReady }),
+      run: async () => sendReminders(db, await mailOptions()),
     },
     {
       name: 'handover',
       label: 'Family handover',
       every: 'every hour',
       intervalMs: 60 * MINUTE,
-      run: () => runHandovers(db, { appUrl, emailReady }),
+      run: async () => runHandovers(db, await mailOptions()),
     },
     {
       name: 'email',
       label: 'Sending email',
       every: 'every minute',
       intervalMs: MINUTE,
-      run: () => sendQueued(db, sendEmail),
+      run: async () => sendQueued(db, (await loadMail())?.send ?? null),
     },
     {
       name: 'push',

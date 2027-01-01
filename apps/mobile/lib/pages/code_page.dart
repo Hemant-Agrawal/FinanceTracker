@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
-import 'package:richebutler/pages/sign_in_page.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/services/auth_service.dart';
 import 'package:richebutler/utils/failure_text.dart';

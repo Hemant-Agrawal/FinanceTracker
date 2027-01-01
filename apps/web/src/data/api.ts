@@ -35,6 +35,9 @@ import type {
   DashboardName,
   DashboardPeriod,
   Day,
+  Broker,
+  BrokerConnection,
+  BrokerReading,
   DematPreview,
   DematStatement,
   EntryPart,
@@ -91,7 +94,11 @@ import type {
   PurchaseCheck,
   Rate,
   ReadResult,
+  EmailSettings,
+  EmailSetup,
+  EmailTemplate,
   ReaderSettings,
+  BankBalance,
   Reconciliation,
   ReminderSettings,
   ReportPeriod,
@@ -413,6 +420,16 @@ export const useBalanceAt = (accountId: string, date: Day) =>
     queryFn: () => request<Reconciliation>('GET', `/accounts/${accountId}/balance?${new URLSearchParams({ date })}`),
     enabled: date !== '',
   });
+
+/** What the banks' own messages say is in each account. */
+export function useBankBalances() {
+  const { features } = useCurrentUser();
+  return useQuery({
+    queryKey: ['bank-balances'],
+    queryFn: () => request<BankBalance[]>('GET', '/bank-balances'),
+    enabled: features.messages,
+  });
+}
 
 export const useCurrencies = (enabled = true) =>
   useQuery({ enabled, queryKey: ['currencies'], queryFn: () => request<Currency[]>('GET', '/currencies') });
@@ -1010,6 +1027,19 @@ export const useSetFeature = () =>
   useChange(({ key, enabled }: { key: FeatureKey; enabled: boolean }) =>
     request('PUT', `/admin/features/${key}`, { enabled })
   );
+export const useEmailSetup = () =>
+  useQuery({ queryKey: ['email-setup'], queryFn: () => request<EmailSetup>('GET', '/admin/email') });
+export const useSetEmail = () =>
+  useChange((body: EmailSettings & { password?: string }) => request('PUT', '/admin/email', body));
+export const useRemoveEmail = () => useChange(() => request('DELETE', '/admin/email'));
+export const useEmailTemplates = () =>
+  useQuery({ queryKey: ['email-templates'], queryFn: () => request<EmailTemplate[]>('GET', '/admin/email/templates') });
+export const useSetTemplate = () =>
+  useChange(({ key, ...body }: Pick<EmailTemplate, 'key' | 'subject' | 'text'>) =>
+    request('PUT', `/admin/email/templates/${key}`, body)
+  );
+export const useResetTemplate = () =>
+  useChange((key: EmailTemplate['key']) => request('DELETE', `/admin/email/templates/${key}`));
 export const useTestEmail = () => useMutation({ mutationFn: () => request('POST', '/admin/test-email') });
 
 export interface BillInput {
@@ -1158,6 +1188,35 @@ export const usePreviewDemat = (input: DematInput) =>
 export const useImportDemat = () =>
   useChange((body: DematInput) =>
     request<{ id: string; count: number }>('POST', '/investments/statements/demat', body)
+  );
+
+export const useBrokers = () =>
+  useQuery({ queryKey: ['brokers'], queryFn: () => request<BrokerConnection[]>('GET', '/brokers') });
+export const useConnectBroker = () =>
+  useChange((body: { broker: Broker; accountId: string; key?: string; secret?: string }) =>
+    request<{ id: string }>('POST', '/brokers', body)
+  );
+export const useDisconnectBroker = () => useChange((id: string) => request('DELETE', `/brokers/${id}`));
+export const useBrokerLogin = () =>
+  useMutation({
+    mutationFn: ({ id, state }: { id: string; state: string }) =>
+      request<{ url: string }>('POST', `/brokers/${id}/login`, { state }),
+  });
+/** Asks the broker. Nothing is saved until the person agrees. */
+export const useReadBroker = () =>
+  useMutation({
+    mutationFn: ({ id, pass }: { id: string; pass?: string }) =>
+      request<BrokerReading>('POST', `/brokers/${id}/read`, { pass }),
+    gcTime: 0,
+  });
+export const usePreviewBroker = (id: string, reading: BrokerReading) =>
+  useQuery({
+    queryKey: ['broker', id, reading],
+    queryFn: () => request<DematPreview>('POST', `/brokers/${id}/preview`, reading),
+  });
+export const useImportBroker = (id: string) =>
+  useChange((reading: BrokerReading) =>
+    request<{ id: string; count: number }>('POST', `/brokers/${id}/import`, reading)
   );
 
 export const usePastTrades = () =>

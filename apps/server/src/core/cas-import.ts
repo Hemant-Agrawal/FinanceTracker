@@ -1,5 +1,5 @@
 import { createHash, createHmac } from 'node:crypto';
-import type { CasPreview, CasScheme, Day, Paise, Price } from '@richebutler/contract';
+import type { CasPreview, CasScheme, Day, Paise, Price, Units } from '@richebutler/contract';
 import { and, eq } from 'drizzle-orm';
 import { audit, type Actor } from '@/core/actor';
 import { parseCas, type CasEntry, type ParsedCas, type ParsedScheme } from '@/core/cas';
@@ -23,6 +23,8 @@ interface StatementFacts {
   statementCost: Paise | null;
   statementPrice: Price | null;
   statementPriceDate: Day | null;
+  /** Missing in what was saved before brokers could be read. */
+  statementUnits?: Units | null;
 }
 
 /** The state of a holding before an import changed it. */
@@ -175,11 +177,13 @@ export const factsOf = ({
   statementCost,
   statementPrice,
   statementPriceDate,
+  statementUnits,
 }: Holding): StatementFacts => ({
   statementTo,
   statementCost,
   statementPrice,
   statementPriceDate,
+  statementUnits,
 });
 
 export async function importCas(

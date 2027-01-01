@@ -18,6 +18,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.hover,
     required this.tints,
     required this.tones,
+    required this.series,
   });
 
   static const light = AppColors(
@@ -42,6 +43,16 @@ class AppColors extends ThemeExtension<AppColors> {
       (Color(0xFFD0E4EC), Color(0xFF1B5F7A)),
     ],
     tones: (gain: Color(0xFFDBEBE2), loss: Color(0xFFF3E3DF), moved: Color(0xFFDFE6F6)),
+    series: [
+      Color(0xFF257DE0),
+      Color(0xFFE86420),
+      Color(0xFF00A585),
+      Color(0xFFD98F00),
+      Color(0xFFE4699A),
+      Color(0xFF00801A),
+      Color(0xFF6A4CE2),
+      Color(0xFFDC3C3F),
+    ],
   );
 
   static const dark = AppColors(
@@ -67,6 +78,16 @@ class AppColors extends ThemeExtension<AppColors> {
     ],
     // The colours above, 13 percent of each on the surface.
     tones: (gain: Color(0xFF17292B), loss: Color(0xFF2B2229), moved: Color(0xFF1E253A)),
+    series: [
+      Color(0xFF338CED),
+      Color(0xFFE76624),
+      Color(0xFF00A888),
+      Color(0xFFD28E05),
+      Color(0xFFE24D8B),
+      Color(0xFF0AAC23),
+      Color(0xFF9887EF),
+      Color(0xFFEB6263),
+    ],
   );
 
   final Color page, surface, line, ink, muted, accent, gain, loss, due;
@@ -77,6 +98,9 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// Behind the amount in the form, for money that comes, goes or only moves.
   final ({Color gain, Color loss, Color moved}) tones;
+
+  /// Parts of a chart, in an order that was checked for colour blindness. The same as in the browser.
+  final List<Color> series;
 
   @override
   AppColors copyWith() => this;

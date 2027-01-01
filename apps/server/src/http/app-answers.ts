@@ -1,4 +1,53 @@
 import type {
+  PersonPicture,
+  AiConnection,
+  AiRequest,
+  ApiKey,
+  Change,
+  HistoryItem,
+  NewAiConnection,
+  NewApiKey,
+  Notification,
+  MessageKey,
+  NewMessageKey,
+  Rule,
+  BrokerConnection,
+  BrokerHolding,
+  BrokerReading,
+  GmailConnection,
+  MailedStatement,
+  StatementDoubt,
+  WalletAccount,
+  WalletCategory,
+  WalletCheck,
+  WalletFile,
+  CasPreview,
+  CasScheme,
+  DematItem,
+  DematPreview,
+  DematStatement,
+  PastHoldingImport,
+  TradePreview,
+  FileReader,
+  ImportBatch,
+  ImportPreview,
+  ImportResult,
+  ImportRow,
+  ImportTarget,
+  ReadResult,
+  ReadRow,
+  Attachment,
+  FilePassword,
+  StatementFile,
+  WaitingMessage,
+  BankCheck,
+  BankFinding,
+  CardData,
+  Dashboard,
+  DashboardCard,
+  DashboardName,
+  SavingsCheck,
+  SpendingReport,
   ConnectionRequest,
   Handover,
   HandoverContent,
@@ -95,7 +144,10 @@ import type {
   VaultShare,
 } from '@richebutler/contract';
 import { z } from 'zod';
+import * as boards from '@/core/dashboard-input';
+import type { StatementReading } from '@/core/gmail';
 import type { listCategories } from '@/core/ledger';
+import { apiKeyInput, changesQuery, connectionInput, importInput, mutedInput, tradesImportInput } from '@/http/input';
 
 // What the routes of the app answer, for the description in app-spec.ts. The server never runs answers through these.
 
@@ -165,10 +217,7 @@ const spaceRole = named<SpaceRole>()('SpaceRole', z.enum(['owner', 'editor', 'vi
 const spaceKind = named<SpaceKind>()('SpaceKind', z.enum(['private', 'family', 'group']));
 export const space = named<Space>()('Space', z.object({ id: text, name: text, kind: spaceKind, role: spaceRole }));
 
-const notificationCategory = named<NotificationCategory>()(
-  'NotificationCategory',
-  z.enum(['security', 'people', 'backup', 'bills', 'approvals', 'updates'])
-);
+const notificationCategory = named<NotificationCategory>()('NotificationCategory', mutedInput.shape.muted.element);
 const reminderSettings = named<ReminderSettings>()(
   'ReminderSettings',
   z.object({
@@ -195,6 +244,7 @@ const featureKey = z.enum([
   'reports',
   'rewards',
   'handover',
+  'brokers',
   'checks',
   'api',
 ] satisfies FeatureKey[]);
@@ -1317,4 +1367,738 @@ export const handoverContent = named<HandoverContent>()(
       )
       .describe('What goes on by itself, such as premiums and EMIs.'),
   })
+);
+
+const sumOf = <T extends z.ZodRawShape>(shape: T) => z.object({ spent: paise, received: paise, ...shape });
+export const spendingReport = named<SpendingReport>()(
+  'SpendingReport',
+  sumOf({
+    from: day,
+    to: day,
+    before: named<SpendingReport['before']>()('ReportBefore', z.object({ from: day, to: day, spent: paise })).describe(
+      'The period before. For one that is still running, only up to the same day.'
+    ),
+    spending: z.array(
+      named<SpendingReport['spending'][number]>()(
+        'ReportSpending',
+        z.object({ name: text, amount: paise, before: paise })
+      )
+    ),
+    income: z.array(named<SpendingReport['income'][number]>()('ReportIncome', z.object({ name: text, amount: paise }))),
+    months: z
+      .array(named<SpendingReport['months'][number]>()('ReportMonth', sumOf({ month: text.describe('As YYYY-MM.') })))
+      .describe('Oldest first. For a single month, the six that end with it.'),
+    payees: z
+      .array(named<SpendingReport['payees'][number]>()('ReportPayee', z.object({ name: text, amount: paise, count })))
+      .describe('Where most was spent.'),
+  })
+);
+
+export const dashboardNames = z.array(named<DashboardName>()('DashboardName', z.object({ id: text, name: text })));
+const { shape } = boards.card;
+const dashboardPeriod = named<Dashboard['period']>()('DashboardPeriod', z.enum(boards.period.options));
+const boardShape = boards.dashboardInput.shape;
+export const dashboard = named<Dashboard>()(
+  'Dashboard',
+  z.object({
+    id: text,
+    name: text,
+    version: count.describe('Goes up with each change. Send it back when saving.'),
+    period: dashboardPeriod,
+    spaceId: text.nullable().describe('Empty for every space of the person.'),
+    width: named<Dashboard['width']>()('DashboardWidth', z.enum(boardShape.width.unwrap().options)),
+    spacing: named<Dashboard['spacing']>()('DashboardSpacing', z.enum(boardShape.spacing.unwrap().options)),
+    cards: z.array(
+      named<DashboardCard>()(
+        'DashboardCard',
+        z.object({
+          id: text,
+          title: text.describe('Empty for a name made from what it shows.'),
+          source: named<DashboardCard['source']>()('CardSource', z.enum(shape.source.unwrap().options)),
+          measure: named<DashboardCard['measure']>()('CardMeasure', z.enum(shape.measure.unwrap().options)),
+          group: named<DashboardCard['group']>()('CardGroup', z.enum(shape.group.unwrap().options)),
+          split: named<NonNullable<DashboardCard['split']>>()(
+            'CardSplit',
+            z.enum(shape.split.unwrap().unwrap().options)
+          ).nullable(),
+          categories: z.array(text),
+          tags: z.array(text),
+          accounts: z.array(text),
+          search: text,
+          limit: count,
+          look: named<DashboardCard['look']>()('CardLook', z.enum(shape.look.unwrap().options)),
+          period: dashboardPeriod.nullable().describe('Empty to follow the dashboard.'),
+          compare: flag,
+          text,
+          x: count,
+          y: count,
+          w: count,
+          h: count,
+        })
+      )
+    ),
+  })
+);
+export const dashboardVersion = named<{ version: number }>()('DashboardVersion', z.object({ version: count }));
+export const cardData = named<CardData>()(
+  'CardData',
+  z.object({
+    from: day,
+    to: day,
+    unit: named<CardData['unit']>()('CardUnit', z.enum(['money', 'count'])),
+    labels: z
+      .array(text)
+      .describe('Days are dates, weeks start on their Monday, months are YYYY-MM, weekdays 1 (Monday) to 7.'),
+    series: z.array(
+      named<CardData['series'][number]>()(
+        'CardSeries',
+        z.object({ name: text.nullable(), values: z.array(paise).describe('In paise, or a number of payments.') })
+      )
+    ),
+    total: paise,
+    before: named<NonNullable<CardData['before']>>()('CardBefore', z.object({ from: day, to: day, total: paise }))
+      .nullable()
+      .describe('The same stretch before. Empty when it was not asked for or makes no sense.'),
+  })
+);
+
+export const bankCheck = named<BankCheck>()(
+  'BankCheck',
+  z.object({
+    findings: z.array(
+      named<BankFinding>()(
+        'BankFinding',
+        z.object({
+          key: text,
+          kind: named<BankFinding['kind']>()(
+            'BankFindingKind',
+            z.enum(['charge', 'double', 'dearer', 'interest', 'loan', 'maturity', 'reward'])
+          ),
+          spaceId: text,
+          accountId: text,
+          account: text,
+          name: text,
+          date: day,
+          from: day.nullable(),
+          amount: paise.describe('The fee, the second payment, or the difference.'),
+          expected: paise.nullable(),
+          actual: paise.nullable(),
+          done: flag,
+          canEdit: flag,
+        })
+      )
+    ),
+    savings: z.array(
+      named<SavingsCheck>()(
+        'SavingsCheck',
+        z.object({
+          accountId: text,
+          account: text,
+          spaceName: text,
+          canEdit: flag,
+          rate: count.nullable().describe('In hundredths of a percent, as typed.'),
+          paid: named<NonNullable<SavingsCheck['paid']>>()(
+            'SavingsPaid',
+            z.object({ from: day, to: day, interest: paise, rate: count })
+          ).nullable(),
+        })
+      )
+    ),
+    looked: count.describe('How many payments were looked at.'),
+  })
+);
+
+export const counted = named<{ count: number }>()('Counted', z.object({ count }));
+
+export const waitingMessages = z.array(
+  named<WaitingMessage>()(
+    'WaitingMessage',
+    z.object({
+      id: text,
+      date: day,
+      amount: paise.describe('Below zero for money out.'),
+      payee: text,
+      ending: text.nullable().describe('Last digits of the account or card.'),
+      doubt: named<NonNullable<WaitingMessage['doubt']>>()('MessageDoubt', z.enum(['sender', 'repeat', 'large']))
+        .nullable()
+        .describe(
+          'sender: nobody can say that it is from the bank. repeat: looks like one that is there. large: unusually much.'
+        ),
+      accountId: text.nullable().describe('The account its last digits belong to, when that is known.'),
+    })
+  )
+);
+
+export const attachments = z.array(
+  named<Attachment>()(
+    'Attachment',
+    z.object({ id: text, name: text, type: text, size: count.describe('In bytes.'), createdAt: moment })
+  )
+);
+
+const statementFile = named<StatementFile>()(
+  'StatementFile',
+  z.object({
+    id: text,
+    name: text,
+    type: text,
+    size: count.describe('In bytes.'),
+    isLocked: flag.describe('Needs the password of the bank to be opened.'),
+    createdAt: moment,
+    accounts: z.array(
+      named<StatementFile['accounts'][number]>()('StatementAccount', z.object({ id: text, name: text }))
+    ),
+    from: day.nullable().describe('First day of what was imported from it.'),
+    to: day.nullable(),
+  })
+);
+export const statementFiles = z.array(statementFile);
+type NamedStatement = Pick<StatementFile, 'id' | 'name' | 'isLocked'>;
+export const statementOfEntry = named<{ statement: NamedStatement | null }>()(
+  'StatementOfEntry',
+  z.object({
+    statement: named<NamedStatement>()('NamedStatement', z.object({ id: text, name: text, isLocked: flag })).nullable(),
+  })
+);
+
+export const filePasswords = z.array(
+  named<FilePassword>()(
+    'FilePassword',
+    z.object({ id: text, label: text, hint: text.nullable(), hasPassword: flag, savedAt: moment })
+  )
+);
+export const openedPasswords = z.array(
+  named<{ id: string; password: string }>()('OpenedPassword', z.object({ id: text, password: text }))
+);
+
+export const readers = named<{ reader: FileReader | null; canScan: boolean }>()(
+  'Readers',
+  z.object({
+    reader: named<FileReader>()(
+      'AiReader',
+      z.object({
+        model: text,
+        host: text.describe('The computer that gets the text or picture.'),
+        isLocal: flag.describe('On the server itself or its own network, so nothing leaves it.'),
+      })
+    )
+      .nullable()
+      .describe('The AI model an admin set up.'),
+    canScan: flag.describe('The server finds the text in pictures by itself.'),
+  })
+);
+
+export const readResult = named<ReadResult>()(
+  'ReadResult',
+  z.object({
+    rows: z.array(
+      named<ReadRow>()(
+        'ReadRow',
+        z.object({
+          date: day,
+          description: text,
+          direction: named<ReadRow['direction']>()('MoneyDirection', z.enum(['out', 'in'])),
+          amount: text.describe('In whole units as it is printed, such as 1234.50.'),
+          balance: text.nullable(),
+        })
+      )
+    ),
+    leftOut: count.describe('Lines that made no sense.'),
+    doubts: z.array(day).describe('Days with an amount that is not in the text that was sent.'),
+  })
+);
+
+export const importBatches = z.array(
+  named<ImportBatch>()(
+    'ImportBatch',
+    z.object({
+      id: text,
+      account: text.nullable().describe('Empty when the file held several accounts.'),
+      fileName: text,
+      createdAt: moment,
+      by: text,
+      added: count,
+      canUndo: flag,
+      fileId: text.nullable().describe('The original, for whoever sent it.'),
+    })
+  )
+);
+
+answerNames.add(importInput.shape.mapping, { id: 'StatementMapping' });
+answerNames.add(importInput.shape.mapping.shape.dateOrder, { id: 'DateOrder' });
+export const importPreview = named<ImportPreview>()(
+  'ImportPreview',
+  z.object({
+    columns: z.array(text),
+    mapping: importInput.shape.mapping,
+    leftOut: count.describe('Lines that have no date or amount.'),
+    rows: z.array(
+      named<ImportRow>()(
+        'ImportRow',
+        z.object({
+          line: count.describe('Line in the file, counted from 1.'),
+          date: day,
+          description: text,
+          bankText: text,
+          amount: minor.describe('In the smallest coin of the account. Below zero for money out.'),
+          status: named<ImportRow['status']>()('ImportStatus', z.enum(['new', 'imported', 'similar'])),
+          similar: named<NonNullable<ImportRow['similar']>>()(
+            'SimilarEntry',
+            z.object({ transactionId: text, date: day, description: text })
+          ).nullable(),
+          suggestion: named<ImportTarget>()(
+            'ImportTarget',
+            z.union([z.object({ category: text }), z.object({ accountId: text })])
+          ),
+          isSure: flag.describe('False when the suggestion is only a fallback.'),
+          byRule: flag,
+          payee: text.describe('Rows with the same one are from the same shop or person.'),
+          beforeBalance: flag.describe('Dated on or before the day the balance of the account was entered.'),
+        })
+      )
+    ),
+    balanceDate: day.describe('The day the balance of the account was entered.'),
+    currency: named<ImportPreview['currency']>()('ImportCurrency', z.object({ currency: text, decimals: count })),
+    check: named<NonNullable<ImportPreview['check']>>()(
+      'ImportCheck',
+      z.object({
+        date: day,
+        bank: minor.describe('The balance the bank printed.'),
+        app: minor.describe('What the app has that day without the new rows.'),
+      })
+    ).nullable(),
+  })
+);
+
+export const importResult = named<ImportResult>()(
+  'ImportResult',
+  z.object({ batchId: text, added: count, linked: count.describe('Rows that matched what was there already.') })
+);
+
+export const suggestedCategory = named<{ category: string | null }>()(
+  'SuggestedCategory',
+  z.object({ category: text.nullable() })
+);
+
+export const pastHoldingImports = z.array(
+  named<PastHoldingImport>()(
+    'PastHoldingImport',
+    z.object({
+      id: text,
+      account: text,
+      to: day,
+      createdAt: moment,
+      canUndo: flag,
+      fileId: text.nullable().describe('The original, for whoever sent it.'),
+    })
+  )
+);
+
+export const casPreview = named<CasPreview>()(
+  'CasPreview',
+  z.object({
+    from: day,
+    to: day,
+    schemes: z.array(
+      named<CasScheme>()(
+        'CasScheme',
+        z.object({
+          index: count.describe('Its place in the statement, which names it in the import.'),
+          name: text,
+          isin: text.nullable(),
+          folio: text.describe('Last digits only.'),
+          units,
+          price: unitPrice.nullable(),
+          value: paise.nullable(),
+          newEntries: count,
+          problem: text.nullable().describe('Why it cannot be imported.'),
+        })
+      )
+    ),
+  })
+);
+export const casResult = named<{ id: string; funds: number; entries: number }>()(
+  'CasResult',
+  z.object({ id: text, funds: count, entries: count })
+);
+
+const part = { count, value: paise };
+export const dematStatement = named<DematStatement>()(
+  'DematStatement',
+  z.object({
+    date: day,
+    demats: z.array(
+      named<DematStatement['demats'][number]>()(
+        'DematAccount',
+        z.object({ ending: text.describe('Last four characters of its number.'), ...part })
+      )
+    ),
+    folios: named<DematStatement['folios']>()('DematFolios', z.object(part)),
+    unread: z.array(text).describe('Names of securities that could not be read.'),
+  })
+);
+export const dematPreview = named<DematPreview>()(
+  'DematPreview',
+  z.object({
+    date: day,
+    items: z.array(
+      named<DematItem>()(
+        'DematItem',
+        z.object({
+          isin: text,
+          name: text,
+          units,
+          before: units,
+          value: paise,
+          status: named<DematItem['status']>()('DematStatus', z.enum(['new', 'same', 'changed', 'differs'])).describe(
+            '`differs`: the trades here lead to another number, so nothing is changed.'
+          ),
+        })
+      )
+    ),
+  })
+);
+export const dematResult = named<{ id: string; count: number }>()('DematResult', z.object({ id: text, count }));
+
+answerNames.add(tradesImportInput.shape.mapping, { id: 'TradeMapping' });
+export const tradePreview = named<TradePreview>()(
+  'TradePreview',
+  z.object({
+    mapping: tradesImportInput.shape.mapping,
+    columns: z.array(text),
+    leftOut: count.describe('Rows that are not a purchase or sale of a share.'),
+    stocks: z.array(
+      named<TradePreview['stocks'][number]>()(
+        'TradedStock',
+        z.object({
+          key: text.describe('Names it in the import.'),
+          symbol: text,
+          isin: text.nullable(),
+          trades: count,
+          newTrades: count,
+          units: units.describe('Held after the import, in ten-thousandths.'),
+          problem: text.nullable(),
+        })
+      )
+    ),
+  })
+);
+export const tradesResult = named<{ id: string; stocks: number; trades: number }>()(
+  'TradesResult',
+  z.object({ id: text, stocks: count, trades: count })
+);
+
+export const walletFile = named<WalletFile>()(
+  'WalletFile',
+  z.object({
+    from: day,
+    to: day,
+    rows: count,
+    leftOut: count.describe('Rows without a usable date or amount.'),
+    transfers: count.describe('Money moved between two accounts of the file.'),
+    labelled: count.describe('Rows with labels, which are not brought over.'),
+    accounts: z.array(
+      named<WalletAccount>()(
+        'WalletAccount',
+        z.object({
+          key: text.describe('Names it in the import.'),
+          name: text,
+          currency: foreignShape.currency,
+          decimals: foreignShape.decimals,
+          rows: count,
+          total: minor.describe('All rows added up. The file does not say what the account started with.'),
+          suggestion: text.nullable().describe('An account here with the same name and currency.'),
+          rate: rate.nullable().describe('From the newest row. Empty for rupees, or when the file does not say.'),
+        })
+      )
+    ),
+    categories: z.array(
+      named<WalletCategory>()(
+        'WalletCategory',
+        z.object({
+          key: text.describe('Names it in the import.'),
+          name: text,
+          kind: categoryKind,
+          rows: count,
+          suggestion: text.nullable().describe('A category of this space that fits.'),
+          isMoved: flag.describe('Moved money whose other side is not in the file.'),
+        })
+      )
+    ),
+  })
+);
+export const walletCheck = named<WalletCheck>()(
+  'WalletCheck',
+  z.object({
+    added: count,
+    imported: count.describe('Came in with an earlier file.'),
+    similar: z
+      .array(
+        named<WalletCheck['similar'][number]>()(
+          'SimilarRecord',
+          z.object({
+            line: count,
+            date: day,
+            description: text,
+            account: text,
+            ...foreignShape,
+            like: named<WalletCheck['similar'][number]['like']>()(
+              'SimilarTo',
+              z.object({ date: day, description: text })
+            ),
+          })
+        )
+      )
+      .describe('Look like a transaction that is there, so they are left out unless they are chosen.'),
+  })
+);
+
+export const brokerConnections = z.array(
+  named<BrokerConnection>()(
+    'BrokerConnection',
+    z.object({
+      id: text,
+      broker: named<BrokerConnection['broker']>()('Broker', z.enum(['zerodha', 'upstox', 'groww', 'indmoney'])),
+      accountId: text,
+      account: text,
+      lastReadAt: moment.nullable(),
+    })
+  )
+);
+export const webAddress = named<{ url: string }>()('WebAddress', z.object({ url: text }));
+export const brokerReading = named<BrokerReading>()(
+  'BrokerReading',
+  z.object({
+    date: day.describe('The day before, because brokers add what was bought today only on the next day.'),
+    holdings: z.array(
+      named<BrokerHolding>()(
+        'BrokerHolding',
+        z.object({
+          isin: text,
+          symbol: text,
+          units,
+          cost: paise.nullable().describe('Empty when the broker does not say.'),
+          price: unitPrice.nullable(),
+        })
+      )
+    ),
+    leftOut: z.array(text).describe('Symbols of what could not be read.'),
+  })
+);
+
+export const gmail = named<{ connection: GmailConnection | null }>()(
+  'Gmail',
+  z.object({
+    connection: named<GmailConnection>()(
+      'GmailConnection',
+      z.object({
+        email: text.nullable().describe('Empty until Google agreed.'),
+        lastSyncAt: moment.nullable(),
+        problem: named<NonNullable<GmailConnection['problem']>>()('GmailProblem', z.enum(['ended', 'unreachable']))
+          .nullable()
+          .describe('ended: Google wants a new yes. unreachable: tried again by itself.'),
+      })
+    ).nullable(),
+  })
+);
+const statementDoubt = named<StatementDoubt>()(
+  'StatementDoubt',
+  z.enum(['account', 'new', 'gone', 'differs', 'unread', 'sender'])
+);
+export const mailedStatements = z.array(
+  named<MailedStatement>()(
+    'MailedStatement',
+    z.object({
+      id: text,
+      sender: text.describe('The domain it came from.'),
+      receivedAt: moment,
+      status: named<MailedStatement['status']>()('MailedStatus', z.enum(['found', 'held'])).describe(
+        'found: not opened yet. held: opened, and waits for a yes.'
+      ),
+      doubts: z.array(statementDoubt),
+    })
+  )
+);
+export const statementReading = named<StatementReading>()(
+  'StatementReading',
+  z.object({
+    status: named<StatementReading['status']>()('ReadingStatus', z.enum(['imported', 'held'])),
+    doubts: z.array(statementDoubt),
+    imports: z.array(text).describe('Imports of holdings, by their id. Keep the file with each.'),
+  })
+);
+
+export const rules = z.array(
+  named<Rule>()(
+    'Rule',
+    z.object({
+      id: text,
+      spaceId: text,
+      kind: categoryKind,
+      text: text.describe('Found anywhere in what the bank wrote or in the name.'),
+      category: text,
+      rename: text.nullable().describe('What it is called then. Empty keeps the name that was found.'),
+    })
+  )
+);
+export const messageKeys = z.array(
+  named<MessageKey>()(
+    'MessageKey',
+    z.object({ id: text, name: text, createdAt: moment, lastUsedAt: moment.nullable() })
+  )
+);
+export const newMessageKey = named<NewMessageKey>()(
+  'NewMessageKey',
+  z.object({ id: text, token: text.describe('Shown once.'), url: text.describe('Where the phone sends messages to.') })
+);
+
+export const notificationPage = named<Page<Notification>>()(
+  'NotificationPage',
+  pageOf(
+    named<Notification>()(
+      'Notification',
+      z.object({
+        id: text,
+        category: notificationCategory,
+        title: text.describe('In English, as everything the server writes itself.'),
+        body: text.nullable(),
+        link: text.nullable().describe('The page on the website with more about it.'),
+        createdAt: moment,
+        read: flag,
+      })
+    )
+  )
+);
+
+const changedVia = changesQuery.shape.via.unwrap();
+answerNames.add(changedVia, { id: 'ChangedVia' });
+/** Generated clients cannot tell apart what a value can be, so the app looks for itself. */
+type SpokenChange = Omit<Change, 'from' | 'to'> & { from: unknown; to: unknown };
+type SpokenItem = Omit<HistoryItem, 'changes'> & { changes: SpokenChange[] };
+const changeValue = z.unknown().describe('A text, a number, yes or no, a list of texts or numbers, or nothing.');
+export const historyPage = named<Page<SpokenItem>>()(
+  'HistoryPage',
+  pageOf(
+    named<SpokenItem>()(
+      'HistoryItem',
+      z.object({
+        id: count,
+        at: moment,
+        via: changedVia,
+        who: text.nullable().describe('Empty for what the server did by itself.'),
+        action: text.describe('Such as `bill.update`.'),
+        spaceName: text.nullable(),
+        name: text.nullable().describe('What it was called then. Empty for what has no name.'),
+        count: count.nullable().describe('How many at once, for an import.'),
+        changes: z.array(
+          named<SpokenChange>()(
+            'Change',
+            z.object({
+              field: text,
+              from: changeValue,
+              to: changeValue,
+              currency: text.optional().describe('Of an amount. Missing for rupees.'),
+            })
+          )
+        ),
+      })
+    )
+  )
+);
+
+const aiAccess = connectionInput.shape.access;
+answerNames.add(aiAccess, { id: 'AiAccess' });
+export const aiConnections = z.array(
+  named<AiConnection>()(
+    'AiConnection',
+    z.object({
+      id: text,
+      name: text,
+      access: aiAccess,
+      spaces: z.array(text).describe('Their names.'),
+      createdAt: moment,
+      lastUsedAt: moment.nullable(),
+    })
+  )
+);
+export const newAiConnection = named<NewAiConnection>()(
+  'NewAiConnection',
+  z.object({ id: text, token: text.describe('Shown once.'), url: text.describe('Where assistants connect to.') })
+);
+/** The two kinds of a value in one, as generated clients need it. */
+type SpokenValue = { text?: string; amount?: number };
+type SpokenAiChange = { label: string; before?: SpokenValue; after?: SpokenValue };
+const aiValue = named<SpokenValue>()(
+  'AiValue',
+  z.object({ text: text.optional(), amount: paise.optional() }).describe('Either words or an amount.')
+);
+export const aiRequests = z.array(
+  named<Omit<AiRequest, 'changes'> & { changes: SpokenAiChange[] }>()(
+    'AiRequest',
+    z.object({
+      id: text,
+      title: text,
+      changes: z.array(
+        named<SpokenAiChange>()(
+          'AiChange',
+          z.object({ label: text, before: aiValue.optional(), after: aiValue.optional() })
+        )
+      ),
+      note: text.nullable().describe('Why it waits instead of being done directly.'),
+      reason: text.nullable().describe('What the assistant says about it. Nobody checked that.'),
+      connection: text,
+      requestedBy: text,
+      spaceName: text,
+      status: named<AiRequest['status']>()(
+        'AiRequestStatus',
+        z.enum(['pending', 'done', 'approved', 'rejected', 'undone'])
+      ),
+      createdAt: moment,
+      canDecide: flag,
+      canUndo: flag,
+    })
+  )
+);
+
+const apiAccess = apiKeyInput.shape.access;
+answerNames.add(apiAccess, { id: 'ApiAccess' });
+export const apiKeys = z.array(
+  named<ApiKey>()(
+    'ApiKey',
+    z.object({
+      id: text,
+      name: text,
+      access: apiAccess,
+      spaces: z.array(text).describe('Their names.'),
+      createdAt: moment,
+      lastUsedAt: moment.nullable(),
+    })
+  )
+);
+export const newApiKey = named<NewApiKey>()(
+  'NewApiKey',
+  z.object({ id: text, token: text.describe('Shown once.'), url: text.describe('What every address starts with.') })
+);
+
+/** What the login library answers. It says more, which the app does not need. */
+export const logins = z.array(named<{ id: string }>()('LoginSession', z.object({ id: text })));
+export const twoFactorSetup = named<{ totpURI: string; backupCodes: string[] }>()(
+  'TwoFactorSetup',
+  z.object({
+    totpURI: text.describe('An address that opens an authenticator app. The key is in it as `secret`.'),
+    backupCodes: z.array(text).describe('Each lets this person in once. Shown only now.'),
+  })
+);
+export const backupCodes = named<{ backupCodes: string[] }>()('BackupCodes', z.object({ backupCodes: z.array(text) }));
+export const passkeys = z.array(
+  named<{ id: string; name?: string | null; createdAt: string }>()(
+    'Passkey',
+    z.object({ id: text, name: text.nullable().optional(), createdAt: moment })
+  )
+);
+export const pictures = z.array(
+  named<PersonPicture>()(
+    'PersonPicture',
+    z.object({ userId: text, name: text, version: text.describe('Changes with the picture.') })
+  )
 );

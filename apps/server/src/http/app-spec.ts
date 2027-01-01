@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import * as boards from '@/core/dashboard-input';
 import * as answer from '@/http/app-answers';
 import * as input from '@/http/input';
 
@@ -16,11 +17,24 @@ const twoFactorCode = z.object({
   trustDevice: z.boolean().optional().describe('Asks this device for no code for 30 days.'),
 });
 
+const ownPassword = z.object({ password: z.string().describe('Asked again, so an unlocked phone is not enough.') });
+const passwordChange = z.object({
+  currentPassword: z.string(),
+  newPassword: z.string().describe('At least 10 characters.'),
+  revokeOtherSessions: z.boolean().describe('Logs out every other device.'),
+});
+const passkeyRemoval = z.object({ id: z.string(), password: z.string() });
+
 /** Names of what is sent. Generated clients use them for their classes, so do not change one. */
 const inputNames = z.registry<{ id: string }>();
 const { transactionQuery, entryInput } = input;
 inputNames
   .add(signIn, { id: 'SignIn' })
+  .add(ownPassword, { id: 'OwnPassword' })
+  .add(passwordChange, { id: 'PasswordChange' })
+  .add(passkeyRemoval, { id: 'PasskeyRemoval' })
+  .add(input.profileInput, { id: 'ProfileInput' })
+  .add(input.exportQuery, { id: 'ExportQuery' })
   .add(twoFactorCode, { id: 'TwoFactorCode' })
   .add(input.newEntryInput, { id: 'NewTransactionInput' })
   .add(entryInput, { id: 'TransactionInput' })
@@ -104,7 +118,83 @@ inputNames
   .add(input.handoverNoteInput.shape.fields, { id: 'HandoverFieldsInput' })
   .add(input.handoverTrusteeInput, { id: 'HandoverTrusteeInput' })
   .add(input.handoverAnswerInput, { id: 'HandoverAnswerInput' })
+  .add(input.reportQuery.shape.period.unwrap(), { id: 'ReportPeriod' })
+  .add(input.findingInput, { id: 'FindingInput' })
+  .add(input.savingsRateInput, { id: 'SavingsRateInput' })
+  .add(input.cardInput, { id: 'CardQuestionInput' })
+  .add(boards.cardQuery, { id: 'CardQueryInput' })
+  .add(boards.dashboardInput, { id: 'DashboardInput' })
+  .add(input.savedDashboard, { id: 'SavedDashboardInput' })
+  .add(boards.card, { id: 'DashboardCardInput' })
+  .add(boards.period, { id: 'DashboardPeriod' })
+  .add(boards.dashboardInput.shape.width.unwrap(), { id: 'DashboardWidth' })
+  .add(boards.dashboardInput.shape.spacing.unwrap(), { id: 'DashboardSpacing' })
+  .add(boards.card.shape.source.unwrap(), { id: 'CardSource' })
+  .add(boards.card.shape.measure.unwrap(), { id: 'CardMeasure' })
+  .add(boards.card.shape.group.unwrap(), { id: 'CardGroup' })
+  .add(boards.card.shape.split.unwrap().unwrap(), { id: 'CardSplit' })
+  .add(boards.card.shape.look.unwrap(), { id: 'CardLook' })
+  .add(input.reviewInput, { id: 'ReviewInput' })
+  .add(input.placeInput, { id: 'PlaceInput' })
+  .add(input.filePasswordInput, { id: 'FilePasswordInput' })
+  .add(input.scanInput, { id: 'PictureInput' })
+  .add(input.readPartInput, { id: 'ReadPartInput' })
+  .add(input.previewInput, { id: 'PreviewInput' })
+  .add(input.importInput, { id: 'ImportInput' })
+  .add(input.importInput.shape.mapping, { id: 'StatementMapping' })
+  .add(input.importInput.shape.mapping.shape.dateOrder, { id: 'DateOrder' })
+  .add(input.importInput.shape.choices.element, { id: 'ImportChoiceInput' })
+  .add(input.importInput.shape.choices.element.shape.action, { id: 'ImportAction' })
+  .add(input.importInput.shape.choices.element.shape.target.unwrap(), { id: 'ImportTargetInput' })
+  .add(input.suggestInput, { id: 'SuggestInput' })
+  .add(input.casInput, { id: 'CasInput' })
+  .add(input.casImportInput, { id: 'CasImportInput' })
+  .add(input.dematRows, { id: 'DematRowsInput' })
+  .add(input.dematInput, { id: 'DematInput' })
+  .add(input.tradesInput, { id: 'TradesInput' })
+  .add(input.tradesInput.shape.extras.element, { id: 'StockExtraInput' })
+  .add(input.tradesImportInput, { id: 'TradesImportInput' })
+  .add(input.tradesImportInput.shape.mapping, { id: 'TradeMapping' })
+  .add(input.suggestInput.shape.kind, { id: 'CategoryKind' })
+  .add(input.walletFileInput, { id: 'WalletFileInput' })
+  .add(input.walletChoices, { id: 'WalletChoicesInput' })
+  .add(input.walletInput, { id: 'WalletInput' })
+  .add(input.walletChoices.shape.accounts.element, { id: 'WalletAccountInput' })
+  .add(input.walletChoices.shape.accounts.element.shape.to.unwrap(), { id: 'WalletTargetInput' })
+  .add(input.newWalletAccount, { id: 'NewWalletAccountInput' })
+  .add(input.newWalletAccount.shape.kind, { id: 'NewWalletKind' })
+  .add(input.walletChoices.shape.categories.element, { id: 'WalletCategoryInput' })
+  .add(input.brokerInput, { id: 'BrokerInput' })
+  .add(input.brokerLoginInput, { id: 'BrokerLoginInput' })
+  .add(input.brokerReadInput, { id: 'BrokerReadInput' })
+  .add(input.brokerCountInput, { id: 'BrokerCountInput' })
+  .add(input.brokerCountInput.shape.holdings.element, { id: 'BrokerHoldingInput' })
+  .add(input.gmailInput, { id: 'GmailInput' })
+  .add(input.gmailAnswer, { id: 'GmailAnswerInput' })
+  .add(input.categoryInput, { id: 'CategoryInput' })
+  .add(input.categoryChange, { id: 'CategoryChangeInput' })
+  .add(input.ruleInput, { id: 'RuleInput' })
+  .add(input.trialInput, { id: 'TrialInput' })
+  .add(input.tagInput, { id: 'TagInput' })
+  .add(input.messageKeyInput, { id: 'MessageKeyInput' })
+  .add(input.notificationQuery, { id: 'NotificationQuery' })
+  .add(input.changesQuery, { id: 'ChangesQuery' })
+  .add(input.readInput, { id: 'ReadInput' })
+  .add(input.mutedInput.shape.muted.element, { id: 'NotificationCategory' })
+  .add(input.changesQuery.shape.via.unwrap(), { id: 'ChangedVia' })
+  .add(input.connectionInput.shape.access, { id: 'AiAccess' })
+  .add(input.apiKeyInput.shape.access, { id: 'ApiAccess' })
+  .add(input.mutedInput, { id: 'MutedInput' })
+  .add(input.reminderInput, { id: 'ReminderInput' })
+  .add(input.connectionInput, { id: 'AiConnectionInput' })
+  .add(input.decisionInput, { id: 'DecisionInput' })
+  .add(input.apiKeyInput, { id: 'ApiKeyInput' })
+  .add(input.closeStatementInput, { id: 'CloseStatementInput' })
   // These become single parameters, not classes.
+  .add(input.fileQuery, { id: 'FileQuery' })
+  .add(input.statementQuery, { id: 'StatementQuery' })
+  .add(input.statementsQuery, { id: 'StatementsQuery' })
+  .add(input.reportQuery, { id: 'ReportQuery' })
   .add(input.pageQuery, { id: 'PageQuery' })
   .add(input.betweenQuery, { id: 'BetweenQuery' })
   .add(input.rewardsQuery, { id: 'RewardsQuery' })
@@ -160,11 +250,20 @@ const QUERY_NOTES: Record<string, string> = {
   used: 'Long-term gains already taken this financial year, in whole paise.',
   amount: 'In whole paise.',
   friend: 'The `key` of a friend.',
+  name: 'What the file is called.',
+  import: 'The import it belongs to, by its id.',
+  holdings: 'The import of holdings it belongs to, by its id.',
 };
 
 /** Leaves out what clients trip over, without saying anything that is not true. */
 function tidy({ zodSchema, jsonSchema }: { zodSchema: z.core.$ZodTypes; jsonSchema: Json }): void {
   oneObject(jsonSchema);
+  // Such as `all`, or the id of a space.
+  const choices = jsonSchema.anyOf as Schema[] | undefined;
+  if (!('default' in jsonSchema) && choices?.every(choice => choice.type === 'string')) {
+    delete jsonSchema.anyOf;
+    jsonSchema.type = 'string';
+  }
   const description = (zodSchema as unknown as z.ZodType).description;
   if (description) jsonSchema.description = description;
   // An app that is older than its server has to accept fields it does not know.
@@ -182,6 +281,12 @@ function tidy({ zodSchema, jsonSchema }: { zodSchema: z.core.$ZodTypes; jsonSche
   if (jsonSchema.format === 'date-time') {
     delete jsonSchema.format;
     jsonSchema.description = 'A moment, as an ISO date and time in UTC.';
+  }
+  // 3.0 says it in another word.
+  if (jsonSchema.contentEncoding) {
+    delete jsonSchema.contentEncoding;
+    jsonSchema.format = 'byte';
+    delete jsonSchema.pattern;
   }
   if (jsonSchema.type === 'integer') {
     jsonSchema.format = 'int64';
@@ -273,6 +378,14 @@ const TAGS = [
   'Rewards',
   'Splitting',
   'Handover',
+  'Insights',
+  'Review',
+  'Files',
+  'Imports',
+  'Brokers',
+  'Mail',
+  'Person',
+  'Assistants',
 ] as const;
 
 export interface Operation {
@@ -286,6 +399,8 @@ export interface Operation {
   isPublic?: boolean;
   query?: z.ZodObject;
   body?: z.ZodType;
+  /** The file itself is the body, as plain bytes. */
+  sendsFile?: boolean;
   status: 200 | 201 | 204;
   /** Left out when there is nothing in the answer the app should use. */
   answer?: z.ZodType;
@@ -1688,6 +1803,1154 @@ export const OPERATIONS: Operation[] = [
     status: 200,
     errors: [400, 401, 403, 404],
   },
+  {
+    id: 'getReport',
+    method: 'get',
+    path: '/api/report',
+    tag: 'Insights',
+    summary: 'What was spent and received in a month or year',
+    description: '`day` is any day of it.',
+    query: input.reportQuery,
+    answer: answer.spendingReport,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listDashboards',
+    method: 'get',
+    path: '/api/dashboards',
+    tag: 'Insights',
+    summary: 'Pages this person put together',
+    answer: answer.dashboardNames,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'addDashboard',
+    method: 'post',
+    path: '/api/dashboards',
+    tag: 'Insights',
+    summary: 'Add one',
+    body: boards.dashboardInput,
+    answer: answer.added,
+    status: 201,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'getDashboard',
+    method: 'get',
+    path: '/api/dashboards/{id}',
+    tag: 'Insights',
+    summary: 'One with its cards',
+    answer: answer.dashboard,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'saveDashboard',
+    method: 'put',
+    path: '/api/dashboards/{id}',
+    tag: 'Insights',
+    summary: 'Save all of it',
+    description: 'Refused when somebody saved a newer `version` in the meantime.',
+    body: input.savedDashboard,
+    answer: answer.dashboardVersion,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'removeDashboard',
+    method: 'delete',
+    path: '/api/dashboards/{id}',
+    tag: 'Insights',
+    summary: 'Remove one',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'getCardData',
+    method: 'post',
+    path: '/api/dashboards/card',
+    tag: 'Insights',
+    summary: 'The numbers of one card, also before it is saved',
+    body: input.cardInput,
+    answer: answer.cardData,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'getBankCheck',
+    method: 'get',
+    path: '/api/checks',
+    tag: 'Insights',
+    summary: 'Fees, double payments and missing interest',
+    query: input.todayQuery,
+    answer: answer.bankCheck,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'setFindingDone',
+    method: 'put',
+    path: '/api/checks/done',
+    tag: 'Insights',
+    summary: 'Note that something was dealt with, or not',
+    body: input.findingInput,
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'setSavingsRate',
+    method: 'put',
+    path: '/api/checks/rates/{id}',
+    tag: 'Insights',
+    summary: 'What a savings account should pay',
+    body: input.savingsRateInput,
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'countReview',
+    method: 'get',
+    path: '/api/review/count',
+    tag: 'Review',
+    summary: 'How much came in by itself and waits for a look',
+    answer: answer.counted,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'confirmAll',
+    method: 'post',
+    path: '/api/review/all',
+    tag: 'Review',
+    summary: 'All transactions that wait are right',
+    body: input.spaceQuery,
+    answer: answer.counted,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'confirmReview',
+    method: 'post',
+    path: '/api/review/{id}',
+    tag: 'Review',
+    summary: 'A transaction is right, with the category that was chosen',
+    description: '`always` is the text from which a rule is made for the ones to come.',
+    body: input.reviewInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'listWaitingMessages',
+    method: 'get',
+    path: '/api/messages',
+    tag: 'Review',
+    summary: 'Payments from bank messages and mail that are not added yet',
+    answer: answer.waitingMessages,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'placeMessage',
+    method: 'post',
+    path: '/api/messages/{id}/account',
+    tag: 'Review',
+    summary: 'Add one to an account, and the later ones of the same account or card',
+    body: input.placeInput,
+    answer: answer.counted,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'ignoreMessage',
+    method: 'delete',
+    path: '/api/messages/{id}',
+    tag: 'Review',
+    summary: 'Leave one out',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listFiles',
+    method: 'get',
+    path: '/api/transactions/{id}/files',
+    tag: 'Files',
+    summary: 'Photos and PDFs kept with a transaction',
+    answer: answer.attachments,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'addFile',
+    method: 'post',
+    path: '/api/transactions/{id}/files',
+    tag: 'Files',
+    summary: 'Keep a photo or PDF with a transaction, up to 5 MB',
+    query: input.fileQuery,
+    sendsFile: true,
+    answer: answer.added,
+    status: 201,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'readFile',
+    method: 'get',
+    path: '/api/files/{id}',
+    tag: 'Files',
+    summary: 'One of them',
+    status: 200,
+    file: 'application/octet-stream',
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'removeFile',
+    method: 'delete',
+    path: '/api/files/{id}',
+    tag: 'Files',
+    summary: 'Delete one',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listStatements',
+    method: 'get',
+    path: '/api/statements',
+    tag: 'Files',
+    summary: 'The original files this person imported',
+    query: input.statementsQuery,
+    answer: answer.statementFiles,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'keepStatement',
+    method: 'post',
+    path: '/api/statements',
+    tag: 'Files',
+    summary: 'Keep the original after an import, up to 15 MB',
+    description: 'Needs one of `import`, `holdings` and `account`.',
+    query: input.statementQuery,
+    sendsFile: true,
+    answer: answer.added,
+    status: 201,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'readStatement',
+    method: 'get',
+    path: '/api/statements/{id}',
+    tag: 'Files',
+    summary: 'One of them, exactly as it came',
+    status: 200,
+    file: 'application/octet-stream',
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'removeStatement',
+    method: 'delete',
+    path: '/api/statements/{id}',
+    tag: 'Files',
+    summary: 'Delete one. What was imported from it stays',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'getStatementOf',
+    method: 'get',
+    path: '/api/transactions/{id}/statement',
+    tag: 'Files',
+    summary: 'The statement a transaction came from',
+    answer: answer.statementOfEntry,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listFilePasswords',
+    method: 'get',
+    path: '/api/file-passwords',
+    tag: 'Files',
+    summary: 'Names and hints of the saved passwords of files',
+    answer: answer.filePasswords,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'openFilePasswords',
+    method: 'post',
+    path: '/api/file-passwords/open',
+    tag: 'Files',
+    summary: 'The passwords themselves, to open a file with',
+    answer: answer.openedPasswords,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'saveFilePassword',
+    method: 'post',
+    path: '/api/file-passwords',
+    tag: 'Files',
+    summary: 'Save a password or a hint. One with the same name is replaced',
+    body: input.filePasswordInput,
+    answer: answer.added,
+    status: 201,
+    errors: [400, 401, 403],
+  },
+  {
+    id: 'removeFilePassword',
+    method: 'delete',
+    path: '/api/file-passwords/{id}',
+    tag: 'Files',
+    summary: 'Forget one',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'getFileReader',
+    method: 'get',
+    path: '/api/imports/reader',
+    tag: 'Imports',
+    summary: 'What this server can read by itself or with AI',
+    answer: answer.readers,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'scanPicture',
+    method: 'post',
+    path: '/api/imports/scan',
+    tag: 'Imports',
+    summary: 'Find the text in a picture, on the server',
+    description: 'The words and their places, as JSON. Only the reader of files inside the apps looks into it.',
+    body: input.scanInput,
+    status: 200,
+    file: 'application/json',
+    errors: [400, 401, 403, 409],
+  },
+  {
+    id: 'readPart',
+    method: 'post',
+    path: '/api/imports/read',
+    tag: 'Imports',
+    summary: 'Have AI read one part of a statement',
+    description: 'Sends the part to the model an admin set up, so ask the person first.',
+    body: input.readPartInput,
+    answer: answer.readResult,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'listImports',
+    method: 'get',
+    path: '/api/imports',
+    tag: 'Imports',
+    summary: 'What was imported so far, newest first',
+    answer: answer.importBatches,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'previewImport',
+    method: 'post',
+    path: '/api/imports/preview',
+    tag: 'Imports',
+    summary: 'What a statement holds, and what of it is new',
+    description: '`text` is the statement as CSV. Nothing is saved.',
+    body: input.previewInput,
+    answer: answer.importPreview,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'runImport',
+    method: 'post',
+    path: '/api/imports',
+    tag: 'Imports',
+    summary: 'Import the rows that were chosen',
+    body: input.importInput,
+    answer: answer.importResult,
+    status: 201,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'undoImport',
+    method: 'delete',
+    path: '/api/imports/{id}',
+    tag: 'Imports',
+    summary: 'Take everything back that came in with an import',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'suggestCategory',
+    method: 'post',
+    path: '/api/imports/suggest',
+    tag: 'Imports',
+    summary: 'The category a payment most likely has',
+    body: input.suggestInput,
+    answer: answer.suggestedCategory,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listCasImports',
+    method: 'get',
+    path: '/api/investments/statements',
+    tag: 'Imports',
+    summary: 'CAS statements of funds that were imported, newest first',
+    answer: answer.pastHoldingImports,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'previewCas',
+    method: 'post',
+    path: '/api/investments/statements/preview',
+    tag: 'Imports',
+    summary: 'The funds in a CAS, and what of it is new',
+    description: '`rows` are the lines of the PDF, without personal details. Nothing is saved.',
+    body: input.casInput,
+    answer: answer.casPreview,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'importCas',
+    method: 'post',
+    path: '/api/investments/statements',
+    tag: 'Imports',
+    summary: 'Import the funds that were chosen',
+    description: '`indexes` come from the preview.',
+    body: input.casImportInput,
+    answer: answer.casResult,
+    status: 201,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'readDemat',
+    method: 'post',
+    path: '/api/investments/statements/demat/read',
+    tag: 'Imports',
+    summary: 'The demat accounts and folios in a CAS from NSDL or CDSL',
+    body: input.dematRows,
+    answer: answer.dematStatement,
+    status: 200,
+    errors: [400, 401, 403],
+  },
+  {
+    id: 'previewDemat',
+    method: 'post',
+    path: '/api/investments/statements/demat/preview',
+    tag: 'Imports',
+    summary: 'What importing one demat account of a CAS would change',
+    description: 'Nothing is saved.',
+    body: input.dematInput,
+    answer: answer.dematPreview,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'importDemat',
+    method: 'post',
+    path: '/api/investments/statements/demat',
+    tag: 'Imports',
+    summary: 'Import one demat account of a CAS',
+    body: input.dematInput,
+    answer: answer.dematResult,
+    status: 201,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'listTradeImports',
+    method: 'get',
+    path: '/api/investments/trades',
+    tag: 'Imports',
+    summary: 'Trades and demat statements that were imported, newest first',
+    answer: answer.pastHoldingImports,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'previewTrades',
+    method: 'post',
+    path: '/api/investments/trades/preview',
+    tag: 'Imports',
+    summary: 'The stocks in the file of a broker, and what of it is new',
+    description:
+      '`text` is the file as CSV. `extras` are what the person added because it is missing there. Nothing is saved.',
+    body: input.tradesInput,
+    answer: answer.tradePreview,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'importTrades',
+    method: 'post',
+    path: '/api/investments/trades',
+    tag: 'Imports',
+    summary: 'Import the stocks that were chosen',
+    description: '`keys` come from the preview.',
+    body: input.tradesImportInput,
+    answer: answer.tradesResult,
+    status: 201,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'undoHoldingImport',
+    method: 'delete',
+    path: '/api/investments/imports/{id}',
+    tag: 'Imports',
+    summary: 'Take everything back that an import of funds or stocks added',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'readWallet',
+    method: 'post',
+    path: '/api/imports/wallet/read',
+    tag: 'Imports',
+    summary: 'The accounts and categories in a file of Wallet by BudgetBakers',
+    description: '`text` is the file as CSV. Nothing is saved.',
+    body: input.walletFileInput,
+    answer: answer.walletFile,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'checkWallet',
+    method: 'post',
+    path: '/api/imports/wallet/check',
+    tag: 'Imports',
+    summary: 'What importing it with these choices would add',
+    description: 'Nothing is saved.',
+    body: input.walletChoices,
+    answer: answer.walletCheck,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'importWallet',
+    method: 'post',
+    path: '/api/imports/wallet',
+    tag: 'Imports',
+    summary: 'Import it. Undo it like a statement',
+    description: '`addAnyway` are lines that the check called similar.',
+    body: input.walletInput,
+    answer: answer.importResult,
+    status: 201,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'listBrokers',
+    method: 'get',
+    path: '/api/brokers',
+    tag: 'Brokers',
+    summary: 'The brokers this person connected',
+    answer: answer.brokerConnections,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'connectBroker',
+    method: 'post',
+    path: '/api/brokers',
+    tag: 'Brokers',
+    summary: 'Connect one to an investment account',
+    description: '`key` and `secret` are needed for all but INDmoney. They are never sent back.',
+    body: input.brokerInput,
+    answer: answer.added,
+    status: 201,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'disconnectBroker',
+    method: 'delete',
+    path: '/api/brokers/{id}',
+    tag: 'Brokers',
+    summary: 'Delete the connection and its key. The shares stay',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'startBrokerLogin',
+    method: 'post',
+    path: '/api/brokers/{id}/login',
+    tag: 'Brokers',
+    summary: 'The page where the person logs in at the broker',
+    description:
+      'The broker then opens `/investments/brokers` of this server, with the same `state` and a `request_token` or `code`.',
+    body: input.brokerLoginInput,
+    answer: answer.webAddress,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'readBroker',
+    method: 'post',
+    path: '/api/brokers/{id}/read',
+    tag: 'Brokers',
+    summary: 'The shares at the broker',
+    description: '`pass` is the code of the login, or a token the person copied. It works once. Nothing is saved.',
+    body: input.brokerReadInput,
+    answer: answer.brokerReading,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'previewBroker',
+    method: 'post',
+    path: '/api/brokers/{id}/preview',
+    tag: 'Brokers',
+    summary: 'What saving them would change',
+    body: input.brokerCountInput,
+    answer: answer.dematPreview,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'importBroker',
+    method: 'post',
+    path: '/api/brokers/{id}/import',
+    tag: 'Brokers',
+    summary: 'Save them. Undo it like an import of holdings',
+    body: input.brokerCountInput,
+    answer: answer.dematResult,
+    status: 201,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'getGmail',
+    method: 'get',
+    path: '/api/gmail',
+    tag: 'Mail',
+    summary: 'The Gmail this person connected',
+    answer: answer.gmail,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'startGmail',
+    method: 'post',
+    path: '/api/gmail',
+    tag: 'Mail',
+    summary: 'The page where Google asks for a yes',
+    description: 'Google then opens an address on which nothing answers. It goes to `finishGmail`.',
+    body: input.gmailInput,
+    answer: answer.webAddress,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'finishGmail',
+    method: 'post',
+    path: '/api/gmail/finish',
+    tag: 'Mail',
+    summary: 'Finish it with the address Google opened',
+    body: input.gmailAnswer,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'syncGmail',
+    method: 'post',
+    path: '/api/gmail/sync',
+    tag: 'Mail',
+    summary: 'Look for new mail now',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'removeGmail',
+    method: 'delete',
+    path: '/api/gmail',
+    tag: 'Mail',
+    summary: 'Disconnect it. What was read stays',
+    status: 204,
+    errors: [401, 403],
+  },
+  {
+    id: 'listMailedStatements',
+    method: 'get',
+    path: '/api/gmail/statements',
+    tag: 'Mail',
+    summary: 'Investment statements found in the mail that were not imported yet',
+    answer: answer.mailedStatements,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'fetchMailedStatement',
+    method: 'get',
+    path: '/api/gmail/statements/{id}/file',
+    tag: 'Mail',
+    summary: 'The PDF, still protected by its password',
+    status: 200,
+    file: 'application/octet-stream',
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'readMailedStatement',
+    method: 'post',
+    path: '/api/gmail/statements/{id}/read',
+    tag: 'Mail',
+    summary: 'Import one when it fits what is here',
+    description: '`rows` are the lines of the PDF, without personal details. What does not fit waits for the person.',
+    body: input.dematRows,
+    answer: answer.statementReading,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'closeMailedStatement',
+    method: 'post',
+    path: '/api/gmail/statements/{id}/close',
+    tag: 'Mail',
+    summary: 'Say that it was imported by hand, or leave it out',
+    body: input.closeStatementInput,
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'addCategory',
+    method: 'post',
+    path: '/api/spaces/{id}/categories',
+    tag: 'Spaces',
+    summary: 'Add a category to a space',
+    body: input.categoryInput,
+    answer: answer.added,
+    status: 201,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'changeCategory',
+    method: 'patch',
+    path: '/api/spaces/{id}/categories/{categoryId}',
+    tag: 'Spaces',
+    summary: 'Rename one, give it another picture, or hide it',
+    description: 'Only what is sent changes. A new name also shows on older transactions.',
+    body: input.categoryChange,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'removeCategory',
+    method: 'delete',
+    path: '/api/spaces/{id}/categories/{categoryId}',
+    tag: 'Spaces',
+    summary: 'Delete one that was never used',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'renameTag',
+    method: 'patch',
+    path: '/api/tags/{id}',
+    tag: 'Transactions',
+    summary: 'Rename a tag',
+    description: 'With the name of another tag, the two become one.',
+    body: input.tagInput,
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'removeTag',
+    method: 'delete',
+    path: '/api/tags/{id}',
+    tag: 'Transactions',
+    summary: 'Take a tag off everything that has it',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listRules',
+    method: 'get',
+    path: '/api/rules',
+    tag: 'Review',
+    summary: 'What always goes into the same category',
+    query: input.spaceQuery,
+    answer: answer.rules,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'addRule',
+    method: 'post',
+    path: '/api/rules',
+    tag: 'Review',
+    summary: 'Add a rule',
+    body: input.ruleInput,
+    answer: answer.added,
+    status: 201,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'removeRule',
+    method: 'delete',
+    path: '/api/rules/{id}',
+    tag: 'Review',
+    summary: 'Delete a rule. What it sorted stays',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'applyRule',
+    method: 'post',
+    path: '/api/rules/{id}/apply',
+    tag: 'Review',
+    summary: 'Sort older transactions by a rule',
+    description: 'With `trial`, it only says how many would change.',
+    body: input.trialInput,
+    answer: answer.counted,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listMessageKeys',
+    method: 'get',
+    path: '/api/message-keys',
+    tag: 'Review',
+    summary: 'Phones that pass on the messages of a bank',
+    answer: answer.messageKeys,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'addMessageKey',
+    method: 'post',
+    path: '/api/message-keys',
+    tag: 'Review',
+    summary: 'Make a key for a phone',
+    description: 'The key is shown only once.',
+    body: input.messageKeyInput,
+    answer: answer.newMessageKey,
+    status: 201,
+    errors: [400, 401, 403],
+  },
+  {
+    id: 'removeMessageKey',
+    method: 'delete',
+    path: '/api/message-keys/{id}',
+    tag: 'Review',
+    summary: 'Refuse the messages of a phone from now on',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listNotifications',
+    method: 'get',
+    path: '/api/notifications',
+    tag: 'Person',
+    summary: 'What happened, the newest first',
+    answer: answer.notificationPage,
+    query: input.notificationQuery,
+    status: 200,
+    errors: [400, 401, 403],
+  },
+  {
+    id: 'countUnread',
+    method: 'get',
+    path: '/api/notifications/unread',
+    tag: 'Person',
+    summary: 'How many notifications are unread',
+    answer: answer.counted,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'readAllNotifications',
+    method: 'post',
+    path: '/api/notifications/read-all',
+    tag: 'Person',
+    summary: 'Mark everything as read',
+    status: 204,
+    errors: [401, 403],
+  },
+  {
+    id: 'markNotification',
+    method: 'patch',
+    path: '/api/notifications/{id}',
+    tag: 'Person',
+    summary: 'Mark one as read or unread',
+    body: input.readInput,
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'muteNotifications',
+    method: 'put',
+    path: '/api/notifications/muted',
+    tag: 'Person',
+    summary: 'Choose the kinds that are not sent',
+    description: 'Messages about the login always come.',
+    body: input.mutedInput,
+    status: 204,
+    errors: [400, 401, 403],
+  },
+  {
+    id: 'setReminders',
+    method: 'put',
+    path: '/api/me/reminders',
+    tag: 'Person',
+    summary: 'When the daily summary comes, and whether also by email',
+    body: input.reminderInput,
+    status: 204,
+    errors: [400, 401, 403],
+  },
+  {
+    id: 'listChanges',
+    method: 'get',
+    path: '/api/history',
+    tag: 'Person',
+    summary: 'Who changed what, the newest first',
+    answer: answer.historyPage,
+    query: input.changesQuery,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listAssistants',
+    method: 'get',
+    path: '/api/assistants',
+    tag: 'Assistants',
+    summary: 'AI assistants that may use this login',
+    answer: answer.aiConnections,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'connectAssistant',
+    method: 'post',
+    path: '/api/assistants',
+    tag: 'Assistants',
+    summary: 'Make a key for an assistant',
+    description: 'The key is shown only once.',
+    body: input.connectionInput,
+    answer: answer.newAiConnection,
+    status: 201,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'disconnectAssistant',
+    method: 'delete',
+    path: '/api/assistants/{id}',
+    tag: 'Assistants',
+    summary: 'Take its access away',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listAiRequests',
+    method: 'get',
+    path: '/api/assistants/requests',
+    tag: 'Assistants',
+    summary: 'What assistants want to change, and did in the last 30 days',
+    answer: answer.aiRequests,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'countAiRequests',
+    method: 'get',
+    path: '/api/assistants/waiting',
+    tag: 'Assistants',
+    summary: 'How many of them wait for this person',
+    answer: answer.counted,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'decideAiRequest',
+    method: 'post',
+    path: '/api/assistants/requests/{id}/decide',
+    tag: 'Assistants',
+    summary: 'Approve it or turn it down',
+    body: input.decisionInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'undoAiRequest',
+    method: 'post',
+    path: '/api/assistants/requests/{id}/undo',
+    tag: 'Assistants',
+    summary: 'Take back what it did',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'listApiKeys',
+    method: 'get',
+    path: '/api/api-keys',
+    tag: 'Assistants',
+    summary: 'Keys for own programs',
+    answer: answer.apiKeys,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'addApiKey',
+    method: 'post',
+    path: '/api/api-keys',
+    tag: 'Assistants',
+    summary: 'Make a key for a program',
+    description: 'The key is shown only once.',
+    body: input.apiKeyInput,
+    answer: answer.newApiKey,
+    status: 201,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'removeApiKey',
+    method: 'delete',
+    path: '/api/api-keys/{id}',
+    tag: 'Assistants',
+    summary: 'Refuse a key from now on',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listLogins',
+    method: 'get',
+    path: '/api/auth/list-sessions',
+    tag: 'Login',
+    summary: 'Where this person is logged in',
+    answer: answer.logins,
+    status: 200,
+    errors: [401],
+  },
+  {
+    id: 'endOtherLogins',
+    method: 'post',
+    path: '/api/auth/revoke-other-sessions',
+    tag: 'Login',
+    summary: 'Log out every other device',
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'changePassword',
+    method: 'post',
+    path: '/api/auth/change-password',
+    tag: 'Login',
+    summary: 'Choose a new password',
+    description: 'The cookie in the answer replaces the one before.',
+    body: passwordChange,
+    status: 200,
+    errors: [400, 401, 403, 429],
+  },
+  {
+    id: 'startTwoFactor',
+    method: 'post',
+    path: '/api/auth/two-factor/enable',
+    tag: 'Login',
+    summary: 'Make a key for an authenticator app',
+    description: 'Codes are asked for once a first one was sent to `verifyTwoFactorCode`.',
+    body: ownPassword,
+    answer: answer.twoFactorSetup,
+    status: 200,
+    errors: [400, 401, 403, 429],
+  },
+  {
+    id: 'newBackupCodes',
+    method: 'post',
+    path: '/api/auth/two-factor/generate-backup-codes',
+    tag: 'Login',
+    summary: 'Make new backup codes. The old ones stop working',
+    body: ownPassword,
+    answer: answer.backupCodes,
+    status: 200,
+    errors: [400, 401, 403, 429],
+  },
+  {
+    id: 'stopTwoFactor',
+    method: 'post',
+    path: '/api/auth/two-factor/disable',
+    tag: 'Login',
+    summary: 'Ask for no code any more',
+    body: ownPassword,
+    status: 200,
+    errors: [400, 401, 403, 429],
+  },
+  {
+    id: 'listPasskeys',
+    method: 'get',
+    path: '/api/auth/passkey/list-user-passkeys',
+    tag: 'Login',
+    summary: 'Passkeys that can log in',
+    answer: answer.passkeys,
+    status: 200,
+    errors: [401],
+  },
+  {
+    id: 'removePasskey',
+    method: 'post',
+    path: '/api/auth/passkey/delete-passkey',
+    tag: 'Login',
+    summary: 'Refuse a passkey from now on',
+    body: passkeyRemoval,
+    status: 200,
+    errors: [400, 401, 403, 404, 429],
+  },
+  {
+    id: 'saveProfile',
+    method: 'put',
+    path: '/api/me/profile',
+    tag: 'Person',
+    summary: 'Change the name, country and currency',
+    body: input.profileInput,
+    status: 204,
+    errors: [400, 401, 403],
+  },
+  {
+    id: 'setPicture',
+    method: 'put',
+    path: '/api/me/picture',
+    tag: 'Person',
+    summary: 'Show a picture next to the name',
+    sendsFile: true,
+    status: 204,
+    errors: [400, 401, 403],
+  },
+  {
+    id: 'removePicture',
+    method: 'delete',
+    path: '/api/me/picture',
+    tag: 'Person',
+    summary: 'Show the first letters of the name again',
+    status: 204,
+    errors: [401, 403],
+  },
+  {
+    id: 'listPictures',
+    method: 'get',
+    path: '/api/pictures',
+    tag: 'Person',
+    summary: 'People with a picture, of those this person may see',
+    answer: answer.pictures,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'exportTransactions',
+    method: 'get',
+    path: '/api/export/transactions.csv',
+    tag: 'Person',
+    summary: 'All transactions as a table',
+    status: 200,
+    file: 'text/csv',
+    errors: [401, 403],
+  },
+  {
+    id: 'exportEverything',
+    method: 'get',
+    path: '/api/export/everything.json',
+    tag: 'Person',
+    summary: 'Everything but cards and bank details, as one file',
+    query: input.exportQuery,
+    status: 200,
+    file: 'application/json',
+    errors: [400, 401, 403],
+  },
 ];
 
 const ERRORS: Record<number, [name: string, description: string]> = {
@@ -1699,8 +2962,10 @@ const ERRORS: Record<number, [name: string, description: string]> = {
   429: ['TooManyTries', 'Too many tries. Wait a minute.'],
 };
 
+const FILE = { type: 'string', format: 'binary' };
+
 function describeOperation(operation: Operation, sent: Record<string, Schema>): Json {
-  const { id, tag, summary, description, isPublic, path, query, body, status, file, errors } = operation;
+  const { id, tag, summary, description, isPublic, path, query, body, sendsFile, status, file, errors } = operation;
   const fields = query && sent[nameOf(query)];
   return {
     operationId: id,
@@ -1724,11 +2989,12 @@ function describeOperation(operation: Operation, sent: Record<string, Schema>): 
       ),
     ],
     ...(body && { requestBody: { required: true, content: contentOf(body) } }),
+    ...(sendsFile && { requestBody: { required: true, content: { 'application/octet-stream': { schema: FILE } } } }),
     responses: {
       [status]: {
         description: 'Done.',
         ...(operation.answer && { content: contentOf(operation.answer) }),
-        ...(file && { content: { [file]: { schema: { type: 'string', format: 'binary' } } } }),
+        ...(file && { content: { [file]: { schema: FILE } } }),
       },
       ...Object.fromEntries(errors.map(code => [code, { $ref: `#/components/responses/${ERRORS[code]![0]}` }])),
     },
@@ -1749,7 +3015,8 @@ function allSchemas(sent: Record<string, Schema>): Record<string, Schema> {
       throw new Error(`${id} is not the same when it is sent and when it is answered.`);
     }
   }
-  const queries = OPERATIONS.flatMap(({ query }) => (query ? [nameOf(query)] : []));
+  const bodies = OPERATIONS.flatMap(({ body }) => (body && !(body instanceof z.ZodArray) ? [nameOf(body)] : []));
+  const queries = OPERATIONS.flatMap(({ query }) => (query ? [nameOf(query)] : [])).filter(id => !bodies.includes(id));
   return Object.fromEntries(
     Object.entries({ ...sent, ...answered })
       .filter(([id]) => !queries.includes(id))

@@ -11,6 +11,8 @@ import helmet from 'helmet';
 import { CLIENT_IP_HEADER, createAuth, OPEN_PATHS } from '@/auth';
 import { Scanner } from '@/scanner';
 import { askModel as askAiModel } from '@/ai-model';
+import { askBroker as askRealBroker } from '@/broker-apis';
+import type { AskBroker } from '@/core/brokers';
 import { gmailApi } from '@/gmail-api';
 import type { Gmail } from '@/core/gmail';
 import type { AskModel } from '@/core/file-reader';
@@ -21,7 +23,8 @@ import { MOST_BYTES } from '@/core/attachments';
 import { MOST_PICTURE_BYTES } from '@/core/profile';
 import { MOST_STATEMENT_BYTES } from '@/core/statement-files';
 import type { Database } from '@/db/client';
-import type { SendEmail } from '@/email';
+import type { ConnectMail, LoadMail } from '@/core/email-settings';
+import { createMailer } from '@/email';
 import { AdminController, NotificationsController } from '@/http/admin-controllers';
 import { BillsController } from '@/http/bills-controller';
 import { AssistantsController } from '@/http/assistants-controller';
@@ -34,6 +37,7 @@ import { RewardsController } from '@/http/rewards-controller';
 import { VaultController } from '@/http/vault-controller';
 import { HandoverController } from '@/http/handover-controller';
 import { InvestmentsController } from '@/http/investments-controller';
+import { BrokersController } from '@/http/brokers-controller';
 import { ImportsController } from '@/http/imports-controller';
 import { ApiKeysController } from '@/http/api-keys-controller';
 import { createMessageHandler } from '@/http/bank-messages';
@@ -51,7 +55,20 @@ import { limitVisitors } from '@/http/limits';
 import { SameOriginGuard, SessionGuard } from '@/http/guards';
 import type { Jobs } from '@/jobs';
 import { loadFromGitHub, type LoadReleases } from '@/updates';
-import { ASK_MODEL, AUTH, BACKUPS, CONFIG, DATABASE, GMAIL, JOBS, LOAD_RELEASES, MAILER, SCANNER } from '@/http/tokens';
+import {
+  ASK_BROKER,
+  ASK_MODEL,
+  AUTH,
+  BACKUPS,
+  CONFIG,
+  CONNECT_MAIL,
+  DATABASE,
+  GMAIL,
+  JOBS,
+  LOAD_MAIL,
+  LOAD_RELEASES,
+  SCANNER,
+} from '@/http/tokens';
 
 @Module({
   controllers: [
@@ -64,6 +81,7 @@ import { ASK_MODEL, AUTH, BACKUPS, CONFIG, DATABASE, GMAIL, JOBS, LOAD_RELEASES,
     BillsController,
     ImportsController,
     InvestmentsController,
+    BrokersController,
     AssetsController,
     GoalsController,
     SplittingController,
@@ -88,14 +106,17 @@ interface AppParts {
   db: Database;
   backups: BackupService;
   jobs: Jobs;
-  /** Empty when email is not set up. */
-  sendEmail: SendEmail | null;
+  loadMail: LoadMail;
+  /** Replaced in tests, so they never reach a real mail server. */
+  connectMail?: ConnectMail;
   /** Replaced in tests, so they never ask a real AI model. */
   askModel?: AskModel;
   /** Replaced in tests, so they never ask Google. */
   gmail?: Gmail;
   /** Replaced in tests, so they never ask GitHub. */
   loadReleases?: LoadReleases;
+  /** Replaced in tests, so they never ask a real broker. */
+  askBroker?: AskBroker;
   /** Holds the built web app. Left out in development. */
   webFolder?: string;
 }
@@ -103,7 +124,13 @@ interface AppParts {
 /** Tries to get in with a link, from one visitor. */
 const ENTRIES_PER_MINUTE = 20;
 /** Where statements are sent, up to 8 MB. */
-const STATEMENTS = ['/api/imports', '/api/investments/statements', '/api/investments/trades', '/api/gmail/statements'];
+const STATEMENTS = [
+  '/api/imports',
+  '/api/brokers',
+  '/api/investments/statements',
+  '/api/investments/trades',
+  '/api/gmail/statements',
+];
 const FILES = '/api/transactions/:id/files';
 const PICTURE = '/api/me/picture';
 const ORIGINALS = '/api/statements';
@@ -113,11 +140,13 @@ export async function createApp({
   db,
   backups,
   jobs,
-  sendEmail,
+  loadMail,
+  connectMail = createMailer,
   webFolder,
   askModel = askAiModel,
   gmail = gmailApi,
   loadReleases = loadFromGitHub,
+  askBroker = askRealBroker,
 }: AppParts) {
   fixFeatures(config.features);
   const auth = createAuth(db, config);
@@ -130,11 +159,13 @@ export async function createApp({
         { provide: AUTH, useValue: auth },
         { provide: BACKUPS, useValue: backups },
         { provide: JOBS, useValue: jobs },
-        { provide: MAILER, useValue: sendEmail },
+        { provide: LOAD_MAIL, useValue: loadMail },
+        { provide: CONNECT_MAIL, useValue: connectMail },
         { provide: SCANNER, useValue: new Scanner(config.ML_URL) },
         { provide: ASK_MODEL, useValue: askModel },
         { provide: GMAIL, useValue: gmail },
         { provide: LOAD_RELEASES, useValue: loadReleases },
+        { provide: ASK_BROKER, useValue: askBroker },
         SameOriginGuard,
         SessionGuard,
       ],

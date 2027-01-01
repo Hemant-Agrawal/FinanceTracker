@@ -482,8 +482,6 @@ export default {
   'What you owe, by loan': 'हर लोन पर कितना बाकी',
   'What you will still pay': 'अभी कितना और देना है',
   'Where everyone stands': 'किसका कितना हिसाब है',
-  'Whether this server can send email, and what it does by itself.':
-    'क्या यह सर्वर ईमेल भेज सकता है, और वह अपने आप क्या करता है।',
   'Who owes what': 'किसे कितना देना है',
   'Who paid?': 'किसने चुकाया?',
   With: 'कहाँ',
@@ -1257,13 +1255,6 @@ export default {
   editor: 'एडिटर',
   'Education loan': 'एजुकेशन लोन',
   Email: 'ईमेल',
-  'Email alerts are off until SMTP is set up on the server.': 'जब तक सर्वर पर SMTP सेट नहीं होता, ईमेल अलर्ट बंद रहेंगे।',
-  'Email is not set up. Add SMTP_URL and SMTP_FROM on the server.':
-    'ईमेल सेट अप नहीं है। सर्वर पर SMTP_URL और SMTP_FROM जोड़ें।',
-  'Email is not set up. Add SMTP_URL and SMTP_FROM to the server settings to get backup warnings by email.':
-    'ईमेल सेट नहीं है। बैकअप की चेतावनी ईमेल पर पाने के लिए सर्वर सेटिंग में SMTP_URL और SMTP_FROM जोड़ें।',
-  'Email is set up. It is used to warn admins when backups stop working.':
-    'ईमेल सेट है। बैकअप रुक जाने पर एडमिन को इसी से चेतावनी भेजी जाती है।',
   'Email or password is not right. Check both and try again.': 'ईमेल या पासवर्ड सही नहीं है। दोनों जाँचें और फिर कोशिश करें।',
   'EMI each month': 'हर महीने की EMI',
   Employer: 'नौकरी वाली कंपनी',
@@ -2484,8 +2475,6 @@ export default {
     'तारीख, रकम और खाता आपके बैंक से आए हैं, इसलिए ये नहीं बदलते। इन्हें बदलना हो तो यह लेन-देन हटा दें।',
   'the day': 'तारीख',
   'The day of this statement could not be read.': 'इस स्टेटमेंट की तारीख पढ़ी नहीं जा सकी।',
-  'The email could not be sent. Check SMTP_URL, and that the server can reach it.':
-    'ईमेल नहीं भेजा जा सका। SMTP_URL जाँचें, और यह भी कि सर्वर उस तक पहुँच पा रहा है।',
   'The end date is before the next payment.': 'आखिरी तारीख अगले पेमेंट से पहले की है।',
   'The file has no text.': 'फ़ाइल में कोई टेक्स्ट नहीं है।',
   'The file is empty.': 'फ़ाइल खाली है।',
@@ -3533,6 +3522,90 @@ export default {
   'The settings of this server decide this. Change it there.': 'इसे इस सर्वर की सेटिंग तय करती है। वहीं बदलें।',
   'Decided by {name} in the settings of this server.': 'इस सर्वर की सेटिंग में {name} से तय है।',
   '₹1,25,000 a year is free, over everything you sell.': 'साल में ₹1,25,000 टैक्स मुक्त हैं, आप जो भी बेचें उस सब पर।',
+  'API secret': 'API सीक्रेट',
+  'Access token from INDstocks': 'INDstocks का एक्सेस टोकन',
+  'Access token': 'एक्सेस टोकन',
+  'Approve the key {link} first, once a day.': 'पहले {link} की को मंज़ूरी दें, दिन में एक बार।',
+  Broker: 'ब्रोकर',
+  Brokers: 'ब्रोकर',
+  'Connect a broker': 'ब्रोकर कनेक्ट करें',
+  'Connected a broker': 'ब्रोकर कनेक्ट किया',
+  'Create a token at {link} and paste it here. It is used once and not saved.':
+    '{link} पर टोकन बनाएँ और यहाँ पेस्ट करें। यह एक बार इस्तेमाल होता है और सेव नहीं होता।',
+  'Create an app of the type Personal, which is free. Enter the address below as its redirect URL.':
+    'Personal टाइप का ऐप बनाएँ, यह मुफ़्त है। नीचे दिया पता उसके redirect URL में डालें।',
+  'Create an app, which is free. Enter the address below as its redirect URL.':
+    'एक ऐप बनाएँ, यह मुफ़्त है। नीचे दिया पता उसके redirect URL में डालें।',
+  'Disconnect {name}? The saved key is deleted. Your shares stay.':
+    '{name} को डिस्कनेक्ट करें? सेव की गई की मिट जाएगी। आपके शेयर बने रहेंगे।',
+  'Disconnected a broker': 'ब्रोकर डिस्कनेक्ट किया',
+  'Each broker goes into an investment account of its own.': 'हर ब्रोकर का अपना अलग निवेश खाता होता है।',
+  'Enter it at the broker exactly like this. Always open this app at the same address.':
+    'इसे ब्रोकर के यहाँ ठीक इसी तरह डालें। यह ऐप हमेशा इसी पते पर खोलें।',
+  'Enter the key and the secret.': 'की और सीक्रेट डालें।',
+  'From your broker': 'अपने ब्रोकर से',
+  'Groww did not allow this. Approve the key on its page for API keys, which it wants every day, and check that your API subscription is active.':
+    'Groww ने इसकी अनुमति नहीं दी। उसके API keys पेज पर की को मंज़ूरी दें, यह हर दिन ज़रूरी है, और देखें कि आपका API सब्सक्रिप्शन चालू है।',
+  'Into {account}, last read {time}': '{account} में, पिछली बार {time} को पढ़ा',
+  'Into {account}, not read yet': '{account} में, अभी तक नहीं पढ़ा',
+  'Log in at your broker first.': 'पहले अपने ब्रोकर के यहाँ लॉग इन करें।',
+  'No broker yet': 'अभी कोई ब्रोकर नहीं',
+  'No price came along. Enter it under Update prices.': 'इसकी कीमत नहीं मिली। इसे कीमतें अपडेट करें में डालें।',
+  'Not readable, so left as they are: {names}.': 'पढ़े नहीं जा सके, इसलिए जैसे थे वैसे छोड़े गए: {names}।',
+  'Read shares': 'शेयर पढ़ें',
+  'Read your shares and what you paid from your broker, instead of a file. This app only reads and never trades. Brokers end the access every night, so you allow each update yourself.':
+    'फ़ाइल की जगह सीधे अपने ब्रोकर से शेयर और उनकी लागत पढ़ें। यह ऐप सिर्फ़ पढ़ता है, कभी ट्रेड नहीं करता। ब्रोकर हर रात एक्सेस बंद कर देते हैं, इसलिए हर अपडेट की अनुमति आप ख़ुद देते हैं।',
+  'Redirect URL': 'Redirect URL',
+  'Saved encrypted on your server. It could also be used to trade, so give it to nobody.':
+    'आपके सर्वर पर एन्क्रिप्ट करके सेव होता है। इससे ट्रेड भी हो सकता है, इसलिए किसी को न दें।',
+  'Single trades are not part of it. For returns and tax, also {trades}. Mutual funds, also those at KFintech, come from {cas}.':
+    'इसमें अलग-अलग ट्रेड नहीं होते। रिटर्न और टैक्स के लिए {trades}। म्यूचुअल फ़ंड, KFintech वाले भी, {cas} से आते हैं।',
+  'import your trades': 'अपने ट्रेड भी इंपोर्ट करें',
+  'your CAS': 'आपके CAS',
+  'The login at your broker was not finished. Choose Update to try again.':
+    'ब्रोकर के यहाँ लॉगिन पूरा नहीं हुआ। फिर कोशिश करने के लिए अपडेट करें चुनें।',
+  'This account already holds shares from {v1}. Connect {v2} to another investment account.':
+    'इस खाते में पहले से {v1} के शेयर हैं। {v2} को किसी दूसरे निवेश खाते से कनेक्ट करें।',
+  'This broker is not connected.': 'यह ब्रोकर कनेक्ट नहीं है।',
+  'This broker needs no login from here.': 'इस ब्रोकर के लिए यहाँ से लॉगिन की ज़रूरत नहीं।',
+  'This is free. Nothing is saved here: you copy a new access token from INDstocks for each update.':
+    'यह मुफ़्त है। यहाँ कुछ सेव नहीं होता: हर अपडेट के लिए आप INDstocks से नया एक्सेस टोकन कॉपी करते हैं।',
+  'This needs the paid API subscription of Groww. Create an API key with a secret, not one with TOTP.':
+    'इसके लिए Groww का पैसे वाला API सब्सक्रिप्शन चाहिए। TOTP वाली नहीं, सीक्रेट वाली API की बनाएँ।',
+  'Update from {name}': '{name} से अपडेट करें',
+  Update: 'अपडेट करें',
+  'Updated shares from a broker': 'ब्रोकर से शेयर अपडेट किए',
+  'Use one that has nothing else in it, or already has the shares of this broker.':
+    'ऐसा खाता चुनें जिसमें और कुछ न हो, या इसी ब्रोकर के शेयर हों।',
+  'What you held at the end of {date}. Trades of today follow tomorrow.':
+    '{date} के अंत में आपके पास जो था। आज के ट्रेड कल आएँगे।',
+  'You already connected a broker to this account. Remove that one first.':
+    'आपने इस खाते से पहले ही एक ब्रोकर कनेक्ट किया है। पहले उसे हटाएँ।',
+  'Zerodha, Upstox, Groww or INDmoney': 'Zerodha, Upstox, Groww या INDmoney',
+  'at Groww': 'Groww पर',
+  '{name} into {account}': '{name}, {account} में',
+  '{units} at your broker.': 'ब्रोकर के यहाँ {units}।',
+  '{v1} answered in a way this app does not know. Nothing was changed.':
+    '{v1} का जवाब इस ऐप की समझ में नहीं आया। कुछ नहीं बदला गया।',
+  '{v1} cannot be reached right now. Try again later.': '{v1} से अभी संपर्क नहीं हो रहा। बाद में कोशिश करें।',
+  '{v1} did not allow this. Log in there again, and check the key and the secret.':
+    '{v1} ने इसकी अनुमति नहीं दी। वहाँ फिर से लॉग इन करें, और की और सीक्रेट जाँचें।',
+  '{v1} is asked too often right now. Try again in a minute.': '{v1} से अभी बहुत बार पूछा जा रहा है। एक मिनट बाद कोशिश करें।',
+  '{v1} lists no shares. Nothing was changed.': '{v1} की सूची में कोई शेयर नहीं है। कुछ नहीं बदला गया।',
+  'Later sales here need more shares than your broker lists. Check those sales first.':
+    'यहाँ बाद की बिक्री के लिए ब्रोकर की सूची से ज़्यादा शेयर चाहिए। पहले वे बिक्री जाँचें।',
+  'At your broker': 'आपके ब्रोकर के यहाँ',
+  'Changed at your broker': 'आपके ब्रोकर के यहाँ बदला',
+  'Broker connections': 'ब्रोकर कनेक्शन',
+  'People can read their own shares from Zerodha, Upstox, Groww or INDmoney. The server asks the broker only when they tap Update, and never trades.':
+    'लोग Zerodha, Upstox, Groww या INDmoney से अपने शेयर पढ़ सकते हैं। सर्वर ब्रोकर से तभी पूछता है जब वे अपडेट करें दबाते हैं, और कभी ट्रेड नहीं करता।',
+  'Read shares from a broker': 'ब्रोकर से शेयर पढ़े',
+  'A message from your bank said {bank} on {day}. The app agrees.': 'आपके बैंक के मैसेज में {day} को {bank} था। ऐप में भी यही है।',
+  'A message from your bank said {bank} on {day}, but the app has {app}. A payment may be missing, or there twice. {link}':
+    'आपके बैंक के मैसेज में {day} को {bank} था, लेकिन ऐप में {app} है। शायद कोई भुगतान छूट गया है या दो बार है। {link}',
+  'Not what your bank says': 'बैंक से अलग',
+  'The last message from your bank named another balance. Open the account to compare.':
+    'आपके बैंक के पिछले मैसेज में बैलेंस अलग था। मिलाने के लिए खाता खोलें।',
   'Bank mail': 'बैंक के ईमेल',
   'Set up bank mail': 'बैंक के ईमेल सेट करें',
   'Your bank sends an email for each payment. This server looks for them in your Gmail every 15 minutes and writes the payments down. It may only read, asks for nothing but mail of banks and investment statements, and keeps the payment but not the mail.':
@@ -3717,4 +3790,82 @@ export default {
   'Password not found.': 'पासवर्ड नहीं मिला।',
   'Keep the original file': 'मूल फ़ाइल रखें',
   'until {to}': '{to} तक',
+  'How this server sends email, and what it does by itself.': 'यह सर्वर ईमेल कैसे भेजता है, और अपने आप क्या करता है।',
+  'Email alerts are off until email is set up.': 'ईमेल सेट अप होने तक ईमेल अलर्ट बंद रहेंगे।',
+  'Saved. A test went to {email}. If it does not arrive, look in spam.':
+    'सहेजा गया। {email} पर एक जाँच ईमेल भेजा गया। न पहुँचे तो स्पैम में देखें।',
+  'Forget what was saved here? SMTP_URL on the server counts again, if it is set.':
+    'यहाँ सहेजी गई सेटिंग हटाएँ? सर्वर पर SMTP_URL सेट हो तो वही फिर से लागू होगा।',
+  'Forget what was saved here? This server then sends no email.':
+    'यहाँ सहेजी गई सेटिंग हटाएँ? इसके बाद यह सर्वर कोई ईमेल नहीं भेजेगा।',
+  'Send email': 'ईमेल भेजें',
+  'For invites, forgotten passwords, reminders and warnings.': 'न्योतों, भूले हुए पासवर्ड, रिमाइंडर और चेतावनियों के लिए।',
+  'Email is set up by SMTP_URL on the server. What you save here takes its place.':
+    'ईमेल सर्वर पर SMTP_URL से सेट है। यहाँ जो सहेजेंगे, वह उसकी जगह ले लेगा।',
+  'Mail server': 'मेल सर्वर',
+  Port: 'पोर्ट',
+  Encryption: 'एन्क्रिप्शन',
+  'Only for a mail server in your own network.': 'सिर्फ़ आपके अपने नेटवर्क के मेल सर्वर के लिए।',
+  'STARTTLS, usually port 587': 'STARTTLS, आम तौर पर पोर्ट 587',
+  'TLS, usually port 465': 'TLS, आम तौर पर पोर्ट 465',
+  'User name': 'यूज़र नेम',
+  'Often your email address. Leave it empty if the mail server asks for no login.':
+    'अक्सर आपका ईमेल पता। मेल सर्वर लॉगिन न माँगे तो इसे खाली छोड़ें।',
+  'Gmail and some others need an app password here. It is stored encrypted.':
+    'Gmail और कुछ दूसरी सेवाओं के लिए यहाँ ऐप पासवर्ड चाहिए। यह एन्क्रिप्ट करके रखा जाता है।',
+  Sender: 'भेजने वाला',
+  'Links in emails lead to {address}, because APP_URL says so.':
+    'ईमेल के लिंक {address} पर ले जाते हैं, क्योंकि APP_URL में यही लिखा है।',
+  'Address for links in emails': 'ईमेल के लिंक के लिए पता',
+  'Where people open the app. It has to work on their devices too, so localhost does not.':
+    'जहाँ लोग ऐप खोलते हैं। यह उनके डिवाइस पर भी चलना चाहिए, इसलिए localhost काम नहीं करेगा।',
+  'Accept any certificate': 'कोई भी सर्टिफ़िकेट मानें',
+  'Only for a mail server in your own network that made its certificate itself. Nobody then checks that it is the right one.':
+    'सिर्फ़ आपके अपने नेटवर्क के उस मेल सर्वर के लिए जिसने अपना सर्टिफ़िकेट ख़ुद बनाया है। तब कोई नहीं जाँचता कि सर्वर सही है या नहीं।',
+  'Sending a test. This can take half a minute.': 'जाँच ईमेल भेजा जा रहा है। इसमें आधा मिनट लग सकता है।',
+  'Send a test and save': 'जाँच भेजें और सहेजें',
+  'Undo changes': 'बदलाव वापस लें',
+  'Reset to default': 'डिफ़ॉल्ट पर लौटाएँ',
+  'When an admin invites someone by email.': 'जब कोई एडमिन किसी को ईमेल से न्योता देता है।',
+  'When someone forgot their password.': 'जब कोई अपना पासवर्ड भूल जाए।',
+  'Payment reminder': 'भुगतान का रिमाइंडर',
+  'The daily summary of bills and SIPs that are due.': 'बाकी बिलों और SIP का रोज़ का सारांश।',
+  'Email templates': 'ईमेल टेम्पलेट',
+  'Your own words': 'आपके अपने शब्द',
+  Subject: 'विषय',
+  'Filled in when it is sent: {places}': 'भेजते समय भरे जाते हैं: {places}',
+  'Email is not set up. An admin can do that under Email and status.':
+    'ईमेल सेट अप नहीं है। एडमिन इसे “ईमेल और स्थिति” में कर सकता है।',
+  'Enter only the name of the mail server, such as smtp.example.com.': 'सिर्फ़ मेल सर्वर का नाम डालें, जैसे smtp.example.com।',
+  'Outside your own network, the connection to the mail server has to be encrypted.':
+    'आपके अपने नेटवर्क के बाहर मेल सर्वर का कनेक्शन एन्क्रिप्ट होना ज़रूरी है।',
+  'Outside your own network, the certificate of the mail server has to be valid.':
+    'आपके अपने नेटवर्क के बाहर मेल सर्वर का सर्टिफ़िकेट सही होना ज़रूरी है।',
+  'Enter the sender as money@example.com, or RicheButler <money@example.com>.':
+    'भेजने वाले को ऐसे लिखें: money@example.com, या RicheButler <money@example.com>।',
+  'Enter the whole address people open, such as https://money.example.com.':
+    'लोग जो पता खोलते हैं वह पूरा डालें, जैसे https://money.example.com।',
+  'The mail server refused the user name or password.': 'मेल सर्वर ने यूज़र नेम या पासवर्ड नहीं माना।',
+  'The mail server refused the sender, or your own address.': 'मेल सर्वर ने भेजने वाले का या आपका अपना पता नहीं माना।',
+  'No secure connection to the mail server. Check the port and the encryption.':
+    'मेल सर्वर से सुरक्षित कनेक्शन नहीं बना। पोर्ट और एन्क्रिप्शन जाँचें।',
+  'The mail server does not answer. Check its name and the port.': 'मेल सर्वर जवाब नहीं दे रहा। उसका नाम और पोर्ट जाँचें।',
+  'The email could not be sent. Check the settings, and that the server can reach it.':
+    'ईमेल नहीं भेजा जा सका। सेटिंग जाँचें, और यह भी कि सर्वर वहाँ तक पहुँच पा रहा है।',
+  'Enter the password of the mail server.': 'मेल सर्वर का पासवर्ड डालें।',
+  'There is no place named {v1} in this email. Check how it is written.':
+    'इस ईमेल में {v1} नाम की कोई जगह नहीं है। वर्तनी जाँचें।',
+  'The text needs the place {v1}, in curly brackets.': 'टेक्स्ट में {v1} को मँझले कोष्ठक में लिखना ज़रूरी है।',
+  'Enter the name of the mail server.': 'मेल सर्वर का नाम डालें।',
+  'Enter the port.': 'पोर्ट डालें।',
+  'Enter the sender.': 'भेजने वाला डालें।',
+  'Enter a subject.': 'विषय डालें।',
+  'Enter a text.': 'टेक्स्ट डालें।',
+  '{name} changed how this server sends email': '{name} ने बदला कि यह सर्वर ईमेल कैसे भेजता है',
+  'Leave it empty to keep the saved password.': 'सहेजा हुआ पासवर्ड रखने के लिए इसे खाली छोड़ें।',
+  'Changed how this server sends email': 'बदला कि यह सर्वर ईमेल कैसे भेजता है',
+  'Forgot the mail server that was set up in the app': 'ऐप में सेट किया गया मेल सर्वर हटाया',
+  'Changed the words of an email': 'एक ईमेल के शब्द बदले',
+  Preview: 'पूर्वावलोकन',
+  'With made-up names and links.': 'बनाए हुए नामों और लिंक के साथ।',
 } satisfies Texts;

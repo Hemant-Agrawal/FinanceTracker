@@ -4,6 +4,13 @@ import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'fake_files.dart';
+import 'fake_imports.dart';
+import 'fake_insights.dart';
+import 'fake_outside.dart';
+import 'fake_person.dart';
+import 'fake_sorting.dart';
+
 /// Stands in for a RicheButler server, with made-up data. It is as strict as the real one about what it is sent.
 class FakeServer {
   FakeServer({this.origin = 'http://192.168.1.20:7227', this.needsCode = false, this.mustChangePassword = false});
@@ -12,10 +19,17 @@ class FakeServer {
   final bool needsCode;
   bool mustChangePassword;
   bool needsSetup = false;
-  String version = '0.3.9';
+  String version = '0.3.10';
   bool isOff = false;
   bool isSessionOver = false;
   bool hasPlans = true;
+  final insights = FakeInsights();
+  late final files = FakeFiles(this);
+  final imports = FakeImports();
+  final outside = FakeOutside();
+  final sorting = FakeSorting();
+  late final person = FakePerson(this);
+  final phone = FakePhone();
   bool hasFamily = false;
 
   /// What waits for an answer of the person who is signed in: [waiting] fills it.
@@ -204,7 +218,8 @@ class FakeServer {
     if (path == '/api/status') return json({'needsSetup': needsSetup, 'emailReady': true});
     if (request.method != 'GET' && request.headers['origin'] != origin) return refuse(403, 'Wrong origin');
     final cookies = (request.headers['cookie'] ?? '').split('; ');
-    final body = request.body.isEmpty ? null : jsonDecode(request.body) as Map<String, Object?>;
+    final isFile = (request.headers['content-type'] ?? '').startsWith('application/octet-stream');
+    final body = isFile || request.body.isEmpty ? null : jsonDecode(request.body) as Map<String, Object?>;
     // Only a budget for everything has an empty category.
     // So has what someone does not know about an investment.
     final given = {...?body}
@@ -218,6 +233,12 @@ class FakeServer {
       // Somebody else paid, or the account is said later.
       ..removeWhere((key, _) => path.startsWith('/api/splitting') && key == 'accountId')
       // Something new, or something that is not in the app.
+      // For all spaces, or no rate to compare with.
+      ..removeWhere((key, _) => path.startsWith('/api/dashboards') || path.startsWith('/api/checks'))
+      // A country does not have to be chosen.
+      ..removeWhere((key, _) => path == '/api/me/profile')
+      // Only a password, or only a hint.
+      ..removeWhere((key, _) => path == '/api/file-passwords')
       ..removeWhere((key, _) => path == '/api/handover/notes' && (key == 'id' || key == 'accountId'));
     if (given.values.contains(null)) return refuse(400, 'null is not allowed');
 
@@ -226,10 +247,16 @@ class FakeServer {
         if (body!['password'] == 'one-too-many') {
           return refuse(429, 'Too many wrong passwords for this email. Wait an hour, or use a passkey.');
         }
-        if (body['password'] != 'right-password') return refuse(401, 'Invalid email or password');
+        if (body['password'] != person.password) return refuse(401, 'Invalid email or password');
         if (needsCode) return json({'twoFactorRedirect': true}, 200, {'set-cookie': 'ft.two_factor=half; Path=/'});
         return json({'token': 'x'}, 200, {'set-cookie': 'ft.session=whole%3D; Max-Age=1209600; Path=/; HttpOnly'});
       case '/api/auth/two-factor/verify-totp' || '/api/auth/two-factor/verify-backup-code':
+        if (cookies.contains('ft.session=whole%3D')) {
+          // Someone who is in already turns the codes on.
+          if (body!['code'] != '123456') return refuse(401, 'Invalid code');
+          person.hasTwoFactor = true;
+          return json({'token': 'x'});
+        }
         if (!cookies.contains('ft.two_factor=half')) return refuse(401, 'Invalid two factor cookie');
         if (body!['code'] != '123456' && body['code'] != 'backup-1') return refuse(401, 'Invalid code');
         return json(
@@ -244,8 +271,22 @@ class FakeServer {
     if (path == '/api/home-key' && knowsHome) return json({'key': homeKey});
     // One that is too old also leaves out fields the app needs.
     if (path == '/api/me') return json(version == '0.3.8' ? {'version': version} : _me);
-    if (mustChangePassword) return refuse(403, 'Choose your own password first.');
+    if (mustChangePassword && path != '/api/auth/change-password') {
+      return refuse(403, 'Choose your own password first.');
+    }
     if (path == '/api/pictures/u1' && picture != null) return http.Response.bytes(picture!, 200);
+    final own = person.answer(request, body);
+    if (own != null) return own;
+    final insight = insights.answer(request, body);
+    if (insight != null) return insight;
+    final connected = outside.answer(request, body);
+    if (connected != null) return connected;
+    final sorted = sorting.answer(request, body);
+    if (sorted != null) return sorted;
+    final import = imports.answer(request, body);
+    if (import != null) return import;
+    final file = files.answer(request, body);
+    if (file != null) return file;
     return switch ((request.method, path)) {
       ('GET', '/api/accounts') => json(accounts),
       ('POST', '/api/accounts') => _addAccount(body!),
@@ -302,9 +343,6 @@ class FakeServer {
       ('DELETE', _) when path.contains('/members/') => http.Response('', 204),
       ('GET', '/api/today') => json(_today),
       ('GET', '/api/transactions') => _page(request.url),
-      ('GET', '/api/tags') => json([
-        {'id': 'g1', 'spaceId': space, 'name': 'Party', 'count': 1},
-      ]),
       ('POST', '/api/transactions') => _add(body!),
       ('GET', '/api/budgets') => json(budgets),
       ('GET', '/api/budgets/usual') => json([
@@ -357,18 +395,6 @@ class FakeServer {
         'expense': ['Groceries', 'Travel', 'Other spending'],
         'income': ['Salary'],
       }),
-      ('GET', '/api/spaces/$space/categories/all') => json([
-        for (final (name, kind) in [('Groceries', 'expense'), ('Travel', 'expense'), ('Salary', 'income')])
-          {
-            'id': name,
-            'kind': kind,
-            'name': name,
-            'hidden': false,
-            'icon': null,
-            'standardName': name,
-            'isFallback': false,
-          },
-      ]),
       _ => refuse(404, 'Not found'),
     };
   }
@@ -376,7 +402,7 @@ class FakeServer {
   http.Response _page(Uri url) {
     final query = url.queryParameters;
     final all = url.queryParametersAll;
-    final page = int.parse(query['page']!);
+    final page = int.parse(query['page'] ?? '1');
     final size = int.parse(query['pageSize']!);
     bool fits(Map<String, Object?> row) {
       final amount = (row['amount']! as int).abs();
@@ -391,6 +417,7 @@ class FakeServer {
           (query['max'] == null || amount <= int.parse(query['max']!)) &&
           (query['from'] == null || '${row['date']}'.compareTo(query['from']!) >= 0) &&
           (query['to'] == null || '${row['date']}'.compareTo(query['to']!) <= 0) &&
+          (query['review'] != 'true' || row['needsReview'] == true) &&
           (all['only'] == null || (all['only']!.contains('review') && row['needsReview'] == true));
     }
 
@@ -1425,11 +1452,11 @@ class FakeServer {
   Map<String, Object?> get _me => {
     'version': version,
     'id': 'u1',
-    'name': 'Asha Rao',
+    'name': person.name,
     'email': 'asha@example.test',
     'role': 'admin',
     'mustChangePassword': mustChangePassword,
-    'twoFactor': needsCode,
+    'twoFactor': person.hasTwoFactor ?? needsCode,
     'spaces': [
       {'id': space, 'name': 'Private', 'kind': 'private', 'role': 'owner'},
       if (hasFamily) {'id': family, 'name': 'Rao family', 'kind': 'family', 'role': 'owner'},
@@ -1447,11 +1474,17 @@ class FakeServer {
       'handover': hasPlans,
       'family_spaces': hasPlans,
       'messages': hasPlans,
+      'reports': hasPlans,
+      'checks': hasPlans,
+      'brokers': hasPlans,
+      'gmail': hasPlans,
+      'ai': hasPlans,
+      'api': hasPlans,
     },
-    'muted': <String>[],
-    'reminders': {'timezone': 'Asia/Kolkata', 'hour': 8, 'email': false, 'showAmounts': false},
-    'country': 'IN',
-    'currency': 'INR',
+    'muted': person.muted,
+    'reminders': person.reminders,
+    'country': person.country,
+    'currency': person.currency,
   };
 
   Map<String, Object?> get _today => {

@@ -19,7 +19,7 @@ Install RicheButler, a self-hosted money manager, with Docker Compose on the com
 - **Never replace an existing `.env`, and never change an existing `APP_SECRET`,** except by following "Changing APP_SECRET" in the readme, when the person asks for it. It encrypts saved cards and bank details. Without it they are lost for good.
 - **Never run `docker compose down -v`, or delete volumes.** They hold the person's money data. Do not touch other containers either.
 - **Do not show secrets.** Create them with a command that writes straight into `.env`. Do not print that file, or paste secrets into the chat. To check the settings, print only the names: `cut -d= -f1 .env`.
-- **Do not ask for passwords in the chat.** The user types email or database passwords into `.env` themselves, and chooses their login in the browser.
+- **Do not ask for passwords in the chat.** The user types database passwords into `.env` themselves, and chooses their login in the browser.
 - Ask before installing software, using `sudo`, opening a firewall, or changing a reverse proxy.
 - If something fails, show the real error. Do not work around it by weakening a setting.
 
@@ -47,7 +47,6 @@ Otherwise ask these together, and offer the defaults:
 | Who opens it: your home network, only this computer, or HTTPS? | Your home network                    | the port in `docker-compose.yml`, `APP_URL` |
 | Which port?                                                    | `7227`                               | the port in `docker-compose.yml`            |
 | A folder for backups, best on another disk?                    | A Docker volume on the same computer | `BACKUP_FOLDER`                             |
-| Reminders, invites and resets by email, with your mail server? | No, only in the app                  | `SMTP_URL`, `SMTP_FROM`                     |
 
 Do not ask about features, storage or the database. Every feature is on, all data stays on this computer, and Postgres comes with it. Text recognition for scans needs about 1 GB of memory: if the computer has less than 2 GB, suggest deleting the part `richebutler-machine-learning` from `docker-compose.yml`. Change more only when the user brings it up. All settings are at <https://hemant-agrawal.github.io/RicheButler/docs/server/settings/>.
 
@@ -61,7 +60,7 @@ What the second answer means:
 | Only this computer | In `docker-compose.yml`, `7227:3000` becomes `127.0.0.1:7227:3000`                                                                    |
 | HTTPS              | In `.env`, add `APP_URL=https://` + their domain, and `TRUST_PROXY=1`. If the proxy runs on this computer, also `127.0.0.1:7227:3000` |
 
-- **Leave out `APP_URL` unless there is HTTPS or email.** Without it, the app works at every address that leads to the server. When it is set, it must be exactly what is typed in the browser, or nobody can sign in.
+- **Leave out `APP_URL` unless there is HTTPS.** Without it, the app works at every address that leads to the server. When it is set, it must be exactly what is typed in the browser, or nobody can sign in.
 - For the home network, say this: without HTTPS, passwords and card details travel unencrypted on that network. HTTPS is better for real data.
 - For HTTPS, a reverse proxy such as Caddy, Traefik or Nginx must send the domain to the port. If it runs in Docker, `127.0.0.1` does not reach the app from inside its container. Tell the user what you would change there, and ask first.
 
@@ -90,7 +89,7 @@ Then add a line to `.env` for each answer that is not the default. Only `APP_SEC
 
 - **Own Postgres,** only if they ask: remove `database` and `depends_on` from `docker-compose.yml`, and set `DB_HOSTNAME` there. Ask the user to fill in the `DB_` settings in `.env` themselves.
 - **Address anyone can reach already:** offer to have the admin login created at the first start. The user fills in `ADMIN_EMAIL` and `ADMIN_PASSWORD` themselves, and removes the password after it.
-- **Email:** ask the user to add `SMTP_URL` and `SMTP_FROM` themselves. It also needs `APP_URL`, for the links in emails.
+- **Email:** nothing to do here. After the first login, an admin sets it up in the app, under **Settings**, **Email and status**. Never ask for the password of a mailbox.
 - **Backup folder:** it must exist, and user 1000 must be able to write there.
 
 ```bash
@@ -145,12 +144,12 @@ The database is updated on start. If that fails, the app does not start and the 
 
 ## If something goes wrong
 
-| What you see                              | Why                                                                                                              |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Signing in fails, but the page opens      | `.env` has an `APP_URL` that is not exactly the address in the browser. Without HTTPS and email, delete the line |
-| Works on the server, not on other devices | The port in `docker-compose.yml` starts with `127.0.0.1:`, or a firewall blocks the port                         |
-| `port is already allocated`               | In `docker-compose.yml`, change the first number of `7227:3000`                                                  |
-| `password authentication failed`          | The database is from an earlier install with another `DB_PASSWORD`. Find that `.env`, do not delete the volume   |
-| `Settings need fixing`                    | The lines below it name each setting                                                                             |
+| What you see                              | Why                                                                                                            |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Signing in fails, but the page opens      | `.env` has an `APP_URL` that is not exactly the address in the browser. Without HTTPS, delete the line         |
+| Works on the server, not on other devices | The port in `docker-compose.yml` starts with `127.0.0.1:`, or a firewall blocks the port                       |
+| `port is already allocated`               | In `docker-compose.yml`, change the first number of `7227:3000`                                                |
+| `password authentication failed`          | The database is from an earlier install with another `DB_PASSWORD`. Find that `.env`, do not delete the volume |
+| `Settings need fixing`                    | The lines below it name each setting                                                                           |
 
 After changing `.env`, run `docker compose up -d --wait` again.

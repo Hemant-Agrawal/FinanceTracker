@@ -7,7 +7,7 @@ import { BackupService } from '@/backup/service';
 import { readConfig } from '@/config';
 import { addressOf, fixedAddress } from '@/http/address';
 import { createJobs } from '@/jobs';
-import { createDatabase, newUser } from './helpers';
+import { createDatabase, newUser, noMail } from './helpers';
 
 const NEEDED = { DATABASE_URL: 'postgres://x', APP_SECRET: 'x'.repeat(32) };
 const HOME = '192.168.1.50:7227';
@@ -20,12 +20,12 @@ beforeAll(async () => {
   const config = readConfig({ ...NEEDED, DATABASE_URL: url });
   const jobs = createJobs(db, {
     checkBackups: async () => {},
-    sendEmail: null,
+    loadMail: noMail,
     sendPush: async () => 'sent',
     appUrl: fixedAddress(config),
     readGmail: async () => {},
   });
-  app = await createApp({ config, db, backups: new BackupService(config, db, null), jobs, sendEmail: null });
+  app = await createApp({ config, db, backups: new BackupService(config, db, noMail), jobs, loadMail: noMail });
   await app.listen(0, '127.0.0.1');
   port = (app.getHttpServer().address() as AddressInfo).port;
 });

@@ -20,7 +20,7 @@ const OWN_AREAS: Area[] = [
   { label: t('Accounts'), parts: ['account', 'check'] },
   { label: t('Cards'), parts: ['vault', 'reward'] },
   { label: t('Bills and budgets'), parts: ['bill', 'budget', 'goal'] },
-  { label: t('Investments and loans'), parts: ['asset', 'holding', 'holdings', 'cas', 'demat', 'trades'] },
+  { label: t('Investments and loans'), parts: ['asset', 'holding', 'holdings', 'cas', 'demat', 'broker', 'trades'] },
   { label: t('Splitting'), parts: ['split'] },
   { label: t('Categories and rules'), parts: ['category', 'rule', 'tag'] },
   { label: t('People'), parts: ['space', 'invite', 'member', 'connection', 'handover'] },
@@ -34,6 +34,7 @@ const SERVER_AREAS: Area[] = [
   { label: t('Logins'), parts: ['user', 'reset'] },
   { label: t('Features'), parts: ['feature'] },
   { label: t('Backups'), parts: ['backup'] },
+  { label: t('Email'), parts: ['email'] },
   { label: t('Reading files'), parts: ['reader'] },
   { label: t('Server'), parts: ['server', 'secret'] },
 ];

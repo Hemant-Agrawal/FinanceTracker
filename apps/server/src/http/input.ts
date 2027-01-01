@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { PASSWORD_MAX, PASSWORD_MIN } from '@/auth';
 import { cleaned } from '@/core/clean-text';
 import { day } from '@/core/day';
+import { isTemplate } from '@/core/email-templates';
 import { isFeature } from '@/core/features';
 import { CURRENCIES, RUPEE } from '@/core/currency';
 import { ASSET_KIND_NAMES } from '@/core/asset-kinds';
@@ -97,12 +98,14 @@ export const reminderInput = z.object({
   showAmounts: z.boolean(),
 });
 
+const categoryKind = z.enum(['expense', 'income']);
 const column = z.number().int().min(0).max(200);
+const dateOrder = z.enum(['dmy', 'mdy', 'ymd']);
 const mapping = z
   .object({
     headerLine: z.number().int().min(0).max(1000),
     date: column,
-    dateOrder: z.enum(['dmy', 'mdy', 'ymd']),
+    dateOrder,
     description: column,
     moneyOut: column.nullable(),
     moneyIn: column.nullable(),
@@ -118,7 +121,7 @@ const mapping = z
 const statementText = z.string().min(1, 'The file is empty.').max(5_000_000, 'The file is too large.');
 export const suggestInput = z.object({
   spaceId: z.uuid('Choose a space.'),
-  kind: z.enum(['expense', 'income']),
+  kind: categoryKind,
   text: z.string().trim().min(1).max(200),
 });
 export const readerInput = z.object({
@@ -126,6 +129,22 @@ export const readerInput = z.object({
   address: z.string().trim().max(300).default(''),
   model: z.string().trim().min(1, 'Enter the name of the model.').max(100),
   key: z.string().trim().max(500).optional(),
+});
+export const emailInput = z.object({
+  isOn: z.boolean(),
+  host: z.string().trim().min(1, 'Enter the name of the mail server.').max(200),
+  port: z.number('Enter the port.').int().min(1).max(65535),
+  security: z.enum(['tls', 'starttls', 'none']),
+  ignoreCertificate: z.boolean(),
+  user: z.string().trim().max(200),
+  password: z.string().max(500).optional(),
+  from: z.string().trim().min(1, 'Enter the sender.').max(200),
+  address: z.string().trim().max(300).default(''),
+});
+export const templateKey = z.string().refine(isTemplate, 'Unknown email.');
+export const templateInput = z.object({
+  subject: z.string().trim().min(1, 'Enter a subject.').max(200),
+  text: z.string().trim().min(1, 'Enter a text.').max(5000),
 });
 const picture = z.base64('This is not a picture.').min(100).max(6_000_000, 'The picture is too large.');
 export const scanInput = z.object({ picture });
@@ -137,7 +156,7 @@ export const readPartInput = z
   })
   .refine(value => (value.text === undefined) !== (value.picture === undefined), 'Send either text or a picture.');
 
-const newWalletAccount = z.object({
+export const newWalletAccount = z.object({
   name,
   kind: z.enum(['bank', 'cash', 'card', 'other']),
   balance: paise,
@@ -199,7 +218,7 @@ const tradeMapping = z
   .object({
     headerLine: z.number().int().min(0).max(1000),
     date: column,
-    dateOrder: z.enum(['dmy', 'mdy', 'ymd']),
+    dateOrder,
     symbol: column,
     isin: column.nullable(),
     side: column.nullable(),
@@ -224,6 +243,30 @@ export const handInput = z.object({
     z.object({ accountId, symbol: z.string().trim().min(1, 'Enter the symbol of the stock.').max(50) }),
   ]),
   entry: handEntry,
+});
+const brokerSecret = z.string().trim().min(1, 'Enter the key and the secret.').max(500);
+const loginState = z.string().regex(/^[\w-]{16,64}$/);
+export const brokerInput = z.discriminatedUnion('broker', [
+  z.object({ broker: z.enum(['zerodha', 'upstox', 'groww']), accountId, key: brokerSecret, secret: brokerSecret }),
+  z.object({ broker: z.literal('indmoney'), accountId }),
+]);
+export const brokerLoginInput = z.object({ state: loginState });
+export const brokerReadInput = z.object({ pass: z.string().trim().min(1).max(5000).optional() });
+export const brokerCountInput = z.object({
+  date: day,
+  holdings: z
+    .array(
+      z.object({
+        isin: z.string().regex(/^IN[A-Z0-9]{9}\d$/),
+        symbol: z.string().trim().min(1).max(100),
+        units,
+        cost: paise.positive().nullable(),
+        price: price.nullable(),
+      })
+    )
+    .min(1)
+    .max(5000),
+  leftOut: z.array(z.string().max(100)).max(5000),
 });
 export const pricesInput = z.object({
   date: day,
@@ -398,7 +441,6 @@ export const connectionInput = z.object({
 export const decisionInput = z.object({ approve: z.boolean() });
 
 export const rateInput = z.object({ rate, date: day });
-const categoryKind = z.enum(['expense', 'income']);
 /** Only a name for a picture. One the app does not know shows the usual picture. */
 const categoryIcon = z
   .string()

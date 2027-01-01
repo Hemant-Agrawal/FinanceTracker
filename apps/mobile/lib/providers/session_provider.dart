@@ -6,6 +6,7 @@ import 'package:richebutler/api/home_address.dart';
 import 'package:richebutler/api/request_failure.dart';
 import 'package:richebutler/api/server_address.dart';
 import 'package:richebutler/providers/look_provider.dart';
+import 'package:richebutler/providers/phone_files_provider.dart';
 import 'package:richebutler/services/auth_service.dart';
 import 'package:richebutler/services/server_service.dart';
 import 'package:richebutler_api/api.dart' show Me;
@@ -120,6 +121,13 @@ class SessionNotifier extends AsyncNotifier<Session> {
     state = AsyncData(await _whoIsHere(session.api));
   }
 
+  /// For a login an admin made. Everything opens after that.
+  Future<void> chooseOwnPassword(String given, String own) async {
+    final session = _connected;
+    await _auth(session).changePassword(given, own);
+    state = AsyncData(await _whoIsHere(session.api));
+  }
+
   /// Asks again who is here, after someone joined or left a space. The session stays the same, and so do the open pages.
   Future<void> refresh() async {
     final session = state.value;
@@ -136,6 +144,7 @@ class SessionNotifier extends AsyncNotifier<Session> {
   Future<void> signOut() async {
     final session = _connected;
     await _auth(session).signOut();
+    await ref.read(phoneFilesProvider).forgetOpened();
     state = AsyncData(SignedOut(session.api));
   }
 

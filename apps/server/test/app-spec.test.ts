@@ -1,8 +1,12 @@
+import { authPasskey } from '@/db/schema';
 import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { createOTP } from '@better-auth/utils/otp';
 import { base32 } from '@better-auth/utils/base32';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { z } from 'zod';
+import type { Gmail } from '@/core/gmail';
 import { appSpec, OPERATIONS } from '@/http/app-spec';
 import { SPEC_FILE, specText } from '../dev/api-spec';
 import { routesOf, startServer, type Answer, type Person, type Server } from './server';
@@ -48,14 +52,50 @@ describe('the description of the app routes', () => {
 describe('the app routes', () => {
   let server: Server;
   let friend: Person;
+  /** Stands in for the text recognition, which is a program of its own. */
+  const recognition = createServer((request, response) => {
+    const page = { width: 100, height: 20, words: [] };
+    response.end(JSON.stringify(request.url === '/ping' ? { name: 'richebutler-ml' } : page));
+  });
+  const line = { date: '2026-11-05', description: 'TEA STALL', direction: 'out', amount: '40.00', balance: null };
+  /** One mail with a statement, from a Google that is made up. */
+  const gmail: Gmail = {
+    exchange: async () => ({ refreshToken: 'lasting', token: 'short' }),
+    open: async () => 'short',
+    addressOf: async () => 'me@example.test',
+    list: async (_, search) => ({ ids: search.includes('filename:pdf') ? ['mail'] : [] }),
+    get: async id => ({
+      id,
+      internalDate: String(Date.now()),
+      payload: {
+        mimeType: 'multipart/mixed',
+        headers: [
+          { name: 'From', value: 'eCAS@cdslstatement.com' },
+          { name: 'Subject', value: 'Consolidated Account Statement' },
+          {
+            name: 'Authentication-Results',
+            value: 'mx.google.com; dkim=pass header.i=@cdslstatement.com; dmarc=pass header.from=cdslstatement.com',
+          },
+        ],
+        parts: [{ mimeType: 'application/pdf', filename: 'CAS.pdf', body: { attachmentId: 'file' } }],
+      },
+    }),
+    file: async () => Buffer.from('%PDF-made up'),
+    revoke: async () => {},
+  };
   beforeAll(async () => {
-    server = await startServer();
+    await new Promise<void>(done => recognition.listen(0, '127.0.0.1', done));
+    const ML_URL = `http://127.0.0.1:${(recognition.address() as AddressInfo).port}`;
+    server = await startServer(null, { ML_URL, askModel: async () => ({ transactions: [line] }), gmail });
     friend = await server.join('friend');
     await server.admin.call('POST', '/api/connections', { email: friend.email });
     const [asked] = (await friend.call('GET', '/api/connections')).body as { id: string }[];
     await friend.call('POST', `/api/connections/${asked!.id}`, { accept: true });
   });
-  afterAll(() => server.app.close());
+  afterAll(async () => {
+    recognition.close();
+    await server.app.close();
+  });
 
   const tried = new Set<string>();
   /** Checks an answer against the description, also for what it does not mention. */
@@ -494,10 +534,431 @@ describe('the app routes', () => {
     check('removeHandoverNote', await call('DELETE', `/api/handover/notes/${id}`));
   });
 
-  it('sign in and out as described, also with a code', async () => {
-    const withCookies = async (cookie: string, path: string, body?: Json) => {
-      const response = await fetch(server.base + path, {
+  it('report, chart and check as described', async () => {
+    const { call } = server.admin;
+    const today = '2026-12-31';
+    for (const period of ['month', 'fy', 'year']) {
+      check('getReport', await call('GET', `/api/report?space=all&period=${period}&day=${today}&today=${today}`));
+    }
+    const card = {
+      source: 'entries',
+      measure: 'spent',
+      group: 'month',
+      split: 'category',
+      look: 'columns',
+      compare: true,
+    };
+    const page = { period: 'last_6_months', space: 'all', today, compare: true };
+    check('getCardData', await call('POST', '/api/dashboards/card', { card, ...page }));
+    const worth = { source: 'net_worth' };
+    check('getCardData', await call('POST', '/api/dashboards/card', { card: worth, ...page, compare: false }));
+    const place = { id: crypto.randomUUID(), x: 0, y: 0, w: 6, h: 7 };
+    const made = { name: 'Mine', period: 'this_month', cards: [{ ...card, ...place }] };
+    const { id } = check<{ id: string }>('addDashboard', await call('POST', '/api/dashboards', made));
+    check('listDashboards', await call('GET', '/api/dashboards'));
+    const saved = check<Json>('getDashboard', await call('GET', `/api/dashboards/${id}`));
+    check('saveDashboard', await call('PUT', `/api/dashboards/${id}`, { ...saved, name: 'Ours' }));
+    expect((await call('PUT', `/api/dashboards/${id}`, saved)).status).toBe(409);
+    check('removeDashboard', await call('DELETE', `/api/dashboards/${id}`));
+
+    const found = check<{ findings: Json[] }>(
+      'getBankCheck',
+      await call('GET', `/api/checks?space=all&today=${today}`)
+    );
+    expect(found.findings).toEqual(expect.any(Array));
+    const { spaceId } = server.admin;
+    check('setFindingDone', await call('PUT', '/api/checks/done', { spaceId, key: 'made-up', done: true }));
+    const bank = { spaceId, name: 'Savings for the rate', kind: 'bank', openingBalance: 0, date: today };
+    const account = (await call('POST', '/api/accounts', bank)).body as { id: string };
+    check('setSavingsRate', await call('PUT', `/api/checks/rates/${account.id}`, { rate: 300 }));
+    check('getBankCheck', await call('GET', `/api/checks?space=all&today=${today}`));
+  });
+
+  it('answer as described for what waits for a look, files, statements and their passwords', async () => {
+    const { spaceId, call } = server.admin;
+    const today = new Date().toISOString().slice(0, 10);
+    const bank = { spaceId, name: 'Account to check', kind: 'bank', openingBalance: 0, date: today };
+    const account = (await call('POST', '/api/accounts', bank)).body as { id: string };
+    const text = `Date,Narration,Debit,Credit\n${today},EXAMPLE SHOP,100.00,\n${today},EXAMPLE CAFE,50.00,`;
+    const seen = (await call('POST', '/api/imports/preview', { accountId: account.id, text })).body as {
+      mapping: Json;
+      rows: { line: number; suggestion: Json }[];
+    };
+    const choices = seen.rows.map(({ line, suggestion }) => ({
+      line,
+      action: 'add',
+      target: suggestion,
+      unsure: true,
+    }));
+    const sent = { accountId: account.id, text, mapping: seen.mapping, fileName: 'made-up.csv', keepBalance: true };
+    const run = (await call('POST', '/api/imports', { ...sent, choices })).body as { batchId: string };
+    const list = (await call('GET', `/api/transactions?account=${account.id}&review=true`)).body as {
+      rows: { id: string }[];
+    };
+    expect(list.rows).toHaveLength(2);
+    const [first] = list.rows;
+
+    expect(check('countReview', await call('GET', '/api/review/count'))).toEqual({ count: 2 });
+    check('confirmReview', await call('POST', `/api/review/${first!.id}`, { always: 'Example' }));
+    check('confirmAll', await call('POST', '/api/review/all', { space: 'all' }));
+    const key = (await call('POST', '/api/message-keys', { name: 'Phone' })).body as { token: string };
+    for (const amount of ['70.00', '80.00']) {
+      const message = await fetch(`${server.base}/bank-messages`, {
         method: 'POST',
+        headers: { authorization: `Bearer ${key.token}`, 'content-type': 'text/plain' },
+        body: `Rs.${amount} debited from A/c XX9999 on 26-12-26 to VPA tea@upi`,
+      });
+      expect(message.status).toBe(200);
+    }
+    const waiting = check<{ id: string }[]>('listWaitingMessages', await call('GET', '/api/messages'));
+    expect(waiting).toHaveLength(2);
+    check('ignoreMessage', await call('DELETE', `/api/messages/${waiting[0]!.id}`));
+    const place = { accountId: account.id };
+    check('placeMessage', await call('POST', `/api/messages/${waiting[1]!.id}/account`, place));
+
+    const picture = Buffer.from('iVBORw0KGgoAAAANSUhEUg==', 'base64');
+    const files = `/api/transactions/${first!.id}/files`;
+    const file = check<{ id: string }>('addFile', await call('POST', `${files}?name=bill.png`, picture));
+    expect(check<Json[]>('listFiles', await call('GET', files))).toHaveLength(1);
+    check('readFile', await call('GET', `/api/files/${file.id}`));
+    check('removeFile', await call('DELETE', `/api/files/${file.id}`));
+
+    check('getStatementOf', await call('GET', `/api/transactions/${first!.id}/statement`));
+    const where = `/api/statements?name=made-up.csv&import=${run.batchId}`;
+    const kept = check<{ id: string }>('keepStatement', await call('POST', where, Buffer.from(text)));
+    const from = check<Json>('getStatementOf', await call('GET', `/api/transactions/${first!.id}/statement`));
+    expect(from.statement).toMatchObject({ id: kept.id, name: 'made-up.csv' });
+    expect(check<Json[]>('listStatements', await call('GET', `/api/statements?account=${account.id}`))).toHaveLength(1);
+    check('readStatement', await call('GET', `/api/statements/${kept.id}`));
+    check('removeStatement', await call('DELETE', `/api/statements/${kept.id}`));
+
+    const password = { label: 'Example card', password: 'made up', hint: null };
+    const saved = check<{ id: string }>('saveFilePassword', await call('POST', '/api/file-passwords', password));
+    check('listFilePasswords', await call('GET', '/api/file-passwords'));
+    const opened = check<Json[]>('openFilePasswords', await call('POST', '/api/file-passwords/open'));
+    expect(opened).toEqual([{ id: saved.id, password: 'made up' }]);
+    check('removeFilePassword', await call('DELETE', `/api/file-passwords/${saved.id}`));
+  });
+
+  it('read and import statements as described', async () => {
+    const { spaceId, call } = server.admin;
+    expect(check('getFileReader', await call('GET', '/api/imports/reader'))).toEqual({ reader: null, canScan: true });
+    const picture = Buffer.alloc(120).toString('base64');
+    expect(check('scanPicture', await call('POST', '/api/imports/scan', { picture }))).toMatchObject({ words: [] });
+    const model = { provider: 'compatible', address: 'http://localhost:11434/v1', model: 'made-up' };
+    expect((await call('PUT', '/api/admin/reader', model)).status).toBe(204);
+    const { reader } = check<{ reader: Json }>('getFileReader', await call('GET', '/api/imports/reader'));
+    expect(reader).toMatchObject({ model: 'made-up', isLocal: true });
+
+    const bank = { spaceId, name: 'Account to import', kind: 'bank', openingBalance: 100000, date: '2026-12-10' };
+    const { id: accountId } = (await call('POST', '/api/accounts', bank)).body as { id: string };
+    const read = await call('POST', '/api/imports/read', { accountId, text: '05/11/2026 TEA STALL 40.00' });
+    expect(check<{ rows: Json[] }>('readPart', read).rows).toEqual([line]);
+
+    await call('POST', '/api/transactions', {
+      id: crypto.randomUUID(),
+      type: 'expense',
+      date: '2026-12-12',
+      description: 'Cafe',
+      amount: 5000,
+      accountId,
+      category: 'Eating out',
+    });
+    const text = [
+      'Date,Narration,Debit,Credit,Balance',
+      '05/12/2026,UPI TEA STALL,40.00,,1000.00',
+      '12/12/2026,UPI CAFE,50.00,,950.00',
+    ].join('\n');
+    type Seen = { mapping: Json; rows: { line: number; status: string; similar: { transactionId: string } | null }[] };
+    const seen = check<Seen>('previewImport', await call('POST', '/api/imports/preview', { accountId, text }));
+    expect(seen).toMatchObject({ mapping: { dateOrder: 'dmy' }, check: { bank: 95000 }, balanceDate: '2026-12-10' });
+    expect(seen.rows.map(({ status }) => status)).toEqual(['new', 'similar']);
+    const [fresh, known] = seen.rows;
+    const run = await call('POST', '/api/imports', {
+      accountId,
+      text,
+      mapping: seen.mapping,
+      fileName: 'made-up.csv',
+      keepBalance: true,
+      choices: [
+        { line: fresh!.line, action: 'add', target: { category: 'Eating out' } },
+        { line: known!.line, action: 'same', transactionId: known!.similar!.transactionId },
+      ],
+    });
+    const done = check<{ batchId: string }>('runImport', run);
+    expect(done).toMatchObject({ added: 1, linked: 1 });
+    expect(check<Json[]>('listImports', await call('GET', '/api/imports'))[0]).toMatchObject({
+      added: 1,
+      canUndo: true,
+    });
+    const typed = { spaceId, kind: 'expense', text: 'UPI TEA STALL' };
+    check('suggestCategory', await call('POST', '/api/imports/suggest', typed));
+    check('undoImport', await call('DELETE', `/api/imports/${done.batchId}`));
+  });
+
+  it('read and import files of investments as described', async () => {
+    const { spaceId, call } = server.admin;
+    const add = async (name: string) => {
+      const account = { spaceId, name, kind: 'investment', openingBalance: 0, date: '2026-04-01' };
+      return ((await call('POST', '/api/accounts', account)).body as { id: string }).id;
+    };
+    const funds = await add('Funds from a file');
+    const shares = await add('Shares from a file');
+    const broker = await add('Trades from a file');
+    const undo = async (id: string) =>
+      check('undoHoldingImport', await call('DELETE', `/api/investments/imports/${id}`));
+
+    const cas = [
+      'Consolidated Account Statement',
+      '01-Apr-2026 To 24-Dec-2026',
+      'Folio No: 10000001 / 23',
+      'EX01-Example Flexi Cap Fund - Direct Plan - Growth (Advisor: DIRECT) - ISIN: INF000X01AA1 Registrar : CAMS',
+      'Opening Unit Balance: 0.000',
+      '05-Apr-2026 Purchase 15,000.00 300.000 50.0000 300.000',
+      'Closing Unit Balance: 300.000 NAV on 24-Dec-2026: INR 58.2500 Total Cost Value: 15,000.00 Market Value on 24-Dec-2026: INR 17,475.00',
+    ];
+    const ofFunds = { accountId: funds, rows: cas };
+    const seen = check<{ schemes: Json[] }>(
+      'previewCas',
+      await call('POST', '/api/investments/statements/preview', ofFunds)
+    );
+    expect(seen.schemes).toMatchObject([{ index: 0, problem: null, value: 17_475_00, newEntries: 1 }]);
+    const got = await call('POST', '/api/investments/statements', { ...ofFunds, indexes: [0] });
+    const { id: casId } = check<{ id: string }>('importCas', got);
+    expect(check<Json[]>('listCasImports', await call('GET', '/api/investments/statements'))).toHaveLength(1);
+    await undo(casId);
+
+    const rows = [
+      'DEMAT CAS AS ON 30-Nov-2026',
+      'DEMAT ACCOUNT 5678',
+      'INE000X01AA1 DEMO BANK LIMITED 1.00 10 410.50 4,105.00',
+      'DEMOBANK.NSE',
+    ];
+    const all = check('readDemat', await call('POST', '/api/investments/statements/demat/read', { rows }));
+    expect(all).toMatchObject({ date: '2026-11-30', demats: [{ ending: '5678', count: 1 }], folios: { count: 0 } });
+    const ofShares = { accountId: shares, rows, ending: '5678' };
+    const look = await call('POST', '/api/investments/statements/demat/preview', ofShares);
+    expect(check<{ items: Json[] }>('previewDemat', look).items).toMatchObject([{ status: 'new', units: 10_0000 }]);
+    const demat = check<{ id: string }>(
+      'importDemat',
+      await call('POST', '/api/investments/statements/demat', ofShares)
+    );
+    await undo(demat.id);
+
+    const text = 'Symbol,Trade Date,Trade Type,Quantity,Price\nTCS,2026-12-01,buy,2,100\nTCS,2026-12-02,sell,4,110\n';
+    type Seen = { mapping: Json; stocks: { key: string; problem: string | null }[] };
+    const trades = { accountId: broker, text, extras: [] as Json[] };
+    const before = check<Seen>('previewTrades', await call('POST', '/api/investments/trades/preview', trades));
+    const { key, problem } = before.stocks[0]!;
+    expect(problem).not.toBeNull();
+    trades.extras = [{ key, entry: { type: 'buy', date: '2026-11-02', units: 10_0000, price: 90_0000 } }];
+    const after = check<Seen>('previewTrades', await call('POST', '/api/investments/trades/preview', trades));
+    expect(after.stocks).toMatchObject([{ problem: null, units: 8_0000 }]);
+    const run = await call('POST', '/api/investments/trades', { ...trades, mapping: after.mapping, keys: [key] });
+    const done = check<{ id: string }>('importTrades', run);
+    expect(check<Json[]>('listTradeImports', await call('GET', '/api/investments/trades'))[0]).toMatchObject({
+      id: done.id,
+      canUndo: true,
+    });
+    await undo(done.id);
+  });
+
+  it('sort money into categories, by rules and tags, as described', async () => {
+    const { spaceId, call } = server.admin;
+    const path = `/api/spaces/${spaceId}/categories`;
+    const pets = { kind: 'expense', name: 'Pets', icon: 'paw' };
+    const { id } = check<{ id: string }>('addCategory', await call('POST', path, pets));
+    check('changeCategory', await call('PATCH', `${path}/${id}`, { name: 'Animals', hidden: true }));
+    const all = check<Json[]>('listCategories', await call('GET', `${path}/all`));
+    expect(all.find(item => item.id === id)).toMatchObject({ name: 'Animals', hidden: true, icon: 'paw' });
+    check('removeCategory', await call('DELETE', `${path}/${id}`));
+
+    const given = { spaceId, kind: 'expense', text: 'Kumar Stores', category: 'Groceries', rename: 'Vegetables' };
+    const rule = check<{ id: string }>('addRule', await call('POST', '/api/rules', given));
+    const rules = check<Json[]>('listRules', await call('GET', '/api/rules?space=all'));
+    expect(rules).toContainEqual({ id: rule.id, ...given });
+    const trial = await call('POST', `/api/rules/${rule.id}/apply`, { trial: true });
+    expect(check('applyRule', trial)).toEqual({ count: 0 });
+    check('removeRule', await call('DELETE', `/api/rules/${rule.id}`));
+
+    const account = { spaceId, name: 'For tags', kind: 'cash', openingBalance: 0, date: '2026-12-01' };
+    const { id: accountId } = (await call('POST', '/api/accounts', account)).body as { id: string };
+    await call('POST', '/api/transactions', {
+      id: crypto.randomUUID(),
+      type: 'expense',
+      date: '2026-12-12',
+      description: 'Train',
+      amount: 5000,
+      accountId,
+      category: 'Travel',
+      tags: ['Made-up trip'],
+    });
+    const find = async (name: string) =>
+      check<{ id: string; name: string }[]>('listTags', await call('GET', '/api/tags?space=all')).find(
+        tag => tag.name === name
+      );
+    const tag = await find('Made-up trip');
+    check('renameTag', await call('PATCH', `/api/tags/${tag!.id}`, { name: 'Made-up tour' }));
+    expect(await find('Made-up tour')).toBeDefined();
+    check('removeTag', await call('DELETE', `/api/tags/${tag!.id}`));
+    expect(await find('Made-up tour')).toBeUndefined();
+  });
+
+  it('make keys for phones as described', async () => {
+    const { call } = server.admin;
+    const made = check<{ id: string }>('addMessageKey', await call('POST', '/api/message-keys', { name: 'Old phone' }));
+    const keys = check<Json[]>('listMessageKeys', await call('GET', '/api/message-keys'));
+    expect(keys.find(key => key.id === made.id)).toMatchObject({ name: 'Old phone', lastUsedAt: null });
+    check('removeMessageKey', await call('DELETE', `/api/message-keys/${made.id}`));
+  });
+
+  it('tell someone what happened and who changed what, as described', async () => {
+    const { call } = server.admin;
+    const path = '/api/notifications';
+    const page = check<{ rows: { id: string; read: boolean }[] }>('listNotifications', await call('GET', path));
+    expect(page.rows.length).toBeGreaterThan(0);
+    const { id, read } = page.rows[0]!;
+    check('markNotification', await call('PATCH', `${path}/${id}`, { read: !read }));
+    check('readAllNotifications', await call('POST', `${path}/read-all`));
+    expect(check('countUnread', await call('GET', `${path}/unread`))).toEqual({ count: 0 });
+    check('muteNotifications', await call('PUT', `${path}/muted`, { muted: ['people'] }));
+    const reminders = { timezone: 'Asia/Kolkata', hour: 9, email: false, showAmounts: false };
+    check('setReminders', await call('PUT', '/api/me/reminders', reminders));
+    expect((await call('GET', '/api/me')).body).toMatchObject({ muted: ['people'], reminders });
+    await call('PUT', `${path}/muted`, { muted: [] });
+
+    const changes = check<{ rows: Json[]; total: number }>('listChanges', await call('GET', '/api/history'));
+    expect(changes.rows.length).toBeGreaterThan(0);
+  });
+
+  it('let assistants and programs in as described', async () => {
+    const { spaceId, call } = server.admin;
+    const account = { spaceId, name: 'For assistants', kind: 'cash', openingBalance: 0, date: '2026-12-01' };
+    await call('POST', '/api/accounts', account);
+    const path = '/api/assistants';
+    const given = { name: 'Claude', access: 'propose', spaceIds: [spaceId] };
+    const made = check<{ id: string; token: string }>('connectAssistant', await call('POST', path, given));
+    const ask = (description: string) =>
+      server.callWith({
+        authorization: `Bearer ${made.token}`,
+        accept: 'application/json, text/event-stream',
+      })('POST', '/mcp', {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: {
+          name: 'add_transaction',
+          arguments: {
+            type: 'expense',
+            account: 'For assistants',
+            amount: '5',
+            description,
+            category: 'Fuel',
+            date: '2026-12-02',
+          },
+        },
+      });
+    await ask('Petrol');
+    expect(check('countAiRequests', await call('GET', `${path}/waiting`))).toEqual({ count: 1 });
+    const [request] = check<{ id: string }[]>('listAiRequests', await call('GET', `${path}/requests`));
+    check('decideAiRequest', await call('POST', `${path}/requests/${request!.id}/decide`, { approve: true }));
+    check('undoAiRequest', await call('POST', `${path}/requests/${request!.id}/undo`));
+    expect(check<Json[]>('listAssistants', await call('GET', path))[0]).toMatchObject({ name: 'Claude' });
+    check('disconnectAssistant', await call('DELETE', `${path}/${made.id}`));
+
+    const program = { name: 'Made-up program', access: 'read', spaceIds: [spaceId] };
+    const key = check<{ id: string }>('addApiKey', await call('POST', '/api/api-keys', program));
+    expect(check<Json[]>('listApiKeys', await call('GET', '/api/api-keys'))[0]).toMatchObject({ access: 'read' });
+    check('removeApiKey', await call('DELETE', `/api/api-keys/${key.id}`));
+  });
+
+  it('change a profile and hand out the data, as described', async () => {
+    const { name, call } = server.admin;
+    check('saveProfile', await call('PUT', '/api/me/profile', { name, country: 'IN', currency: 'INR' }));
+    const picture = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
+    check('setPicture', await call('PUT', '/api/me/picture', picture));
+    expect(check('listPictures', await call('GET', '/api/pictures'))).toMatchObject([{ userId: server.admin.id }]);
+    check('removePicture', await call('DELETE', '/api/me/picture'));
+    const table = await call('GET', '/api/export/transactions.csv');
+    check('exportTransactions', table);
+    expect(table.text.split('\n').length).toBeGreaterThan(2);
+    check('exportEverything', await call('GET', '/api/export/everything.json?today=2026-12-31'));
+  });
+
+  it('bring in a file of Wallet as described', async () => {
+    const { spaceId, call } = server.admin;
+    const text = [
+      'account;category;currency;amount;ref_currency_amount;type;payment_type;payment_type_local;note;date;gps_latitude;gps_longitude;gps_accuracy_in_meters;warranty_in_month;transfer;payee;labels;envelope_id;custom_category',
+      'Old purse;Groceries;INR;-120.50;-120.50;Expenses;CASH;Cash;;2026-11-05 10:00:00;;;;0;false;Kumar Stores;;1000;false',
+    ].join('\n');
+    const given = { spaceId, text };
+    type Seen = { accounts: { key: string }[]; categories: { key: string; name: string }[] };
+    const seen = check<Seen>('readWallet', await call('POST', '/api/imports/wallet/read', given));
+    expect(seen).toMatchObject({ rows: 1, accounts: [{ name: 'Old purse', total: -12050, suggestion: null }] });
+    const to = { create: { name: 'Old purse', kind: 'cash', balance: 50000 } };
+    const choices = {
+      ...given,
+      accounts: seen.accounts.map(({ key }) => ({ key, to })),
+      categories: seen.categories.map(({ key, name }) => ({ key, name })),
+    };
+    const look = await call('POST', '/api/imports/wallet/check', choices);
+    expect(check('checkWallet', look)).toEqual({ added: 1, imported: 0, similar: [] });
+    const run = await call('POST', '/api/imports/wallet', { ...choices, fileName: 'wallet.csv', addAnyway: [] });
+    const done = check<{ batchId: string }>('importWallet', run);
+    expect(done).toMatchObject({ added: 1 });
+    expect((await call('DELETE', `/api/imports/${done.batchId}`)).status).toBe(204);
+  });
+
+  it('read shares from a broker as described', async () => {
+    const { spaceId, call } = server.admin;
+    const account = { spaceId, name: 'At a broker', kind: 'investment', openingBalance: 0, date: '2026-04-01' };
+    const { id: accountId } = (await call('POST', '/api/accounts', account)).body as { id: string };
+    const keys = { broker: 'zerodha', accountId, key: 'made-up', secret: 'made-up' };
+    const { id } = check<{ id: string }>('connectBroker', await call('POST', '/api/brokers', keys));
+    const list = check<Json[]>('listBrokers', await call('GET', '/api/brokers'));
+    expect(list).toMatchObject([{ id, broker: 'zerodha', account: 'At a broker', lastReadAt: null }]);
+    const state = '0123456789abcdef';
+    const login = check<{ url: string }>('startBrokerLogin', await call('POST', `/api/brokers/${id}/login`, { state }));
+    expect(login.url).toContain(state);
+    const reading = check('readBroker', await call('POST', `/api/brokers/${id}/read`, { pass: 'code' }));
+    const look = await call('POST', `/api/brokers/${id}/preview`, reading);
+    expect(check<{ items: Json[] }>('previewBroker', look).items).toMatchObject([{ status: 'new', units: 5_0000 }]);
+    const done = check<{ id: string }>('importBroker', await call('POST', `/api/brokers/${id}/import`, reading));
+    expect((await call('DELETE', `/api/investments/imports/${done.id}`)).status).toBe(204);
+    check('disconnectBroker', await call('DELETE', `/api/brokers/${id}`));
+  });
+
+  it('connect Gmail and read its statements as described', async () => {
+    const { call } = server.admin;
+    expect(check('getGmail', await call('GET', '/api/gmail'))).toEqual({ connection: null });
+    const client = { clientId: 'made-up.apps.googleusercontent.com', clientSecret: 'very-secret-client' };
+    const { url } = check<{ url: string }>('startGmail', await call('POST', '/api/gmail', client));
+    const address = `http://127.0.0.1:47227/?state=${new URL(url).searchParams.get('state')}&code=abc`;
+    check('finishGmail', await call('POST', '/api/gmail/finish', { address }));
+    expect(check('getGmail', await call('GET', '/api/gmail'))).toMatchObject({ connection: { problem: null } });
+    check('syncGmail', await call('POST', '/api/gmail/sync'));
+    const list = check<{ id: string }[]>('listMailedStatements', await call('GET', '/api/gmail/statements'));
+    expect(list).toMatchObject([{ sender: 'cdslstatement.com', status: 'found', doubts: [] }]);
+    const path = `/api/gmail/statements/${list[0]!.id}`;
+    const file = await call('GET', `${path}/file`);
+    check('fetchMailedStatement', file);
+    expect(file.text).toBe('%PDF-made up');
+    const rows = [
+      'DEMAT CAS AS ON 30-Nov-2026',
+      'DEMAT ACCOUNT 5678',
+      'INE000X01AA1 DEMO BANK LIMITED 1.00 10 410.50 4,105.00',
+      'DEMOBANK.NSE',
+    ];
+    const reading = check('readMailedStatement', await call('POST', `${path}/read`, { rows }));
+    expect(reading).toMatchObject({ status: 'held', imports: [] });
+    check('closeMailedStatement', await call('POST', `${path}/close`, { imported: false }));
+    check('removeGmail', await call('DELETE', '/api/gmail'));
+  });
+
+  it('sign in and out as described, also with a code', async () => {
+    const withCookies = async (cookie: string, path: string, body?: Json, method = 'POST') => {
+      const response = await fetch(server.base + path, {
+        method,
         headers: { origin: 'http://localhost:3000', cookie, ...(body && { 'content-type': 'application/json' }) },
         body: body && JSON.stringify(body),
       });
@@ -512,6 +973,7 @@ describe('the app routes', () => {
     expect(check('signIn', plain).twoFactorRedirect).toBeUndefined();
     expect(plain.cookie).toContain(`${spec.components.securitySchemes.session.name}=`);
     const setup = await withCookies(plain.cookie, '/api/auth/two-factor/enable', { password });
+    check('startTwoFactor', setup);
     const key = new URL(setup.body.totpURI).searchParams.get('secret')!;
     const code = await createOTP(new TextDecoder().decode(base32.decode(key))).totp();
     await withCookies(plain.cookie, '/api/auth/two-factor/verify-totp', { code });
@@ -527,9 +989,33 @@ describe('the app routes', () => {
     const backup = { code: setup.body.backupCodes[0], trustDevice: false };
     const full = await withCookies(again.cookie, '/api/auth/two-factor/verify-backup-code', backup);
     check('verifyBackupCode', full);
+    const auth = (path: string, body?: Json) =>
+      withCookies(full.cookie, `/api/auth/${path}`, body, body ? 'POST' : 'GET');
+    check('newBackupCodes', await auth('two-factor/generate-backup-codes', { password }));
+    expect(check<Json[]>('listLogins', await auth('list-sessions')).length).toBeGreaterThan(1);
+    check('endOtherLogins', await withCookies(full.cookie, '/api/auth/revoke-other-sessions'));
+    expect(check('listLogins', await auth('list-sessions'))).toHaveLength(1);
+    await server.db.insert(authPasskey).values({
+      id: 'made-up',
+      userId: friend.id,
+      name: 'Phone',
+      publicKey: 'made-up',
+      credentialID: 'made-up',
+      counter: 0,
+      deviceType: 'multiDevice',
+      backedUp: true,
+    });
+    expect(check('listPasskeys', await auth('passkey/list-user-passkeys'))).toMatchObject([{ name: 'Phone' }]);
+    check('removePasskey', await auth('passkey/delete-passkey', { id: 'made-up', password }));
+    const stopped = await auth('two-factor/disable', { password });
+    check('stopTwoFactor', stopped);
+    const change = { currentPassword: password, newPassword: 'another made-up one', revokeOtherSessions: true };
+    const changed = await withCookies(stopped.cookie || full.cookie, '/api/auth/change-password', change);
+    check('changePassword', changed);
+    expect(changed.cookie).toContain(`${spec.components.securitySchemes.session.name}=`);
     // Without a body, as a generated client sends it.
-    check('signOut', await withCookies(full.cookie, '/api/auth/sign-out'));
-    expect((await server.callWith({ cookie: full.cookie })('GET', '/api/me')).status).toBe(401);
+    check('signOut', await withCookies(changed.cookie, '/api/auth/sign-out'));
+    expect((await server.callWith({ cookie: changed.cookie })('GET', '/api/me')).status).toBe(401);
   });
 
   it('were all tried here', () => {
