@@ -9,13 +9,15 @@ It only talks to your own server, which needs version 0.3.9 or newer. Your phone
 
 ## Android
 
-**[Download the app for Android](https://github.com/Hemant-Agrawal/RicheButler/releases/download/android-latest/richebutler.apk)**
+:::note[Not out yet]
+The first version is being tested. The link to download it will stand here. Until then, [add the website to your home screen](../../phone/install-on-phone/).
+:::
 
-1. Open this page on your phone and tap the link above. The app comes from GitHub, not from the Play Store.
+1. Open this page on your phone and tap the link. The app comes from GitHub, not from the Play Store.
 2. Open the file. The first time, your phone asks whether your browser may install apps. Allow it, and go back.
 3. Open RicheButler and type the address of your server, the same one as in the browser. Then log in.
 
-Your phone may warn about apps from outside the Play Store. Only go on if you downloaded the file from the link above. You can take the permission away from your browser again afterwards, in the settings of your phone.
+Your phone may warn about apps from outside the Play Store. Only go on if you downloaded the file from here. You can take the permission away from your browser again afterwards, in the settings of your phone.
 
 :::note
 During 2027, Google makes Android ask for more steps before it installs apps whose developer is not registered with Google. If your phone refuses the app, use the [website on your home screen](../../phone/install-on-phone/) and [tell us](https://github.com/Hemant-Agrawal/RicheButler/issues).
@@ -23,7 +25,7 @@ During 2027, Google makes Android ask for more steps before it installs apps who
 
 ### Update it
 
-The app does not look for new versions by itself. Download it again from here and install it over the old one. You stay logged in. [What is in the newest version](https://github.com/Hemant-Agrawal/RicheButler/releases/tag/android-latest)
+The app does not look for new versions by itself. Download it again from here and install it over the old one. You stay logged in.
 
 The app and the server have versions of their own, so they do not have to match. When a server is too old for the app, the app says so.
 

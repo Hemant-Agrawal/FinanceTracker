@@ -37,6 +37,6 @@ Open **Bills and SIPs** and add rent, electricity, your SIPs and your salary. Th
 - [Mutual funds](../../wealth/mutual-funds/) and [stocks](../../wealth/stocks/), from one file each
 - [FD, PPF, property, gold and loans](../../wealth/net-worth/), by hand
 - [A family space](../../together/family-spaces/), for what you share
-- [The app on your phone](../../phone/get-the-app/)
+- [RicheButler on your phone](../../phone/install-on-phone/)
 
 It helps to first read the [key ideas](../../start/key-ideas/). They explain a few words the app uses everywhere.
