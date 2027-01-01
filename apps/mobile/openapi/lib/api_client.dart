@@ -222,6 +222,12 @@ class ApiClient {
           return AssetValue.fromJson(value);
         case 'AssetValueInput':
           return AssetValueInput.fromJson(value);
+        case 'BankCheck':
+          return BankCheck.fromJson(value);
+        case 'BankFinding':
+          return BankFinding.fromJson(value);
+        case 'BankFindingKind':
+          return BankFindingKindTypeTransformer().decode(value);
         case 'Bill':
           return Bill.fromJson(value);
         case 'BillInput':
@@ -238,8 +244,12 @@ class ApiClient {
           return CalendarDay.fromJson(value);
         case 'CalendarMonth':
           return CalendarMonth.fromJson(value);
+        case 'CardBefore':
+          return CardBefore.fromJson(value);
         case 'CardBill':
           return CardBill.fromJson(value);
+        case 'CardData':
+          return CardData.fromJson(value);
         case 'CardGoal':
           return CardGoal.fromJson(value);
         case 'CardGoalInput':
@@ -250,16 +260,34 @@ class ApiClient {
           return CardGoalPeriodTypeTransformer().decode(value);
         case 'CardGoalProgress':
           return CardGoalProgress.fromJson(value);
+        case 'CardGroup':
+          return CardGroupTypeTransformer().decode(value);
+        case 'CardLook':
+          return CardLookTypeTransformer().decode(value);
+        case 'CardMeasure':
+          return CardMeasureTypeTransformer().decode(value);
         case 'CardOverview':
           return CardOverview.fromJson(value);
+        case 'CardQueryInput':
+          return CardQueryInput.fromJson(value);
+        case 'CardQuestionInput':
+          return CardQuestionInput.fromJson(value);
+        case 'CardSeries':
+          return CardSeries.fromJson(value);
+        case 'CardSource':
+          return CardSourceTypeTransformer().decode(value);
         case 'CardSpent':
           return CardSpent.fromJson(value);
+        case 'CardSplit':
+          return CardSplitTypeTransformer().decode(value);
         case 'CardTerms':
           return CardTerms.fromJson(value);
         case 'CardTermsInput':
           return CardTermsInput.fromJson(value);
         case 'CardType':
           return CardTypeTypeTransformer().decode(value);
+        case 'CardUnit':
+          return CardUnitTypeTransformer().decode(value);
         case 'CardValue':
           return CardValue.fromJson(value);
         case 'CashInput':
@@ -296,6 +324,24 @@ class ApiClient {
           return CurrencyCodeTypeTransformer().decode(value);
         case 'DailyRate':
           return DailyRate.fromJson(value);
+        case 'Dashboard':
+          return Dashboard.fromJson(value);
+        case 'DashboardCard':
+          return DashboardCard.fromJson(value);
+        case 'DashboardCardInput':
+          return DashboardCardInput.fromJson(value);
+        case 'DashboardInput':
+          return DashboardInput.fromJson(value);
+        case 'DashboardName':
+          return DashboardName.fromJson(value);
+        case 'DashboardPeriod':
+          return DashboardPeriodTypeTransformer().decode(value);
+        case 'DashboardSpacing':
+          return DashboardSpacingTypeTransformer().decode(value);
+        case 'DashboardVersion':
+          return DashboardVersion.fromJson(value);
+        case 'DashboardWidth':
+          return DashboardWidthTypeTransformer().decode(value);
         case 'DayBalance':
           return DayBalance.fromJson(value);
         case 'Debt':
@@ -322,6 +368,8 @@ class ApiClient {
           return ExpiringPoints.fromJson(value);
         case 'FamilyInput':
           return FamilyInput.fromJson(value);
+        case 'FindingInput':
+          return FindingInput.fromJson(value);
         case 'FinishedInput':
           return FinishedInput.fromJson(value);
         case 'ForeignAmount':
@@ -508,6 +556,18 @@ class ApiClient {
           return RefundedExpense.fromJson(value);
         case 'ReminderSettings':
           return ReminderSettings.fromJson(value);
+        case 'ReportBefore':
+          return ReportBefore.fromJson(value);
+        case 'ReportIncome':
+          return ReportIncome.fromJson(value);
+        case 'ReportMonth':
+          return ReportMonth.fromJson(value);
+        case 'ReportPayee':
+          return ReportPayee.fromJson(value);
+        case 'ReportPeriod':
+          return ReportPeriodTypeTransformer().decode(value);
+        case 'ReportSpending':
+          return ReportSpending.fromJson(value);
         case 'RewardCard':
           return RewardCard.fromJson(value);
         case 'RewardCycle':
@@ -534,6 +594,14 @@ class ApiClient {
           return RewardRuleInput.fromJson(value);
         case 'RoleInput':
           return RoleInput.fromJson(value);
+        case 'SavedDashboardInput':
+          return SavedDashboardInput.fromJson(value);
+        case 'SavingsCheck':
+          return SavingsCheck.fromJson(value);
+        case 'SavingsPaid':
+          return SavingsPaid.fromJson(value);
+        case 'SavingsRateInput':
+          return SavingsRateInput.fromJson(value);
         case 'ServerRole':
           return ServerRoleTypeTransformer().decode(value);
         case 'ServerStatus':
@@ -568,6 +636,8 @@ class ApiClient {
           return SpaceRoleTypeTransformer().decode(value);
         case 'SpareMoney':
           return SpareMoney.fromJson(value);
+        case 'SpendingReport':
+          return SpendingReport.fromJson(value);
         case 'SplitGroup':
           return SplitGroup.fromJson(value);
         case 'SplitGroupDetail':

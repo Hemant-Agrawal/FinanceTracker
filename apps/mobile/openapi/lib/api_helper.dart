@@ -76,6 +76,9 @@ String parameterToString(dynamic value) {
   if (value is AssetKind) {
     return AssetKindTypeTransformer().encode(value).toString();
   }
+  if (value is BankFindingKind) {
+    return BankFindingKindTypeTransformer().encode(value).toString();
+  }
   if (value is BillKind) {
     return BillKindTypeTransformer().encode(value).toString();
   }
@@ -85,8 +88,26 @@ String parameterToString(dynamic value) {
   if (value is CardGoalPeriod) {
     return CardGoalPeriodTypeTransformer().encode(value).toString();
   }
+  if (value is CardGroup) {
+    return CardGroupTypeTransformer().encode(value).toString();
+  }
+  if (value is CardLook) {
+    return CardLookTypeTransformer().encode(value).toString();
+  }
+  if (value is CardMeasure) {
+    return CardMeasureTypeTransformer().encode(value).toString();
+  }
+  if (value is CardSource) {
+    return CardSourceTypeTransformer().encode(value).toString();
+  }
+  if (value is CardSplit) {
+    return CardSplitTypeTransformer().encode(value).toString();
+  }
   if (value is CardType) {
     return CardTypeTypeTransformer().encode(value).toString();
+  }
+  if (value is CardUnit) {
+    return CardUnitTypeTransformer().encode(value).toString();
   }
   if (value is CategoryKind) {
     return CategoryKindTypeTransformer().encode(value).toString();
@@ -96,6 +117,15 @@ String parameterToString(dynamic value) {
   }
   if (value is CurrencyCode) {
     return CurrencyCodeTypeTransformer().encode(value).toString();
+  }
+  if (value is DashboardPeriod) {
+    return DashboardPeriodTypeTransformer().encode(value).toString();
+  }
+  if (value is DashboardSpacing) {
+    return DashboardSpacingTypeTransformer().encode(value).toString();
+  }
+  if (value is DashboardWidth) {
+    return DashboardWidthTypeTransformer().encode(value).toString();
   }
   if (value is EntryType) {
     return EntryTypeTypeTransformer().encode(value).toString();
@@ -147,6 +177,9 @@ String parameterToString(dynamic value) {
   }
   if (value is PrepaymentKeep) {
     return PrepaymentKeepTypeTransformer().encode(value).toString();
+  }
+  if (value is ReportPeriod) {
+    return ReportPeriodTypeTransformer().encode(value).toString();
   }
   if (value is RewardEntryKind) {
     return RewardEntryKindTypeTransformer().encode(value).toString();

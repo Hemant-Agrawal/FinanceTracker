@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import * as boards from '@/core/dashboard-input';
 import * as answer from '@/http/app-answers';
 import * as input from '@/http/input';
 
@@ -104,7 +105,24 @@ inputNames
   .add(input.handoverNoteInput.shape.fields, { id: 'HandoverFieldsInput' })
   .add(input.handoverTrusteeInput, { id: 'HandoverTrusteeInput' })
   .add(input.handoverAnswerInput, { id: 'HandoverAnswerInput' })
+  .add(input.reportQuery.shape.period.unwrap(), { id: 'ReportPeriod' })
+  .add(input.findingInput, { id: 'FindingInput' })
+  .add(input.savingsRateInput, { id: 'SavingsRateInput' })
+  .add(input.cardInput, { id: 'CardQuestionInput' })
+  .add(boards.cardQuery, { id: 'CardQueryInput' })
+  .add(boards.dashboardInput, { id: 'DashboardInput' })
+  .add(input.savedDashboard, { id: 'SavedDashboardInput' })
+  .add(boards.card, { id: 'DashboardCardInput' })
+  .add(boards.period, { id: 'DashboardPeriod' })
+  .add(boards.dashboardInput.shape.width.unwrap(), { id: 'DashboardWidth' })
+  .add(boards.dashboardInput.shape.spacing.unwrap(), { id: 'DashboardSpacing' })
+  .add(boards.card.shape.source.unwrap(), { id: 'CardSource' })
+  .add(boards.card.shape.measure.unwrap(), { id: 'CardMeasure' })
+  .add(boards.card.shape.group.unwrap(), { id: 'CardGroup' })
+  .add(boards.card.shape.split.unwrap().unwrap(), { id: 'CardSplit' })
+  .add(boards.card.shape.look.unwrap(), { id: 'CardLook' })
   // These become single parameters, not classes.
+  .add(input.reportQuery, { id: 'ReportQuery' })
   .add(input.pageQuery, { id: 'PageQuery' })
   .add(input.betweenQuery, { id: 'BetweenQuery' })
   .add(input.rewardsQuery, { id: 'RewardsQuery' })
@@ -165,6 +183,12 @@ const QUERY_NOTES: Record<string, string> = {
 /** Leaves out what clients trip over, without saying anything that is not true. */
 function tidy({ zodSchema, jsonSchema }: { zodSchema: z.core.$ZodTypes; jsonSchema: Json }): void {
   oneObject(jsonSchema);
+  // Such as `all`, or the id of a space.
+  const choices = jsonSchema.anyOf as Schema[] | undefined;
+  if (!('default' in jsonSchema) && choices?.every(choice => choice.type === 'string')) {
+    delete jsonSchema.anyOf;
+    jsonSchema.type = 'string';
+  }
   const description = (zodSchema as unknown as z.ZodType).description;
   if (description) jsonSchema.description = description;
   // An app that is older than its server has to accept fields it does not know.
@@ -273,6 +297,7 @@ const TAGS = [
   'Rewards',
   'Splitting',
   'Handover',
+  'Insights',
 ] as const;
 
 export interface Operation {
@@ -1686,6 +1711,112 @@ export const OPERATIONS: Operation[] = [
     description: 'Every look is written down.',
     answer: answer.handoverContent,
     status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'getReport',
+    method: 'get',
+    path: '/api/report',
+    tag: 'Insights',
+    summary: 'What was spent and received in a month or year',
+    description: '`day` is any day of it.',
+    query: input.reportQuery,
+    answer: answer.spendingReport,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listDashboards',
+    method: 'get',
+    path: '/api/dashboards',
+    tag: 'Insights',
+    summary: 'Pages this person put together',
+    answer: answer.dashboardNames,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'addDashboard',
+    method: 'post',
+    path: '/api/dashboards',
+    tag: 'Insights',
+    summary: 'Add one',
+    body: boards.dashboardInput,
+    answer: answer.added,
+    status: 201,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'getDashboard',
+    method: 'get',
+    path: '/api/dashboards/{id}',
+    tag: 'Insights',
+    summary: 'One with its cards',
+    answer: answer.dashboard,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'saveDashboard',
+    method: 'put',
+    path: '/api/dashboards/{id}',
+    tag: 'Insights',
+    summary: 'Save all of it',
+    description: 'Refused when somebody saved a newer `version` in the meantime.',
+    body: input.savedDashboard,
+    answer: answer.dashboardVersion,
+    status: 200,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'removeDashboard',
+    method: 'delete',
+    path: '/api/dashboards/{id}',
+    tag: 'Insights',
+    summary: 'Remove one',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'getCardData',
+    method: 'post',
+    path: '/api/dashboards/card',
+    tag: 'Insights',
+    summary: 'The numbers of one card, also before it is saved',
+    body: input.cardInput,
+    answer: answer.cardData,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'getBankCheck',
+    method: 'get',
+    path: '/api/checks',
+    tag: 'Insights',
+    summary: 'Fees, double payments and missing interest',
+    query: input.todayQuery,
+    answer: answer.bankCheck,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'setFindingDone',
+    method: 'put',
+    path: '/api/checks/done',
+    tag: 'Insights',
+    summary: 'Note that something was dealt with, or not',
+    body: input.findingInput,
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'setSavingsRate',
+    method: 'put',
+    path: '/api/checks/rates/{id}',
+    tag: 'Insights',
+    summary: 'What a savings account should pay',
+    body: input.savingsRateInput,
+    status: 204,
     errors: [400, 401, 403, 404],
   },
 ];
