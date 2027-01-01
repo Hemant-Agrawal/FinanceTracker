@@ -109,11 +109,20 @@ String parameterToString(dynamic value) {
   if (value is Frequency) {
     return FrequencyTypeTransformer().encode(value).toString();
   }
+  if (value is GroupKind) {
+    return GroupKindTypeTransformer().encode(value).toString();
+  }
+  if (value is HandoverState) {
+    return HandoverStateTypeTransformer().encode(value).toString();
+  }
   if (value is HoldingEntryType) {
     return HoldingEntryTypeTypeTransformer().encode(value).toString();
   }
   if (value is HoldingKind) {
     return HoldingKindTypeTransformer().encode(value).toString();
+  }
+  if (value is LinkKind) {
+    return LinkKindTypeTransformer().encode(value).toString();
   }
   if (value is LoanPaymentKind) {
     return LoanPaymentKindTypeTransformer().encode(value).toString();
@@ -130,6 +139,9 @@ String parameterToString(dynamic value) {
   if (value is NotificationCategory) {
     return NotificationCategoryTypeTransformer().encode(value).toString();
   }
+  if (value is OwnMoneyState) {
+    return OwnMoneyStateTypeTransformer().encode(value).toString();
+  }
   if (value is PaymentStatus) {
     return PaymentStatusTypeTransformer().encode(value).toString();
   }
@@ -144,6 +156,9 @@ String parameterToString(dynamic value) {
   }
   if (value is ServerRole) {
     return ServerRoleTypeTransformer().encode(value).toString();
+  }
+  if (value is SharedEntryKind) {
+    return SharedEntryKindTypeTransformer().encode(value).toString();
   }
   if (value is SortDirection) {
     return SortDirectionTypeTransformer().encode(value).toString();

@@ -81,7 +81,32 @@ inputNames
   .add(input.cardTermsInput.shape.goals.element.shape.period, { id: 'CardGoalPeriod' })
   .add(input.rewardEntryInput, { id: 'RewardEntryInput' })
   .add(input.rewardEntryInput.shape.kind, { id: 'RewardEntryKind' })
+  .add(input.groupInput, { id: 'GroupInput' })
+  .add(input.companyInput, { id: 'CompanyInput' })
+  .add(input.spaceInput, { id: 'NameInput' })
+  .add(input.sharedInput, { id: 'SharedEntryInput' })
+  .add(input.sharedInput.options[0].shape.split, { id: 'SplitInput' })
+  .add(input.sharedInput.options[0].shape.split.options[1].shape.parts.element, { id: 'SplitPartInput' })
+  .add(input.ownMoneyInput, { id: 'OwnMoneyInput' })
+  .add(input.contactInviteInput, { id: 'ContactInviteInput' })
+  .add(input.roleInput.shape.role, { id: 'SpaceRole' })
+  .add(input.inviteInput, { id: 'InviteInput' })
+  .add(input.inviteInput.shape.target.unwrap(), { id: 'InviteTarget' })
+  .add(input.familyInput, { id: 'FamilyInput' })
+  .add(input.newSpaceInput, { id: 'NewSpaceInput' })
+  .add(input.newSpaceInput.shape.members.unwrap().element, { id: 'NewMemberInput' })
+  .add(input.roleInput, { id: 'RoleInput' })
+  .add(input.answerInput, { id: 'AnswerInput' })
+  .add(input.tokenInput, { id: 'TokenInput' })
+  .add(input.connectInput, { id: 'ConnectInput' })
+  .add(input.handoverPlanInput, { id: 'HandoverPlanInput' })
+  .add(input.handoverNoteInput, { id: 'HandoverNoteInput' })
+  .add(input.handoverNoteInput.shape.fields, { id: 'HandoverFieldsInput' })
+  .add(input.handoverTrusteeInput, { id: 'HandoverTrusteeInput' })
+  .add(input.handoverAnswerInput, { id: 'HandoverAnswerInput' })
   // These become single parameters, not classes.
+  .add(input.pageQuery, { id: 'PageQuery' })
+  .add(input.betweenQuery, { id: 'BetweenQuery' })
   .add(input.rewardsQuery, { id: 'RewardsQuery' })
   .add(input.bestCardQuery, { id: 'BestCardQuery' })
   .add(input.dayQuery, { id: 'DayQuery' })
@@ -134,6 +159,7 @@ const QUERY_NOTES: Record<string, string> = {
   incomeRate: 'Income tax rate in hundredths of a percent, for debt funds.',
   used: 'Long-term gains already taken this financial year, in whole paise.',
   amount: 'In whole paise.',
+  friend: 'The `key` of a friend.',
 };
 
 /** Leaves out what clients trip over, without saying anything that is not true. */
@@ -184,7 +210,8 @@ function oneObject(jsonSchema: Json): void {
     properties[name] = { type: 'string', description: `One of ${words.join(', ')}.` };
   }
   jsonSchema.properties = properties;
-  jsonSchema.required = choices[0]!.required!.filter(name => choices.every(choice => choice.required!.includes(name)));
+  const required = choices[0]!.required?.filter(name => choices.every(choice => choice.required?.includes(name)));
+  if (required?.length) jsonSchema.required = required;
 }
 
 const refTo = (id: string) => `#/components/schemas/${id}`;
@@ -244,12 +271,14 @@ const TAGS = [
   'Wealth',
   'Vault',
   'Rewards',
+  'Splitting',
+  'Handover',
 ] as const;
 
 export interface Operation {
   /** Name of the method in generated clients, so it never changes. */
   id: string;
-  method: 'get' | 'post' | 'put' | 'delete';
+  method: 'get' | 'post' | 'put' | 'patch' | 'delete';
   path: string;
   tag: (typeof TAGS)[number];
   summary: string;
@@ -1216,6 +1245,447 @@ export const OPERATIONS: Operation[] = [
     tag: 'Rewards',
     summary: 'Remove what was entered',
     status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listGroups',
+    method: 'get',
+    path: '/api/splitting/groups',
+    tag: 'Splitting',
+    summary: 'Every group to split in, with what is open',
+    answer: answer.splitGroups,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'addGroup',
+    method: 'post',
+    path: '/api/splitting/groups',
+    tag: 'Splitting',
+    summary: 'Make a group',
+    body: input.groupInput,
+    answer: answer.added,
+    status: 201,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listFriends',
+    method: 'get',
+    path: '/api/splitting/friends',
+    tag: 'Splitting',
+    summary: 'Everyone this person splits with, over all groups',
+    answer: answer.friends,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'listBetween',
+    method: 'get',
+    path: '/api/splitting/between',
+    tag: 'Splitting',
+    summary: 'What one friend and this person paid for each other, the newest first',
+    query: input.betweenQuery,
+    answer: answer.friendEntries,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'findGroupWith',
+    method: 'post',
+    path: '/api/splitting/with',
+    tag: 'Splitting',
+    summary: 'The group of exactly these people. Made when there is none',
+    body: input.companyInput,
+    answer: answer.added,
+    status: 201,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'getGroup',
+    method: 'get',
+    path: '/api/splitting/groups/{id}',
+    tag: 'Splitting',
+    summary: 'One group, with its people and who should pay whom',
+    answer: answer.splitGroupDetail,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'deleteGroup',
+    method: 'delete',
+    path: '/api/splitting/groups/{id}',
+    tag: 'Splitting',
+    summary: 'Delete a group where everyone is settled',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'addGroupPerson',
+    method: 'post',
+    path: '/api/splitting/groups/{id}/people',
+    tag: 'Splitting',
+    summary: 'Add someone by name',
+    body: input.spaceInput,
+    answer: answer.added,
+    status: 201,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'removeGroupPerson',
+    method: 'delete',
+    path: '/api/splitting/groups/{id}/people/{personId}',
+    tag: 'Splitting',
+    summary: 'Remove someone without a login',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'listSharedEntries',
+    method: 'get',
+    path: '/api/splitting/groups/{id}/entries',
+    tag: 'Splitting',
+    summary: 'Expenses and payments of a group, the newest first',
+    query: input.pageQuery,
+    answer: answer.sharedEntries,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'addSharedEntry',
+    method: 'post',
+    path: '/api/splitting/groups/{id}/entries',
+    tag: 'Splitting',
+    summary: 'Add an expense that is split, or a payment between two people',
+    body: input.sharedInput,
+    answer: answer.added,
+    status: 201,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'updateSharedEntry',
+    method: 'put',
+    path: '/api/splitting/entries/{id}',
+    tag: 'Splitting',
+    summary: 'Change an expense or a payment',
+    body: input.sharedInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'deleteSharedEntry',
+    method: 'delete',
+    path: '/api/splitting/entries/{id}',
+    tag: 'Splitting',
+    summary: 'Delete an expense or a payment for everyone',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'restoreSharedEntry',
+    method: 'post',
+    path: '/api/splitting/entries/{id}/restore',
+    tag: 'Splitting',
+    summary: 'Take back that it was deleted',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'listMoneyMatches',
+    method: 'get',
+    path: '/api/splitting/entries/{id}/matches',
+    tag: 'Splitting',
+    summary: 'Own transactions that could be this payment',
+    answer: answer.moneyMatches,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'recordOwnMoney',
+    method: 'put',
+    path: '/api/splitting/entries/{id}/money',
+    tag: 'Splitting',
+    summary: 'Say which own account the money left or reached. Without one, it is left out',
+    body: input.ownMoneyInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'forgetOwnMoney',
+    method: 'delete',
+    path: '/api/splitting/entries/{id}/money',
+    tag: 'Splitting',
+    summary: 'Take back which own account it was',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'inviteContact',
+    method: 'post',
+    path: '/api/contacts/invite',
+    tag: 'Spaces',
+    summary: 'Invite someone this person knows to a family or group',
+    body: input.contactInviteInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'addInvite',
+    method: 'post',
+    path: '/api/invites',
+    tag: 'Spaces',
+    summary: 'Make an invite link, or send it by email',
+    body: input.inviteInput,
+    answer: answer.createdLink,
+    status: 201,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'removeMember',
+    method: 'delete',
+    path: '/api/spaces/{id}/members/{userId}',
+    tag: 'Spaces',
+    summary: 'Remove someone from a family or group, or leave it',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'shareWithFamily',
+    method: 'put',
+    path: '/api/transactions/{id}/family',
+    tag: 'Transactions',
+    summary: 'Count an own expense for a family',
+    body: input.familyInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'takeBackFromFamily',
+    method: 'delete',
+    path: '/api/transactions/{id}/family',
+    tag: 'Transactions',
+    summary: 'Make it an own expense again',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'addSpace',
+    method: 'post',
+    path: '/api/spaces',
+    tag: 'Spaces',
+    summary: 'Make a family space, and invite people to it',
+    body: input.newSpaceInput,
+    answer: answer.space,
+    status: 201,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'changeMemberRole',
+    method: 'patch',
+    path: '/api/spaces/{id}/members/{userId}',
+    tag: 'Spaces',
+    summary: 'Change what someone may do in a family or group',
+    body: input.roleInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'listInvitations',
+    method: 'get',
+    path: '/api/invitations',
+    tag: 'Spaces',
+    summary: 'Spaces and groups this person is invited to',
+    answer: answer.invitations,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'answerInvitation',
+    method: 'post',
+    path: '/api/invitations/{id}',
+    tag: 'Spaces',
+    summary: 'Join what one was invited to, or not',
+    body: input.answerInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'checkLink',
+    method: 'post',
+    path: '/api/links/check',
+    tag: 'Spaces',
+    summary: 'What an invite link is for, without using it',
+    isPublic: true,
+    body: input.tokenInput,
+    answer: answer.linkInfo,
+    status: 200,
+    errors: [400, 404],
+  },
+  {
+    id: 'acceptInvite',
+    method: 'post',
+    path: '/api/links/accept',
+    tag: 'Spaces',
+    summary: 'Join with an invite link',
+    body: input.tokenInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'listConnectionRequests',
+    method: 'get',
+    path: '/api/connections',
+    tag: 'Spaces',
+    summary: 'Who wants to connect, and whom this person asked',
+    answer: answer.connectionRequests,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'askToConnect',
+    method: 'post',
+    path: '/api/connections',
+    tag: 'Spaces',
+    summary: 'Ask someone to connect',
+    description: 'Answers the same whether or not the email has a login here.',
+    body: input.connectInput,
+    status: 204,
+    errors: [400, 401, 403, 409],
+  },
+  {
+    id: 'answerConnection',
+    method: 'post',
+    path: '/api/connections/{id}',
+    tag: 'Spaces',
+    summary: 'Connect with someone who asked, or not',
+    body: input.answerInput,
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'takeBackConnection',
+    method: 'delete',
+    path: '/api/connections/{id}',
+    tag: 'Spaces',
+    summary: 'Take back an own request to connect',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'disconnect',
+    method: 'delete',
+    path: '/api/contacts/{userId}',
+    tag: 'Spaces',
+    summary: 'End a connection',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'getHandover',
+    method: 'get',
+    path: '/api/handover',
+    tag: 'Handover',
+    summary: 'What the family finds when something happens, and who may ask for it',
+    answer: answer.handover,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'saveHandoverPlan',
+    method: 'put',
+    path: '/api/handover/plan',
+    tag: 'Handover',
+    summary: 'Save the letter, and say that all of it is still right',
+    body: input.handoverPlanInput,
+    status: 204,
+    errors: [400, 401, 403],
+  },
+  {
+    id: 'saveHandoverNote',
+    method: 'put',
+    path: '/api/handover/notes',
+    tag: 'Handover',
+    summary: 'Write down where the papers of something are',
+    body: input.handoverNoteInput,
+    answer: answer.added,
+    status: 200,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'removeHandoverNote',
+    method: 'delete',
+    path: '/api/handover/notes/{id}',
+    tag: 'Handover',
+    summary: 'Remove a note',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'previewHandover',
+    method: 'post',
+    path: '/api/handover/preview',
+    tag: 'Handover',
+    summary: 'What the trusted people would see',
+    description: 'Every look is written down.',
+    answer: answer.handoverContent,
+    status: 200,
+    errors: [401, 403],
+  },
+  {
+    id: 'saveTrustee',
+    method: 'put',
+    path: '/api/handover/trustees/{userId}',
+    tag: 'Handover',
+    summary: 'Trust someone, or change how long they wait',
+    body: input.handoverTrusteeInput,
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'removeTrustee',
+    method: 'delete',
+    path: '/api/handover/trustees/{userId}',
+    tag: 'Handover',
+    summary: 'Do not trust someone any more',
+    status: 204,
+    errors: [400, 401, 403, 404],
+  },
+  {
+    id: 'answerHandover',
+    method: 'post',
+    path: '/api/handover/trustees/{userId}/answer',
+    tag: 'Handover',
+    summary: 'Let someone who asked read it now, or not',
+    body: input.handoverAnswerInput,
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'askForHandover',
+    method: 'post',
+    path: '/api/handover/from/{userId}/ask',
+    tag: 'Handover',
+    summary: 'Ask to read what someone wrote down',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'takeBackHandover',
+    method: 'delete',
+    path: '/api/handover/from/{userId}/ask',
+    tag: 'Handover',
+    summary: 'Take back what was asked',
+    status: 204,
+    errors: [400, 401, 403, 404, 409],
+  },
+  {
+    id: 'readHandover',
+    method: 'post',
+    path: '/api/handover/from/{userId}/read',
+    tag: 'Handover',
+    summary: 'Read what someone wrote down, once it is open',
+    description: 'Every look is written down.',
+    answer: answer.handoverContent,
+    status: 200,
     errors: [400, 401, 403, 404],
   },
 ];

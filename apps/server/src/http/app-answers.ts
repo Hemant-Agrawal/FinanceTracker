@@ -1,4 +1,21 @@
 import type {
+  ConnectionRequest,
+  Handover,
+  HandoverContent,
+  HandoverFrom,
+  HandoverItem,
+  HandoverTrustee,
+  Invitation,
+  LinkInfo,
+  CreatedLink,
+  Debt,
+  Friend,
+  FriendEntry,
+  MoneyMatch,
+  SharedEntry,
+  SplitGroup,
+  SplitGroupDetail,
+  SplitPerson,
   Account,
   AccountHolds,
   AccountKind,
@@ -146,7 +163,7 @@ export const signInAnswer = named<{ twoFactorRedirect?: boolean }>()(
 const serverRole = named<ServerRole>()('ServerRole', z.enum(['admin', 'member']));
 const spaceRole = named<SpaceRole>()('SpaceRole', z.enum(['owner', 'editor', 'viewer']));
 const spaceKind = named<SpaceKind>()('SpaceKind', z.enum(['private', 'family', 'group']));
-const space = named<Space>()('Space', z.object({ id: text, name: text, kind: spaceKind, role: spaceRole }));
+export const space = named<Space>()('Space', z.object({ id: text, name: text, kind: spaceKind, role: spaceRole }));
 
 const notificationCategory = named<NotificationCategory>()(
   'NotificationCategory',
@@ -1061,5 +1078,243 @@ export const cardOverview = named<CardOverview>()(
         net: paise,
       })
     ),
+  })
+);
+
+// Splitting with friends. Every balance is seen from the person who asks.
+const friendGroup = named<Friend['groups'][number]>()(
+  'FriendGroup',
+  z.object({ id: text, name: text, balance: paise })
+);
+const friend = named<Friend>()(
+  'Friend',
+  z.object({
+    key: text.describe('Names the friend in other requests.'),
+    name: text,
+    userId: text.nullable().describe('Empty for someone without a login.'),
+    balance: paise.describe('What they owe. Below zero, what is owed to them.'),
+    groups: z.array(friendGroup),
+  })
+);
+export const friends = z.array(friend);
+const groupKind = named<SplitGroup['kind']>()('GroupKind', z.enum(['group', 'family']));
+const splitGroup = named<SplitGroup>()(
+  'SplitGroup',
+  z.object({
+    id: text,
+    name: text,
+    kind: groupKind,
+    role: spaceRole,
+    people: count,
+    balance: paise.describe('What others owe. Below zero, what is owed to them.'),
+  })
+);
+export const splitGroups = z.array(splitGroup);
+export const splitGroupDetail = named<SplitGroupDetail>()(
+  'SplitGroupDetail',
+  z.object({
+    id: text,
+    name: text,
+    kind: groupKind,
+    role: spaceRole,
+    canEdit: flag,
+    me: text.nullable().describe('The own entry in `people`.'),
+    people: z.array(
+      named<SplitPerson>()(
+        'SplitPerson',
+        z.object({
+          id: text,
+          name: text,
+          userId: text.nullable().describe('Set once they have a login, also after they left.'),
+          isMember: flag.describe('False for a friend without a login, and for someone who left.'),
+          invited: flag.describe('Was asked to join, and has not answered yet.'),
+          balance: paise,
+        })
+      )
+    ),
+    debts: z
+      .array(named<Debt>()('Debt', z.object({ from: text, to: text, amount: paise })))
+      .describe('The fewest payments that settle the group, between ids of `people`.'),
+  })
+);
+const sharedKind = named<SharedEntry['kind']>()('SharedEntryKind', z.enum(['expense', 'payment']));
+const sharedEntry = named<SharedEntry>()(
+  'SharedEntry',
+  z.object({
+    id: text,
+    kind: sharedKind,
+    date: day,
+    description: text,
+    category: text,
+    amount: paise,
+    paidById: text,
+    shares: z.array(
+      named<SharedEntry['shares'][number]>()('SharedEntryShare', z.object({ personId: text, amount: paise }))
+    ),
+    addedBy: text,
+    money: named<SharedEntry['money']>()('OwnMoneyState', z.enum(['none', 'todo', 'done'])).describe(
+      'Whether it is said which own account the money left or reached. `none` when no own money moved.'
+    ),
+  })
+);
+const friendEntry = named<FriendEntry>()(
+  'FriendEntry',
+  z.object({
+    id: text,
+    kind: sharedKind,
+    date: day,
+    description: text,
+    category: text,
+    amount: paise,
+    paidByMe: flag,
+    effect: paise.describe('What they owe more because of it. Below zero, what is owed to them more.'),
+    group: named<FriendEntry['group']>()('SharedGroup', z.object({ id: text, name: text })),
+  })
+);
+const pageOf = <T extends z.ZodType>(row: T) =>
+  z.object({ rows: z.array(row), total: count, page: count, pageCount: count });
+export const sharedEntries = named<Page<SharedEntry>>()('SharedEntryPage', pageOf(sharedEntry));
+export const friendEntries = named<Page<FriendEntry>>()('FriendEntryPage', pageOf(friendEntry));
+const moneyMatch = named<MoneyMatch>()(
+  'MoneyMatch',
+  z.object({ id: text, date: day, description: text, account: text, amount: paise })
+);
+export const moneyMatches = z.array(moneyMatch);
+export const createdLink = named<CreatedLink>()(
+  'CreatedLink',
+  z.object({
+    url: text,
+    expiresAt: moment,
+    emailed: flag.optional().describe('Whether it was sent by email. Missing when that was not asked for.'),
+  })
+);
+
+export const invitations = z.array(
+  named<Invitation>()(
+    'Invitation',
+    z.object({ id: text, spaceName: text, kind: groupKind, role: spaceRole, invitedBy: text })
+  )
+);
+export const linkInfo = named<LinkInfo>()(
+  'LinkInfo',
+  z.object({
+    kind: named<LinkInfo['kind']>()('LinkKind', z.enum(['invite', 'reset'])),
+    spaceName: text.nullable().describe('Empty when it only lets someone new make a login.'),
+    allowsSignup: flag.describe('Without it, only someone who has a login here can use it.'),
+  })
+);
+export const connectionRequests = z.array(
+  named<ConnectionRequest>()(
+    'ConnectionRequest',
+    z.object({
+      id: text,
+      isMine: flag.describe('This person asked. Otherwise it waits for their answer.'),
+      name: text.nullable().describe('Who asks. Empty for own requests, because nobody learns who has a login here.'),
+      email: text,
+    })
+  )
+);
+
+const handoverItem = named<HandoverItem>()(
+  'HandoverItem',
+  z.object({
+    noteId: text.nullable(),
+    accountId: text.nullable().describe('Empty for something that is not in the app, such as a locker.'),
+    name: text,
+    kind: accountKind.nullable(),
+    assetKind: assetKind.nullable(),
+    holder: text.nullable(),
+    spaceName: text.nullable().describe('Set for an account in a family space.'),
+    amount: paise.nullable().describe('Below zero for what is owed. Empty when it is not shown.'),
+    provider: text.nullable(),
+    maturesOn: day.nullable(),
+    parts: z
+      .array(named<HandoverItem['parts'][number]>()('HandoverPart', z.object({ name: text, amount: paise.nullable() })))
+      .describe('Funds and stocks in it.'),
+    fields: named<HandoverItem['fields']>()(
+      'HandoverFields',
+      z.object({
+        nominee: text.optional(),
+        papers: text.optional(),
+        contact: text.optional(),
+        note: text.optional(),
+      })
+    ),
+    nominee: text.nullable().describe('From the note, or else from the saved bank details.'),
+    needsNominee: flag,
+    bank: named<NonNullable<HandoverItem['bank']>>()(
+      'HandoverBank',
+      z.object({
+        accountNumber: text.optional(),
+        ifsc: text.optional(),
+        branch: text.optional(),
+        customerId: text.optional(),
+        phone: text.optional(),
+      })
+    )
+      .nullable()
+      .describe('Only when it is read, and only what was saved.'),
+  })
+);
+const handoverState = named<HandoverTrustee['state']>()('HandoverState', z.enum(['idle', 'waiting', 'open']));
+export const handover = named<Handover>()(
+  'Handover',
+  z.object({
+    letter: text,
+    showAmounts: flag,
+    checkedAt: moment.nullable().describe('Empty until something was saved.'),
+    items: z.array(handoverItem),
+    trustees: z.array(
+      named<HandoverTrustee>()(
+        'HandoverTrustee',
+        z.object({
+          userId: text,
+          name: text,
+          waitDays: count,
+          state: handoverState,
+          askedAt: moment.nullable(),
+          opensAt: moment.nullable(),
+        })
+      )
+    ),
+    from: z
+      .array(
+        named<HandoverFrom>()(
+          'HandoverFrom',
+          z.object({
+            ownerId: text,
+            ownerName: text,
+            waitDays: count,
+            state: handoverState,
+            opensAt: moment.nullable(),
+            askAgainAt: moment.nullable().describe('After a no, when asking is possible again.'),
+          })
+        )
+      )
+      .describe('Who trusts this person with theirs.'),
+  })
+);
+export const handoverContent = named<HandoverContent>()(
+  'HandoverContent',
+  z.object({
+    ownerName: text,
+    letter: text,
+    items: z.array(handoverItem),
+    cards: z
+      .array(
+        named<HandoverContent['cards'][number]>()(
+          'HandoverCard',
+          z.object({ label: text, ending: text.nullable(), network: text.nullable() })
+        )
+      )
+      .describe('Cards to cancel. Never the whole number.'),
+    payments: z
+      .array(
+        named<HandoverContent['payments'][number]>()(
+          'HandoverPayment',
+          z.object({ name: text, kind: billKind, amount: paise.nullable(), nextDue: day, account: text })
+        )
+      )
+      .describe('What goes on by itself, such as premiums and EMIs.'),
   })
 );

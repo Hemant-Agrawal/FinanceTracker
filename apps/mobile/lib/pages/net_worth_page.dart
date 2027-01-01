@@ -4,13 +4,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/pages/account_form.dart';
 import 'package:richebutler/pages/account_page.dart';
+import 'package:richebutler/pages/split_group_page.dart';
 import 'package:richebutler/providers/session_provider.dart';
+import 'package:richebutler/providers/splitting_provider.dart';
 import 'package:richebutler/providers/wealth_provider.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/account_look.dart';
 import 'package:richebutler/utils/failure_text.dart';
 import 'package:richebutler/widgets/amount.dart';
+import 'package:richebutler/widgets/form_page.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler/widgets/section_page.dart';
 import 'package:richebutler/widgets/space_pills.dart';
@@ -227,23 +230,21 @@ class _GroupState extends State<_Group> {
   }
 }
 
-class _Item extends StatelessWidget {
+class _Item extends ConsumerWidget {
   const _Item(this.item);
 
   final NetWorthItem item;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final look = lookOfKind(Texts.of(context), item.kind, item.holds);
     return InkWell(
       // What is open with a splitting group is no account.
-      onTap: item.groupId != null
-          ? null
-          : () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => AccountPage(accountId: item.accountId, name: item.name),
-              ),
-            ),
+      onTap: switch (item.groupId) {
+        null => () => openPage(context, AccountPage(accountId: item.accountId, name: item.name)),
+        _ when !ref.watch(hasSplittingProvider) => null,
+        final groupId => () => openPage(context, SplitGroupPage(groupId, name: item.name)),
+      },
       child: Padding(
         padding: const EdgeInsets.fromLTRB(64, 8, Sizes.side, 8),
         child: WithEnd(

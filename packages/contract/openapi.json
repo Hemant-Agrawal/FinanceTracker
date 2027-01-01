@@ -47,6 +47,12 @@
     },
     {
       "name": "Rewards"
+    },
+    {
+      "name": "Splitting"
+    },
+    {
+      "name": "Handover"
     }
   ],
   "paths": {
@@ -4397,6 +4403,1810 @@
           }
         }
       }
+    },
+    "/api/splitting/groups": {
+      "get": {
+        "operationId": "listGroups",
+        "tags": ["Splitting"],
+        "summary": "Every group to split in, with what is open",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SplitGroup"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "post": {
+        "operationId": "addGroup",
+        "tags": ["Splitting"],
+        "summary": "Make a group",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Added"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/splitting/friends": {
+      "get": {
+        "operationId": "listFriends",
+        "tags": ["Splitting"],
+        "summary": "Everyone this person splits with, over all groups",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Friend"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/splitting/between": {
+      "get": {
+        "operationId": "listBetween",
+        "tags": ["Splitting"],
+        "summary": "What one friend and this person paid for each other, the newest first",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Counted from 1.",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "format": "int64"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "format": "int64"
+            }
+          },
+          {
+            "name": "friend",
+            "in": "query",
+            "description": "The `key` of a friend.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendEntryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/splitting/with": {
+      "post": {
+        "operationId": "findGroupWith",
+        "tags": ["Splitting"],
+        "summary": "The group of exactly these people. Made when there is none",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanyInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Added"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/splitting/groups/{id}": {
+      "get": {
+        "operationId": "getGroup",
+        "tags": ["Splitting"],
+        "summary": "One group, with its people and who should pay whom",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SplitGroupDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteGroup",
+        "tags": ["Splitting"],
+        "summary": "Delete a group where everyone is settled",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/splitting/groups/{id}/people": {
+      "post": {
+        "operationId": "addGroupPerson",
+        "tags": ["Splitting"],
+        "summary": "Add someone by name",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NameInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Added"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/splitting/groups/{id}/people/{personId}": {
+      "delete": {
+        "operationId": "removeGroupPerson",
+        "tags": ["Splitting"],
+        "summary": "Remove someone without a login",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "personId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/splitting/groups/{id}/entries": {
+      "get": {
+        "operationId": "listSharedEntries",
+        "tags": ["Splitting"],
+        "summary": "Expenses and payments of a group, the newest first",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Counted from 1.",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "format": "int64"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedEntryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "post": {
+        "operationId": "addSharedEntry",
+        "tags": ["Splitting"],
+        "summary": "Add an expense that is split, or a payment between two people",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SharedEntryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Added"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/splitting/entries/{id}": {
+      "put": {
+        "operationId": "updateSharedEntry",
+        "tags": ["Splitting"],
+        "summary": "Change an expense or a payment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SharedEntryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteSharedEntry",
+        "tags": ["Splitting"],
+        "summary": "Delete an expense or a payment for everyone",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/splitting/entries/{id}/restore": {
+      "post": {
+        "operationId": "restoreSharedEntry",
+        "tags": ["Splitting"],
+        "summary": "Take back that it was deleted",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/splitting/entries/{id}/matches": {
+      "get": {
+        "operationId": "listMoneyMatches",
+        "tags": ["Splitting"],
+        "summary": "Own transactions that could be this payment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MoneyMatch"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/splitting/entries/{id}/money": {
+      "put": {
+        "operationId": "recordOwnMoney",
+        "tags": ["Splitting"],
+        "summary": "Say which own account the money left or reached. Without one, it is left out",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnMoneyInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "forgetOwnMoney",
+        "tags": ["Splitting"],
+        "summary": "Take back which own account it was",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/contacts/invite": {
+      "post": {
+        "operationId": "inviteContact",
+        "tags": ["Spaces"],
+        "summary": "Invite someone this person knows to a family or group",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactInviteInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/invites": {
+      "post": {
+        "operationId": "addInvite",
+        "tags": ["Spaces"],
+        "summary": "Make an invite link, or send it by email",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedLink"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/spaces/{id}/members/{userId}": {
+      "delete": {
+        "operationId": "removeMember",
+        "tags": ["Spaces"],
+        "summary": "Remove someone from a family or group, or leave it",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "changeMemberRole",
+        "tags": ["Spaces"],
+        "summary": "Change what someone may do in a family or group",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/transactions/{id}/family": {
+      "put": {
+        "operationId": "shareWithFamily",
+        "tags": ["Transactions"],
+        "summary": "Count an own expense for a family",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FamilyInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "takeBackFromFamily",
+        "tags": ["Transactions"],
+        "summary": "Make it an own expense again",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/spaces": {
+      "post": {
+        "operationId": "addSpace",
+        "tags": ["Spaces"],
+        "summary": "Make a family space, and invite people to it",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewSpaceInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Space"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/invitations": {
+      "get": {
+        "operationId": "listInvitations",
+        "tags": ["Spaces"],
+        "summary": "Spaces and groups this person is invited to",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Invitation"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/invitations/{id}": {
+      "post": {
+        "operationId": "answerInvitation",
+        "tags": ["Spaces"],
+        "summary": "Join what one was invited to, or not",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/links/check": {
+      "post": {
+        "operationId": "checkLink",
+        "tags": ["Spaces"],
+        "summary": "What an invite link is for, without using it",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/links/accept": {
+      "post": {
+        "operationId": "acceptInvite",
+        "tags": ["Spaces"],
+        "summary": "Join with an invite link",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/connections": {
+      "get": {
+        "operationId": "listConnectionRequests",
+        "tags": ["Spaces"],
+        "summary": "Who wants to connect, and whom this person asked",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConnectionRequest"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      },
+      "post": {
+        "operationId": "askToConnect",
+        "tags": ["Spaces"],
+        "summary": "Ask someone to connect",
+        "description": "Answers the same whether or not the email has a login here.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/connections/{id}": {
+      "post": {
+        "operationId": "answerConnection",
+        "tags": ["Spaces"],
+        "summary": "Connect with someone who asked, or not",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "takeBackConnection",
+        "tags": ["Spaces"],
+        "summary": "Take back an own request to connect",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/contacts/{userId}": {
+      "delete": {
+        "operationId": "disconnect",
+        "tags": ["Spaces"],
+        "summary": "End a connection",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/handover": {
+      "get": {
+        "operationId": "getHandover",
+        "tags": ["Handover"],
+        "summary": "What the family finds when something happens, and who may ask for it",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Handover"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/handover/plan": {
+      "put": {
+        "operationId": "saveHandoverPlan",
+        "tags": ["Handover"],
+        "summary": "Save the letter, and say that all of it is still right",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverPlanInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/handover/notes": {
+      "put": {
+        "operationId": "saveHandoverNote",
+        "tags": ["Handover"],
+        "summary": "Write down where the papers of something are",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverNoteInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Added"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/handover/notes/{id}": {
+      "delete": {
+        "operationId": "removeHandoverNote",
+        "tags": ["Handover"],
+        "summary": "Remove a note",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/handover/preview": {
+      "post": {
+        "operationId": "previewHandover",
+        "tags": ["Handover"],
+        "summary": "What the trusted people would see",
+        "description": "Every look is written down.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoverContent"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/handover/trustees/{userId}": {
+      "put": {
+        "operationId": "saveTrustee",
+        "tags": ["Handover"],
+        "summary": "Trust someone, or change how long they wait",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverTrusteeInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeTrustee",
+        "tags": ["Handover"],
+        "summary": "Do not trust someone any more",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/handover/trustees/{userId}/answer": {
+      "post": {
+        "operationId": "answerHandover",
+        "tags": ["Handover"],
+        "summary": "Let someone who asked read it now, or not",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverAnswerInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/handover/from/{userId}/ask": {
+      "post": {
+        "operationId": "askForHandover",
+        "tags": ["Handover"],
+        "summary": "Ask to read what someone wrote down",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "takeBackHandover",
+        "tags": ["Handover"],
+        "summary": "Take back what was asked",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/handover/from/{userId}/read": {
+      "post": {
+        "operationId": "readHandover",
+        "tags": ["Handover"],
+        "summary": "Read what someone wrote down, once it is open",
+        "description": "Every look is written down.",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoverContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4642,6 +6452,15 @@
       "AddedBy": {
         "type": "string",
         "enum": ["user", "ai", "import", "message"]
+      },
+      "AnswerInput": {
+        "type": "object",
+        "properties": {
+          "accept": {
+            "type": "boolean"
+          }
+        },
+        "required": ["accept"]
       },
       "ApiError": {
         "type": "object",
@@ -4919,8 +6738,7 @@
             "type": "string",
             "maxLength": 80
           }
-        },
-        "required": []
+        }
       },
       "AssetValue": {
         "type": "object",
@@ -5690,6 +7508,63 @@
         },
         "required": ["date", "payout"]
       },
+      "CompanyInput": {
+        "type": "object",
+        "properties": {
+          "people": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          },
+          "contactIds": {
+            "default": [],
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        },
+        "required": ["people"]
+      },
+      "ConnectInput": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 200,
+            "format": "email"
+          }
+        },
+        "required": ["email"]
+      },
+      "ConnectionRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "isMine": {
+            "type": "boolean",
+            "description": "This person asked. Otherwise it waits for their answer."
+          },
+          "name": {
+            "nullable": true,
+            "description": "Who asks. Empty for own requests, because nobody learns who has a login here.",
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "isMine", "name", "email"]
+      },
       "Contact": {
         "type": "object",
         "properties": {
@@ -5709,6 +7584,28 @@
         },
         "required": ["id", "name", "email", "connected"]
       },
+      "ContactInviteInput": {
+        "type": "object",
+        "properties": {
+          "spaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "$ref": "#/components/schemas/SpaceRole"
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": ["spaceId", "role", "userId"]
+      },
       "CreatedAsset": {
         "type": "object",
         "properties": {
@@ -5717,6 +7614,23 @@
           }
         },
         "required": ["accountId"]
+      },
+      "CreatedLink": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          },
+          "emailed": {
+            "description": "Whether it was sent by email. Missing when that was not asked for.",
+            "type": "boolean"
+          }
+        },
+        "required": ["url", "expiresAt"]
       },
       "CreatedTransaction": {
         "type": "object",
@@ -5812,6 +7726,23 @@
           }
         },
         "required": ["date", "balance"]
+      },
+      "Debt": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["from", "to", "amount"]
       },
       "DueDateInput": {
         "type": "object",
@@ -5990,6 +7921,16 @@
         },
         "required": ["amount", "on"]
       },
+      "FamilyInput": {
+        "type": "object",
+        "properties": {
+          "familyId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["familyId"]
+      },
       "FinishedInput": {
         "type": "object",
         "properties": {
@@ -6056,6 +7997,115 @@
       "Frequency": {
         "type": "string",
         "enum": ["once", "weekly", "monthly", "quarterly", "half_yearly", "yearly"]
+      },
+      "Friend": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Names the friend in other requests."
+          },
+          "name": {
+            "type": "string"
+          },
+          "userId": {
+            "nullable": true,
+            "description": "Empty for someone without a login.",
+            "type": "string"
+          },
+          "balance": {
+            "type": "integer",
+            "description": "What they owe. Below zero, what is owed to them.",
+            "format": "int64"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FriendGroup"
+            }
+          }
+        },
+        "required": ["key", "name", "userId", "balance", "groups"]
+      },
+      "FriendEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SharedEntryKind"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "paidByMe": {
+            "type": "boolean"
+          },
+          "effect": {
+            "type": "integer",
+            "description": "What they owe more because of it. Below zero, what is owed to them more.",
+            "format": "int64"
+          },
+          "group": {
+            "$ref": "#/components/schemas/SharedGroup"
+          }
+        },
+        "required": ["id", "kind", "date", "description", "category", "amount", "paidByMe", "effect", "group"]
+      },
+      "FriendEntryPage": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FriendEntry"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pageCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": ["rows", "total", "page", "pageCount"]
+      },
+      "FriendGroup": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "balance": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["id", "name", "balance"]
       },
       "Goal": {
         "type": "object",
@@ -6234,6 +8284,40 @@
         },
         "required": ["person", "amount"]
       },
+      "GroupInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "people": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          },
+          "contactIds": {
+            "default": [],
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        },
+        "required": ["name", "people"]
+      },
+      "GroupKind": {
+        "type": "string",
+        "enum": ["group", "family"]
+      },
       "HandEntryInput": {
         "type": "object",
         "properties": {
@@ -6309,8 +8393,412 @@
             "minLength": 1,
             "maxLength": 50
           }
+        }
+      },
+      "Handover": {
+        "type": "object",
+        "properties": {
+          "letter": {
+            "type": "string"
+          },
+          "showAmounts": {
+            "type": "boolean"
+          },
+          "checkedAt": {
+            "nullable": true,
+            "description": "Empty until something was saved.",
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandoverItem"
+            }
+          },
+          "trustees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandoverTrustee"
+            }
+          },
+          "from": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandoverFrom"
+            },
+            "description": "Who trusts this person with theirs."
+          }
         },
-        "required": []
+        "required": ["letter", "showAmounts", "checkedAt", "items", "trustees", "from"]
+      },
+      "HandoverAnswerInput": {
+        "type": "object",
+        "properties": {
+          "allow": {
+            "type": "boolean"
+          }
+        },
+        "required": ["allow"]
+      },
+      "HandoverBank": {
+        "type": "object",
+        "properties": {
+          "accountNumber": {
+            "type": "string"
+          },
+          "ifsc": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "customerId": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        }
+      },
+      "HandoverCard": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "ending": {
+            "nullable": true,
+            "type": "string"
+          },
+          "network": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": ["label", "ending", "network"]
+      },
+      "HandoverContent": {
+        "type": "object",
+        "properties": {
+          "ownerName": {
+            "type": "string"
+          },
+          "letter": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandoverItem"
+            }
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandoverCard"
+            },
+            "description": "Cards to cancel. Never the whole number."
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandoverPayment"
+            },
+            "description": "What goes on by itself, such as premiums and EMIs."
+          }
+        },
+        "required": ["ownerName", "letter", "items", "cards", "payments"]
+      },
+      "HandoverFields": {
+        "type": "object",
+        "properties": {
+          "nominee": {
+            "type": "string"
+          },
+          "papers": {
+            "type": "string"
+          },
+          "contact": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "HandoverFieldsInput": {
+        "type": "object",
+        "properties": {
+          "nominee": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "papers": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        }
+      },
+      "HandoverFrom": {
+        "type": "object",
+        "properties": {
+          "ownerId": {
+            "type": "string"
+          },
+          "ownerName": {
+            "type": "string"
+          },
+          "waitDays": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "$ref": "#/components/schemas/HandoverState"
+          },
+          "opensAt": {
+            "nullable": true,
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          },
+          "askAgainAt": {
+            "nullable": true,
+            "description": "After a no, when asking is possible again.",
+            "type": "string"
+          }
+        },
+        "required": ["ownerId", "ownerName", "waitDays", "state", "opensAt", "askAgainAt"]
+      },
+      "HandoverItem": {
+        "type": "object",
+        "properties": {
+          "noteId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "accountId": {
+            "nullable": true,
+            "description": "Empty for something that is not in the app, such as a locker.",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountKind"
+              }
+            ]
+          },
+          "assetKind": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssetKind"
+              }
+            ]
+          },
+          "holder": {
+            "nullable": true,
+            "type": "string"
+          },
+          "spaceName": {
+            "nullable": true,
+            "description": "Set for an account in a family space.",
+            "type": "string"
+          },
+          "amount": {
+            "nullable": true,
+            "description": "Below zero for what is owed. Empty when it is not shown.",
+            "type": "integer",
+            "format": "int64"
+          },
+          "provider": {
+            "nullable": true,
+            "type": "string"
+          },
+          "maturesOn": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandoverPart"
+            },
+            "description": "Funds and stocks in it."
+          },
+          "fields": {
+            "$ref": "#/components/schemas/HandoverFields"
+          },
+          "nominee": {
+            "nullable": true,
+            "description": "From the note, or else from the saved bank details.",
+            "type": "string"
+          },
+          "needsNominee": {
+            "type": "boolean"
+          },
+          "bank": {
+            "nullable": true,
+            "description": "Only when it is read, and only what was saved.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HandoverBank"
+              }
+            ]
+          }
+        },
+        "required": [
+          "noteId",
+          "accountId",
+          "name",
+          "kind",
+          "assetKind",
+          "holder",
+          "spaceName",
+          "amount",
+          "provider",
+          "maturesOn",
+          "parts",
+          "fields",
+          "nominee",
+          "needsNominee",
+          "bank"
+        ]
+      },
+      "HandoverNoteInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "fields": {
+            "$ref": "#/components/schemas/HandoverFieldsInput"
+          }
+        },
+        "required": ["id", "accountId", "title", "fields"]
+      },
+      "HandoverPart": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "nullable": true,
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["name", "amount"]
+      },
+      "HandoverPayment": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/BillKind"
+          },
+          "amount": {
+            "nullable": true,
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "nextDue": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "account": {
+            "type": "string"
+          }
+        },
+        "required": ["name", "kind", "amount", "nextDue", "account"]
+      },
+      "HandoverPlanInput": {
+        "type": "object",
+        "properties": {
+          "letter": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "showAmounts": {
+            "type": "boolean"
+          }
+        },
+        "required": ["letter", "showAmounts"]
+      },
+      "HandoverState": {
+        "type": "string",
+        "enum": ["idle", "waiting", "open"]
+      },
+      "HandoverTrustee": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "waitDays": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "$ref": "#/components/schemas/HandoverState"
+          },
+          "askedAt": {
+            "nullable": true,
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          },
+          "opensAt": {
+            "nullable": true,
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          }
+        },
+        "required": ["userId", "name", "waitDays", "state", "askedAt", "opensAt"]
+      },
+      "HandoverTrusteeInput": {
+        "type": "object",
+        "properties": {
+          "waitDays": {
+            "type": "integer",
+            "minimum": 7,
+            "maximum": 180,
+            "format": "int64"
+          }
+        },
+        "required": ["waitDays"]
       },
       "Holding": {
         "type": "object",
@@ -6503,6 +8991,61 @@
         },
         "required": ["origin", "proof"]
       },
+      "Invitation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "spaceName": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/GroupKind"
+          },
+          "role": {
+            "$ref": "#/components/schemas/SpaceRole"
+          },
+          "invitedBy": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "spaceName", "kind", "role", "invitedBy"]
+      },
+      "InviteInput": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InviteTarget"
+              }
+            ]
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 200,
+            "format": "email"
+          }
+        }
+      },
+      "InviteTarget": {
+        "type": "object",
+        "properties": {
+          "spaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "$ref": "#/components/schemas/SpaceRole"
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["spaceId", "role"]
+      },
       "LastPayment": {
         "type": "object",
         "properties": {
@@ -6531,6 +9074,28 @@
           }
         },
         "required": ["afterMonths", "saved"]
+      },
+      "LinkInfo": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/LinkKind"
+          },
+          "spaceName": {
+            "nullable": true,
+            "description": "Empty when it only lets someone new make a login.",
+            "type": "string"
+          },
+          "allowsSignup": {
+            "type": "boolean",
+            "description": "Without it, only someone who has a login here can use it."
+          }
+        },
+        "required": ["kind", "spaceName", "allowsSignup"]
+      },
+      "LinkKind": {
+        "type": "string",
+        "enum": ["invite", "reset"]
       },
       "LoanItem": {
         "type": "object",
@@ -6881,6 +9446,42 @@
         "type": "string",
         "enum": ["home", "vehicle", "loan", "prepayment", "goal", "worth", "card_fee", "lounge", "card_goal"]
       },
+      "MoneyMatch": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "description": {
+            "type": "string"
+          },
+          "account": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["id", "date", "description", "account", "amount"]
+      },
+      "NameInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": ["name"]
+      },
       "NetWorth": {
         "type": "object",
         "properties": {
@@ -7053,6 +9654,39 @@
         },
         "required": ["name", "target", "targetDate", "accountIds", "spaceId"]
       },
+      "NewMemberInput": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "role": {
+            "$ref": "#/components/schemas/SpaceRole"
+          }
+        },
+        "required": ["userId", "role"]
+      },
+      "NewSpaceInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "members": {
+            "default": [],
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NewMemberInput"
+            }
+          }
+        },
+        "required": ["name"]
+      },
       "NewTransactionInput": {
         "type": "object",
         "properties": {
@@ -7147,6 +9781,25 @@
       "NotificationCategory": {
         "type": "string",
         "enum": ["security", "people", "backup", "bills", "approvals", "updates"]
+      },
+      "OwnMoneyInput": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "default": null,
+            "nullable": true,
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "OwnMoneyState": {
+        "type": "string",
+        "enum": ["none", "todo", "done"]
       },
       "PaymentInput": {
         "type": "object",
@@ -7957,6 +10610,15 @@
         },
         "required": ["earn", "per", "label", "categories", "texts", "cap", "baseAfterCap"]
       },
+      "RoleInput": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/SpaceRole"
+          }
+        },
+        "required": ["role"]
+      },
       "ServerRole": {
         "type": "string",
         "enum": ["admin", "member"]
@@ -7974,6 +10636,172 @@
           }
         },
         "required": ["needsSetup", "emailReady"]
+      },
+      "SharedEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SharedEntryKind"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "paidById": {
+            "type": "string"
+          },
+          "shares": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SharedEntryShare"
+            }
+          },
+          "addedBy": {
+            "type": "string"
+          },
+          "money": {
+            "description": "Whether it is said which own account the money left or reached. `none` when no own money moved.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OwnMoneyState"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "date",
+          "description",
+          "category",
+          "amount",
+          "paidById",
+          "shares",
+          "addedBy",
+          "money"
+        ]
+      },
+      "SharedEntryInput": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 100000000000,
+            "format": "int64"
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "paidById": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "split": {
+            "$ref": "#/components/schemas/SplitInput"
+          },
+          "accountId": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid"
+          },
+          "transactionId": {
+            "default": null,
+            "nullable": true,
+            "type": "string",
+            "format": "uuid"
+          },
+          "fromId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "toId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["date", "amount", "accountId"]
+      },
+      "SharedEntryKind": {
+        "type": "string",
+        "enum": ["expense", "payment"]
+      },
+      "SharedEntryPage": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SharedEntry"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pageCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": ["rows", "total", "page", "pageCount"]
+      },
+      "SharedEntryShare": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["personId", "amount"]
+      },
+      "SharedGroup": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "name"]
       },
       "ShortAccount": {
         "type": "object",
@@ -8075,6 +10903,143 @@
           }
         },
         "required": ["accountId", "account", "spaceId", "amount"]
+      },
+      "SplitGroup": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/GroupKind"
+          },
+          "role": {
+            "$ref": "#/components/schemas/SpaceRole"
+          },
+          "people": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "balance": {
+            "type": "integer",
+            "description": "What others owe. Below zero, what is owed to them.",
+            "format": "int64"
+          }
+        },
+        "required": ["id", "name", "kind", "role", "people", "balance"]
+      },
+      "SplitGroupDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/GroupKind"
+          },
+          "role": {
+            "$ref": "#/components/schemas/SpaceRole"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "me": {
+            "nullable": true,
+            "description": "The own entry in `people`.",
+            "type": "string"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SplitPerson"
+            }
+          },
+          "debts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Debt"
+            },
+            "description": "The fewest payments that settle the group, between ids of `people`."
+          }
+        },
+        "required": ["id", "name", "kind", "role", "canEdit", "me", "people", "debts"]
+      },
+      "SplitInput": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "One of equal, exact, parts."
+          },
+          "personIds": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "parts": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SplitPartInput"
+            }
+          }
+        },
+        "required": ["type"]
+      },
+      "SplitPartInput": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "value": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000000,
+            "format": "int64"
+          }
+        },
+        "required": ["personId", "value"]
+      },
+      "SplitPerson": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "userId": {
+            "nullable": true,
+            "description": "Set once they have a login, also after they left.",
+            "type": "string"
+          },
+          "isMember": {
+            "type": "boolean",
+            "description": "False for a friend without a login, and for someone who left."
+          },
+          "invited": {
+            "type": "boolean",
+            "description": "Was asked to join, and has not answered yet."
+          },
+          "balance": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["id", "name", "userId", "isMember", "invited", "balance"]
       },
       "Tag": {
         "type": "object",
@@ -8249,6 +11214,17 @@
           }
         },
         "required": ["income", "spent", "saved", "stillDue", "left", "dues", "netWorth", "accountCount", "recent"]
+      },
+      "TokenInput": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": ["token"]
       },
       "Transaction": {
         "type": "object",

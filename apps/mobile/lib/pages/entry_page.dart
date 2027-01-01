@@ -3,8 +3,10 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/pages/account_form.dart';
+import 'package:richebutler/pages/split_form.dart';
 import 'package:richebutler/providers/changes_provider.dart';
 import 'package:richebutler/providers/money_provider.dart';
+import 'package:richebutler/providers/splitting_provider.dart';
 import 'package:richebutler/services/entry_draft.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
@@ -80,6 +82,22 @@ class _EntryPageState extends ConsumerState<EntryPage> {
     );
     if (chosen != null) _change(_draft.copyWith(day: Day.of(chosen)));
   }
+
+  /// Goes on in the form for splitting, with what was typed so far.
+  void _split() => Navigator.of(context).pushReplacement(
+    MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => SplitForm(
+        draft: (
+          amount: _draft.amount,
+          description: _draft.description,
+          day: _draft.day,
+          category: _draft.category,
+          accountId: _draft.fromId,
+        ),
+      ),
+    ),
+  );
 
   Future<void> _save(List<Account> all) async {
     // From what is typed now, which can be newer than what was drawn last.
@@ -201,6 +219,17 @@ class _EntryPageState extends ConsumerState<EntryPage> {
                     type: _draft.type,
                     chosen: _draft.category,
                     onChosen: (name) => _change(_draft.copyWith(category: () => name)),
+                  ),
+                ],
+                if (row == null && _draft.type == EntryType.expense && ref.watch(hasSplittingProvider)) ...[
+                  const SizedBox(height: Sizes.gap),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: _split,
+                      icon: const Icon(LucideIcons.split, size: 16),
+                      label: Text(texts.splitThisExpense),
+                    ),
                   ),
                 ],
                 if (accounts.needsArrived) ...[

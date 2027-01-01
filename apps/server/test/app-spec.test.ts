@@ -51,6 +51,9 @@ describe('the app routes', () => {
   beforeAll(async () => {
     server = await startServer();
     friend = await server.join('friend');
+    await server.admin.call('POST', '/api/connections', { email: friend.email });
+    const [asked] = (await friend.call('GET', '/api/connections')).body as { id: string }[];
+    await friend.call('POST', `/api/connections/${asked!.id}`, { accept: true });
   });
   afterAll(() => server.app.close());
 
@@ -300,9 +303,6 @@ describe('the app routes', () => {
       expiry: '08/29',
     });
     check('updateVaultItem', await call('PUT', `/api/vault/${cardId}`, { ...card, label: 'Blue', fields: cardFields }));
-    await call('POST', '/api/connections', { email: friend.email });
-    const [asked] = (await friend.call('GET', '/api/connections')).body as { id: string }[];
-    await friend.call('POST', `/api/connections/${asked!.id}`, { accept: true });
     expect(check<Json[]>('listContacts', await call('GET', '/api/contacts'))).toHaveLength(1);
     const expiresAt = new Date(Date.now() + 86_400_000).toISOString();
     const people = [{ userId: friend.id, expiresAt }];
@@ -360,6 +360,139 @@ describe('the app routes', () => {
     }
     // It asks for everything once, which is more than a hundred requests.
   }, 30_000);
+
+  it('split with friends and family as described', async () => {
+    const { spaceId, call } = server.admin;
+    const today = new Date().toISOString().slice(0, 10);
+    const made = (body: unknown) => (body as { id: string }).id;
+    const account = { spaceId, name: 'Split bank', kind: 'bank', openingBalance: 500_000, date: today };
+    const bank = made((await call('POST', '/api/accounts', account)).body);
+    const people = { people: ['Ravi'], contactIds: [] };
+    const trip = check<{ id: string }>(
+      'addGroup',
+      await call('POST', '/api/splitting/groups', { ...people, name: 'Goa' })
+    ).id;
+    const group = `/api/splitting/groups/${trip}`;
+    const { id: extra } = check<{ id: string }>(
+      'addGroupPerson',
+      await call('POST', `${group}/people`, { name: 'Uma' })
+    );
+    check('removeGroupPerson', await call('DELETE', `${group}/people/${extra}`));
+    type Group = { me: string; people: { id: string; name: string }[]; debts: Json[] };
+    const { me, people: all } = check<Group>('getGroup', await call('GET', group));
+    const ravi = all.find(person => person.id !== me)!.id;
+
+    const dinner = { date: today, description: 'Dinner', amount: 90_000, category: 'Eating out', paidById: me };
+    const parts = [
+      { personId: me, value: 1 },
+      { personId: ravi, value: 2 },
+    ];
+    const add = async (body: Json) =>
+      check<{ id: string }>('addSharedEntry', await call('POST', `${group}/entries`, body)).id;
+    const dinnerId = await add({ ...dinner, split: { type: 'equal', personIds: [me, ravi] }, accountId: bank });
+    const changed = { ...dinner, split: { type: 'parts', parts }, accountId: null };
+    check('updateSharedEntry', await call('PUT', `/api/splitting/entries/${dinnerId}`, changed));
+    const tooMany = { type: 'parts', parts: [{ personId: me, value: 1001 }] };
+    expect((await call('POST', `${group}/entries`, { ...dinner, split: tooMany, accountId: null })).status).toBe(400);
+    const paid = await add({ date: today, amount: 10_000, fromId: ravi, toId: me, accountId: null });
+    const money = `/api/splitting/entries/${paid}/money`;
+    const income = {
+      type: 'income',
+      accountId: bank,
+      amount: 10_000,
+      date: today,
+      description: 'UPI',
+      category: 'Salary',
+    };
+    await call('POST', '/api/transactions', income);
+    const matches = check<Json[]>('listMoneyMatches', await call('GET', `/api/splitting/entries/${paid}/matches`));
+    expect(matches).toHaveLength(1);
+    // A wrong transaction is a mistake, and never "no account".
+    expect((await call('PUT', money, { transactionId: 'x' })).status).toBe(400);
+    check('recordOwnMoney', await call('PUT', money, { transactionId: matches[0]!.id }));
+    check('forgetOwnMoney', await call('DELETE', money));
+    check('recordOwnMoney', await call('PUT', money, {}));
+    const list = check<{ rows: Json[] }>('listSharedEntries', await call('GET', `${group}/entries?pageSize=5`));
+    expect(list.rows).toHaveLength(2);
+    expect(list.rows.find(row => row.id === paid)).toMatchObject({ money: 'done' });
+    const friends = check<Json[]>('listFriends', await call('GET', '/api/splitting/friends'));
+    expect(friends).toMatchObject([{ name: 'Ravi', balance: 50_000 }]);
+    const between = `/api/splitting/between?friend=${encodeURIComponent(friends[0]!.key as string)}`;
+    expect(check<{ rows: Json[] }>('listBetween', await call('GET', between)).rows).toHaveLength(2);
+    check('deleteSharedEntry', await call('DELETE', `/api/splitting/entries/${dinnerId}`));
+    check('restoreSharedEntry', await call('POST', `/api/splitting/entries/${dinnerId}/restore`));
+    expect(check('listGroups', await call('GET', '/api/splitting/groups'))).toMatchObject([{ balance: 50_000 }]);
+
+    const target = { spaceId: trip, role: 'editor' };
+    check('addInvite', await call('POST', '/api/invites', { target: { ...target, personId: ravi } }));
+    check('inviteContact', await call('POST', '/api/contacts/invite', { ...target, userId: friend.id }));
+    const [asked] = (await friend.call('GET', '/api/invitations')).body as Json[];
+    await friend.call('POST', `/api/invitations/${asked!.id as string}`, { accept: true });
+    check('removeMember', await call('DELETE', `/api/spaces/${trip}/members/${friend.id}`));
+    const { id: pair } = check<{ id: string }>('findGroupWith', await call('POST', '/api/splitting/with', people));
+    check('deleteGroup', await call('DELETE', `/api/splitting/groups/${pair}`));
+
+    const family = made((await call('POST', '/api/spaces', { name: 'Home', members: [] })).body);
+    const shop = { ...income, type: 'expense', category: 'Groceries', description: 'Shop' };
+    const shopId = made((await call('POST', '/api/transactions', shop)).body);
+    check('shareWithFamily', await call('PUT', `/api/transactions/${shopId}/family`, { familyId: family }));
+    check('takeBackFromFamily', await call('DELETE', `/api/transactions/${shopId}/family`));
+  });
+
+  it('connect people and share a family space as described', async () => {
+    const { call } = server.admin;
+    check('disconnect', await call('DELETE', `/api/contacts/${friend.id}`));
+    check('askToConnect', await call('POST', '/api/connections', { email: friend.email }));
+    const mine = check<Json[]>('listConnectionRequests', await call('GET', '/api/connections'));
+    expect(mine).toMatchObject([{ isMine: true, name: null }]);
+    check('takeBackConnection', await call('DELETE', `/api/connections/${mine[0]!.id as string}`));
+    await call('POST', '/api/connections', { email: friend.email });
+    const [asked] = check<Json[]>('listConnectionRequests', await friend.call('GET', '/api/connections'));
+    check('answerConnection', await friend.call('POST', `/api/connections/${asked!.id as string}`, { accept: true }));
+
+    const members = [{ userId: friend.id, role: 'viewer' }];
+    const { id: family } = check<{ id: string }>(
+      'addSpace',
+      await call('POST', '/api/spaces', { name: 'Us', members })
+    );
+    const [invited] = check<Json[]>('listInvitations', await friend.call('GET', '/api/invitations'));
+    expect(invited).toMatchObject({ spaceName: 'Us', kind: 'family' });
+    check('answerInvitation', await friend.call('POST', `/api/invitations/${invited!.id as string}`, { accept: true }));
+    const member = `/api/spaces/${family}/members/${friend.id}`;
+    check('changeMemberRole', await call('PATCH', member, { role: 'editor' }));
+    await call('DELETE', member);
+
+    const link = (await call('POST', '/api/invites', { target: { spaceId: family, role: 'viewer' } })).body as Json;
+    const token = (link.url as string).split('#')[1];
+    expect(check('checkLink', await friend.call('POST', '/api/links/check', { token }))).toMatchObject({
+      kind: 'invite',
+    });
+    check('acceptInvite', await friend.call('POST', '/api/links/accept', { token }));
+  });
+
+  it('hand over to family as described', async () => {
+    const { call } = server.admin;
+    const fields = { nominee: 'Ravi', papers: 'Blue folder' };
+    const note = { id: null, accountId: null, title: 'Locker', fields };
+    const { id } = check<{ id: string }>('saveHandoverNote', await call('PUT', '/api/handover/notes', note));
+    check('saveHandoverPlan', await call('PUT', '/api/handover/plan', { letter: 'Call Ravi.', showAmounts: true }));
+    const trustee = `/api/handover/trustees/${friend.id}`;
+    check('saveTrustee', await call('PUT', trustee, { waitDays: 7 }));
+    const mine = `/api/handover/from/${server.admin.id}`;
+    check('askForHandover', await friend.call('POST', `${mine}/ask`));
+    check('takeBackHandover', await friend.call('DELETE', `${mine}/ask`));
+    await friend.call('POST', `${mine}/ask`);
+    expect(check('getHandover', await call('GET', '/api/handover'))).toMatchObject({
+      trustees: [{ state: 'waiting' }],
+    });
+    check('answerHandover', await call('POST', `${trustee}/answer`, { allow: true }));
+    check('getHandover', await friend.call('GET', '/api/handover'));
+    const content = check<{ items: Json[] }>('readHandover', await friend.call('POST', `${mine}/read`));
+    expect(content.items).toContainEqual(expect.objectContaining({ noteId: id, name: 'Locker' }));
+    check('previewHandover', await call('POST', '/api/handover/preview'));
+    check('removeTrustee', await call('DELETE', trustee));
+    check('removeHandoverNote', await call('DELETE', `/api/handover/notes/${id}`));
+  });
 
   it('sign in and out as described, also with a code', async () => {
     const withCookies = async (cookie: string, path: string, body?: Json) => {

@@ -12,7 +12,9 @@ import 'package:richebutler/services/storage_service.dart';
 import 'package:richebutler/widgets/avatar.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
 import 'package:richebutler/widgets/filter_pill.dart';
+import 'package:richebutler/widgets/form_page.dart';
 import 'package:richebutler/widgets/money_input.dart';
+import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler/widgets/wealth_parts.dart';
 import 'package:richebutler_api/api.dart' show EntryType;
 
@@ -338,6 +340,90 @@ void main() {
     await _until(tester, find.textContaining(name));
   });
 
+  testWidgets('splits an expense with a new friend, and notes that they paid it back', (tester) async {
+    final friend = _newName();
+    Finder field(String key) => find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText));
+    await _connect(tester);
+    await _signIn(tester, _asha);
+    await _tap(tester, find.byType(OwnAvatar).hitTestable());
+    await _tap(tester, find.widgetWithText(ListTile, 'Splitting'));
+    await _until(tester, find.text('New group'));
+    await _tap(tester, find.text('Split an expense'));
+    await _until(tester, field('amount'));
+    await tester.enterText(field('amount'), '900');
+    await tester.enterText(field('description'), 'Lunch with $friend');
+    await _tap(tester, find.text('Choose a group or friends'));
+    await _until(tester, field('friend'));
+    await tester.enterText(field('friend'), friend);
+    await _tap(tester, find.byTooltip('Add').hitTestable());
+    await _tap(tester, find.widgetWithText(FilledButton, 'Done'));
+    await _bring(tester, find.text('Pays ₹450').last);
+    await _bring(tester, find.text('Choose a category'));
+    await _tap(tester, find.text('Choose a category'));
+    await _tap(tester, find.text('Groceries').hitTestable().last);
+    await _tap(tester, find.text('Save and split'));
+    await _until(tester, find.text('New group'));
+
+    await _bring(tester, find.text('Friends'));
+    await _tap(tester, find.text('Friends'));
+    final row = find.ancestor(of: find.text(friend), matching: find.byType(InkWell)).last;
+    await _bring(tester, row);
+    await _tap(tester, row);
+    await _until(tester, find.text('Lunch with $friend'));
+    await _tap(tester, find.text('Settle up').first);
+    await _tap(tester, find.text('Note payment'));
+    await _until(tester, find.text('All settled'));
+  });
+
+  testWidgets('makes a family space with a link to it, and writes down where the papers are', (tester) async {
+    final name = _newName();
+    Finder field(String key) => find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText));
+    await _connect(tester);
+    await _signIn(tester, _asha);
+    await _openSection(tester, 'People');
+    await _tap(tester, find.text('New family space'));
+    await tester.enterText(field('name'), name);
+    await _tap(tester, find.text('Create space'));
+    await _until(tester, find.text('Family and friends'));
+    await _bring(tester, find.text(name));
+    final family = find.widgetWithText(Section, name);
+    await _tap(tester, find.descendant(of: family, matching: find.text('Invite')));
+    await _bring(tester, find.text('Make a link'));
+    await _tap(tester, find.text('Make a link'));
+    await _bring(tester, find.textContaining('/join#'));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    // Nobody can leave a family without an owner.
+    await _bring(tester, find.descendant(of: family, matching: find.text('Leave')));
+    await _tap(tester, find.descendant(of: family, matching: find.text('Leave')));
+    await _tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text('Leave')));
+    await _until(tester, find.descendant(of: family, matching: find.byType(FailureLine)));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await _openSection(tester, 'Family handover');
+    await _until(tester, find.text('What they would see'));
+    await _bring(tester, find.text('Add something else'));
+    await _tap(tester, find.text('Add something else'));
+    await tester.enterText(field('name'), 'Locker $name');
+    await tester.enterText(field('papers'), 'Blue folder');
+    await _tap(tester, find.text('Save'));
+    await _bring(tester, find.text('Locker $name'));
+    for (var i = 0; i < 20 && find.text('What they would see').hitTestable().evaluate().isEmpty; i++) {
+      await tester.drag(find.byType(ListView).hitTestable().last, const Offset(0, 300));
+      await tester.pumpAndSettle();
+    }
+    await _tap(tester, find.text('What they would see'));
+    await _bring(tester, find.text('Locker $name'));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await _bring(tester, find.text('Locker $name'));
+    await _tap(tester, find.text('Locker $name'));
+    await _bring(tester, find.text('Delete'));
+    await _tap(tester, find.text('Delete'));
+    await _until(tester, find.text('Locker $name'), isGone: true);
+  });
+
   testWidgets('says what is wrong with an address or login', (tester) async {
     await tester.pumpWidget(richeButler());
     await _until(tester, find.text('Connect to your server'));
@@ -503,7 +589,6 @@ Future<void> _delete(WidgetTester tester, String name) async {
   await _until(tester, find.text(name), isGone: true);
 }
 
-/// A real server takes as long as it takes.
 /// Opens a page from the menu, which can be longer than the screen.
 Future<void> _openSection(WidgetTester tester, String name) async {
   await _tap(tester, find.byType(OwnAvatar));
@@ -523,6 +608,7 @@ Future<void> _bring(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+/// A real server takes as long as it takes.
 Future<void> _until(WidgetTester tester, Finder finder, {bool isGone = false}) async {
   for (var i = 0; i < 100; i++) {
     await tester.pump(const Duration(milliseconds: 100));

@@ -5,9 +5,12 @@ import 'package:richebutler/pages/bills_page.dart';
 import 'package:richebutler/pages/budgets_page.dart';
 import 'package:richebutler/pages/calendar_page.dart';
 import 'package:richebutler/pages/goals_page.dart';
+import 'package:richebutler/pages/handover_page.dart';
 import 'package:richebutler/pages/investments_page.dart';
 import 'package:richebutler/pages/loans_page.dart';
 import 'package:richebutler/pages/net_worth_page.dart';
+import 'package:richebutler/pages/people_page.dart';
+import 'package:richebutler/pages/splitting_page.dart';
 import 'package:richebutler_api/api.dart' show Me;
 
 /// A page that is opened from the menu.
@@ -18,6 +21,13 @@ typedef AppSection = ({String label, IconData icon, int tint, WidgetBuilder page
 List<(String, List<AppSection>)> sectionsOf(Texts texts, Me me) {
   bool isOn(String feature) => me.features[feature] ?? false;
   return [
+    (
+      texts.money,
+      <AppSection>[
+        if (isOn('splitting'))
+          (label: texts.splitting, icon: LucideIcons.split, tint: 1, page: (_) => const SplittingPage()),
+      ],
+    ),
     (
       texts.plan,
       <AppSection>[
@@ -37,6 +47,14 @@ List<(String, List<AppSection>)> sectionsOf(Texts texts, Me me) {
           (label: texts.investments, icon: LucideIcons.trendingUp, tint: 3, page: (_) => const InvestmentsPage()),
           (label: texts.worthLoans, icon: LucideIcons.handCoins, tint: 4, page: (_) => const LoansPage()),
         ],
+      ],
+    ),
+    (
+      texts.familyAndFriends,
+      <AppSection>[
+        (label: texts.people, icon: LucideIcons.users, tint: 2, page: (_) => const PeoplePage()),
+        if (isOn('handover'))
+          (label: texts.handover, icon: LucideIcons.fileHeart, tint: 5, page: (_) => const HandoverPage()),
       ],
     ),
   ].where((group) => group.$2.isNotEmpty).toList();

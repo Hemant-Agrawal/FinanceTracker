@@ -338,6 +338,7 @@ class WordField extends StatelessWidget {
     this.maxLength = 80,
     this.keyboard,
     this.isPrivate = false,
+    this.lines = 1,
     super.key,
   });
 
@@ -351,6 +352,9 @@ class WordField extends StatelessWidget {
   /// For numbers of cards and the like, which a keyboard must neither change nor learn.
   final bool isPrivate;
 
+  /// How many lines there is room for at first. With more than one, it grows with what is typed.
+  final int lines;
+
   @override
   Widget build(BuildContext context) => MergeSemantics(
     child: Column(
@@ -361,6 +365,8 @@ class WordField extends StatelessWidget {
         TextField(
           controller: controller,
           maxLength: maxLength,
+          minLines: lines,
+          maxLines: lines == 1 ? 1 : null,
           keyboardType: keyboard,
           autocorrect: !isPrivate,
           enableSuggestions: !isPrivate,

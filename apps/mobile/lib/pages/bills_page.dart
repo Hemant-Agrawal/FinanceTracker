@@ -21,33 +21,6 @@ import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler/widgets/section_page.dart';
 import 'package:richebutler_api/api.dart' show Bill, PaymentStatus, SpaceRole;
 
-/// Says what was done, with the way back while it can be seen.
-void showUndo(
-  ScaffoldMessengerState messenger,
-  Changes changes,
-  Texts texts,
-  String text,
-  Future<void> Function(PlanningService service) undo,
-) => messenger
-  ..clearSnackBars()
-  ..showSnackBar(
-    SnackBar(
-      content: Text(text),
-      duration: const Duration(seconds: 8),
-      persist: false,
-      action: SnackBarAction(
-        label: texts.undo,
-        onPressed: () async {
-          try {
-            await changes.planning(undo);
-          } on Exception catch (failure) {
-            messenger.showSnackBar(SnackBar(content: Text(failureText(texts, failure))));
-          }
-        },
-      ),
-    ),
-  );
-
 /// What has to be paid, and what is expected to come in.
 class BillsPage extends ConsumerWidget {
   const BillsPage({super.key});
@@ -215,7 +188,7 @@ class _BillDetailsState extends ConsumerState<BillDetails> with Sending {
     final navigator = Navigator.of(context);
     if (!await send(() => changes.planning(change)) || !mounted) return;
     navigator.pop();
-    if (text != null && undo != null) showUndo(messenger, changes, texts, text, undo);
+    if (text != null && undo != null) showUndo(messenger, texts, text, () => changes.planning(undo));
   }
 
   @override
