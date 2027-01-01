@@ -71,6 +71,12 @@
     },
     {
       "name": "Mail"
+    },
+    {
+      "name": "Person"
+    },
+    {
+      "name": "Assistants"
     }
   ],
   "paths": {
@@ -9499,6 +9505,1187 @@
           }
         }
       }
+    },
+    "/api/notifications": {
+      "get": {
+        "operationId": "listNotifications",
+        "tags": ["Person"],
+        "summary": "What happened, the newest first",
+        "parameters": [
+          {
+            "name": "unread",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Counted from 1.",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "format": "int64"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/notifications/unread": {
+      "get": {
+        "operationId": "countUnread",
+        "tags": ["Person"],
+        "summary": "How many notifications are unread",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Counted"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/notifications/read-all": {
+      "post": {
+        "operationId": "readAllNotifications",
+        "tags": ["Person"],
+        "summary": "Mark everything as read",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/notifications/{id}": {
+      "patch": {
+        "operationId": "markNotification",
+        "tags": ["Person"],
+        "summary": "Mark one as read or unread",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/notifications/muted": {
+      "put": {
+        "operationId": "muteNotifications",
+        "tags": ["Person"],
+        "summary": "Choose the kinds that are not sent",
+        "description": "Messages about the login always come.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MutedInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/me/reminders": {
+      "put": {
+        "operationId": "setReminders",
+        "tags": ["Person"],
+        "summary": "When the daily summary comes, and whether also by email",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReminderInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/history": {
+      "get": {
+        "operationId": "listChanges",
+        "tags": ["Person"],
+        "summary": "Who changed what, the newest first",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Counted from 1.",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "format": "int64"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "format": "int64"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "format": "int64"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "",
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "searchActions",
+            "in": "query",
+            "required": false,
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z_.]{1,40}$"
+              }
+            }
+          },
+          {
+            "name": "area",
+            "in": "query",
+            "required": false,
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z_]{1,20}$"
+              }
+            }
+          },
+          {
+            "name": "via",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ChangedVia"
+                }
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First day to include, as YYYY-MM-DD.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "A moment, as an ISO date and time in UTC."
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "A moment, as an ISO date and time in UTC."
+            }
+          },
+          {
+            "name": "space",
+            "in": "query",
+            "description": "`all`, or the id of a space.",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "type": "string"
+            }
+          },
+          {
+            "name": "subject",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "entries",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/assistants": {
+      "get": {
+        "operationId": "listAssistants",
+        "tags": ["Assistants"],
+        "summary": "AI assistants that may use this login",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AiConnection"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      },
+      "post": {
+        "operationId": "connectAssistant",
+        "tags": ["Assistants"],
+        "summary": "Make a key for an assistant",
+        "description": "The key is shown only once.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiConnectionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewAiConnection"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/assistants/{id}": {
+      "delete": {
+        "operationId": "disconnectAssistant",
+        "tags": ["Assistants"],
+        "summary": "Take its access away",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/assistants/requests": {
+      "get": {
+        "operationId": "listAiRequests",
+        "tags": ["Assistants"],
+        "summary": "What assistants want to change, and did in the last 30 days",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AiRequest"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/assistants/waiting": {
+      "get": {
+        "operationId": "countAiRequests",
+        "tags": ["Assistants"],
+        "summary": "How many of them wait for this person",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Counted"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/assistants/requests/{id}/decide": {
+      "post": {
+        "operationId": "decideAiRequest",
+        "tags": ["Assistants"],
+        "summary": "Approve it or turn it down",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/assistants/requests/{id}/undo": {
+      "post": {
+        "operationId": "undoAiRequest",
+        "tags": ["Assistants"],
+        "summary": "Take back what it did",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/api-keys": {
+      "get": {
+        "operationId": "listApiKeys",
+        "tags": ["Assistants"],
+        "summary": "Keys for own programs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApiKey"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      },
+      "post": {
+        "operationId": "addApiKey",
+        "tags": ["Assistants"],
+        "summary": "Make a key for a program",
+        "description": "The key is shown only once.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiKeyInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewApiKey"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/api-keys/{id}": {
+      "delete": {
+        "operationId": "removeApiKey",
+        "tags": ["Assistants"],
+        "summary": "Refuse a key from now on",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/auth/list-sessions": {
+      "get": {
+        "operationId": "listLogins",
+        "tags": ["Login"],
+        "summary": "Where this person is logged in",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LoginSession"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          }
+        }
+      }
+    },
+    "/api/auth/revoke-other-sessions": {
+      "post": {
+        "operationId": "endOtherLogins",
+        "tags": ["Login"],
+        "summary": "Log out every other device",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/auth/change-password": {
+      "post": {
+        "operationId": "changePassword",
+        "tags": ["Login"],
+        "summary": "Choose a new password",
+        "description": "The cookie in the answer replaces the one before.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyTries"
+          }
+        }
+      }
+    },
+    "/api/auth/two-factor/enable": {
+      "post": {
+        "operationId": "startTwoFactor",
+        "tags": ["Login"],
+        "summary": "Make a key for an authenticator app",
+        "description": "Codes are asked for once a first one was sent to `verifyTwoFactorCode`.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnPassword"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorSetup"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyTries"
+          }
+        }
+      }
+    },
+    "/api/auth/two-factor/generate-backup-codes": {
+      "post": {
+        "operationId": "newBackupCodes",
+        "tags": ["Login"],
+        "summary": "Make new backup codes. The old ones stop working",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnPassword"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupCodes"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyTries"
+          }
+        }
+      }
+    },
+    "/api/auth/two-factor/disable": {
+      "post": {
+        "operationId": "stopTwoFactor",
+        "tags": ["Login"],
+        "summary": "Ask for no code any more",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnPassword"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyTries"
+          }
+        }
+      }
+    },
+    "/api/auth/passkey/list-user-passkeys": {
+      "get": {
+        "operationId": "listPasskeys",
+        "tags": ["Login"],
+        "summary": "Passkeys that can log in",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Passkey"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          }
+        }
+      }
+    },
+    "/api/auth/passkey/delete-passkey": {
+      "post": {
+        "operationId": "removePasskey",
+        "tags": ["Login"],
+        "summary": "Refuse a passkey from now on",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyRemoval"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyTries"
+          }
+        }
+      }
+    },
+    "/api/me/profile": {
+      "put": {
+        "operationId": "saveProfile",
+        "tags": ["Person"],
+        "summary": "Change the name, country and currency",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/me/picture": {
+      "put": {
+        "operationId": "setPicture",
+        "tags": ["Person"],
+        "summary": "Show a picture next to the name",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removePicture",
+        "tags": ["Person"],
+        "summary": "Show the first letters of the name again",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/pictures": {
+      "get": {
+        "operationId": "listPictures",
+        "tags": ["Person"],
+        "summary": "People with a picture, of those this person may see",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PersonPicture"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/export/transactions.csv": {
+      "get": {
+        "operationId": "exportTransactions",
+        "tags": ["Person"],
+        "summary": "All transactions as a table",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/export/everything.json": {
+      "get": {
+        "operationId": "exportEverything",
+        "tags": ["Person"],
+        "summary": "Everything but cards and bank details, as one file",
+        "parameters": [
+          {
+            "name": "today",
+            "in": "query",
+            "description": "The day it is where the person is, as YYYY-MM-DD.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -9745,6 +10932,87 @@
         "type": "string",
         "enum": ["user", "ai", "import", "message"]
       },
+      "AiAccess": {
+        "type": "string",
+        "enum": ["read", "propose", "mixed"]
+      },
+      "AiChange": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "before": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiValue"
+              }
+            ]
+          },
+          "after": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiValue"
+              }
+            ]
+          }
+        },
+        "required": ["label"]
+      },
+      "AiConnection": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "access": {
+            "$ref": "#/components/schemas/AiAccess"
+          },
+          "spaces": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Their names."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          },
+          "lastUsedAt": {
+            "nullable": true,
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          }
+        },
+        "required": ["id", "name", "access", "spaces", "createdAt", "lastUsedAt"]
+      },
+      "AiConnectionInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "access": {
+            "$ref": "#/components/schemas/AiAccess"
+          },
+          "spaceIds": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": ["name", "access", "spaceIds"]
+      },
       "AiReader": {
         "type": "object",
         "properties": {
@@ -9762,6 +11030,87 @@
         },
         "required": ["model", "host", "isLocal"]
       },
+      "AiRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiChange"
+            }
+          },
+          "note": {
+            "nullable": true,
+            "description": "Why it waits instead of being done directly.",
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "description": "What the assistant says about it. Nobody checked that.",
+            "type": "string"
+          },
+          "connection": {
+            "type": "string"
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "spaceName": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AiRequestStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          },
+          "canDecide": {
+            "type": "boolean"
+          },
+          "canUndo": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "changes",
+          "note",
+          "reason",
+          "connection",
+          "requestedBy",
+          "spaceName",
+          "status",
+          "createdAt",
+          "canDecide",
+          "canUndo"
+        ]
+      },
+      "AiRequestStatus": {
+        "type": "string",
+        "enum": ["pending", "done", "approved", "rejected", "undone"]
+      },
+      "AiValue": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "description": "Either words or an amount."
+      },
       "AnswerInput": {
         "type": "object",
         "properties": {
@@ -9770,6 +11119,10 @@
           }
         },
         "required": ["accept"]
+      },
+      "ApiAccess": {
+        "type": "string",
+        "enum": ["read", "write"]
       },
       "ApiError": {
         "type": "object",
@@ -9780,6 +11133,60 @@
           }
         },
         "required": ["message"]
+      },
+      "ApiKey": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "access": {
+            "$ref": "#/components/schemas/ApiAccess"
+          },
+          "spaces": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Their names."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          },
+          "lastUsedAt": {
+            "nullable": true,
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          }
+        },
+        "required": ["id", "name", "access", "spaces", "createdAt", "lastUsedAt"]
+      },
+      "ApiKeyInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "access": {
+            "$ref": "#/components/schemas/ApiAccess"
+          },
+          "spaceIds": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": ["name", "access", "spaceIds"]
       },
       "Asset": {
         "type": "object",
@@ -10117,6 +11524,18 @@
           }
         },
         "required": ["id", "name", "type", "size", "createdAt"]
+      },
+      "BackupCodes": {
+        "type": "object",
+        "properties": {
+          "backupCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["backupCodes"]
       },
       "BankCheck": {
         "type": "object",
@@ -11488,6 +12907,29 @@
         },
         "required": ["expense", "income"]
       },
+      "Change": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "from": {
+            "description": "A text, a number, yes or no, a list of texts or numbers, or nothing."
+          },
+          "to": {
+            "description": "A text, a number, yes or no, a list of texts or numbers, or nothing."
+          },
+          "currency": {
+            "description": "Of an amount. Missing for rupees.",
+            "type": "string"
+          }
+        },
+        "required": ["field", "from", "to"]
+      },
+      "ChangedVia": {
+        "type": "string",
+        "enum": ["app", "ai", "api", "cli"]
+      },
       "ChartRange": {
         "type": "string",
         "enum": ["1d", "1w", "1m", "6m", "1y", "5y", "all"]
@@ -12146,6 +13588,15 @@
           }
         },
         "required": ["from", "to", "amount"]
+      },
+      "DecisionInput": {
+        "type": "object",
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          }
+        },
+        "required": ["approve"]
       },
       "DematAccount": {
         "type": "object",
@@ -13502,6 +14953,77 @@
         },
         "required": ["waitDays"]
       },
+      "HistoryItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "at": {
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          },
+          "via": {
+            "$ref": "#/components/schemas/ChangedVia"
+          },
+          "who": {
+            "nullable": true,
+            "description": "Empty for what the server did by itself.",
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "description": "Such as `bill.update`."
+          },
+          "spaceName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "nullable": true,
+            "description": "What it was called then. Empty for what has no name.",
+            "type": "string"
+          },
+          "count": {
+            "nullable": true,
+            "description": "How many at once, for an import.",
+            "type": "integer",
+            "format": "int64"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Change"
+            }
+          }
+        },
+        "required": ["id", "at", "via", "who", "action", "spaceName", "name", "count", "changes"]
+      },
+      "HistoryPage": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryItem"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pageCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": ["rows", "total", "page", "pageCount"]
+      },
       "Holding": {
         "type": "object",
         "properties": {
@@ -14314,6 +15836,15 @@
         },
         "required": ["date", "balance"]
       },
+      "LoginSession": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": ["id"]
+      },
       "MailedStatement": {
         "type": "object",
         "properties": {
@@ -14540,6 +16071,19 @@
         },
         "required": ["id", "date", "description", "account", "amount"]
       },
+      "MutedInput": {
+        "type": "object",
+        "properties": {
+          "muted": {
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationCategory"
+            }
+          }
+        },
+        "required": ["muted"]
+      },
       "NameInput": {
         "type": "object",
         "properties": {
@@ -14702,6 +16246,40 @@
       "NewAccountKind": {
         "type": "string",
         "enum": ["bank", "cash", "card", "investment", "other"]
+      },
+      "NewAiConnection": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string",
+            "description": "Shown once."
+          },
+          "url": {
+            "type": "string",
+            "description": "Where assistants connect to."
+          }
+        },
+        "required": ["id", "token", "url"]
+      },
+      "NewApiKey": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string",
+            "description": "Shown once."
+          },
+          "url": {
+            "type": "string",
+            "description": "What every address starts with."
+          }
+        },
+        "required": ["id", "token", "url"]
       },
       "NewGoalInput": {
         "type": "object",
@@ -14910,9 +16488,65 @@
         "type": "string",
         "enum": ["bank", "cash", "card", "other"]
       },
+      "Notification": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/NotificationCategory"
+          },
+          "title": {
+            "type": "string",
+            "description": "In English, as everything the server writes itself."
+          },
+          "body": {
+            "nullable": true,
+            "type": "string"
+          },
+          "link": {
+            "nullable": true,
+            "description": "The page on the website with more about it.",
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          },
+          "read": {
+            "type": "boolean"
+          }
+        },
+        "required": ["id", "category", "title", "body", "link", "createdAt", "read"]
+      },
       "NotificationCategory": {
         "type": "string",
         "enum": ["security", "people", "backup", "bills", "approvals", "updates"]
+      },
+      "NotificationPage": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notification"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pageCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": ["rows", "total", "page", "pageCount"]
       },
       "OpenedPassword": {
         "type": "object",
@@ -14944,6 +16578,62 @@
       "OwnMoneyState": {
         "type": "string",
         "enum": ["none", "todo", "done"]
+      },
+      "OwnPassword": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "Asked again, so an unlocked phone is not enough."
+          }
+        },
+        "required": ["password"]
+      },
+      "Passkey": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          }
+        },
+        "required": ["id", "createdAt"]
+      },
+      "PasskeyRemoval": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "password"]
+      },
+      "PasswordChange": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string",
+            "description": "At least 10 characters."
+          },
+          "revokeOtherSessions": {
+            "type": "boolean",
+            "description": "Logs out every other device."
+          }
+        },
+        "required": ["currentPassword", "newPassword", "revokeOtherSessions"]
       },
       "PastHoldingImport": {
         "type": "object",
@@ -15023,6 +16713,22 @@
           }
         },
         "required": ["toAccountId", "amount"]
+      },
+      "PersonPicture": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string",
+            "description": "Changes with the picture."
+          }
+        },
+        "required": ["userId", "name", "version"]
       },
       "PictureInput": {
         "type": "object",
@@ -15253,6 +16959,26 @@
         },
         "required": ["date", "prices"]
       },
+      "ProfileInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "country": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "required": ["name", "country", "currency"]
+      },
       "PurchaseCheck": {
         "type": "object",
         "properties": {
@@ -15331,6 +17057,15 @@
           }
         },
         "required": ["rate", "date"]
+      },
+      "ReadInput": {
+        "type": "object",
+        "properties": {
+          "read": {
+            "type": "boolean"
+          }
+        },
+        "required": ["read"]
       },
       "ReadPartInput": {
         "type": "object",
@@ -15464,6 +17199,28 @@
           }
         },
         "required": ["id", "description", "date", "amount"]
+      },
+      "ReminderInput": {
+        "type": "object",
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "hour": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23,
+            "format": "int64"
+          },
+          "email": {
+            "type": "boolean"
+          },
+          "showAmounts": {
+            "type": "boolean"
+          }
+        },
+        "required": ["timezone", "hour", "email", "showAmounts"]
       },
       "ReminderSettings": {
         "type": "object",
@@ -17796,6 +19553,23 @@
           }
         },
         "required": ["code"]
+      },
+      "TwoFactorSetup": {
+        "type": "object",
+        "properties": {
+          "totpURI": {
+            "type": "string",
+            "description": "An address that opens an authenticator app. The key is in it as `secret`."
+          },
+          "backupCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Each lets this person in once. Shown only now."
+          }
+        },
+        "required": ["totpURI", "backupCodes"]
       },
       "UsualSpending": {
         "type": "object",

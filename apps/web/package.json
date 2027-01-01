@@ -10,6 +10,7 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "reader": "tsx dev/phone-reader.ts",
+    "words": "tsx dev/server-words.ts",
     "test": "vitest run"
   },
   "dependencies": {

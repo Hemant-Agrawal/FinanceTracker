@@ -5024,5 +5024,352 @@
   "spendingWord": "Spending",
   "myPhone": "My phone",
   "messagesWait": "New payments wait under To check. The first time, it asks which account the last digits belong to.",
-  "ruleName": "Call it (optional)"
+  "ruleName": "Call it (optional)",
+  "loginAndSecurity": "Login and security",
+  "notifications": "Notifications",
+  "yourLogin": "Your login",
+  "serverAdmin": "Server admin",
+  "memberWord": "Member",
+  "alsoLoggedIn": "Also logged in on {others} other {word}.",
+  "@alsoLoggedIn": {
+    "placeholders": {
+      "others": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceWord": "device",
+  "devicesWord": "devices",
+  "onlyHere": "Logged in on this device only.",
+  "logOutOthers": "Log out others",
+  "currentPassword": "Current password",
+  "newPassword": "New password",
+  "atLeastTen": "At least 10 characters.",
+  "passwordChanged": "Password changed. Other devices were logged out.",
+  "changePassword": "Change password",
+  "csvText": "A CSV table for Excel, Numbers or Google Sheets.",
+  "jsonText": "A JSON file with accounts, transactions, bills, budgets, investments, goals and splits.",
+  "yourData": "Your data",
+  "downloadNamed": "Download {label}",
+  "@downloadNamed": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadWord": "Download",
+  "apiKeys": "API keys",
+  "dataText": "In the files, family spaces you belong to are included. Cards and bank details are left out, because these files are not encrypted. Keep them somewhere safe.",
+  "muteBills": "Bills, SIPs and deposits",
+  "muteBillsText": "Payments that need you, and deposits that mature.",
+  "aiAssistants": "AI assistants",
+  "muteAiText": "An assistant is waiting for your approval.",
+  "muteUpdates": "New versions",
+  "muteUpdatesText": "A newer version of this app is out. Only admins get this.",
+  "mutePeople": "People",
+  "mutePeopleText": "Someone joins or leaves, or your role changes.",
+  "securityAlways": "Security messages about your login are always on.",
+  "paymentReminders": "Payment reminders",
+  "summaryAt": "Send my daily summary at",
+  "offUnder": "Turned off under Notifications.",
+  "zoneText": "{timezone} time. No message when nothing is due.",
+  "@zoneText": {
+    "placeholders": {
+      "timezone": {
+        "type": "String"
+      }
+    }
+  },
+  "useZone": "Use this device’s timezone, {device}",
+  "@useZone": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "alsoEmail": "Also by email",
+  "alsoEmailText": "To {email}, if email is set up on this server.",
+  "@alsoEmailText": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "emailAmounts": "Show amounts in emails",
+  "emailAmountsText": "Off keeps them out of inboxes and lock screens.",
+  "profile": "Profile",
+  "nameSeen": "Your family and friends see it.",
+  "signInWithIt": "You sign in with it.",
+  "country": "Country",
+  "notChosen": "Not chosen",
+  "currencyText": "Your totals are also shown in it, by the newest daily rate. Everything is kept in rupees.",
+  "noDailyRate": "no daily rate",
+  "saved": "Saved.",
+  "changePicture": "Change picture",
+  "addPicture": "Add a picture",
+  "pictureText": "Only people who share a space or a group with you see it. It is made small before it is sent.",
+  "passkeys": "Passkeys",
+  "addedOn": "Added {createdAt}",
+  "@addedOn": {
+    "placeholders": {
+      "createdAt": {
+        "type": "String"
+      }
+    }
+  },
+  "passkeyWord": "Passkey",
+  "yourPassword": "Your password",
+  "passkeyRemoveText": "It can no longer log in here. Your device may still show it until you delete it there too.",
+  "twoFactorTurnOn": "Turn on two-factor codes",
+  "newBackupCodes": "New backup codes",
+  "twoFactorTurnOff": "Turn off two-factor codes",
+  "twoFactorCodes": "Two-factor codes",
+  "onWord": "On",
+  "offWord": "Off",
+  "twoFactorOnText": "Logging in also needs a code from your authenticator app.",
+  "twoFactorAdminText": "You run this server, so a stolen password would be worst for you. Ask for a code from your phone too.",
+  "twoFactorOffText": "Asks for a code from your phone too, so a stolen password is not enough.",
+  "turnOff": "Turn off",
+  "turnOn": "Turn on",
+  "needAuthenticator": "You need an authenticator app on your phone, such as Aegis, 2FAS or Google Authenticator.",
+  "codeFromApp": "Code from the app",
+  "saveTheseNow": "Save these now.",
+  "keepAway": "Keep them away from this device, for example printed or in a password manager.",
+  "savedThem": "I saved them",
+  "makeNewCodes": "Make new codes",
+  "oldCodesStop": "The old backup codes stop working.",
+  "passwordEnough": "Your password alone is then enough to log in.",
+  "unreadWord": "Unread",
+  "markAllRead": "Mark all as read",
+  "upToDate": "You are up to date",
+  "nothingUnread": "There is nothing unread.",
+  "noNotifications": "No notifications yet",
+  "noNotificationsText": "Messages about your login, your spaces and this server appear here.",
+  "openWord": "Open",
+  "markUnread": "Mark unread",
+  "markRead": "Mark read",
+  "unreadPrefix": "Unread:",
+  "areaBills": "Bills and budgets",
+  "areaInvestments": "Investments and loans",
+  "areaCategories": "Categories and rules",
+  "areaLogin": "Login and access",
+  "history": "History",
+  "historyText": "Every change with who made it, when, and how it was before. Nobody can edit or delete these lines.",
+  "searchHistory": "Search what changed, a name or a person",
+  "byAi": "By AI assistants",
+  "oneChange": "1 change",
+  "manyChanges": "{total} changes",
+  "@manyChanges": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingFound": "Nothing found",
+  "nothingHere": "Nothing here yet",
+  "historyEmpty": "Every change is written down here, with who made it and when.",
+  "viaAi": "through an AI assistant",
+  "viaApi": "through an API key",
+  "viaCli": "on the server itself",
+  "theServer": "The server",
+  "allSpending": "All spending",
+  "changedWord": "Changed",
+  "changedTo": "changed to",
+  "historyOf": "History of {name}",
+  "@historyOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "aiRead": "Only look",
+  "aiReadText": "Answers questions about your money. Cannot change anything.",
+  "aiPropose": "Ask before every change",
+  "aiProposeText": "Each change waits here until you approve it.",
+  "aiMixed": "Do small things directly",
+  "aiMixedText": "Adds single transactions and changes names or categories in your private space. You can undo them. Everything else waits for you.",
+  "waitingForYou": "Waiting for you",
+  "nothingWaiting": "Nothing is waiting",
+  "nothingWaitingText": "Changes that need your approval show up here.",
+  "noAssistant": "No assistant connected",
+  "noAssistantText": "Connect Claude to ask about your spending, or to write down what you spent by telling it.",
+  "connectAssistant": "Connect an assistant",
+  "disconnectAssistantAsk": "Disconnect {name}? It loses access now, and what it is waiting for is turned down.",
+  "@disconnectAssistantAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accessLine": "{label}. Sees {join}. {word}",
+  "@accessLine": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "join": {
+        "type": "String"
+      },
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "noSpaceLeft": "no space any more",
+  "lastUsed": "Last used {lastUsedAt}.",
+  "@lastUsed": {
+    "placeholders": {
+      "lastUsedAt": {
+        "type": "String"
+      }
+    }
+  },
+  "notUsed": "Not used yet.",
+  "mayDo": "What it may do",
+  "maySee": "What it may see",
+  "aiCompany": "What the assistant reads is sent to the company that runs it, such as Anthropic for Claude. This app cannot control what happens to it there.",
+  "createConnection": "Create connection",
+  "copyAccessKey": "Copy these now. The access key is not shown again.",
+  "mcpUrl": "The MCP server URL of this app.",
+  "accessKey": "Access key",
+  "accessKeyText": "The value of the authorization header, including the word Bearer.",
+  "inClaudeApp": "In the Claude app",
+  "claudeStep1": "Open Settings, then Connectors, and add a custom connector.",
+  "claudeStep2": "Paste the address. If asked how to sign in, choose no sign-in.",
+  "claudeStep3": "Under request headers, choose authorization and paste the access key.",
+  "claudeNeedsHttps": "Claude on the web and phone connects over the internet, so this server first needs a public https address. Claude Code on this computer works without one.",
+  "inClaudeCode": "In Claude Code",
+  "runInTerminal": "Run this in a terminal.",
+  "statusApproved": "Approved",
+  "statusRejected": "Turned down",
+  "statusUndone": "Undone",
+  "requestedLine": "{connection} for {requestedBy}, {spaceName}, {createdAt}",
+  "@requestedLine": {
+    "placeholders": {
+      "connection": {
+        "type": "String"
+      },
+      "requestedBy": {
+        "type": "String"
+      },
+      "spaceName": {
+        "type": "String"
+      },
+      "createdAt": {
+        "type": "String"
+      }
+    }
+  },
+  "turnDown": "Turn down",
+  "turnDownNamed": "Turn down: {title}",
+  "@turnDownNamed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "showAllFirst": "Show all {count} first",
+  "@showAllFirst": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "approve": "Approve",
+  "approveNamed": "Approve: {title}",
+  "@approveNamed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "undoNamed": "Undo: {title}",
+  "@undoNamed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "becomes": "becomes",
+  "andHidden": "And {hidden} more.",
+  "@andHidden": {
+    "placeholders": {
+      "hidden": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantSays": "{connection} says: “{reason}”",
+  "@assistantSays": {
+    "placeholders": {
+      "connection": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "apiRead": "Only read",
+  "apiWrite": "Read, and change transactions",
+  "newKey": "New key",
+  "apiKeysText": "For your own scripts and tools, such as a spreadsheet or home automation. A key works only in the spaces you choose, and never opens cards, logins or settings. AI assistants are connected on their own page.",
+  "keysWord": "Keys",
+  "noKey": "No key yet",
+  "noKeyText": "Make one for each program, so you can remove a single one later.",
+  "removeKeyAsk": "Remove {name}? Whatever uses it stops working now.",
+  "@removeKeyAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "suchAsHome": "Such as Home Assistant",
+  "whereWord": "Where",
+  "changesAtOnce": "Its changes happen at once, without asking you first.",
+  "createKey": "Create key",
+  "copyKeyNow": "Copy the key now. It is not shown again.",
+  "keyWord": "Key",
+  "keyGoes": "Goes into the Authorization header, after the word Bearer.",
+  "apiStarts": "Every address of the API starts with this.",
+  "tryIt": "To try it",
+  "whatIsNew": "What is new",
+  "guideWord": "Guide",
+  "reportProblem": "Report a problem",
+  "sourceCode": "Source code",
+  "moreAbout": "More about it",
+  "codesOnce": "They are shown only once. If you lose your phone, each of them lets you in one time.",
+  "whoHasIt": "Anyone who has it can do what you just allowed.",
+  "openAuthenticator": "Open my authenticator app",
+  "noAuthenticator": "No app on this phone took it. Add an entry by hand with the key below.",
+  "authenticatorHere": "Add this login to your authenticator app. Then type the code it shows.",
+  "authenticatorKey": "Key for your authenticator app",
+  "passkeysInBrowser": "Passkeys log you in on the website with your finger, face or screen lock. Add one there. This app logs in with your password.",
+  "countryText": "Decides how the website writes dates.",
+  "apiDescribed": "Everything a program can ask for, in the OpenAPI format",
+  "passwordShort": "The new password needs at least 10 characters.",
+  "passwordWrong": "That password is not right.",
+  "chooseSpaceAtLeast": "Choose at least one space.",
+  "openItemNamed": "Open: {title}",
+  "@openItemNamed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
 }
