@@ -456,6 +456,59 @@
             "$ref": "#/components/responses/Missing"
           }
         }
+      },
+      "post": {
+        "operationId": "addCategory",
+        "tags": ["Spaces"],
+        "summary": "Add a category to a space",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Added"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
       }
     },
     "/api/accounts": {
@@ -8985,6 +9038,467 @@
           }
         }
       }
+    },
+    "/api/spaces/{id}/categories/{categoryId}": {
+      "patch": {
+        "operationId": "changeCategory",
+        "tags": ["Spaces"],
+        "summary": "Rename one, give it another picture, or hide it",
+        "description": "Only what is sent changes. A new name also shows on older transactions.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryChangeInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeCategory",
+        "tags": ["Spaces"],
+        "summary": "Delete one that was never used",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/tags/{id}": {
+      "patch": {
+        "operationId": "renameTag",
+        "tags": ["Transactions"],
+        "summary": "Rename a tag",
+        "description": "With the name of another tag, the two become one.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeTag",
+        "tags": ["Transactions"],
+        "summary": "Take a tag off everything that has it",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/rules": {
+      "get": {
+        "operationId": "listRules",
+        "tags": ["Review"],
+        "summary": "What always goes into the same category",
+        "parameters": [
+          {
+            "name": "space",
+            "in": "query",
+            "description": "`all`, or the id of a space.",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Rule"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "post": {
+        "operationId": "addRule",
+        "tags": ["Review"],
+        "summary": "Add a rule",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Added"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/rules/{id}": {
+      "delete": {
+        "operationId": "removeRule",
+        "tags": ["Review"],
+        "summary": "Delete a rule. What it sorted stays",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/rules/{id}/apply": {
+      "post": {
+        "operationId": "applyRule",
+        "tags": ["Review"],
+        "summary": "Sort older transactions by a rule",
+        "description": "With `trial`, it only says how many would change.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrialInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Counted"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/message-keys": {
+      "get": {
+        "operationId": "listMessageKeys",
+        "tags": ["Review"],
+        "summary": "Phones that pass on the messages of a bank",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MessageKey"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      },
+      "post": {
+        "operationId": "addMessageKey",
+        "tags": ["Review"],
+        "summary": "Make a key for a phone",
+        "description": "The key is shown only once.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageKeyInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewMessageKey"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/message-keys/{id}": {
+      "delete": {
+        "operationId": "removeMessageKey",
+        "tags": ["Review"],
+        "summary": "Refuse the messages of a phone from now on",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -10914,6 +11428,43 @@
           }
         },
         "required": ["id", "kind", "name", "hidden", "icon", "standardName", "isFallback"]
+      },
+      "CategoryChangeInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "icon": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^[a-z]{1,20}$"
+          }
+        }
+      },
+      "CategoryInput": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/CategoryKind"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "icon": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^[a-z]{1,20}$"
+          }
+        },
+        "required": ["kind", "name"]
       },
       "CategoryKind": {
         "type": "string",
@@ -13896,6 +14447,38 @@
         "type": "string",
         "enum": ["sender", "repeat", "large"]
       },
+      "MessageKey": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          },
+          "lastUsedAt": {
+            "nullable": true,
+            "type": "string",
+            "description": "A moment, as an ISO date and time in UTC."
+          }
+        },
+        "required": ["id", "name", "createdAt", "lastUsedAt"]
+      },
+      "MessageKeyInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "required": ["name"]
+      },
       "Milestone": {
         "type": "object",
         "properties": {
@@ -14168,6 +14751,23 @@
           }
         },
         "required": ["userId", "role"]
+      },
+      "NewMessageKey": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string",
+            "description": "Shown once."
+          },
+          "url": {
+            "type": "string",
+            "description": "Where the phone sends messages to."
+          }
+        },
+        "required": ["id", "token", "url"]
       },
       "NewSpaceInput": {
         "type": "object",
@@ -15446,6 +16046,61 @@
         },
         "required": ["role"]
       },
+      "Rule": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "spaceId": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CategoryKind"
+          },
+          "text": {
+            "type": "string",
+            "description": "Found anywhere in what the bank wrote or in the name."
+          },
+          "category": {
+            "type": "string"
+          },
+          "rename": {
+            "nullable": true,
+            "description": "What it is called then. Empty keeps the name that was found.",
+            "type": "string"
+          }
+        },
+        "required": ["id", "spaceId", "kind", "text", "category", "rename"]
+      },
+      "RuleInput": {
+        "type": "object",
+        "properties": {
+          "spaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CategoryKind"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "rename": {
+            "default": null,
+            "nullable": true,
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": ["spaceId", "kind", "text", "category"]
+      },
       "SavedDashboardInput": {
         "type": "object",
         "properties": {
@@ -16365,6 +17020,17 @@
         },
         "required": ["id", "spaceId", "name", "count"]
       },
+      "TagInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "required": ["name"]
+      },
       "TaxEstimate": {
         "type": "object",
         "properties": {
@@ -17107,6 +17773,15 @@
         "type": "string",
         "enum": ["expense", "income", "transfer", "opening"],
         "description": "opening: what an account started with. It cannot be changed here."
+      },
+      "TrialInput": {
+        "type": "object",
+        "properties": {
+          "trial": {
+            "type": "boolean"
+          }
+        },
+        "required": ["trial"]
       },
       "TwoFactorCode": {
         "type": "object",

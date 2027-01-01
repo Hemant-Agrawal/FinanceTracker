@@ -762,6 +762,55 @@ describe('the app routes', () => {
     await undo(done.id);
   });
 
+  it('sort money into categories, by rules and tags, as described', async () => {
+    const { spaceId, call } = server.admin;
+    const path = `/api/spaces/${spaceId}/categories`;
+    const pets = { kind: 'expense', name: 'Pets', icon: 'paw' };
+    const { id } = check<{ id: string }>('addCategory', await call('POST', path, pets));
+    check('changeCategory', await call('PATCH', `${path}/${id}`, { name: 'Animals', hidden: true }));
+    const all = check<Json[]>('listCategories', await call('GET', `${path}/all`));
+    expect(all.find(item => item.id === id)).toMatchObject({ name: 'Animals', hidden: true, icon: 'paw' });
+    check('removeCategory', await call('DELETE', `${path}/${id}`));
+
+    const given = { spaceId, kind: 'expense', text: 'Kumar Stores', category: 'Groceries', rename: 'Vegetables' };
+    const rule = check<{ id: string }>('addRule', await call('POST', '/api/rules', given));
+    const rules = check<Json[]>('listRules', await call('GET', '/api/rules?space=all'));
+    expect(rules).toContainEqual({ id: rule.id, ...given });
+    const trial = await call('POST', `/api/rules/${rule.id}/apply`, { trial: true });
+    expect(check('applyRule', trial)).toEqual({ count: 0 });
+    check('removeRule', await call('DELETE', `/api/rules/${rule.id}`));
+
+    const account = { spaceId, name: 'For tags', kind: 'cash', openingBalance: 0, date: '2026-12-01' };
+    const { id: accountId } = (await call('POST', '/api/accounts', account)).body as { id: string };
+    await call('POST', '/api/transactions', {
+      id: crypto.randomUUID(),
+      type: 'expense',
+      date: '2026-12-12',
+      description: 'Train',
+      amount: 5000,
+      accountId,
+      category: 'Travel',
+      tags: ['Made-up trip'],
+    });
+    const find = async (name: string) =>
+      check<{ id: string; name: string }[]>('listTags', await call('GET', '/api/tags?space=all')).find(
+        tag => tag.name === name
+      );
+    const tag = await find('Made-up trip');
+    check('renameTag', await call('PATCH', `/api/tags/${tag!.id}`, { name: 'Made-up tour' }));
+    expect(await find('Made-up tour')).toBeDefined();
+    check('removeTag', await call('DELETE', `/api/tags/${tag!.id}`));
+    expect(await find('Made-up tour')).toBeUndefined();
+  });
+
+  it('make keys for phones as described', async () => {
+    const { call } = server.admin;
+    const made = check<{ id: string }>('addMessageKey', await call('POST', '/api/message-keys', { name: 'Old phone' }));
+    const keys = check<Json[]>('listMessageKeys', await call('GET', '/api/message-keys'));
+    expect(keys.find(key => key.id === made.id)).toMatchObject({ name: 'Old phone', lastUsedAt: null });
+    check('removeMessageKey', await call('DELETE', `/api/message-keys/${made.id}`));
+  });
+
   it('bring in a file of Wallet as described', async () => {
     const { spaceId, call } = server.admin;
     const text = [

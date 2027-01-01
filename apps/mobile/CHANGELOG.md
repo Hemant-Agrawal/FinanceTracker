@@ -11,6 +11,8 @@ What people notice in each version of the app for Android and iOS. It has its ow
 - Connect a broker and read your shares from it, without a file.
 - Connect your Gmail for payments and investment statements. Statements that do not fit wait under To check.
 - Bring in everything from Wallet by BudgetBakers.
+- Your own categories with pictures, tags, and rules that sort payments by themselves.
+- Set up a phone that passes on the text messages of your bank.
 
 ## 0.1.0
 

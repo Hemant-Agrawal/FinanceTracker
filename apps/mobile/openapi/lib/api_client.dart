@@ -326,6 +326,10 @@ class ApiClient {
           return CashInput.fromJson(value);
         case 'Category':
           return Category.fromJson(value);
+        case 'CategoryChangeInput':
+          return CategoryChangeInput.fromJson(value);
+        case 'CategoryInput':
+          return CategoryInput.fromJson(value);
         case 'CategoryKind':
           return CategoryKindTypeTransformer().decode(value);
         case 'CategoryNames':
@@ -588,6 +592,10 @@ class ApiClient {
           return Member.fromJson(value);
         case 'MessageDoubt':
           return MessageDoubtTypeTransformer().decode(value);
+        case 'MessageKey':
+          return MessageKey.fromJson(value);
+        case 'MessageKeyInput':
+          return MessageKeyInput.fromJson(value);
         case 'Milestone':
           return Milestone.fromJson(value);
         case 'MilestoneKind':
@@ -616,6 +624,8 @@ class ApiClient {
           return NewGoalInput.fromJson(value);
         case 'NewMemberInput':
           return NewMemberInput.fromJson(value);
+        case 'NewMessageKey':
+          return NewMessageKey.fromJson(value);
         case 'NewSpaceInput':
           return NewSpaceInput.fromJson(value);
         case 'NewTransactionInput':
@@ -724,6 +734,10 @@ class ApiClient {
           return RewardRuleInput.fromJson(value);
         case 'RoleInput':
           return RoleInput.fromJson(value);
+        case 'Rule':
+          return Rule.fromJson(value);
+        case 'RuleInput':
+          return RuleInput.fromJson(value);
         case 'SavedDashboardInput':
           return SavedDashboardInput.fromJson(value);
         case 'SavingsCheck':
@@ -806,6 +820,8 @@ class ApiClient {
           return SuggestedCategory.fromJson(value);
         case 'Tag':
           return Tag.fromJson(value);
+        case 'TagInput':
+          return TagInput.fromJson(value);
         case 'TaxEstimate':
           return TaxEstimate.fromJson(value);
         case 'TaxKind':
@@ -846,6 +862,8 @@ class ApiClient {
           return TransactionSplit.fromJson(value);
         case 'TransactionType':
           return TransactionTypeTypeTransformer().decode(value);
+        case 'TrialInput':
+          return TrialInput.fromJson(value);
         case 'TwoFactorCode':
           return TwoFactorCode.fromJson(value);
         case 'UsualSpending':

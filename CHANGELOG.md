@@ -33,6 +33,8 @@ What people notice in each version. The release takes its notes from here, and t
   - **Wallet by BudgetBakers:** bring in all accounts, categories and transfers from its file.
   - **Scan a bill** while you add an expense, and amount, day and shop are filled in.
   - **Photos and PDFs** of a transaction, from the camera, your photos or your files. Where a photo was taken is not sent along.
+  - **Categories, tags and rules**, to add, rename and hide them, and to say what always goes into the same category.
+  - **Bank messages**, to set up a phone that passes on what your bank writes for each payment.
 - **A second address for home:** the app for Android and iOS can go straight to your server in your home network, and use its usual address everywhere else. It switches by itself, and needs neither your location nor the name of your Wi-Fi. Set it under **Home network** in the menu of the app. See [HTTPS and a domain](https://hemant-agrawal.github.io/RicheButler/docs/server/https/).
 - **Get the app** under **Settings** downloads the app for Android, and shows how to add the website to the home screen of an iPhone. The app has its own version, apart from that of the server.
 - **Email is set up in the app:** an admin enters the mail server under **Email and status**, instead of editing files on the server. A test email is sent before anything is saved, and changes count without a restart. `SMTP_URL` still works until you save something there.

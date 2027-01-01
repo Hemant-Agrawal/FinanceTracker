@@ -1,4 +1,7 @@
 import type {
+  MessageKey,
+  NewMessageKey,
+  Rule,
   BrokerConnection,
   BrokerHolding,
   BrokerReading,
@@ -1917,4 +1920,28 @@ export const statementReading = named<StatementReading>()(
     doubts: z.array(statementDoubt),
     imports: z.array(text).describe('Imports of holdings, by their id. Keep the file with each.'),
   })
+);
+
+export const rules = z.array(
+  named<Rule>()(
+    'Rule',
+    z.object({
+      id: text,
+      spaceId: text,
+      kind: categoryKind,
+      text: text.describe('Found anywhere in what the bank wrote or in the name.'),
+      category: text,
+      rename: text.nullable().describe('What it is called then. Empty keeps the name that was found.'),
+    })
+  )
+);
+export const messageKeys = z.array(
+  named<MessageKey>()(
+    'MessageKey',
+    z.object({ id: text, name: text, createdAt: moment, lastUsedAt: moment.nullable() })
+  )
+);
+export const newMessageKey = named<NewMessageKey>()(
+  'NewMessageKey',
+  z.object({ id: text, token: text.describe('Shown once.'), url: text.describe('Where the phone sends messages to.') })
 );

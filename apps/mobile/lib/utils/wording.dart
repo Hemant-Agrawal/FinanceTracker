@@ -34,6 +34,13 @@ String categoryNames(Texts texts, String titles) => titles
     .map((title) => _translated.where((name) => categoryTitle(texts, name) == title).firstOrNull ?? title)
     .join(', ');
 
+/// The same for one that someone typed, with capitals or without.
+String typedCategory(Texts texts, String typed) {
+  final title = typed.trim();
+  final word = title.toLowerCase();
+  return _translated.where((name) => categoryTitle(texts, name).toLowerCase() == word).firstOrNull ?? title;
+}
+
 /// What a splitting group owes someone has a place in the books, named after the group.
 const _place = 'Splitting: ';
 
