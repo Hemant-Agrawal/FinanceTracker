@@ -1680,6 +1680,7 @@ export default {
   'Loans and money you owe': 'लोन और जो पैसा आपको देना है',
   'Lock up to this day': 'इस दिन तक लॉक करें',
   'Log in first.': 'पहले लॉगिन करें।',
+  'This only works inside your home network.': 'यह केवल आपके घर के नेटवर्क में काम करता है।',
   'Log in with your finger, face or screen lock instead of your password.':
     'पासवर्ड की जगह अपनी उंगली, चेहरे या स्क्रीन लॉक से लॉगिन करें।',
   'Log out': 'लॉग आउट करें',
