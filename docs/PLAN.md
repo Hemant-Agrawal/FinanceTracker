@@ -259,6 +259,18 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 - The newest import of an account can be undone.
 - Facts only. The app gives no investment advice.
 
+## Broker connections
+
+- Zerodha, Upstox, Groww and INDmoney, with a key each person makes for themselves at their broker. RicheButler has no key of its own, because brokers do not allow one to be shared, and there is no company behind it that could register.
+- It only reads what is held and the average price. There is no code that places an order.
+- Brokers end every access each night. So nothing runs by itself: the person taps Update, allows it at the broker, sees what would change, and saves it.
+- The key and secret are encrypted like cards, and belong to one person, also when the account is a family's. The token of the day is never stored. INDmoney needs a token that is pasted each time, because the other way would mean keeping someone's MPIN here.
+- A list counts shares like a demat statement, and follows the same rules: the next one follows, trades are never changed by it, and a full list of trades takes its place. It is dated the day before, because today's purchases are listed tomorrow.
+- The average price of the broker gives the cost, as long as the number of shares is the one it was for. There is no yearly return and no tax from it, because the days of purchase are missing.
+- One investment account holds one broker. An empty list is refused, because it would look as if everything had been sold.
+- KFintech is a registrar of mutual funds, not a broker, and has no access for programs like this one. MF Central stopped giving data to other apps in 2025. The CAS covers its funds.
+- Costs, as looked up in December 2026: Zerodha (Personal), Upstox and INDmoney are free, Groww charges ₹499 a month plus tax. A fixed internet address is not needed for reading this way.
+
 ## Rules and the review list
 
 - A rule says that whatever contains a text goes into a category, and can give it a better name. Each space has its own. The longest text that fits wins.
@@ -320,7 +332,8 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 
 `apps/mobile` is an app for Android and iOS, made with Flutter. It talks to one server that the person types in, and needs no other service.
 
-- The first version has the server address, login with two-factor and backup codes, Today, accounts, the list of transactions with search and filters, and adding, changing and deleting one. The other sections of the browser follow one by one, and open from the menu behind the picture of the person: budgets, bills, the calendar, goals, net worth, investments, loans, splitting, family and friends, and the family handover are there. Cards, bank details and rewards open from the accounts. What only an admin of the server needs stays in the browser. So do, until their turn comes: reports, importing statements, categories and rules, and the settings of a person, such as passkeys.
+- The first version has the server address, login with two-factor and backup codes, Today, accounts, the list of transactions with search and filters, and adding, changing and deleting one. The other sections of the browser follow one by one, and open from the menu behind the picture of the person: budgets, bills, the calendar, goals, net worth, investments, loans, reports, custom dashboards, the bank check, splitting, family and friends, and the family handover are there. Cards, bank details and rewards open from the accounts. What only an admin of the server needs stays in the browser. So do, until their turn comes: importing statements, categories and rules, and the settings of a person, such as passkeys.
+- A custom dashboard is the same one as in the browser. A phone shows its cards below each other, moves them with a menu, and offers four sizes. The exact place and size, and the width of the page, are only set in the browser, and the app keeps them.
 - Rules stay on the server. The app shows what it returns, and only checks whether something was typed.
 - It logs in like the web app, with the same session cookie. That is in the Keychain of iOS or encrypted with the Keystore of Android, and left out of backups. It is only ever sent to the address that was typed first, and to the one in the home network below. Changes carry the address the server goes by as `Origin`, because the server refuses them otherwise.
 - An address without `https://` is tried with encryption first. Plain http is allowed, because a server at home often has no certificate, and the login page warns about it. An invalid certificate is an error and never a reason to fall back to http.
@@ -517,13 +530,14 @@ First step: app shell, today screen and transactions table on marked sample data
 
 ## Not planned
 
-Envelope budgeting, plugins, built-in chat, broker connections, tax reports, moving money, WhatsApp.
+Envelope budgeting, plugins, built-in chat, placing trades, tax reports, moving money, WhatsApp.
 
 ## Still open
 
 - CAS import is tested with made-up PDFs in the CAMS and KFintech layout, and with lines in the variants that others who read these files describe. It still has to be tried with real statements.
 - Usage terms for exchange price files need checking.
 - The account statement of HDFC, the card statements of HDFC, ICICI and Scapia, and the CAS of CDSL were tried once with real files, which are not kept. Statements of other banks, the CAS of NSDL, the EPF passbook and the NPS statement are tested only with made-up files in the usual layouts. Not read yet, but refused: statements with dates without a year or amounts without paise, such as the PDF of Paytm. Its Excel file works. In statements that centre each row, a part of a description can land at the row before. Amounts stay right.
+- Brokers are tested only with made-up answers in the documented form. Each still has to be tried with a real account, above all how pledged shares and those bought the day before are counted.
 - Bank mail was compared with real mails of HDFC, ICICI and Scapia Federal in December 2026, and the tests copy their wording. Other banks are tested only with made-up mails. Connecting to a real Google account and opening a real CAS from mail still have to be tried.
 - Excel files with a password cannot be opened.
 - Bank messages are read by the usual shapes, tested with made-up ones in the known wording of the larger banks. Real messages of each bank, with the details removed, still have to be tried.

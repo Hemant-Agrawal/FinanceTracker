@@ -53,6 +53,9 @@
     },
     {
       "name": "Handover"
+    },
+    {
+      "name": "Insights"
     }
   ],
   "paths": {
@@ -452,8 +455,8 @@
             "description": "`all`, or the id of a space.",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "all"
+              "default": "all",
+              "type": "string"
             }
           }
         ],
@@ -539,8 +542,8 @@
             "description": "`all`, or the id of a space.",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "all"
+              "default": "all",
+              "type": "string"
             }
           },
           {
@@ -592,8 +595,8 @@
             "description": "`all`, or the id of a space.",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "all"
+              "default": "all",
+              "type": "string"
             }
           },
           {
@@ -877,8 +880,8 @@
             "description": "`all`, or the id of a space.",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "all"
+              "default": "all",
+              "type": "string"
             }
           }
         ],
@@ -1008,8 +1011,8 @@
             "description": "`all`, or the id of a space.",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "all"
+              "default": "all",
+              "type": "string"
             }
           },
           {
@@ -1234,8 +1237,8 @@
             "description": "`all`, or the id of a space.",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "all"
+              "default": "all",
+              "type": "string"
             }
           }
         ],
@@ -1617,8 +1620,8 @@
             "description": "`all`, or the id of a space.",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "all"
+              "default": "all",
+              "type": "string"
             }
           },
           {
@@ -1700,8 +1703,8 @@
             "description": "`all`, or the id of a space.",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "all"
+              "default": "all",
+              "type": "string"
             }
           },
           {
@@ -1818,8 +1821,8 @@
             "description": "`all`, or the id of a space.",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "all"
+              "default": "all",
+              "type": "string"
             }
           },
           {
@@ -2162,8 +2165,8 @@
             "description": "`all`, or the id of a space.",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "all"
+              "default": "all",
+              "type": "string"
             }
           }
         ],
@@ -2205,8 +2208,8 @@
             "description": "`all`, or the id of a space.",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "all"
+              "default": "all",
+              "type": "string"
             }
           },
           {
@@ -2321,8 +2324,8 @@
             "description": "`all`, or the id of a space.",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "all"
+              "default": "all",
+              "type": "string"
             }
           }
         ],
@@ -2719,8 +2722,8 @@
             "description": "`all`, or the id of a space.",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "all"
+              "default": "all",
+              "type": "string"
             }
           }
         ],
@@ -3032,8 +3035,8 @@
             "description": "`all`, or the id of a space.",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "all"
+              "default": "all",
+              "type": "string"
             }
           },
           {
@@ -3907,8 +3910,8 @@
             "description": "`all`, or the id of a space.",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "all"
+              "default": "all",
+              "type": "string"
             }
           },
           {
@@ -3963,8 +3966,8 @@
             "description": "`all`, or the id of a space.",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "all"
+              "default": "all",
+              "type": "string"
             }
           },
           {
@@ -6207,6 +6210,455 @@
           }
         }
       }
+    },
+    "/api/report": {
+      "get": {
+        "operationId": "getReport",
+        "tags": ["Insights"],
+        "summary": "What was spent and received in a month or year",
+        "description": "`day` is any day of it.",
+        "parameters": [
+          {
+            "name": "space",
+            "in": "query",
+            "description": "`all`, or the id of a space.",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "month",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ReportPeriod"
+                }
+              ]
+            }
+          },
+          {
+            "name": "day",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "today",
+            "in": "query",
+            "description": "The day it is where the person is, as YYYY-MM-DD.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendingReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/dashboards": {
+      "get": {
+        "operationId": "listDashboards",
+        "tags": ["Insights"],
+        "summary": "Pages this person put together",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DashboardName"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      },
+      "post": {
+        "operationId": "addDashboard",
+        "tags": ["Insights"],
+        "summary": "Add one",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DashboardInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Added"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/dashboards/{id}": {
+      "get": {
+        "operationId": "getDashboard",
+        "tags": ["Insights"],
+        "summary": "One with its cards",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveDashboard",
+        "tags": ["Insights"],
+        "summary": "Save all of it",
+        "description": "Refused when somebody saved a newer `version` in the meantime.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedDashboardInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardVersion"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeDashboard",
+        "tags": ["Insights"],
+        "summary": "Remove one",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/dashboards/card": {
+      "post": {
+        "operationId": "getCardData",
+        "tags": ["Insights"],
+        "summary": "The numbers of one card, also before it is saved",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardQuestionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardData"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/checks": {
+      "get": {
+        "operationId": "getBankCheck",
+        "tags": ["Insights"],
+        "summary": "Fees, double payments and missing interest",
+        "parameters": [
+          {
+            "name": "space",
+            "in": "query",
+            "description": "`all`, or the id of a space.",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "type": "string"
+            }
+          },
+          {
+            "name": "today",
+            "in": "query",
+            "description": "The day it is where the person is, as YYYY-MM-DD.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankCheck"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/checks/done": {
+      "put": {
+        "operationId": "setFindingDone",
+        "tags": ["Insights"],
+        "summary": "Note that something was dealt with, or not",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FindingInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
+    },
+    "/api/checks/rates/{id}": {
+      "put": {
+        "operationId": "setSavingsRate",
+        "tags": ["Insights"],
+        "summary": "What a savings account should pay",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavingsRateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "404": {
+            "$ref": "#/components/responses/Missing"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6785,6 +7237,105 @@
         },
         "required": ["date", "value", "invested"]
       },
+      "BankCheck": {
+        "type": "object",
+        "properties": {
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BankFinding"
+            }
+          },
+          "savings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavingsCheck"
+            }
+          },
+          "looked": {
+            "type": "integer",
+            "description": "How many payments were looked at.",
+            "format": "int64"
+          }
+        },
+        "required": ["findings", "savings", "looked"]
+      },
+      "BankFinding": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/BankFindingKind"
+          },
+          "spaceId": {
+            "type": "string"
+          },
+          "accountId": {
+            "type": "string"
+          },
+          "account": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "from": {
+            "nullable": true,
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "amount": {
+            "type": "integer",
+            "description": "The fee, the second payment, or the difference.",
+            "format": "int64"
+          },
+          "expected": {
+            "nullable": true,
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "actual": {
+            "nullable": true,
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "canEdit": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "spaceId",
+          "accountId",
+          "account",
+          "name",
+          "date",
+          "from",
+          "amount",
+          "expected",
+          "actual",
+          "done",
+          "canEdit"
+        ]
+      },
+      "BankFindingKind": {
+        "type": "string",
+        "enum": ["charge", "double", "dearer", "interest", "loan", "maturity", "reward"]
+      },
       "Bill": {
         "type": "object",
         "properties": {
@@ -7125,6 +7676,27 @@
         },
         "required": ["month", "days", "items", "ahead", "everyday", "lowest", "short"]
       },
+      "CardBefore": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "total": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["from", "to", "total"]
+      },
       "CardBill": {
         "type": "object",
         "properties": {
@@ -7145,6 +7717,52 @@
           }
         },
         "required": ["on", "amount", "open"]
+      },
+      "CardData": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "unit": {
+            "$ref": "#/components/schemas/CardUnit"
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Days are dates, weeks start on their Monday, months are YYYY-MM, weekdays 1 (Monday) to 7."
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardSeries"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "before": {
+            "nullable": true,
+            "description": "The same stretch before. Empty when it was not asked for or makes no sense.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CardBefore"
+              }
+            ]
+          }
+        },
+        "required": ["from", "to", "unit", "labels", "series", "total", "before"]
       },
       "CardGoal": {
         "type": "object",
@@ -7261,6 +7879,18 @@
         },
         "required": ["kind", "label", "spend", "period", "worth", "from", "to", "spent", "left", "isReached"]
       },
+      "CardGroup": {
+        "type": "string",
+        "enum": ["none", "category", "tag", "payee", "account", "space", "day", "week", "month", "weekday"]
+      },
+      "CardLook": {
+        "type": "string",
+        "enum": ["number", "bars", "columns", "line", "area", "donut", "table"]
+      },
+      "CardMeasure": {
+        "type": "string",
+        "enum": ["spent", "received", "kept", "count", "average"]
+      },
       "CardOverview": {
         "type": "object",
         "properties": {
@@ -7297,6 +7927,130 @@
         },
         "required": ["terms", "statement", "billed", "month", "quarter", "year", "financialYear", "goals", "value"]
       },
+      "CardQueryInput": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "default": "entries",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CardSource"
+              }
+            ]
+          },
+          "measure": {
+            "default": "spent",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CardMeasure"
+              }
+            ]
+          },
+          "group": {
+            "default": "category",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CardGroup"
+              }
+            ]
+          },
+          "split": {
+            "default": null,
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CardSplit"
+              }
+            ]
+          },
+          "categories": {
+            "default": [],
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          },
+          "tags": {
+            "default": [],
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          },
+          "accounts": {
+            "default": [],
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "search": {
+            "default": "",
+            "type": "string",
+            "maxLength": 100
+          },
+          "limit": {
+            "default": 8,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "format": "int64"
+          }
+        }
+      },
+      "CardQuestionInput": {
+        "type": "object",
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/CardQueryInput"
+          },
+          "period": {
+            "$ref": "#/components/schemas/DashboardPeriod"
+          },
+          "space": {
+            "type": "string"
+          },
+          "today": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "compare": {
+            "type": "boolean"
+          }
+        },
+        "required": ["card", "period", "space", "today", "compare"]
+      },
+      "CardSeries": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "nullable": true,
+            "type": "string"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "description": "Whole paise, so 12550 is ₹125.50.",
+              "format": "int64"
+            },
+            "description": "In paise, or a number of payments."
+          }
+        },
+        "required": ["name", "values"]
+      },
+      "CardSource": {
+        "type": "string",
+        "enum": ["entries", "net_worth", "text"]
+      },
       "CardSpent": {
         "type": "object",
         "properties": {
@@ -7317,6 +8071,10 @@
           }
         },
         "required": ["from", "to", "spent"]
+      },
+      "CardSplit": {
+        "type": "string",
+        "enum": ["category", "tag", "account", "space"]
       },
       "CardTerms": {
         "type": "object",
@@ -7388,6 +8146,10 @@
       "CardType": {
         "type": "string",
         "enum": ["debit", "credit", "prepaid"]
+      },
+      "CardUnit": {
+        "type": "string",
+        "enum": ["money", "count"]
       },
       "CardValue": {
         "type": "object",
@@ -7711,6 +8473,384 @@
         },
         "required": ["rate", "date"]
       },
+      "Dashboard": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "description": "Goes up with each change. Send it back when saving.",
+            "format": "int64"
+          },
+          "period": {
+            "$ref": "#/components/schemas/DashboardPeriod"
+          },
+          "spaceId": {
+            "nullable": true,
+            "description": "Empty for every space of the person.",
+            "type": "string"
+          },
+          "width": {
+            "$ref": "#/components/schemas/DashboardWidth"
+          },
+          "spacing": {
+            "$ref": "#/components/schemas/DashboardSpacing"
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardCard"
+            }
+          }
+        },
+        "required": ["id", "name", "version", "period", "spaceId", "width", "spacing", "cards"]
+      },
+      "DashboardCard": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "description": "Empty for a name made from what it shows."
+          },
+          "source": {
+            "$ref": "#/components/schemas/CardSource"
+          },
+          "measure": {
+            "$ref": "#/components/schemas/CardMeasure"
+          },
+          "group": {
+            "$ref": "#/components/schemas/CardGroup"
+          },
+          "split": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CardSplit"
+              }
+            ]
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "search": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "look": {
+            "$ref": "#/components/schemas/CardLook"
+          },
+          "period": {
+            "nullable": true,
+            "description": "Empty to follow the dashboard.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardPeriod"
+              }
+            ]
+          },
+          "compare": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          },
+          "x": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "y": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "w": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "h": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "source",
+          "measure",
+          "group",
+          "split",
+          "categories",
+          "tags",
+          "accounts",
+          "search",
+          "limit",
+          "look",
+          "period",
+          "compare",
+          "text",
+          "x",
+          "y",
+          "w",
+          "h"
+        ]
+      },
+      "DashboardCardInput": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "default": "entries",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CardSource"
+              }
+            ]
+          },
+          "measure": {
+            "default": "spent",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CardMeasure"
+              }
+            ]
+          },
+          "group": {
+            "default": "category",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CardGroup"
+              }
+            ]
+          },
+          "split": {
+            "default": null,
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CardSplit"
+              }
+            ]
+          },
+          "categories": {
+            "default": [],
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          },
+          "tags": {
+            "default": [],
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          },
+          "accounts": {
+            "default": [],
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "search": {
+            "default": "",
+            "type": "string",
+            "maxLength": 100
+          },
+          "limit": {
+            "default": 8,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "format": "int64"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "default": "",
+            "type": "string",
+            "maxLength": 80
+          },
+          "look": {
+            "default": "bars",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CardLook"
+              }
+            ]
+          },
+          "period": {
+            "default": null,
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardPeriod"
+              }
+            ]
+          },
+          "compare": {
+            "default": false,
+            "type": "boolean"
+          },
+          "text": {
+            "default": "",
+            "type": "string",
+            "maxLength": 2000
+          },
+          "x": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 11,
+            "format": "int64"
+          },
+          "y": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000,
+            "format": "int64"
+          },
+          "w": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 12,
+            "format": "int64"
+          },
+          "h": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 24,
+            "format": "int64"
+          }
+        },
+        "required": ["id", "x", "y", "w", "h"]
+      },
+      "DashboardInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "period": {
+            "default": "this_month",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardPeriod"
+              }
+            ]
+          },
+          "spaceId": {
+            "default": null,
+            "nullable": true,
+            "type": "string",
+            "format": "uuid"
+          },
+          "width": {
+            "default": "wide",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardWidth"
+              }
+            ]
+          },
+          "spacing": {
+            "default": "normal",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardSpacing"
+              }
+            ]
+          },
+          "cards": {
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardCardInput"
+            }
+          }
+        },
+        "required": ["name", "cards"]
+      },
+      "DashboardName": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "name"]
+      },
+      "DashboardPeriod": {
+        "type": "string",
+        "enum": [
+          "this_month",
+          "last_month",
+          "last_30_days",
+          "last_90_days",
+          "last_6_months",
+          "last_12_months",
+          "this_fy",
+          "last_fy",
+          "this_year",
+          "last_year"
+        ]
+      },
+      "DashboardSpacing": {
+        "type": "string",
+        "enum": ["close", "normal", "roomy"]
+      },
+      "DashboardVersion": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": ["version"]
+      },
+      "DashboardWidth": {
+        "type": "string",
+        "enum": ["normal", "wide", "full"]
+      },
       "DayBalance": {
         "type": "object",
         "properties": {
@@ -7930,6 +9070,24 @@
           }
         },
         "required": ["familyId"]
+      },
+      "FindingInput": {
+        "type": "object",
+        "properties": {
+          "spaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "done": {
+            "type": "boolean"
+          }
+        },
+        "required": ["spaceId", "key", "done"]
       },
       "FinishedInput": {
         "type": "object",
@@ -10174,6 +11332,102 @@
         },
         "required": ["timezone", "hour", "email", "showAmounts"]
       },
+      "ReportBefore": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "spent": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["from", "to", "spent"]
+      },
+      "ReportIncome": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["name", "amount"]
+      },
+      "ReportMonth": {
+        "type": "object",
+        "properties": {
+          "spent": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "received": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "month": {
+            "type": "string",
+            "description": "As YYYY-MM."
+          }
+        },
+        "required": ["spent", "received", "month"]
+      },
+      "ReportPayee": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": ["name", "amount", "count"]
+      },
+      "ReportPeriod": {
+        "type": "string",
+        "enum": ["month", "fy", "year"]
+      },
+      "ReportSpending": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "before": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          }
+        },
+        "required": ["name", "amount", "before"]
+      },
       "RewardCard": {
         "type": "object",
         "properties": {
@@ -10619,6 +11873,129 @@
         },
         "required": ["role"]
       },
+      "SavedDashboardInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "period": {
+            "default": "this_month",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardPeriod"
+              }
+            ]
+          },
+          "spaceId": {
+            "default": null,
+            "nullable": true,
+            "type": "string",
+            "format": "uuid"
+          },
+          "width": {
+            "default": "wide",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardWidth"
+              }
+            ]
+          },
+          "spacing": {
+            "default": "normal",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardSpacing"
+              }
+            ]
+          },
+          "cards": {
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardCardInput"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "format": "int64"
+          }
+        },
+        "required": ["name", "cards", "version"]
+      },
+      "SavingsCheck": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "account": {
+            "type": "string"
+          },
+          "spaceName": {
+            "type": "string"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "rate": {
+            "nullable": true,
+            "description": "In hundredths of a percent, as typed.",
+            "type": "integer",
+            "format": "int64"
+          },
+          "paid": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SavingsPaid"
+              }
+            ]
+          }
+        },
+        "required": ["accountId", "account", "spaceName", "canEdit", "rate", "paid"]
+      },
+      "SavingsPaid": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "interest": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "rate": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": ["from", "to", "interest", "rate"]
+      },
+      "SavingsRateInput": {
+        "type": "object",
+        "properties": {
+          "rate": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2000,
+            "format": "int64"
+          }
+        },
+        "required": ["rate"]
+      },
       "ServerRole": {
         "type": "string",
         "enum": ["admin", "member"]
@@ -10903,6 +12280,66 @@
           }
         },
         "required": ["accountId", "account", "spaceId", "amount"]
+      },
+      "SpendingReport": {
+        "type": "object",
+        "properties": {
+          "spent": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "received": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar day as YYYY-MM-DD, without a time or timezone."
+          },
+          "before": {
+            "description": "The period before. For one that is still running, only up to the same day.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportBefore"
+              }
+            ]
+          },
+          "spending": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportSpending"
+            }
+          },
+          "income": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportIncome"
+            }
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportMonth"
+            },
+            "description": "Oldest first. For a single month, the six that end with it."
+          },
+          "payees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportPayee"
+            },
+            "description": "Where most was spent."
+          }
+        },
+        "required": ["spent", "received", "from", "to", "before", "spending", "income", "months", "payees"]
       },
       "SplitGroup": {
         "type": "object",

@@ -3,6 +3,8 @@ title: 'Stocks and ETFs'
 description: 'Import trades from your broker’s file, and handle splits, bonuses and dividends.'
 ---
 
+Only want to see what you hold? Connect [your broker](../../wealth/brokers/) instead.
+
 ## Import your trades
 
 1. Download your equity **tradebook** or order history from your broker as CSV or Excel, from your first trade until today.
@@ -24,6 +26,6 @@ Open a stock and choose **Add trade, split or dividend**. This also fits shares 
 
 ## Prices
 
-There are no automatic share prices yet. The app uses the price of your last trade until you choose **Update prices** and enter new ones. A [demat statement](../../wealth/demat/) also brings prices along.
+There are no automatic share prices yet. The app uses the price of your last trade until you choose **Update prices** and enter new ones. A [demat statement](../../wealth/demat/) or [your broker](../../wealth/brokers/) also brings prices along.
 
 To try it out, use these made-up [sample trades](https://github.com/Hemant-Agrawal/RicheButler/blob/master/apps/server/dev/sample-trades.csv). One of the stocks needs a split: 1 share became 5 on 15 January 2026.

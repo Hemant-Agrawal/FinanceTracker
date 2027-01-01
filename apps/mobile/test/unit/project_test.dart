@@ -54,6 +54,11 @@ void main() {
     }
   });
 
+  test('the colours of charts are those of the browser', () {
+    final series = RegExp(r'--series-\d: #(\w{6});').allMatches(File('../web/src/styles.css').readAsStringSync());
+    expect([...AppColors.light.series, ...AppColors.dark.series], series.map((match) => _color(match[1]!)));
+  });
+
   group('the texts', () {
     Map<String, String> read(String language) => {
       for (final MapEntry(:key, :value)

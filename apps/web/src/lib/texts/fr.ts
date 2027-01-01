@@ -3663,6 +3663,86 @@ export default {
     'Ce sont les réglages de ce serveur qui en décident. Modifiez-le là-bas.',
   'Decided by {name} in the settings of this server.': 'Décidé par {name} dans les réglages de ce serveur.',
   '₹1,25,000 a year is free, over everything you sell.': '₹1,25,000 par an sont exonérés, sur tout ce que vous vendez.',
+  'API secret': 'Secret d’API',
+  'Access token from INDstocks': 'Jeton d’accès INDstocks',
+  'Access token': 'Jeton d’accès',
+  'Approve the key {link} first, once a day.': 'Approuvez d’abord la clé {link}, une fois par jour.',
+  Broker: 'Courtier',
+  Brokers: 'Courtiers',
+  'Connect a broker': 'Connecter un courtier',
+  'Connected a broker': 'A connecté un courtier',
+  'Create a token at {link} and paste it here. It is used once and not saved.':
+    'Créez un jeton sur {link} et collez-le ici. Il sert une fois et n’est pas enregistré.',
+  'Create an app of the type Personal, which is free. Enter the address below as its redirect URL.':
+    'Créez une application de type Personal, gratuite. Indiquez l’adresse ci-dessous comme URL de redirection.',
+  'Create an app, which is free. Enter the address below as its redirect URL.':
+    'Créez une application, c’est gratuit. Indiquez l’adresse ci-dessous comme URL de redirection.',
+  'Disconnect {name}? The saved key is deleted. Your shares stay.':
+    'Déconnecter {name} ? La clé enregistrée est supprimée. Vos actions restent.',
+  'Disconnected a broker': 'A déconnecté un courtier',
+  'Each broker goes into an investment account of its own.': 'Chaque courtier a son propre compte d’investissement.',
+  'Enter it at the broker exactly like this. Always open this app at the same address.':
+    'Saisissez-la chez le courtier exactement ainsi. Ouvrez toujours cette application à la même adresse.',
+  'Enter the key and the secret.': 'Saisissez la clé et le secret.',
+  'From your broker': 'Depuis votre courtier',
+  'Groww did not allow this. Approve the key on its page for API keys, which it wants every day, and check that your API subscription is active.':
+    'Groww ne l’a pas permis. Approuvez la clé sur sa page des clés d’API, c’est demandé chaque jour, et vérifiez que votre abonnement à l’API est actif.',
+  'Into {account}, last read {time}': 'Dans {account}, dernière lecture {time}',
+  'Into {account}, not read yet': 'Dans {account}, pas encore lu',
+  'Log in at your broker first.': 'Connectez-vous d’abord chez votre courtier.',
+  'No broker yet': 'Pas encore de courtier',
+  'No price came along. Enter it under Update prices.':
+    'Aucun cours n’a été fourni. Saisissez-le sous Actualiser les prix.',
+  'Not readable, so left as they are: {names}.': 'Illisibles, donc laissés tels quels : {names}.',
+  'Read shares': 'Lire les actions',
+  'Read your shares and what you paid from your broker, instead of a file. This app only reads and never trades. Brokers end the access every night, so you allow each update yourself.':
+    'Lisez vos actions et ce que vous avez payé depuis votre courtier, au lieu d’un fichier. Cette application ne fait que lire et ne passe jamais d’ordre. Les courtiers coupent l’accès chaque nuit, vous autorisez donc chaque mise à jour.',
+  'Redirect URL': 'URL de redirection',
+  'Saved encrypted on your server. It could also be used to trade, so give it to nobody.':
+    'Enregistré chiffré sur votre serveur. Il permettrait aussi de passer des ordres, ne le donnez donc à personne.',
+  'Single trades are not part of it. For returns and tax, also {trades}. Mutual funds, also those at KFintech, come from {cas}.':
+    'Les opérations une par une n’en font pas partie. Pour le rendement et l’impôt, il faut aussi {trades}. Les fonds, y compris ceux chez KFintech, viennent de {cas}.',
+  'import your trades': 'importer vos opérations',
+  'your CAS': 'votre CAS',
+  'The login at your broker was not finished. Choose Update to try again.':
+    'La connexion chez votre courtier n’a pas abouti. Choisissez Mettre à jour pour réessayer.',
+  'This account already holds shares from {v1}. Connect {v2} to another investment account.':
+    'Ce compte contient déjà des actions de {v1}. Connectez {v2} à un autre compte d’investissement.',
+  'This broker is not connected.': 'Ce courtier n’est pas connecté.',
+  'This broker needs no login from here.': 'Ce courtier ne demande pas de connexion depuis ici.',
+  'This is free. Nothing is saved here: you copy a new access token from INDstocks for each update.':
+    'C’est gratuit. Rien n’est enregistré ici : vous copiez un nouveau jeton d’accès depuis INDstocks à chaque mise à jour.',
+  'This needs the paid API subscription of Groww. Create an API key with a secret, not one with TOTP.':
+    'Il faut l’abonnement payant à l’API de Groww. Créez une clé d’API avec un secret, pas avec TOTP.',
+  'Update from {name}': 'Mettre à jour depuis {name}',
+  Update: 'Mettre à jour',
+  'Updated shares from a broker': 'A mis à jour des actions depuis un courtier',
+  'Use one that has nothing else in it, or already has the shares of this broker.':
+    'Prenez-en un qui ne contient rien d’autre, ou déjà les actions de ce courtier.',
+  'What you held at the end of {date}. Trades of today follow tomorrow.':
+    'Ce que vous déteniez à la fin du {date}. Les opérations d’aujourd’hui suivront demain.',
+  'You already connected a broker to this account. Remove that one first.':
+    'Vous avez déjà connecté un courtier à ce compte. Retirez-le d’abord.',
+  'Zerodha, Upstox, Groww or INDmoney': 'Zerodha, Upstox, Groww ou INDmoney',
+  'at Groww': 'chez Groww',
+  '{name} into {account}': '{name} dans {account}',
+  '{units} at your broker.': '{units} chez votre courtier.',
+  '{v1} answered in a way this app does not know. Nothing was changed.':
+    '{v1} a répondu d’une façon que cette application ne connaît pas. Rien n’a été changé.',
+  '{v1} cannot be reached right now. Try again later.': '{v1} est injoignable pour le moment. Réessayez plus tard.',
+  '{v1} did not allow this. Log in there again, and check the key and the secret.':
+    '{v1} ne l’a pas permis. Reconnectez-vous là-bas et vérifiez la clé et le secret.',
+  '{v1} is asked too often right now. Try again in a minute.':
+    '{v1} est trop sollicité en ce moment. Réessayez dans une minute.',
+  '{v1} lists no shares. Nothing was changed.': '{v1} n’indique aucune action. Rien n’a été changé.',
+  'Later sales here need more shares than your broker lists. Check those sales first.':
+    'Des ventes ultérieures ici demandent plus d’actions que votre courtier n’en indique. Vérifiez d’abord ces ventes.',
+  'At your broker': 'Chez votre courtier',
+  'Changed at your broker': 'Modifié chez votre courtier',
+  'Broker connections': 'Connexions aux courtiers',
+  'People can read their own shares from Zerodha, Upstox, Groww or INDmoney. The server asks the broker only when they tap Update, and never trades.':
+    'Chacun peut lire ses propres actions depuis Zerodha, Upstox, Groww ou INDmoney. Le serveur n’interroge le courtier que lorsqu’on touche Mettre à jour, et ne passe jamais d’ordre.',
+  'Read shares from a broker': 'A lu des actions chez un courtier',
   'A message from your bank said {bank} on {day}. The app agrees.':
     'Un message de votre banque indiquait {bank} au {day}. L’application est d’accord.',
   'A message from your bank said {bank} on {day}, but the app has {app}. A payment may be missing, or there twice. {link}':

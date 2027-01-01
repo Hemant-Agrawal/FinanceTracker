@@ -3655,6 +3655,87 @@ export default {
     'Das legen die Einstellungen dieses Servers fest. Ändere es dort.',
   'Decided by {name} in the settings of this server.': 'Festgelegt durch {name} in den Einstellungen dieses Servers.',
   '₹1,25,000 a year is free, over everything you sell.': '₹1,25,000 im Jahr sind frei, über alles, was du verkaufst.',
+  'API secret': 'API-Secret',
+  'Access token from INDstocks': 'Zugriffstoken von INDstocks',
+  'Access token': 'Zugriffstoken',
+  'Approve the key {link} first, once a day.': 'Gib den Schlüssel zuerst {link} frei, einmal am Tag.',
+  Broker: 'Broker',
+  Brokers: 'Broker',
+  'Connect a broker': 'Broker verbinden',
+  'Connected a broker': 'Broker verbunden',
+  'Create a token at {link} and paste it here. It is used once and not saved.':
+    'Erstelle ein Token bei {link} und füge es hier ein. Es wird einmal benutzt und nicht gespeichert.',
+  'Create an app of the type Personal, which is free. Enter the address below as its redirect URL.':
+    'Erstelle eine App vom Typ Personal, sie ist kostenlos. Trage die Adresse unten als Redirect-URL ein.',
+  'Create an app, which is free. Enter the address below as its redirect URL.':
+    'Erstelle eine App, sie ist kostenlos. Trage die Adresse unten als Redirect-URL ein.',
+  'Disconnect {name}? The saved key is deleted. Your shares stay.':
+    '{name} trennen? Der gespeicherte Schlüssel wird gelöscht. Deine Aktien bleiben.',
+  'Disconnected a broker': 'Broker getrennt',
+  'Each broker goes into an investment account of its own.': 'Jeder Broker bekommt ein eigenes Anlagekonto.',
+  'Enter it at the broker exactly like this. Always open this app at the same address.':
+    'Trage sie beim Broker genau so ein. Öffne diese App immer unter derselben Adresse.',
+  'Enter the key and the secret.': 'Gib den Schlüssel und das Secret ein.',
+  'From your broker': 'Von deinem Broker',
+  'Groww did not allow this. Approve the key on its page for API keys, which it wants every day, and check that your API subscription is active.':
+    'Groww hat das nicht erlaubt. Gib den Schlüssel auf der Seite für API-Schlüssel frei, das ist jeden Tag nötig, und prüfe, ob dein API-Abo aktiv ist.',
+  'Into {account}, last read {time}': 'In {account}, zuletzt gelesen {time}',
+  'Into {account}, not read yet': 'In {account}, noch nicht gelesen',
+  'Log in at your broker first.': 'Melde dich zuerst bei deinem Broker an.',
+  'No broker yet': 'Noch kein Broker',
+  'No price came along. Enter it under Update prices.':
+    'Ein Kurs kam nicht mit. Trage ihn unter Kurse aktualisieren ein.',
+  'Not readable, so left as they are: {names}.': 'Nicht lesbar, deshalb unverändert gelassen: {names}.',
+  'Read shares': 'Aktien lesen',
+  'Read your shares and what you paid from your broker, instead of a file. This app only reads and never trades. Brokers end the access every night, so you allow each update yourself.':
+    'Lies deine Aktien und was du bezahlt hast direkt vom Broker, statt aus einer Datei. Diese App liest nur und handelt nie. Broker beenden den Zugriff jede Nacht, deshalb erlaubst du jede Aktualisierung selbst.',
+  'Redirect URL': 'Redirect-URL',
+  'Saved encrypted on your server. It could also be used to trade, so give it to nobody.':
+    'Wird verschlüsselt auf deinem Server gespeichert. Damit könnte man auch handeln, also gib es niemandem.',
+  'Single trades are not part of it. For returns and tax, also {trades}. Mutual funds, also those at KFintech, come from {cas}.':
+    'Einzelne Käufe und Verkäufe sind nicht dabei. Für Rendite und Steuer musst du auch {trades}. Fonds, auch die bei KFintech, kommen aus {cas}.',
+  'import your trades': 'deine Käufe und Verkäufe importieren',
+  'your CAS': 'deinem CAS',
+  'The login at your broker was not finished. Choose Update to try again.':
+    'Die Anmeldung beim Broker wurde nicht abgeschlossen. Wähle Aktualisieren, um es noch einmal zu versuchen.',
+  'This account already holds shares from {v1}. Connect {v2} to another investment account.':
+    'Dieses Konto enthält schon Aktien von {v1}. Verbinde {v2} mit einem anderen Anlagekonto.',
+  'This broker is not connected.': 'Dieser Broker ist nicht verbunden.',
+  'This broker needs no login from here.': 'Dieser Broker braucht keine Anmeldung von hier.',
+  'This is free. Nothing is saved here: you copy a new access token from INDstocks for each update.':
+    'Das ist kostenlos. Hier wird nichts gespeichert: Du kopierst für jede Aktualisierung ein neues Zugriffstoken von INDstocks.',
+  'This needs the paid API subscription of Groww. Create an API key with a secret, not one with TOTP.':
+    'Dafür brauchst du das bezahlte API-Abo von Groww. Erstelle einen API-Schlüssel mit Secret, nicht mit TOTP.',
+  'Update from {name}': 'Von {name} aktualisieren',
+  Update: 'Aktualisieren',
+  'Updated shares from a broker': 'Aktien von einem Broker aktualisiert',
+  'Use one that has nothing else in it, or already has the shares of this broker.':
+    'Nimm eines, in dem sonst nichts ist oder schon die Aktien dieses Brokers sind.',
+  'What you held at the end of {date}. Trades of today follow tomorrow.':
+    'Was du am Ende des {date} hattest. Käufe und Verkäufe von heute folgen morgen.',
+  'You already connected a broker to this account. Remove that one first.':
+    'Du hast mit diesem Konto schon einen Broker verbunden. Entferne ihn zuerst.',
+  'Zerodha, Upstox, Groww or INDmoney': 'Zerodha, Upstox, Groww oder INDmoney',
+  'at Groww': 'bei Groww',
+  '{name} into {account}': '{name} in {account}',
+  '{units} at your broker.': '{units} bei deinem Broker.',
+  '{v1} answered in a way this app does not know. Nothing was changed.':
+    '{v1} hat auf eine Art geantwortet, die diese App nicht kennt. Nichts wurde geändert.',
+  '{v1} cannot be reached right now. Try again later.':
+    '{v1} ist gerade nicht erreichbar. Versuche es später noch einmal.',
+  '{v1} did not allow this. Log in there again, and check the key and the secret.':
+    '{v1} hat das nicht erlaubt. Melde dich dort noch einmal an, und prüfe Schlüssel und Secret.',
+  '{v1} is asked too often right now. Try again in a minute.':
+    '{v1} wird gerade zu oft gefragt. Versuche es in einer Minute noch einmal.',
+  '{v1} lists no shares. Nothing was changed.': '{v1} führt keine Aktien auf. Nichts wurde geändert.',
+  'Later sales here need more shares than your broker lists. Check those sales first.':
+    'Spätere Verkäufe hier brauchen mehr Aktien, als dein Broker aufführt. Prüfe zuerst diese Verkäufe.',
+  'At your broker': 'Bei deinem Broker',
+  'Changed at your broker': 'Bei deinem Broker geändert',
+  'Broker connections': 'Broker-Verbindungen',
+  'People can read their own shares from Zerodha, Upstox, Groww or INDmoney. The server asks the broker only when they tap Update, and never trades.':
+    'Man kann die eigenen Aktien von Zerodha, Upstox, Groww oder INDmoney lesen. Der Server fragt den Broker nur, wenn jemand auf Aktualisieren tippt, und handelt nie.',
+  'Read shares from a broker': 'Aktien bei einem Broker gelesen',
   'A message from your bank said {bank} on {day}. The app agrees.':
     'Eine Nachricht deiner Bank nannte {bank} am {day}. Die App stimmt überein.',
   'A message from your bank said {bank} on {day}, but the app has {app}. A payment may be missing, or there twice. {link}':

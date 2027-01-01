@@ -1,7 +1,8 @@
 import type { AssetKind } from '@richebutler/contract';
-import { ChartCandlestick, Layers, TrendingUp } from 'lucide-react';
+import { ChartCandlestick, Layers, Plug, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { useCurrentUser } from '@/data/api';
 import { AddAssetForm, ASSET_KINDS, KIND_GROUPS, kindInText, LOAN_KINDS } from '@/pages/asset-parts';
 import { Dialog } from '@/ui/dialog';
 import { IconTile } from '@/ui/icon-tile';
@@ -23,6 +24,14 @@ const FILES = [
     tint: 3,
   },
   {
+    to: '/investments/brokers',
+    label: t('From your broker'),
+    hint: t('Zerodha, Upstox, Groww or INDmoney'),
+    icon: Plug,
+    tint: 4,
+    feature: 'brokers' as const,
+  },
+  {
     to: '/investments/demat',
     label: t('Everything in demat, and folios'),
     hint: t('From the CAS of NSDL or CDSL, without what you paid'),
@@ -33,6 +42,7 @@ const FILES = [
 
 /** Asks what it is first, and then only what fits that. */
 export function AddWorth({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { features } = useCurrentUser();
   const [kind, setKind] = useState<AssetKind>();
   const close = () => {
     setKind(undefined);
@@ -49,7 +59,7 @@ export function AddWorth({ open, onClose }: { open: boolean; onClose: () => void
       ) : (
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
-            {FILES.map(item => (
+            {FILES.filter(item => !item.feature || features[item.feature]).map(item => (
               <Link
                 key={item.to}
                 to={item.to}

@@ -82,11 +82,18 @@ class CategoryIcon extends ConsumerWidget {
   const CategoryIcon({required this.name, required this.spaceId, super.key});
 
   final String name;
-  final String spaceId;
+
+  /// Empty for a number that is about several spaces. Then any of them may know its picture.
+  final String? spaceId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (own, standardName) = ref.watch(categoryPicturesProvider)[(spaceId, name)] ?? (null, null);
+    final pictures = ref.watch(categoryPicturesProvider);
+    final (own, standardName) =
+        (spaceId == null
+            ? pictures.entries.where((entry) => entry.key.$2 == name).firstOrNull?.value
+            : pictures[(spaceId, name)]) ??
+        (null, null);
     final standard = _standard[standardName ?? name];
     return IconTile(
       icon: _icons[own ?? standard?.$1] ?? LucideIcons.tag,

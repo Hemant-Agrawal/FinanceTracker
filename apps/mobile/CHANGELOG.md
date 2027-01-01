@@ -2,6 +2,10 @@
 
 What people notice in each version of the app for Android and iOS. It has its own version, apart from that of the server. The release takes its notes from here.
 
+## Unreleased
+
+- Reports, your own dashboards with charts, and a check of what your bank charges and pays.
+
 ## 0.1.0
 
 The first version. It needs a RicheButler server with version 0.3.9 or newer.

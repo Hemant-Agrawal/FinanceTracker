@@ -38,6 +38,7 @@ Turn parts of the app on or off for everyone. Turning one off hides it. Nothing 
 | Bank mail from Gmail      | On       | Asks Google only for people who [connected it](../../money/bank-mail/) |
 | Card rewards              | On       |                                                                        |
 | Family handover           | On       | Requests stand still while it is off                                   |
+| Broker connections        | On       | Asks a broker only when someone taps **Update**                        |
 | Bank check                | On       |                                                                        |
 | Access for other programs | On       | Off stops every [API key](../../server/api/)                           |
 | Daily exchange rates      | On       | Downloads rates from the European Central Bank                         |
