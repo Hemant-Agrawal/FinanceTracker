@@ -73,6 +73,16 @@ export const pushDeviceInput = z.object({
 });
 
 const accountId = z.uuid('Choose an account.');
+const holder = z
+  .string()
+  .trim()
+  .max(80)
+  .transform(value => value || null)
+  .nullable()
+  .default(null);
+/** Where funds or stocks go: an account that is there, or a new one. The core wants exactly one of them. */
+export const newPlace = z.object({ spaceId: z.uuid('Choose a space.'), name, holder });
+const place = { accountId: accountId.optional(), newAccount: newPlace.optional() };
 export const billInput = z.object({
   name: z.string().trim().min(1, 'Enter a name.').max(100),
   kind: z.enum(['income', 'bill', 'subscription', 'emi', 'insurance', 'sip', 'card']),
@@ -199,7 +209,7 @@ export const importInput = z.object({
 });
 
 export const casInput = z.object({
-  accountId,
+  ...place,
   rows: z.array(z.string().max(1000)).min(1, 'The file has no text.').max(50_000, 'The statement is too long.'),
 });
 export const dematRows = casInput.pick({ rows: true });
@@ -231,7 +241,7 @@ const tradeMapping = z
   .refine(value => value.price !== null || value.amount !== null, 'Choose the column with the price or total.');
 const stockKey = z.string().min(1).max(100);
 export const tradesInput = z.object({
-  accountId,
+  ...place,
   text: statementText,
   mapping: tradeMapping.optional(),
   extras: z.array(z.object({ key: stockKey, entry: handEntry })).max(500),
@@ -240,15 +250,15 @@ export const tradesImportInput = tradesInput.extend({ mapping: tradeMapping, key
 export const handInput = z.object({
   target: z.union([
     z.object({ holdingId: z.uuid() }),
-    z.object({ accountId, symbol: z.string().trim().min(1, 'Enter the symbol of the stock.').max(50) }),
+    z.object({ ...place, symbol: z.string().trim().min(1, 'Enter the symbol of the stock.').max(50) }),
   ]),
   entry: handEntry,
 });
 const brokerSecret = z.string().trim().min(1, 'Enter the key and the secret.').max(500);
 const loginState = z.string().regex(/^[\w-]{16,64}$/);
 export const brokerInput = z.discriminatedUnion('broker', [
-  z.object({ broker: z.enum(['zerodha', 'upstox', 'groww']), accountId, key: brokerSecret, secret: brokerSecret }),
-  z.object({ broker: z.literal('indmoney'), accountId }),
+  z.object({ broker: z.enum(['zerodha', 'upstox', 'groww']), ...place, key: brokerSecret, secret: brokerSecret }),
+  z.object({ broker: z.literal('indmoney'), ...place }),
 ]);
 export const brokerLoginInput = z.object({ state: loginState });
 export const brokerReadInput = z.object({ pass: z.string().trim().min(1).max(5000).optional() });
@@ -294,13 +304,6 @@ const assetDetails = {
   rate: z.number().int().min(0).max(10_000, 'Enter a yearly rate below 100%.').nullable().default(null),
   monthly: amountOrZero.nullable().default(null),
 };
-const holder = z
-  .string()
-  .trim()
-  .max(80)
-  .transform(value => value || null)
-  .nullable()
-  .default(null);
 export const isoDay = day;
 export const assetInput = z.object({
   target: z.union([z.object({ accountId }), z.object({ spaceId: z.uuid('Choose a space.'), name, holder })]),

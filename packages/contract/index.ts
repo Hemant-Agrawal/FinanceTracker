@@ -725,6 +725,13 @@ export interface LoanStep {
 
 export type HoldingKind = 'fund' | 'stock';
 
+/** Where funds or stocks go. Nobody has to add an account first: a new one is made together with what goes into it. */
+export interface InvestmentPlace {
+  accountId?: string;
+  /** Instead of `accountId`. A number is added to the name when the space already has one like it. */
+  newAccount?: { spaceId: string; name: string; holder: string | null };
+}
+
 export interface Holding {
   id: string;
   kind: HoldingKind;
