@@ -42,8 +42,11 @@ class ForeignAmount {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'currency'] = this.currency;
+
     json[r'decimals'] = this.decimals;
+
     json[r'amount'] = this.amount;
     return json;
   }

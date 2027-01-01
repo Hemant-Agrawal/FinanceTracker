@@ -120,6 +120,15 @@ class SessionNotifier extends AsyncNotifier<Session> {
     state = AsyncData(await _whoIsHere(session.api));
   }
 
+  /// Asks again who is here, after someone joined or left a space. The session stays the same, and so do the open pages.
+  Future<void> refresh() async {
+    final session = state.value;
+    if (session is! SignedIn) return;
+    final me = await _auth(session).me();
+    // They may have signed out in the meantime.
+    if (identical(state.value, session)) state = AsyncData(SignedIn(session.api, me));
+  }
+
   /// Back from the second step or from a session that is not usable yet.
   void startOver() => state = AsyncData(SignedOut(_connected.api));
 

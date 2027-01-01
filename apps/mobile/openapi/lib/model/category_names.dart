@@ -38,7 +38,9 @@ class CategoryNames {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'expense'] = this.expense;
+
     json[r'income'] = this.income;
     return json;
   }

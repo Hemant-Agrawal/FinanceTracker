@@ -102,22 +102,34 @@ class Me {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'version'] = this.version;
+
     json[r'id'] = this.id;
+
     json[r'name'] = this.name;
+
     json[r'email'] = this.email;
+
     json[r'role'] = this.role;
+
     json[r'mustChangePassword'] = this.mustChangePassword;
+
     json[r'twoFactor'] = this.twoFactor;
+
     json[r'spaces'] = this.spaces;
+
     json[r'features'] = this.features;
+
     json[r'muted'] = this.muted;
+
     json[r'reminders'] = this.reminders;
     if (this.country != null) {
       json[r'country'] = this.country;
     } else {
       json[r'country'] = null;
     }
+
     json[r'currency'] = this.currency;
     return json;
   }

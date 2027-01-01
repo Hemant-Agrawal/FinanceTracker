@@ -69,9 +69,13 @@ class Category {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'id'] = this.id;
+
     json[r'kind'] = this.kind;
+
     json[r'name'] = this.name;
+
     json[r'hidden'] = this.hidden;
     if (this.icon != null) {
       json[r'icon'] = this.icon;
@@ -83,6 +87,7 @@ class Category {
     } else {
       json[r'standardName'] = null;
     }
+
     json[r'isFallback'] = this.isFallback;
     return json;
   }

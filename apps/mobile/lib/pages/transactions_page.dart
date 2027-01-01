@@ -124,7 +124,7 @@ class TransactionList extends ConsumerWidget {
                             ? Center(child: CircularProgressIndicator(semanticsLabel: texts.loading))
                             : null,
                       )
-                    : const SizedBox(height: 24),
+                    : SizedBox(height: accountId == null ? 24 : 88),
               ),
             ] else
               SliverPadding(

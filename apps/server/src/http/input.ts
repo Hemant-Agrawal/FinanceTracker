@@ -309,7 +309,7 @@ export const sharedInput = z.union([
       z.object({ type: z.literal('exact'), parts }),
       z.object({
         type: z.literal('parts'),
-        parts: z.array(z.object({ personId, value: z.number().int().min(0).max(1000) })).max(100),
+        parts: parts.refine(list => list.every(({ value }) => value <= 1000), 'Use at most 1,000 parts.'),
       }),
     ]),
     accountId: accountId.nullable(),
@@ -319,7 +319,8 @@ export const sharedInput = z.union([
 ]);
 export const ownMoneyInput = z.union([
   z.object({ transactionId: z.uuid('Choose a transaction.') }),
-  z.object({ accountId: accountId.nullable() }),
+  // Strict, so that a wrong transaction is never read as no account at all.
+  z.strictObject({ accountId: accountId.nullable().default(null) }),
 ]);
 export const cashInput = z.object({ balance: paise });
 
@@ -329,31 +330,25 @@ export const connectInput = z.object({ email: z.email('Enter a valid email.').ma
 
 const detail = z.string().max(120).optional();
 const vaultLabel = z.string().trim().min(1, 'Enter a name.').max(80);
+// On purpose without a CVV and PIN: with those, a look would be enough to spend.
+export const vaultFieldsInput = z.object({
+  accountNumber: detail,
+  ifsc: detail,
+  branch: detail,
+  customerId: detail,
+  upiId: detail,
+  holderName: detail,
+  phone: detail,
+  nominee: detail,
+  number: detail,
+  expiry: detail,
+  note: z.string().max(500).optional(),
+});
+export const cardType = z.enum(['debit', 'credit', 'prepaid']);
+const vaultBase = { label: vaultLabel, accountId: accountId.nullable(), fields: vaultFieldsInput };
 export const vaultInput = z.discriminatedUnion('kind', [
-  z.object({
-    kind: z.literal('account'),
-    label: vaultLabel,
-    accountId: accountId.nullable(),
-    fields: z.object({
-      accountNumber: detail,
-      ifsc: detail,
-      branch: detail,
-      customerId: detail,
-      upiId: detail,
-      holderName: detail,
-      phone: detail,
-      nominee: detail,
-      note: z.string().max(500).optional(),
-    }),
-  }),
-  z.object({
-    kind: z.literal('card'),
-    label: vaultLabel,
-    accountId: accountId.nullable(),
-    cardType: z.enum(['debit', 'credit', 'prepaid']),
-    // On purpose without a CVV and PIN: with those, a look would be enough to spend.
-    fields: z.object({ number: detail, holderName: detail, expiry: detail, note: z.string().max(500).optional() }),
-  }),
+  z.object({ ...vaultBase, kind: z.literal('account') }),
+  z.object({ ...vaultBase, kind: z.literal('card'), cardType }),
 ]);
 export const vaultSharesInput = z.object({
   shares: z.array(z.object({ userId, expiresAt: z.iso.datetime().nullable() })).max(50),

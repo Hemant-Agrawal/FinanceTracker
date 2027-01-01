@@ -42,9 +42,13 @@ class Space {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'id'] = this.id;
+
     json[r'name'] = this.name;
+
     json[r'kind'] = this.kind;
+
     json[r'role'] = this.role;
     return json;
   }

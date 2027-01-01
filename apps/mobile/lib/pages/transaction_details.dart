@@ -3,7 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/pages/entry_page.dart';
-import 'package:richebutler/providers/money_provider.dart';
+import 'package:richebutler/providers/changes_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
@@ -11,7 +11,10 @@ import 'package:richebutler/utils/day.dart';
 import 'package:richebutler/utils/failure_text.dart';
 import 'package:richebutler/utils/wording.dart';
 import 'package:richebutler/widgets/amount.dart';
+import 'package:richebutler/widgets/loan_payment.dart';
 import 'package:richebutler/widgets/parts.dart';
+import 'package:richebutler/widgets/reward_text.dart';
+import 'package:richebutler/widgets/share_actions.dart';
 import 'package:richebutler_api/api.dart' show Transaction, TransactionType;
 
 Future<void> showTransaction(BuildContext context, Transaction row) => showModalBottomSheet<void>(
@@ -68,7 +71,7 @@ class _TransactionDetailsState extends ConsumerState<TransactionDetails> {
     });
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await ref.read(moneyChangesProvider).delete(row.id);
+      await ref.read(changesProvider).money((service) => service.delete(row.id));
       messenger.showSnackBar(SnackBar(content: Text(texts.deleted(name))));
       if (mounted) Navigator.pop(context);
     } on Exception catch (failure) {
@@ -140,20 +143,29 @@ class _TransactionDetailsState extends ConsumerState<TransactionDetails> {
                 const SizedBox(height: 12),
                 for (final (index, (label, value)) in details.indexed) ...[
                   if (index > 0) const Divider(),
-                  _Detail(
+                  DetailRow(
                     label: label,
                     value: Text(value, textAlign: TextAlign.right, style: context.styles.titleSmall),
                   ),
                 ],
+                if (row.reward != null && row.amount != 0) ...[
+                  const Divider(),
+                  DetailRow(
+                    label: texts.reward,
+                    value: RewardOf(row, style: context.styles.titleSmall),
+                  ),
+                ],
                 for (final part in parts) ...[
                   const Divider(),
-                  _Detail(
+                  DetailRow(
                     label: categoryTitle(texts, part.category),
                     value: Amount(part.amount, style: context.styles.titleSmall),
                   ),
                 ],
                 if (row.split case final split? when row.canEdit) Text(texts.splitNote(split.name), style: muted),
                 if (row.acrossSpaces && row.family == null && row.split == null) Text(texts.acrossNote, style: muted),
+                ShareActions(row),
+                LoanPaymentPart(row),
                 if (_failure case final failure?) ...[
                   const SizedBox(height: 12),
                   Semantics(
@@ -222,29 +234,4 @@ class _WithAmount extends StatelessWidget {
       style: style,
     );
   }
-}
-
-class _Detail extends StatelessWidget {
-  const _Detail({required this.label, required this.value});
-
-  final String label;
-  final Widget value;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Flex(
-      direction: context.hasLargeText ? Axis.vertical : Axis.horizontal,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      mainAxisSize: context.hasLargeText ? MainAxisSize.min : MainAxisSize.max,
-      spacing: context.hasLargeText ? 0 : 16,
-      children: [
-        Flexible(
-          child: Text(label, style: context.styles.bodyMedium!.copyWith(color: context.colors.muted)),
-        ),
-        Flexible(child: value),
-      ],
-    ),
-  );
 }
