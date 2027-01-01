@@ -2,12 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
+import 'package:richebutler/pages/home_network_page.dart';
 import 'package:richebutler/pages/sections.dart';
 import 'package:richebutler/providers/look_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/failure_text.dart';
+import 'package:richebutler/version.dart';
 import 'package:richebutler/widgets/avatar.dart';
 import 'package:richebutler/widgets/night.dart';
 import 'package:richebutler/widgets/parts.dart';
@@ -112,9 +114,17 @@ class _MenuSheetState extends ConsumerState<MenuSheet> {
           const Divider(),
           ListTile(
             contentPadding: EdgeInsets.zero,
+            leading: const Icon(LucideIcons.house, size: 18),
+            title: Text(texts.homeNetwork, style: context.styles.titleSmall),
+            subtitle: RouteText(session.api.route),
+            onTap: () =>
+                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => HomeNetworkPage(session.api.route))),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
             leading: const Icon(LucideIcons.scale, size: 18),
             title: Text(texts.licences, style: context.styles.titleSmall),
-            onTap: () => showLicensePage(context: context, applicationName: appName),
+            onTap: () => showLicensePage(context: context, applicationName: appName, applicationVersion: appVersion),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -125,6 +135,9 @@ class _MenuSheetState extends ConsumerState<MenuSheet> {
           ),
           if (_failure case final failure?)
             Text(failureText(texts, failure), style: context.styles.bodyMedium!.copyWith(color: context.colors.loss)),
+          const SizedBox(height: 8),
+          // Of both, because each has its own.
+          Text(texts.versions(appVersion, session.me.version), style: context.styles.bodySmall),
         ],
       ),
     );

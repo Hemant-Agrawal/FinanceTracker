@@ -99,6 +99,8 @@ part 'model/holding.dart';
 part 'model/holding_entry.dart';
 part 'model/holding_entry_type.dart';
 part 'model/holding_kind.dart';
+part 'model/home_key.dart';
+part 'model/home_proof.dart';
 part 'model/last_payment.dart';
 part 'model/later_prepayment.dart';
 part 'model/loan_item.dart';

@@ -286,6 +286,7 @@ describe('a key for programs, or an assistant', () => {
 it('opens nothing without a login', async () => {
   const PUBLIC = [
     'GET /api/status',
+    'GET /api/home-proof',
     'POST /api/setup',
     'POST /api/links/check',
     'POST /api/join',

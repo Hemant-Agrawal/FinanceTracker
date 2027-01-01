@@ -31,6 +31,53 @@
   "codeText": "One more step, because you turned on two-factor codes.",
   "notEncrypted": "This address is not encrypted. Others in the same network could read your password and your money data. Only go on in a network you trust.",
   "changeServer": "Use another server",
+  "homeNetwork": "Home network",
+  "homeNetworkText": "At home, the app can go straight to your server. Everywhere else, and when the server does not answer there, it uses {address}.",
+  "@homeNetworkText": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "homeAddress": "Address at home",
+  "homeHint": "Such as 192.168.1.20:7227.",
+  "homeUsed": "Connected in your home network",
+  "homeNotUsed": "Connected through {address}",
+  "@homeNotUsed": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "homeOff": "Not set up",
+  "homePlain": "Without https://, others in your home network could read your login and your money data.",
+  "homeCheck": "Before it sends your login, the app checks each time that the server at this address is really yours.",
+  "homeOnlyMain": "Does {address} only work at home? Log out, choose “{action}”, and type the address that works everywhere.",
+  "@homeOnlyMain": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      },
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "homeTooOld": "Your server needs a newer version of RicheButler for this. Update it and try again.",
+  "homeSame": "The app already uses this address everywhere.",
+  "homeOutside": "This address does not lead straight to your server. Connect to your Wi-Fi at home, and use the address of the server itself.",
+  "homeOther": "Something answers at this address, but it is not your server. Check it and try again.",
+  "homeRemove": "Remove this address",
+  "homeSignIn": "In your home network, your password goes to {address} without encryption.",
+  "@homeSignIn": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
   "email": "Email",
   "password": "Password",
   "emailMissing": "Enter your email.",
@@ -76,6 +123,29 @@
     }
   },
   "noConnection": "No connection",
+  "serverTooOldTitle": "Update your server",
+  "serverTooOld": "This server runs RicheButler {version}, and the app needs {oldest} or newer. Ask the person who runs the server to update it.",
+  "@serverTooOld": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "oldest": {
+        "type": "String"
+      }
+    }
+  },
+  "versions": "App {app}, server {server}",
+  "@versions": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      },
+      "server": {
+        "type": "String"
+      }
+    }
+  },
   "tryAgain": "Try again",
   "logOut": "Log out",
   "home": "Home",

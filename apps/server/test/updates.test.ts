@@ -38,6 +38,9 @@ it('tells admins what is newer than the version that runs', async () => {
       release('v0.5.0', { draft: true }),
       release('v0.6.0', { prerelease: true }),
       release('nightly'),
+      // The Android app has its own versions.
+      release('android-v0.11.0'),
+      release('android-latest'),
     ])
   );
   const { current, newer } = await updateInfo(db, admin, '0.3.5');

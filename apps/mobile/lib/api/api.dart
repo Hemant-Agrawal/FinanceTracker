@@ -1,11 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 import 'package:richebutler/api/cookie_jar.dart';
+import 'package:richebutler/api/home_address.dart';
 import 'package:richebutler/api/request_failure.dart';
 import 'package:richebutler/api/server_address.dart';
+import 'package:richebutler/api/server_route.dart';
 import 'package:richebutler/api/session_client.dart';
 import 'package:richebutler_api/api.dart';
 
@@ -14,20 +17,52 @@ http.Client newHttpClient() => IOClient(HttpClient()..connectionTimeout = const 
 /// The generated client for one server, with the session of one person. Services ask it through [call].
 class Api {
   Api({
-    required this.address,
+    required ServerAddress address,
     required http.Client http,
     Map<String, String> cookies = const {},
+    HomeAddress? home,
     Future<void> Function(Map<String, String> cookies)? onCookies,
-    this.onSignedOut,
-  }) : _client = ApiClient(basePath: address.origin)
-         ..client = SessionClient(
-           address: address,
-           cookies: CookieJar(cookies, isEncrypted: address.isEncrypted),
-           inner: http,
-           onCookies: onCookies ?? (_) async {},
-         );
+    void Function()? onSignedOut,
+  }) : this._(
+         http,
+         ServerRoute(address, home: home, ask: (home) => askHome(home, http)),
+         // Cookies marked as secure also go to the address at home, which may have no encryption. The app said so when
+         // the address was added, and the server there has shown that it is the right one.
+         CookieJar(cookies, isEncrypted: address.isEncrypted),
+         onCookies ?? (_) async {},
+         onSignedOut,
+       );
 
-  final ServerAddress address;
+  Api._(
+    http.Client http,
+    this.route,
+    this._cookies,
+    Future<void> Function(Map<String, String> cookies) onCookies,
+    this.onSignedOut,
+  ) : _client = ApiClient(basePath: route.main.origin)
+        ..client = SessionClient(route: route, cookies: _cookies, inner: http, onCookies: onCookies);
+
+  /// Lets the server at home show that it knows the key, without sending it anything secret. Returns the Origin it
+  /// expects. That is not always [home], because a server with a domain only takes changes from there.
+  static Future<String> askHome(HomeAddress home, http.Client http) async {
+    final random = Random.secure();
+    final nonce = base64Url.encode([for (var i = 0; i < 24; i++) random.nextInt(256)]);
+    final api = Api(address: home.address, http: http);
+    try {
+      final answer = await api.read(() => api.server.getHomeProof(home.userId, nonce));
+      if (home.isProvenBy(answer.proof, nonce: nonce, origin: answer.origin)) return answer.origin;
+      throw const RequestFailure(FailureKind.notUnderstood);
+    } finally {
+      api.route.dispose();
+    }
+  }
+
+  final ServerRoute route;
+  final CookieJar _cookies;
+
+  /// The one that was typed first, which works everywhere.
+  ServerAddress get address => route.main;
+  Map<String, String> get cookies => _cookies.all;
   final ApiClient _client;
 
   /// Called when the server no longer knows the session.
@@ -79,5 +114,8 @@ class Api {
     }
   }
 
-  void close() => _client.client.close();
+  void close() {
+    route.dispose();
+    _client.client.close();
+  }
 }
