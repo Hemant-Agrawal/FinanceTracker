@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/providers/session_provider.dart';
+import 'package:richebutler/services/auth_service.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/failure_text.dart';
 import 'package:richebutler/widgets/night.dart';
@@ -25,7 +26,7 @@ class StartPage extends ConsumerWidget {
       );
     }
     return NightPage(
-      title: texts.noConnection,
+      title: error is ServerTooOld ? texts.serverTooOldTitle : texts.noConnection,
       text: failureText(texts, error!),
       children: [
         NightButton(

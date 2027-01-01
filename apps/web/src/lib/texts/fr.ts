@@ -1611,7 +1611,6 @@ export default {
   Install: 'Installer',
   'Install an automation app that can react to text messages and send web requests, such as MacroDroid.':
     'Installez une app d’automatisation capable de réagir aux SMS et d’envoyer des requêtes web, comme MacroDroid.',
-  'Install as an app': 'Installer comme app',
   Insurance: 'Assurance',
   Insurer: 'Assureur',
   'Interest, % a year': 'Intérêts, % par an',
@@ -1999,8 +1998,6 @@ export default {
   On: 'Activé',
   'On {date}': 'Le {date}',
   'on {date} the statement says {amount}': 'le {date}, le relevé indique {amount}',
-  'On an iPhone, open the share menu in Safari and choose “Add to Home Screen”. On Android, open the menu of Chrome and choose “Install app”.':
-    'Sur un iPhone, ouvrez le menu de partage dans Safari et choisissez « Sur l’écran d’accueil ». Sur Android, ouvrez le menu de Chrome et choisissez « Installer l’application ».',
   'On everything': 'Sur tous les achats',
   'On the day only': 'Le jour même seulement',
   'On this device': 'Sur cet appareil',
@@ -2073,8 +2070,6 @@ export default {
   'Open: {title}': 'Ouvrir : {title}',
   'Opening balance': 'Solde initial',
   'Opening the file': 'Ouverture du fichier',
-  'Opens from its own icon, without the bars of the browser.':
-    'S’ouvre depuis sa propre icône, sans les barres du navigateur.',
   'Or at these shops': 'Ou dans ces magasins',
   'Or people': 'Ou des personnes',
   Other: 'Autre',
@@ -3746,6 +3741,33 @@ export default {
     'Gmail n’a pas répondu. Activez d’abord l’API Gmail pour votre projet Google.',
   'The client ID ends with .apps.googleusercontent.com.': 'L’ID client se termine par .apps.googleusercontent.com.',
   'Enter the client secret.': 'Saisissez le code secret du client.',
+  'Get the app': 'Obtenir l’app',
+  'iPhone and iPad': 'iPhone et iPad',
+  Android: 'Android',
+  'The app is not in the App Store yet. Until then, add this website to your home screen:':
+    'L’app n’est pas encore dans l’App Store. En attendant, ajoutez ce site à votre écran d’accueil :',
+  'Open this page in Safari.': 'Ouvrez cette page dans Safari.',
+  'Open the share menu and choose “Add to Home Screen”.':
+    'Ouvrez le menu de partage et choisissez « Sur l’écran d’accueil ».',
+  'Shows your home page, accounts and transactions, and adds new ones. Everything else is in the browser. The app only talks to your server.':
+    'Affiche votre page d’accueil, vos comptes et vos opérations, et en ajoute de nouvelles. Tout le reste est dans le navigateur. L’app ne parle qu’à votre serveur.',
+  'Download for Android': 'Télécharger pour Android',
+  'Open this page on your phone and download the app. It comes from GitHub, not from the Play Store.':
+    'Ouvrez cette page sur votre téléphone et téléchargez l’app. Elle vient de GitHub, pas du Play Store.',
+  'Open the file. If your phone asks, allow your browser to install apps.':
+    'Ouvrez le fichier. Si votre téléphone le demande, autorisez votre navigateur à installer des apps.',
+  'Open RicheButler and type the address of your server.':
+    'Ouvrez RicheButler et saisissez l’adresse de votre serveur.',
+  'Address of your server': 'Adresse de votre serveur',
+  'For a newer version, download it here again and install it over the old one. You stay logged in.':
+    'Pour une version plus récente, téléchargez-la de nouveau ici et installez-la par-dessus l’ancienne. Vous restez connecté.',
+  'Newest version and what is new in it': 'Dernière version et ses nouveautés',
+  'Help with installing': 'Aide pour l’installation',
+  'This website as an app': 'Ce site comme app',
+  'Has everything, on phones and computers. Opens from its own icon, without the bars of the browser.':
+    'Contient tout, sur téléphone et ordinateur. S’ouvre depuis sa propre icône, sans les barres du navigateur.',
+  'On Android, open the menu of Chrome and choose “Install app”.':
+    'Sur Android, ouvrez le menu de Chrome et choisissez « Installer l’application ».',
   Statements: 'Relevés',
   'The file is opened on this device. After the import, the PDF is kept on your server as it came, encrypted and only for you.':
     'Le fichier est ouvert sur cet appareil. Après l’import, le PDF est conservé tel quel sur votre serveur, chiffré et pour vous seul.',

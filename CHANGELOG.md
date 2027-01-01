@@ -8,6 +8,7 @@ What people notice in each version. The release takes its notes from here, and t
 
 - **Email is set up in the app:** an admin enters the mail server under **Email and status**, instead of editing files on the server. A test email is sent before anything is saved, and changes count without a restart. `SMTP_URL` still works until you save something there.
 - **Email templates:** an admin can write own words for invites, password resets and payment reminders, also in another language, with a preview while typing.
+- **Get the app** under **Settings** downloads the app for Android, and shows how to add the website to the home screen of an iPhone. The app has its own version, apart from that of the server.
 
 ## 0.3.10
 
