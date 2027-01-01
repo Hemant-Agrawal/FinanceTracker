@@ -5,6 +5,7 @@ import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/pages/account_page.dart';
 import 'package:richebutler/pages/asset_page.dart';
 import 'package:richebutler/pages/bill_form.dart';
+import 'package:richebutler/pages/history_page.dart';
 import 'package:richebutler/pages/loan_extra.dart';
 import 'package:richebutler/pages/prepayment_form.dart';
 import 'package:richebutler/pages/upcoming.dart';
@@ -42,6 +43,7 @@ class LoanPage extends ConsumerWidget {
     final loan = loans.value?.loans.where((loan) => loan.accountId == accountId).firstOrNull;
     return SectionPage(
       title: item?.name ?? name,
+      action: item == null ? null : HistoryButton(id: accountId, name: item.name),
       error: isReady ? error : null,
       onRefresh: () {
         ref

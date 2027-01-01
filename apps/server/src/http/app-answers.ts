@@ -1,4 +1,13 @@
 import type {
+  PersonPicture,
+  AiConnection,
+  AiRequest,
+  ApiKey,
+  Change,
+  HistoryItem,
+  NewAiConnection,
+  NewApiKey,
+  Notification,
   MessageKey,
   NewMessageKey,
   Rule,
@@ -138,7 +147,7 @@ import { z } from 'zod';
 import * as boards from '@/core/dashboard-input';
 import type { StatementReading } from '@/core/gmail';
 import type { listCategories } from '@/core/ledger';
-import { importInput, tradesImportInput } from '@/http/input';
+import { apiKeyInput, changesQuery, connectionInput, importInput, mutedInput, tradesImportInput } from '@/http/input';
 
 // What the routes of the app answer, for the description in app-spec.ts. The server never runs answers through these.
 
@@ -208,10 +217,7 @@ const spaceRole = named<SpaceRole>()('SpaceRole', z.enum(['owner', 'editor', 'vi
 const spaceKind = named<SpaceKind>()('SpaceKind', z.enum(['private', 'family', 'group']));
 export const space = named<Space>()('Space', z.object({ id: text, name: text, kind: spaceKind, role: spaceRole }));
 
-const notificationCategory = named<NotificationCategory>()(
-  'NotificationCategory',
-  z.enum(['security', 'people', 'backup', 'bills', 'approvals', 'updates'])
-);
+const notificationCategory = named<NotificationCategory>()('NotificationCategory', mutedInput.shape.muted.element);
 const reminderSettings = named<ReminderSettings>()(
   'ReminderSettings',
   z.object({
@@ -1944,4 +1950,155 @@ export const messageKeys = z.array(
 export const newMessageKey = named<NewMessageKey>()(
   'NewMessageKey',
   z.object({ id: text, token: text.describe('Shown once.'), url: text.describe('Where the phone sends messages to.') })
+);
+
+export const notificationPage = named<Page<Notification>>()(
+  'NotificationPage',
+  pageOf(
+    named<Notification>()(
+      'Notification',
+      z.object({
+        id: text,
+        category: notificationCategory,
+        title: text.describe('In English, as everything the server writes itself.'),
+        body: text.nullable(),
+        link: text.nullable().describe('The page on the website with more about it.'),
+        createdAt: moment,
+        read: flag,
+      })
+    )
+  )
+);
+
+const changedVia = changesQuery.shape.via.unwrap();
+answerNames.add(changedVia, { id: 'ChangedVia' });
+/** Generated clients cannot tell apart what a value can be, so the app looks for itself. */
+type SpokenChange = Omit<Change, 'from' | 'to'> & { from: unknown; to: unknown };
+type SpokenItem = Omit<HistoryItem, 'changes'> & { changes: SpokenChange[] };
+const changeValue = z.unknown().describe('A text, a number, yes or no, a list of texts or numbers, or nothing.');
+export const historyPage = named<Page<SpokenItem>>()(
+  'HistoryPage',
+  pageOf(
+    named<SpokenItem>()(
+      'HistoryItem',
+      z.object({
+        id: count,
+        at: moment,
+        via: changedVia,
+        who: text.nullable().describe('Empty for what the server did by itself.'),
+        action: text.describe('Such as `bill.update`.'),
+        spaceName: text.nullable(),
+        name: text.nullable().describe('What it was called then. Empty for what has no name.'),
+        count: count.nullable().describe('How many at once, for an import.'),
+        changes: z.array(
+          named<SpokenChange>()(
+            'Change',
+            z.object({
+              field: text,
+              from: changeValue,
+              to: changeValue,
+              currency: text.optional().describe('Of an amount. Missing for rupees.'),
+            })
+          )
+        ),
+      })
+    )
+  )
+);
+
+const aiAccess = connectionInput.shape.access;
+answerNames.add(aiAccess, { id: 'AiAccess' });
+export const aiConnections = z.array(
+  named<AiConnection>()(
+    'AiConnection',
+    z.object({
+      id: text,
+      name: text,
+      access: aiAccess,
+      spaces: z.array(text).describe('Their names.'),
+      createdAt: moment,
+      lastUsedAt: moment.nullable(),
+    })
+  )
+);
+export const newAiConnection = named<NewAiConnection>()(
+  'NewAiConnection',
+  z.object({ id: text, token: text.describe('Shown once.'), url: text.describe('Where assistants connect to.') })
+);
+/** The two kinds of a value in one, as generated clients need it. */
+type SpokenValue = { text?: string; amount?: number };
+type SpokenAiChange = { label: string; before?: SpokenValue; after?: SpokenValue };
+const aiValue = named<SpokenValue>()(
+  'AiValue',
+  z.object({ text: text.optional(), amount: paise.optional() }).describe('Either words or an amount.')
+);
+export const aiRequests = z.array(
+  named<Omit<AiRequest, 'changes'> & { changes: SpokenAiChange[] }>()(
+    'AiRequest',
+    z.object({
+      id: text,
+      title: text,
+      changes: z.array(
+        named<SpokenAiChange>()(
+          'AiChange',
+          z.object({ label: text, before: aiValue.optional(), after: aiValue.optional() })
+        )
+      ),
+      note: text.nullable().describe('Why it waits instead of being done directly.'),
+      reason: text.nullable().describe('What the assistant says about it. Nobody checked that.'),
+      connection: text,
+      requestedBy: text,
+      spaceName: text,
+      status: named<AiRequest['status']>()(
+        'AiRequestStatus',
+        z.enum(['pending', 'done', 'approved', 'rejected', 'undone'])
+      ),
+      createdAt: moment,
+      canDecide: flag,
+      canUndo: flag,
+    })
+  )
+);
+
+const apiAccess = apiKeyInput.shape.access;
+answerNames.add(apiAccess, { id: 'ApiAccess' });
+export const apiKeys = z.array(
+  named<ApiKey>()(
+    'ApiKey',
+    z.object({
+      id: text,
+      name: text,
+      access: apiAccess,
+      spaces: z.array(text).describe('Their names.'),
+      createdAt: moment,
+      lastUsedAt: moment.nullable(),
+    })
+  )
+);
+export const newApiKey = named<NewApiKey>()(
+  'NewApiKey',
+  z.object({ id: text, token: text.describe('Shown once.'), url: text.describe('What every address starts with.') })
+);
+
+/** What the login library answers. It says more, which the app does not need. */
+export const logins = z.array(named<{ id: string }>()('LoginSession', z.object({ id: text })));
+export const twoFactorSetup = named<{ totpURI: string; backupCodes: string[] }>()(
+  'TwoFactorSetup',
+  z.object({
+    totpURI: text.describe('An address that opens an authenticator app. The key is in it as `secret`.'),
+    backupCodes: z.array(text).describe('Each lets this person in once. Shown only now.'),
+  })
+);
+export const backupCodes = named<{ backupCodes: string[] }>()('BackupCodes', z.object({ backupCodes: z.array(text) }));
+export const passkeys = z.array(
+  named<{ id: string; name?: string | null; createdAt: string }>()(
+    'Passkey',
+    z.object({ id: text, name: text.nullable().optional(), createdAt: moment })
+  )
+);
+export const pictures = z.array(
+  named<PersonPicture>()(
+    'PersonPicture',
+    z.object({ userId: text, name: text, version: text.describe('Changes with the picture.') })
+  )
 );

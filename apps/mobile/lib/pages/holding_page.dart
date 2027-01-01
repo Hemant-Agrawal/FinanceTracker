@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
+import 'package:richebutler/pages/history_page.dart';
 import 'package:richebutler/pages/holding_tax.dart';
 import 'package:richebutler/pages/stock_forms.dart';
 import 'package:richebutler/pages/upcoming.dart';
@@ -36,6 +37,7 @@ class HoldingPage extends ConsumerWidget {
     final item = portfolio.value?.holdings.where((item) => item.id == holdingId).firstOrNull;
     return SectionPage(
       title: item?.name ?? name,
+      action: item == null ? null : HistoryButton(id: holdingId, name: item.name),
       error: portfolio.hasValue ? portfolio.error : null,
       onRefresh: () {
         ref

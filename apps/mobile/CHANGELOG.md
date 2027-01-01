@@ -13,6 +13,11 @@ What people notice in each version of the app for Android and iOS. It has its ow
 - Bring in everything from Wallet by BudgetBakers.
 - Your own categories with pictures, tags, and rules that sort payments by themselves.
 - Set up a phone that passes on the text messages of your bank.
+- Your profile with a picture, your password, two-factor codes, and logging out your other devices.
+- Notifications, and a history of who changed what.
+- AI assistants and API keys, with every change an assistant asks for.
+- Take all your data along as CSV or JSON.
+- Messages of the server are in the language of the app.
 
 ## 0.1.0
 

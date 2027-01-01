@@ -11,6 +11,7 @@ import 'package:richebutler/pages/start_page.dart';
 import 'package:richebutler/providers/look_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/theme/theme.dart';
+import 'package:richebutler/utils/server_words.dart';
 import 'package:richebutler/widgets/night.dart';
 
 /// The whole app. Tests replace the storage and the network.
@@ -43,7 +44,7 @@ class RicheButlerApp extends ConsumerWidget {
       theme: lightTheme,
       darkTheme: darkTheme,
       themeMode: ref.watch(lookProvider.select((look) => look.theme)),
-      localizationsDelegates: Texts.localizationsDelegates,
+      localizationsDelegates: const [ServerWordsDelegate(), ...Texts.localizationsDelegates],
       supportedLocales: Texts.supportedLocales,
       // Plain English is that of America, with the month before the day in the calendar.
       localeListResolutionCallback: (wanted, supported) {

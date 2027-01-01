@@ -9,24 +9,35 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/app.dart';
+import 'package:richebutler/pages/about_page.dart';
+import 'package:richebutler/pages/api_keys_page.dart';
+import 'package:richebutler/pages/assistants_page.dart';
 import 'package:richebutler/pages/bank_check_page.dart';
+import 'package:richebutler/pages/bills_page.dart';
 import 'package:richebutler/pages/broker_login_page.dart';
 import 'package:richebutler/pages/brokers_page.dart';
 import 'package:richebutler/pages/categories_page.dart';
 import 'package:richebutler/pages/category_form.dart';
 import 'package:richebutler/pages/dashboard_forms.dart';
 import 'package:richebutler/pages/dashboards_page.dart';
+import 'package:richebutler/pages/data_page.dart';
 import 'package:richebutler/pages/gmail_page.dart';
 import 'package:richebutler/pages/handover_forms.dart';
 import 'package:richebutler/pages/handover_page.dart';
 import 'package:richebutler/pages/handover_reader.dart';
+import 'package:richebutler/pages/history_page.dart';
 import 'package:richebutler/pages/home_page.dart';
 import 'package:richebutler/pages/import_page.dart';
 import 'package:richebutler/pages/investment_files_page.dart';
+import 'package:richebutler/pages/login_forms.dart';
+import 'package:richebutler/pages/login_page.dart';
 import 'package:richebutler/pages/menu_sheet.dart';
 import 'package:richebutler/pages/messages_page.dart';
+import 'package:richebutler/pages/notification_settings_page.dart';
+import 'package:richebutler/pages/notifications_page.dart';
 import 'package:richebutler/pages/people_forms.dart';
 import 'package:richebutler/pages/people_page.dart';
+import 'package:richebutler/pages/profile_page.dart';
 import 'package:richebutler/pages/reports_page.dart';
 import 'package:richebutler/pages/review_page.dart';
 import 'package:richebutler/pages/rules_page.dart';
@@ -40,6 +51,7 @@ import 'package:richebutler/pages/statements_page.dart';
 import 'package:richebutler/providers/import_provider.dart';
 import 'package:richebutler/providers/link_provider.dart';
 import 'package:richebutler/providers/look_provider.dart';
+import 'package:richebutler/providers/person_provider.dart';
 import 'package:richebutler/providers/phone_files_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/services/dashboard_layout.dart';
@@ -53,6 +65,7 @@ import 'package:richebutler/widgets/avatar.dart';
 import 'package:richebutler/widgets/card_face.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
 import 'package:richebutler/widgets/filter_pill.dart';
+import 'package:richebutler/widgets/history_list.dart';
 import 'package:richebutler/widgets/line_chart.dart';
 import 'package:richebutler/widgets/money_input.dart';
 import 'package:richebutler/widgets/parts.dart';
@@ -64,6 +77,7 @@ import 'package:richebutler_api/api.dart'
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_outside.dart';
+import 'fake_person.dart';
 import 'fake_server.dart';
 import 'fake_sorting.dart';
 
@@ -155,13 +169,22 @@ void main() {
     expect(find.byType(HomePage), findsOneWidget);
   });
 
-  testWidgets('sends someone with a password from an admin to the browser', (tester) async {
+  testWidgets('has someone with a password from an admin choose their own', (tester) async {
     final server = FakeServer(mustChangePassword: true);
     await _connect(tester, server);
     await _signIn(tester);
     expect(find.byType(HomePage), findsNothing);
-    expect(find.textContaining(server.origin), findsWidgets);
     await _shoot(tester, 'own-password');
+    await tester.enterText(find.byType(TextField).first, 'wrong');
+    await tester.enterText(find.byType(TextField).last, 'short');
+    await _press(tester, 'Change password');
+    expect(find.textContaining('at least 10 characters'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'my-own-password');
+    await _press(tester, 'Change password');
+    expect(find.text('That password is not right.'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'right-password');
+    await _press(tester, 'Change password');
+    expect(find.byType(HomePage), findsOneWidget);
   });
 
   testWidgets('says so when the server is too old', (tester) async {
@@ -1835,9 +1858,9 @@ void main() {
       expect(used, isAtHome ? server.homeOrigin : server.origin);
     }
 
-    server.isSessionOver = true;
     await tester.tap(find.byType(OwnAvatar).last);
     await tester.pumpAndSettle();
+    server.isSessionOver = true;
     await _scrollTo(tester, find.textContaining('Connected through https://money.example.com'));
     await _scrollTo(tester, find.text('Log out'));
     await _tap(tester, 'Log out');
@@ -2925,6 +2948,355 @@ void main() {
       await _shoot(tester, 'largest-add-$language');
     });
   }
+
+  testWidgets('changes the profile, with a picture and a country', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _openSection(tester, 'Profile');
+    await _shoot(tester, 'profile');
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Add a picture'));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pumpAndSettle();
+    final image = await tester.runAsync(() => decodeImageFromList(Uint8List.fromList(server.picture!)));
+    expect((image!.width, image.height), (256, 256));
+    await _tap(tester, 'Remove');
+    expect(server.picture, isNull);
+
+    await tester.enterText(_field('name'), 'Asha R. Rao');
+    await _tap(tester, 'India');
+    await tester.enterText(find.byType(TextField).last, 'germ');
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Germany');
+    await _scrollTo(tester, find.text('Indian rupees'));
+    await _tap(tester, 'Indian rupees');
+    // The yen has no daily rate, so nothing could be shown in it.
+    expect(find.textContaining('JPY'), findsNothing);
+    await tester.tap(find.textContaining('(USD)'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Save changes');
+    expect(server.sent('PUT', '/api/me/profile'), {'name': 'Asha R. Rao', 'country': 'DE', 'currency': 'USD'});
+    await tester.tap(find.byType(OwnAvatar));
+    await tester.pumpAndSettle();
+    expect(find.text('Asha R. Rao'), findsOneWidget);
+  });
+
+  testWidgets('changes the password, logs out others, and turns two-factor codes on and off', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _openSection(tester, 'Login and security');
+    expect(find.text('Also logged in on 2 other devices.'), findsOneWidget);
+    await _shoot(tester, 'login');
+    await _tap(tester, 'Log out others');
+    expect(find.text('Logged in on this device only.'), findsOneWidget);
+
+    await _tap(tester, 'Change password');
+    await tester.enterText(_field('current'), 'wrong');
+    await tester.enterText(_field('new'), 'another-password');
+    await _tap(tester, 'Save changes');
+    expect(find.text('That password is not right.'), findsOneWidget);
+    await _shoot(tester, 'password');
+    await tester.enterText(_field('current'), 'right-password');
+    await _tap(tester, 'Save changes');
+    expect(server.sent('POST', '/api/auth/change-password')['revokeOtherSessions'], true);
+    expect(find.text('Password changed. Other devices were logged out.'), findsOneWidget);
+    ScaffoldMessenger.of(tester.element(find.text('Two-factor codes'))).clearSnackBars();
+    await tester.pumpAndSettle();
+
+    await _tap(tester, 'Turn on');
+    await tester.enterText(_field('password'), 'another-password');
+    await _tap(tester, 'Continue');
+    await _tap(tester, 'Open my authenticator app');
+    expect(server.phone.links.single.scheme, 'otpauth');
+    expect(find.text('MADE UPSE CRET'), findsOneWidget);
+    await _shoot(tester, 'two-factor');
+    await tester.enterText(find.byKey(const Key('code')), '000000');
+    await _press(tester, 'Turn on');
+    expect(find.text('That code is not right. Check that it is the newest one.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('code')), '123 456');
+    await _press(tester, 'Turn on');
+    expect(find.text('made-up-1\nmade-up-2'), findsOneWidget);
+    await _shoot(tester, 'backup-codes');
+    await _tap(tester, 'I saved them');
+    expect(find.text('On'), findsOneWidget);
+
+    await _tap(tester, 'New backup codes');
+    await tester.enterText(_field('password'), 'another-password');
+    await _tap(tester, 'Make new codes');
+    expect(find.text('newer-1\nnewer-2'), findsOneWidget);
+    await _tap(tester, 'I saved them');
+    await _tap(tester, 'Turn off');
+    await _press(tester, 'Turn off');
+    expect(find.text('Enter your password.'), findsOneWidget);
+    await tester.enterText(_field('password'), 'another-password');
+    await _press(tester, 'Turn off');
+    expect(find.text('Off'), findsOneWidget);
+
+    await _scrollTo(tester, find.text('Laptop'));
+    await _tap(tester, 'Remove');
+    await tester.enterText(_field('password'), 'another-password');
+    await _press(tester, 'Remove');
+    expect(server.person.passkeys, isEmpty);
+    expect(find.text('Laptop'), findsNothing);
+  });
+
+  testWidgets('shows notifications, opens what they are about, and changes what someone is told', (tester) async {
+    final server = FakeServer();
+    server.person.notifications = [
+      FakePerson.notification('n1', 'bills', 'Rent is due tomorrow', body: '1 payment needs you', link: '/bills'),
+      FakePerson.notification('n2', 'security', 'New login', link: '/settings'),
+      for (var i = 3; i <= 24; i++) FakePerson.notification('n$i', 'people', 'Ravi joined $i'),
+      FakePerson.notification('n25', 'backup', 'Backup failed', link: '/admin/status'),
+    ];
+    await _home(tester, server);
+    expect(find.bySemanticsLabel(RegExp('25 unread')), findsOneWidget);
+    await _openSection(tester, 'Notifications');
+    await _shoot(tester, 'notifications');
+    await _tap(tester, 'Rent is due tomorrow');
+    expect(find.byType(BillsPage), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(server.person.notifications.first['read'], true);
+    await tester.tap(find.byTooltip('Mark unread'));
+    await tester.pumpAndSettle();
+    expect(server.person.notifications.first['read'], false);
+    await _scrollTo(tester, find.text('Load more'));
+    await _tap(tester, 'Load more');
+    await _scrollTo(tester, find.text('Backup failed'));
+    // A page that only the website has.
+    await _tap(tester, 'Backup failed');
+    expect(server.phone.links.single.path, '/admin/status');
+    await _toTop(tester);
+    await _tap(tester, 'Mark all as read');
+    await _tap(tester, 'Unread');
+    expect(find.text('You are up to date'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('What you are told'));
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'notification-settings');
+    await _tap(tester, 'AI assistants');
+    expect(server.sent('PUT', '/api/notifications/muted'), {
+      'muted': ['approvals'],
+    });
+    await _scrollTo(tester, find.textContaining('Use this device'));
+    await tester.tap(find.textContaining('Use this device'));
+    await tester.pumpAndSettle();
+    expect(server.person.reminders['timezone'], 'Europe/Berlin');
+    await _scrollTo(tester, find.text('Show amounts in emails'));
+    await _tap(tester, 'Also by email');
+    await _tap(tester, 'Show amounts in emails');
+    expect(server.person.reminders, {'timezone': 'Europe/Berlin', 'hour': 8, 'email': true, 'showAmounts': true});
+  });
+
+  testWidgets('shows who changed what, and finds it again', (tester) async {
+    final server = FakeServer();
+    server.person.history = [
+      FakePerson.line(
+        200,
+        'transaction.update',
+        name: 'Blinkit',
+        changes: [
+          {'field': 'amount', 'from': -90000, 'to': -95000, 'currency': null},
+          {'field': 'category', 'from': 'Groceries', 'to': null, 'currency': null},
+          {
+            'field': 'tags',
+            'from': <String>[],
+            'to': ['Party', 'Home'],
+            'currency': null,
+          },
+          {'field': 'date', 'from': '2026-12-30', 'to': '2026-12-31', 'currency': null},
+          {'field': 'earn', 'from': 1, 'to': 2, 'currency': null},
+        ],
+      ),
+      FakePerson.line(199, 'transaction.add', name: 'Milk', via: 'ai'),
+      FakePerson.line(198, 'something.new'),
+      for (var i = 197; i > 100; i--) FakePerson.line(i, 'budget.set', name: 'All spending'),
+    ];
+    await _home(tester, server);
+    await _openSection(tester, 'History');
+    expect(find.text('100 changes'), findsOneWidget);
+    expect(find.textContaining('Changed a transaction · Blinkit'), findsOneWidget);
+    expect(find.textContaining('₹950'), findsOneWidget);
+    expect(find.textContaining('Party, Home'), findsOneWidget);
+    expect(find.text('Changed something'), findsOneWidget);
+    await _shoot(tester, 'history');
+    // More lines come while someone scrolls.
+    await tester.drag(find.byType(HistoryList), const Offset(0, -6000));
+    await tester.pumpAndSettle();
+    expect(server.asked('/api/history')['before'], '151');
+
+    await tester.ensureVisible(find.text('By AI assistants'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'By AI assistants');
+    expect(find.text('1 change'), findsOneWidget);
+    await tester.ensureVisible(find.text('Clear all'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Clear all');
+    // The words of the app, which the server does not know.
+    await tester.enterText(find.byType(TextField), 'set a bud');
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(server.asked('/api/history')['searchActions'], 'budget.set');
+    expect(find.text('97 changes'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'nothing like it');
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing found'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await _tap(tester, 'Transactions');
+    await _tap(tester, 'Blinkit');
+    await _scrollTo(tester, find.text('History'));
+    await _tap(tester, 'History');
+    expect(server.asked('/api/history')['subject'], 't1');
+  });
+
+  testWidgets('connects an assistant, and approves only what was shown', (tester) async {
+    final server = FakeServer();
+    server.person.requests = [
+      FakePerson.request('r1', 'Add 7 transactions', changes: 7),
+      FakePerson.request('r2', 'Change a category', changes: 1),
+    ];
+    await _home(tester, server);
+    await _openSection(tester, 'AI assistants');
+    await _shoot(tester, 'assistants');
+    expect(find.textContaining('Milk 7'), findsNothing);
+    await _tap(tester, 'Show all 7 first');
+    expect(find.textContaining('Milk 7'), findsOneWidget);
+    await tester.tap(find.text('Approve').first);
+    await tester.pumpAndSettle();
+    expect(server.log, contains('POST /api/assistants/requests/r1/decide'));
+    await _tap(tester, 'Turn down');
+    expect(server.sent('POST', '/api/assistants/requests/r2/decide'), {'approve': false});
+    expect(find.text('Nothing is waiting'), findsOneWidget);
+    await _scrollTo(tester, find.text('Undo'));
+    await _tap(tester, 'Undo');
+    expect(find.text('Undone'), findsOneWidget);
+
+    await _toTop(tester);
+    await tester.tap(find.byTooltip('Connect an assistant'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Ask before every change');
+    await _shoot(tester, 'assistant-form');
+    await _tap(tester, 'Create connection');
+    expect(server.sent('POST', '/api/assistants'), {
+      'name': 'Claude',
+      'access': 'propose',
+      'spaceIds': [FakeServer.space],
+    });
+    expect(find.text('Bearer made-up-token'), findsOneWidget);
+    // Claude could not reach an address at home.
+    expect(find.textContaining('needs a public https address'), findsOneWidget);
+    await _shoot(tester, 'assistant-made');
+    await _tap(tester, 'Done');
+    await _scrollTo(tester, find.text('Disconnect'));
+    await _tap(tester, 'Disconnect');
+    await _tap(tester, 'Disconnect');
+    expect(server.person.assistants, isEmpty);
+  });
+
+  testWidgets('makes and removes an API key, and hands on the own data', (tester) async {
+    final server = FakeServer();
+    await _home(tester, server);
+    await _openSection(tester, 'API keys');
+    await _press(tester, 'New key');
+    await _tap(tester, 'Create key');
+    expect(find.text('Enter a name.'), findsOneWidget);
+    await tester.enterText(_field('name'), 'Home Assistant');
+    await _tap(tester, 'Read, and change transactions');
+    await _tap(tester, 'Private');
+    await _tap(tester, 'Create key');
+    expect(find.text('Choose at least one space.'), findsOneWidget);
+    await _tap(tester, 'Private');
+    await _shoot(tester, 'api-key-form');
+    await _tap(tester, 'Create key');
+    expect(find.text('made-up-key'), findsOneWidget);
+    await _tap(tester, 'Done');
+    expect(find.textContaining('Sees Private. Not used yet.'), findsOneWidget);
+    await _shoot(tester, 'api-keys');
+    await _tap(tester, 'Remove');
+    await _tap(tester, 'Remove');
+    expect(server.person.keys, isEmpty);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await _openSection(tester, 'Your data');
+    await _tap(tester, 'Download');
+    expect(server.phone.shared.single.name, startsWith('richebutler-'));
+    await tester.tap(find.text('Download').first);
+    await tester.pumpAndSettle();
+    // Byte for byte, or letters beyond English would break.
+    expect(utf8.decode(server.phone.shared.last.bytes), contains('₹'));
+    await _shoot(tester, 'data');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await _openSection(tester, 'About');
+    await _tap(tester, 'What is new');
+    expect(server.phone.links.single.path, endsWith('/releases/tag/v0.3.9'));
+    await _shoot(tester, 'about');
+  });
+
+  for (final (language, scale) in [('hi', 1.5), ('de', 2.0), ('es', 3.1), ('fr', 1.5)]) {
+    testWidgets('fits what is about the person with large text in $language', (tester) async {
+      tester.platformDispatcher.localesTestValue = [Locale(language)];
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      final server = FakeServer()..hasFamily = true;
+      server.person
+        ..notifications = [FakePerson.notification('n1', 'people', 'Ravi joined Rao family', link: '/people')]
+        ..requests = [FakePerson.request('r1', 'Add 7 transactions', changes: 7)]
+        ..history = [
+          FakePerson.line(
+            1,
+            'bill.update',
+            name: 'Netflix',
+            changes: [
+              {'field': 'remindDaysBefore', 'from': 1, 'to': 3, 'currency': null},
+              {'field': 'maturityValue', 'from': 12345678900, 'to': 22345678900, 'currency': null},
+            ],
+          ),
+        ];
+      await _home(tester, server);
+      final pages = <Widget>[
+        const ProfilePage(),
+        const LoginPage(),
+        const PasswordForm(),
+        const NotificationsPage(),
+        const NotificationSettingsPage(),
+        const HistoryPage(),
+        const AssistantsPage(),
+        const ConnectAssistantForm(),
+        const ApiKeysPage(),
+        const ApiKeyForm(),
+        const DataPage(),
+        const AboutPage(),
+      ];
+      for (final page in pages) {
+        final navigator = Navigator.of(tester.element(find.byType(Scaffold).first))
+          ..push(MaterialPageRoute<void>(builder: (_) => page));
+        await tester.pumpAndSettle();
+        await _shoot(tester, 'large-$language-${page.runtimeType}');
+        // Down to the end, or what is below the screen would not be drawn.
+        await tester.drag(find.byType(Scrollable).hitTestable().last, const Offset(0, -3000), warnIfMissed: false);
+        await tester.pumpAndSettle();
+        navigator.pop();
+        await tester.pumpAndSettle();
+      }
+    });
+  }
+
+  testWidgets('says what the server said in the language of the app', (tester) async {
+    tester.platformDispatcher.localesTestValue = const [Locale('de')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    final server = FakeServer();
+    server.person.history = [FakePerson.line(1, 'budget.set', name: 'Groceries')];
+    await _home(tester, server);
+    await _openSection(tester, 'Verlauf');
+    expect(find.textContaining('Budget festgelegt'), findsOneWidget);
+    await _shoot(tester, 'history-de');
+  });
 }
 
 Future<void> _open(WidgetTester tester, FakeServer server, {Size size = const Size(390, 844)}) async {
@@ -2946,6 +3318,7 @@ Future<void> _open(WidgetTester tester, FakeServer server, {Size size = const Si
             server.phone.links.add(address);
             return true;
           }),
+          timezoneProvider.overrideWith((_) => 'Europe/Berlin'),
           logInAtBrokerProvider.overrideWithValue((_, page, state) async => server.phone.logIn(page, state)),
         ],
       ),

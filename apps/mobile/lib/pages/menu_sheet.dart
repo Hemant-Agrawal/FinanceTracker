@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/pages/home_network_page.dart';
 import 'package:richebutler/pages/sections.dart';
+import 'package:richebutler/providers/assistants_provider.dart';
 import 'package:richebutler/providers/look_provider.dart';
+import 'package:richebutler/providers/person_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
@@ -54,6 +56,12 @@ class _MenuSheetState extends ConsumerState<MenuSheet> {
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
     final session = ref.watch(signedInProvider);
+    final waiting = (
+      unread: ref.watch(unreadProvider).value ?? 0,
+      requests: !(session.me.features['ai'] ?? false)
+          ? 0
+          : (ref.watch(aiRequestsProvider).value ?? const []).where((request) => request.canDecide).length,
+    );
     final look = ref.watch(lookProvider);
     final change = ref.read(lookProvider.notifier);
     return SafeArea(
@@ -77,7 +85,7 @@ class _MenuSheetState extends ConsumerState<MenuSheet> {
               ),
             ],
           ),
-          for (final (title, sections) in sectionsOf(texts, session.me)) ...[
+          for (final (title, sections) in sectionsOf(texts, session.me, waiting: waiting)) ...[
             const SizedBox(height: Sizes.side),
             Semantics(header: true, child: Text(title, style: context.styles.bodySmall)),
             for (final section in sections)
@@ -85,7 +93,15 @@ class _MenuSheetState extends ConsumerState<MenuSheet> {
                 contentPadding: EdgeInsets.zero,
                 leading: IconTile(icon: section.icon, tint: section.tint),
                 title: Text(section.label, style: context.styles.titleSmall),
-                trailing: Icon(LucideIcons.chevronRight, size: 18, color: context.colors.muted),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 8,
+                  children: [
+                    if (section.count case final count? when count > 0)
+                      Badge(label: Text('$count'), backgroundColor: context.colors.loss),
+                    Icon(LucideIcons.chevronRight, size: 18, color: context.colors.muted),
+                  ],
+                ),
                 onTap: () => Navigator.of(context)
                   ..pop()
                   ..push(MaterialPageRoute<void>(builder: section.page)),
