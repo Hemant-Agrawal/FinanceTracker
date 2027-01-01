@@ -65,9 +65,34 @@ To get pictures of the screens, set `PICTURES` to a folder. With `THEME=dark` th
 PICTURES=/tmp/pictures flutter test test/app_test.dart
 ```
 
+## Release the Android app
+
+The app has its own version, apart from that of the server. A tag that starts with `android-v` releases it, see `.github/workflows/android-release.yml`.
+
+**Once, before the first release,** the owner of the repository creates the key that signs the app:
+
+```bash
+tool/create-signing-key.sh
+```
+
+Keep `richebutler.p12` and `password.txt` in a password manager and in a backup. Phones only take updates signed with the same key. Then add two secrets under **Settings**, **Secrets and variables**, **Actions** of the repository:
+
+| Secret                 | What is in it                        |
+| ---------------------- | ------------------------------------ |
+| `ANDROID_KEY`          | The content of `richebutler.p12.txt` |
+| `ANDROID_KEY_PASSWORD` | The content of `password.txt`        |
+
+**For each version:**
+
+1. Set the version in `pubspec.yaml` and `lib/version.dart`, and write what is new into `CHANGELOG.md`.
+2. Merge that into `develop`.
+3. Push a tag with the same version, such as `android-v0.1.0`.
+
+The checks run first. Then the app is published as a release of its own, and as `android-latest`, where the app page and the guide download it.
+
 ## When the server's API changes
 
-`npm run api:spec` in the main folder writes the description. Then make the client again, and commit both. It needs Java 11 or newer.
+`npm run api:spec` in the main folder writes the description. Then make the client again, and commit both. It needs Java 11 or newer. When the app needs something that older servers do not send, raise `oldestServer` in `lib/version.dart`.
 
 ```bash
 tool/generate-client.sh

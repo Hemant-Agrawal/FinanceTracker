@@ -1,6 +1,6 @@
 import { Column, Columns } from '@/ui/page';
 import type { NotificationCategory } from '@richebutler/contract';
-import { Download, Smartphone } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -14,7 +14,6 @@ import {
   useSetReminders,
 } from '@/data/api';
 import { today } from '@/lib/date';
-import { isInstalled, useInstall } from '@/lib/install';
 import { canWorkOffline, turnOfflineOff, turnOfflineOn, useOfflineOn, useWaitingEntries } from '@/lib/offline';
 import { canPush, isPushOn, turnPushOff, turnPushOn } from '@/lib/push';
 import { PasskeysSection } from '@/pages/passkeys';
@@ -174,7 +173,6 @@ function DeviceSection() {
           <Problem error={change.error} />
         </div>
       )}
-      <InstallRow />
     </Section>
   );
 }
@@ -210,32 +208,6 @@ function PushRow() {
         </div>
       )}
     </>
-  );
-}
-
-/** One tap where the browser allows it, and the way through its menu everywhere else. */
-function InstallRow() {
-  const install = useInstall();
-  if (isInstalled) return null;
-  return (
-    <div className="flex items-center justify-between gap-4 px-4 py-3">
-      <div className="min-w-0">
-        <p className="font-semibold">{t('Install as an app')}</p>
-        <p className="text-small text-muted">
-          {install
-            ? t('Opens from its own icon, without the bars of the browser.')
-            : t(
-                'On an iPhone, open the share menu in Safari and choose “Add to Home Screen”. On Android, open the menu of Chrome and choose “Install app”.'
-              )}
-        </p>
-      </div>
-      {install && (
-        <Button className="shrink-0" onClick={() => void install()}>
-          <Smartphone size={16} aria-hidden="true" />
-          {t('Install')}
-        </Button>
-      )}
-    </div>
   );
 }
 

@@ -4,7 +4,9 @@ What people notice in each version. The release takes its notes from here, and t
 
 ## Unreleased
 
-Nothing yet.
+### New
+
+- **Get the app** under **Settings** downloads the app for Android, and shows how to add the website to the home screen of an iPhone. The app has its own version, apart from that of the server.
 
 ## 0.3.10
 

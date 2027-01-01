@@ -7,6 +7,26 @@ import 'package:richebutler/theme/theme.dart';
 
 const appName = 'RicheButler';
 
+/// The icon and the name, so people see which app they are in.
+class Brand extends StatelessWidget {
+  const Brand({this.isCentered = false, super.key});
+
+  final bool isCentered;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: isCentered ? MainAxisAlignment.center : MainAxisAlignment.start,
+    children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(Sizes.control),
+        child: Image.asset('assets/icon.png', width: 32, height: 32, excludeFromSemantics: true),
+      ),
+      const SizedBox(width: 10),
+      Flexible(child: Text(appName, style: context.styles.titleMedium)),
+    ],
+  );
+}
+
 /// The frame of every page before someone is signed in. Always dark, as in the browser.
 class NightPage extends StatelessWidget {
   const NightPage({required this.title, required this.text, required this.children, super.key});
@@ -34,22 +54,7 @@ class NightPage extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(Sizes.control),
-                                child: Image.asset(
-                                  'assets/icon.png',
-                                  width: 32,
-                                  height: 32,
-                                  excludeFromSemantics: true,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Text(appName, style: context.styles.titleMedium),
-                            ],
-                          ),
+                          const Brand(isCentered: true),
                           const SizedBox(height: 32),
                           Semantics(
                             header: true,
