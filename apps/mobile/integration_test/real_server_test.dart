@@ -12,6 +12,10 @@ import 'package:richebutler/services/storage_service.dart';
 import 'package:richebutler/widgets/avatar.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
 import 'package:richebutler/widgets/filter_pill.dart';
+import 'package:richebutler/widgets/form_page.dart';
+import 'package:richebutler/widgets/money_input.dart';
+import 'package:richebutler/widgets/parts.dart';
+import 'package:richebutler/widgets/wealth_parts.dart';
 import 'package:richebutler_api/api.dart' show EntryType;
 
 import 'dev_server.dart';
@@ -101,9 +105,323 @@ void main() {
     await _until(tester, find.text('$name b').hitTestable());
     await _delete(tester, '$name b');
 
-    await _tap(tester, find.byType(OwnAvatar));
-    await _tap(tester, find.text('Log out'));
+    await _logOut(tester);
     await _until(tester, find.text('Password'));
+  });
+
+  testWidgets('sets a budget, pays a bill and saves for a goal', (tester) async {
+    final name = _newName();
+    await _connect(tester);
+    await _signIn(tester, _asha);
+    await _until(tester, find.text('Net worth'));
+    await _tap(tester, find.byType(OwnAvatar));
+    await _tap(tester, find.text('Net worth').hitTestable().last);
+    await _until(tester, find.text('You own'));
+    await _until(tester, find.text('Over time'));
+    await _tap(tester, find.byType(BackButton));
+    await _tap(tester, find.byType(OwnAvatar));
+    await _tap(tester, find.text('Budgets'));
+    await _until(tester, find.byTooltip('Add budget'));
+    await _tap(tester, find.byTooltip('Add budget'));
+    await tester.enterText(find.byType(MoneyInput), '123456');
+    await _tap(tester, find.text('Set budget'));
+    await _until(tester, find.textContaining('of ₹1,23,456'));
+    await _tap(tester, find.text('Everything').hitTestable().first);
+    await _tap(tester, find.text('Remove budget'));
+    await _until(tester, find.byTooltip('Add budget'));
+    expect(find.textContaining('of ₹1,23,456'), findsNothing);
+    await _tap(tester, find.byType(BackButton));
+
+    final bill = '$name bill';
+    await _tap(tester, find.byType(OwnAvatar));
+    await _tap(tester, find.text('Bills and SIPs'));
+    await _until(tester, find.textContaining('Still to pay'));
+    await _tap(tester, find.byTooltip('Add bill, SIP or income'));
+    await _until(tester, find.text('Category'));
+    await tester.enterText(find.byKey(const Key('amount')), '123');
+    await tester.enterText(find.byKey(const Key('name')), bill);
+    await _tap(tester, find.widgetWithText(FilledButton, 'Add'));
+    await _until(tester, find.byTooltip('Mark $bill as paid'));
+    await tester.ensureVisible(find.byTooltip('Mark $bill as paid'));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.byTooltip('Mark $bill as paid'));
+    await _until(tester, find.text('Paid from'));
+    await _tap(tester, find.text('Mark as paid'));
+    await _until(tester, find.text('Undo'));
+    await _tap(tester, find.text('Undo'));
+    await _until(tester, find.text('Due today'));
+    await tester.ensureVisible(find.text(bill));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text(bill));
+    await _tap(tester, find.text('Remove'));
+    await _until(tester, find.text('Removed $bill.'));
+    expect(find.text(bill), findsNothing);
+    await _tap(tester, find.byType(BackButton));
+
+    await _tap(tester, find.byType(OwnAvatar));
+    await _tap(tester, find.text('Calendar'));
+    await _until(tester, find.text('Can I afford it?'));
+    await _tap(tester, find.text('Can I afford it?'));
+    await _until(tester, find.text('Paid from'));
+    await tester.enterText(find.byKey(const Key('amount')), '100');
+    await _tap(tester, find.text('Check'));
+    await _until(tester, find.textContaining('Looked at every day'));
+    await tester.tapAt(const Offset(20, 60));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.byType(CloseButton));
+    await _tap(tester, find.byType(BackButton));
+
+    final goal = '$name goal';
+    await _tap(tester, find.byType(OwnAvatar));
+    await _tap(tester, find.text('Goals'));
+    await _until(tester, find.byTooltip('Add goal'));
+    await _tap(tester, find.byTooltip('Add goal'));
+    await tester.enterText(find.byKey(const Key('name')), goal);
+    await tester.enterText(find.byKey(const Key('amount')), '5000');
+    await _tap(tester, find.text('In a year'));
+    await _tap(tester, find.text('Start saving'));
+    await _until(tester, find.text('Saved for your goals'));
+    await tester.dragUntilVisible(find.text(goal), find.byType(ListView).hitTestable().last, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text(goal));
+    await _tap(tester, find.text('Put aside'));
+    await tester.enterText(find.byKey(const Key('amount')), '1000');
+    await _tap(tester, find.text('Save'));
+    await _until(tester, find.text('Put aside by hand'));
+    await _tap(tester, find.text('Change'));
+    await tester.dragUntilVisible(
+      find.text('Delete goal'),
+      find.byType(ListView).hitTestable().last,
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Delete goal'));
+    await _tap(tester, find.text('Delete'));
+    await _until(tester, find.byTooltip('Add goal'));
+    expect(find.text(goal), findsNothing);
+    await _tap(tester, find.byType(BackButton));
+  });
+
+  testWidgets('adds a deposit and a loan, and sees what paying extra saves', (tester) async {
+    final name = _newName();
+    Future<void> add(String button, String kind, String amount, [Map<String, String> more = const {}]) async {
+      await _tap(tester, find.byTooltip(button));
+      await _until(tester, find.text('What do you want to add?'));
+      await _bring(tester, find.text(kind));
+      await _tap(tester, find.text(kind).hitTestable().last);
+      await _until(tester, find.byKey(const Key('amount')));
+      await tester.enterText(find.byKey(const Key('amount')), amount);
+      await tester.enterText(find.byKey(const Key('name')), '$name $kind');
+      for (final MapEntry(:key, :value) in more.entries) {
+        final field = find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText));
+        await _bring(tester, field);
+        await tester.enterText(field, value);
+      }
+      await _tap(tester, find.byType(FilledButton).hitTestable().last);
+      await _until(tester, find.byTooltip(button));
+      await _bring(tester, find.text('$name $kind'));
+      await _tap(tester, find.text('$name $kind').first);
+      await _until(tester, find.text('Change'));
+    }
+
+    /// Takes away what is known about it. Its account goes with the made-up data of the server.
+    Future<void> remove(String back) async {
+      await _tap(tester, find.text('Change'));
+      await _bring(tester, find.text('Remove from investments'));
+      await _tap(tester, find.text('Remove from investments').last);
+      await _tap(tester, find.widgetWithText(TextButton, 'Remove'));
+      await _until(tester, find.byTooltip(back));
+    }
+
+    await _connect(tester);
+    await _signIn(tester, _asha);
+    await _until(tester, find.text('Net worth'));
+    await _openSection(tester, 'Investments');
+    await _until(tester, find.byTooltip('Add investment'));
+    await add('Add investment', 'Fixed deposit', '50000', {'rate': '7.1', 'invested': '48000'});
+    await _until(tester, find.text('+₹2,000 (+4.2%)'));
+    expect(find.text('7.1%'), findsOneWidget);
+    await _tap(tester, find.text('Update value'));
+    await tester.enterText(find.byKey(const Key('amount')), '51000');
+    await _tap(tester, find.text('Save value'));
+    await _until(tester, find.text('₹51,000'));
+    await remove('Add investment');
+    await _tap(tester, find.byType(BackButton));
+
+    await _openSection(tester, 'Loans');
+    await _until(tester, find.byTooltip('Add loan'));
+    await add('Add loan', 'Personal loan', '200000', {'monthly': '10000', 'rate': '12'});
+    await _until(tester, find.text('What if you pay extra?'));
+    await _bring(tester, find.text('You would save'));
+    await _bring(tester, find.text('EMIs to come'));
+    await tester.fling(find.byType(ListView).hitTestable().last, const Offset(0, 3000), 9000);
+    await tester.pumpAndSettle();
+    await remove('Add loan');
+  });
+
+  testWidgets('adds an account, checks it against the bank, and saves its card', (tester) async {
+    final name = _newName();
+    Finder field(String key) => find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText));
+    await _connect(tester);
+    await _signIn(tester, _asha);
+    await _tap(tester, find.text('Accounts').last);
+    await _until(tester, find.text('In all accounts'));
+    await _tap(tester, find.text('Add account'));
+    await _until(tester, field('name'));
+    await tester.enterText(field('name'), name);
+    await tester.enterText(field('amount'), '2500.50');
+    await _tap(tester, find.widgetWithText(FilledButton, 'Add account').hitTestable().last);
+    await _until(tester, find.text('In all accounts'));
+    await _bring(tester, find.text(name));
+    await _tap(tester, find.text(name));
+    await _until(tester, find.text('Check against your bank'));
+
+    await _tap(tester, find.text('Check against your bank'));
+    await _until(tester, field('amount'));
+    await tester.enterText(field('amount'), '100');
+    await _until(tester, find.textContaining('The app has'));
+    await _tap(tester, find.byType(CloseButton));
+
+    await _tap(tester, find.text('Add card'));
+    await _until(tester, field('number'));
+    await tester.enterText(find.byKey(const Key('label')), '$name card');
+    // No bank gives this number to anyone.
+    await tester.enterText(field('number'), '4111 1111 1111 1111');
+    await _tap(tester, find.widgetWithText(FilledButton, 'Save').hitTestable());
+    await _until(tester, find.textContaining('$name card'));
+    await _tap(tester, find.textContaining('$name card'));
+    await _until(tester, find.text('Show all details'));
+    await _tap(tester, find.text('Show all details'));
+    await _until(tester, find.text('4111\u00a01111\u00a01111\u00a01111'));
+    await _bring(tester, find.text('Delete'));
+    await _tap(tester, find.text('Delete'));
+    await _tap(tester, find.widgetWithText(TextButton, 'Delete'));
+    await _until(tester, find.text('Add card'));
+    expect(find.textContaining('$name card'), findsNothing);
+  });
+
+  testWidgets('takes the rates and a goal of a credit card, and compares it', (tester) async {
+    final name = _newName();
+    Finder field(String key) => find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText));
+    await _connect(tester);
+    await _signIn(tester, _asha);
+    await _tap(tester, find.text('Accounts').last);
+    await _until(tester, find.text('In all accounts'));
+    await _tap(tester, find.text('Add account'));
+    await _until(tester, field('name'));
+    await _tap(tester, find.text('Credit card'));
+    await tester.enterText(field('name'), name);
+    await _tap(tester, find.widgetWithText(FilledButton, 'Add account').hitTestable().last);
+    await _until(tester, find.text('In all accounts'));
+    await _bring(tester, find.text(name));
+    await _tap(tester, find.text(name));
+    await _tap(tester, find.text('Spending, fee and goals'));
+    await _tap(tester, find.byTooltip('Set up'));
+    await _until(tester, field('fee'));
+    await tester.enterText(field('fee'), '999');
+    await _bring(tester, find.text('Yearly fee waived'));
+    await _tap(tester, find.text('Yearly fee waived'));
+    final spend = find.widgetWithText(NumberField, 'Spend, in ₹');
+    await _bring(tester, spend);
+    await tester.enterText(find.descendant(of: spend, matching: find.byType(EditableText)), '100000');
+    await _tap(tester, find.widgetWithText(FilledButton, 'Save').hitTestable());
+    await _until(tester, find.textContaining('₹1,00,000 more until'));
+    await _tap(tester, find.byType(BackButton));
+
+    await _tap(tester, find.text('Rewards'));
+    await _tap(tester, find.text('Add rates'));
+    await _until(tester, find.textContaining('gives ₹10 back'));
+    await _tap(tester, find.text('Save rates'));
+    await _until(tester, find.text('Earned in this statement'));
+    await _tap(tester, find.byType(BackButton));
+    await _tap(tester, find.byType(BackButton));
+    await _tap(tester, find.text('All cards'));
+    await _until(tester, find.text('Which card should I use?'));
+    await _until(tester, find.textContaining(name));
+  });
+
+  testWidgets('splits an expense with a new friend, and notes that they paid it back', (tester) async {
+    final friend = _newName();
+    Finder field(String key) => find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText));
+    await _connect(tester);
+    await _signIn(tester, _asha);
+    await _tap(tester, find.byType(OwnAvatar).hitTestable());
+    await _tap(tester, find.widgetWithText(ListTile, 'Splitting'));
+    await _until(tester, find.text('New group'));
+    await _tap(tester, find.text('Split an expense'));
+    await _until(tester, field('amount'));
+    await tester.enterText(field('amount'), '900');
+    await tester.enterText(field('description'), 'Lunch with $friend');
+    await _tap(tester, find.text('Choose a group or friends'));
+    await _until(tester, field('friend'));
+    await tester.enterText(field('friend'), friend);
+    await _tap(tester, find.byTooltip('Add').hitTestable());
+    await _tap(tester, find.widgetWithText(FilledButton, 'Done'));
+    await _bring(tester, find.text('Pays ₹450').last);
+    await _bring(tester, find.text('Choose a category'));
+    await _tap(tester, find.text('Choose a category'));
+    await _tap(tester, find.text('Groceries').hitTestable().last);
+    await _tap(tester, find.text('Save and split'));
+    await _until(tester, find.text('New group'));
+
+    await _bring(tester, find.text('Friends'));
+    await _tap(tester, find.text('Friends'));
+    final row = find.ancestor(of: find.text(friend), matching: find.byType(InkWell)).last;
+    await _bring(tester, row);
+    await _tap(tester, row);
+    await _until(tester, find.text('Lunch with $friend'));
+    await _tap(tester, find.text('Settle up').first);
+    await _tap(tester, find.text('Note payment'));
+    await _until(tester, find.text('All settled'));
+  });
+
+  testWidgets('makes a family space with a link to it, and writes down where the papers are', (tester) async {
+    final name = _newName();
+    Finder field(String key) => find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText));
+    await _connect(tester);
+    await _signIn(tester, _asha);
+    await _openSection(tester, 'People');
+    await _tap(tester, find.text('New family space'));
+    await tester.enterText(field('name'), name);
+    await _tap(tester, find.text('Create space'));
+    await _until(tester, find.text('Family and friends'));
+    await _bring(tester, find.text(name));
+    final family = find.widgetWithText(Section, name);
+    await _tap(tester, find.descendant(of: family, matching: find.text('Invite')));
+    await _bring(tester, find.text('Make a link'));
+    await _tap(tester, find.text('Make a link'));
+    await _bring(tester, find.textContaining('/join#'));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    // Nobody can leave a family without an owner.
+    await _bring(tester, find.descendant(of: family, matching: find.text('Leave')));
+    await _tap(tester, find.descendant(of: family, matching: find.text('Leave')));
+    await _tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text('Leave')));
+    await _until(tester, find.descendant(of: family, matching: find.byType(FailureLine)));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await _openSection(tester, 'Family handover');
+    await _until(tester, find.text('What they would see'));
+    await _bring(tester, find.text('Add something else'));
+    await _tap(tester, find.text('Add something else'));
+    await tester.enterText(field('name'), 'Locker $name');
+    await tester.enterText(field('papers'), 'Blue folder');
+    await _tap(tester, find.text('Save'));
+    await _bring(tester, find.text('Locker $name'));
+    for (var i = 0; i < 20 && find.text('What they would see').hitTestable().evaluate().isEmpty; i++) {
+      await tester.drag(find.byType(ListView).hitTestable().last, const Offset(0, 300));
+      await tester.pumpAndSettle();
+    }
+    await _tap(tester, find.text('What they would see'));
+    await _bring(tester, find.text('Locker $name'));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await _bring(tester, find.text('Locker $name'));
+    await _tap(tester, find.text('Locker $name'));
+    await _bring(tester, find.text('Delete'));
+    await _tap(tester, find.text('Delete'));
+    await _until(tester, find.text('Locker $name'), isGone: true);
   });
 
   testWidgets('says what is wrong with an address or login', (tester) async {
@@ -179,8 +497,7 @@ void main() {
     final code = codeOf(secret);
     await send('${code.substring(0, 3)} ${code.substring(3)}', find.byType(HomePage));
 
-    await _tap(tester, find.byType(OwnAvatar));
-    await _tap(tester, find.text('Log out'));
+    await _logOut(tester);
     await _until(tester, find.text('Password'));
     await _signIn(tester, _ravi, expected: find.text('Use a backup code'));
     await _tap(tester, find.text('Use a backup code'));
@@ -272,6 +589,25 @@ Future<void> _delete(WidgetTester tester, String name) async {
   await _until(tester, find.text(name), isGone: true);
 }
 
+/// Opens a page from the menu, which can be longer than the screen.
+Future<void> _openSection(WidgetTester tester, String name) async {
+  await _tap(tester, find.byType(OwnAvatar));
+  final row = find.widgetWithText(ListTile, name);
+  await tester.ensureVisible(row);
+  await tester.pumpAndSettle();
+  await _tap(tester, row);
+}
+
+/// Scrolls down until it is in sight.
+Future<void> _bring(WidgetTester tester, Finder finder) async {
+  for (var i = 0; i < 50 && finder.evaluate().isEmpty; i++) {
+    await tester.drag(find.byType(ListView).hitTestable().last, const Offset(0, -200));
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  await tester.ensureVisible(finder.first);
+  await tester.pumpAndSettle();
+}
+
 /// A real server takes as long as it takes.
 Future<void> _until(WidgetTester tester, Finder finder, {bool isGone = false}) async {
   for (var i = 0; i < 100; i++) {
@@ -299,7 +635,21 @@ Future<void> _closeKeyboard(WidgetTester tester) async {
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await _closeKeyboard(tester);
-  await _until(tester, finder.hitTestable());
+  // The page can still move after it was found, such as while the keyboard closes.
+  for (var i = 0; i == 0 || (i < 10 && finder.hitTestable().evaluate().isEmpty); i++) {
+    await _until(tester, finder.hitTestable());
+  }
   await tester.tap(finder.hitTestable().last);
   await tester.pumpAndSettle();
+}
+
+/// It stands at the end of the menu, which can be longer than the screen.
+Future<void> _logOut(WidgetTester tester) async {
+  await _tap(tester, find.byType(OwnAvatar));
+  final entry = find.text('Log out');
+  for (var i = 0; i < 20 && entry.hitTestable().evaluate().isEmpty; i++) {
+    await tester.drag(find.byType(ListView).hitTestable().last, const Offset(0, -200));
+    await tester.pumpAndSettle();
+  }
+  await _tap(tester, entry);
 }

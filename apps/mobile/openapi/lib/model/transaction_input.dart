@@ -150,40 +150,35 @@ class TransactionInput {
     final json = <String, dynamic>{};
     if (this.id != null) {
       json[r'id'] = this.id;
-    } else {
-      json[r'id'] = null;
     }
+
     json[r'type'] = this.type;
+
     json[r'accountId'] = this.accountId;
     if (this.category != null) {
       json[r'category'] = this.category;
-    } else {
-      json[r'category'] = null;
     }
-    json[r'parts'] = this.parts;
+
+    if (this.parts.isNotEmpty) json[r'parts'] = this.parts;
     if (this.toAccountId != null) {
       json[r'toAccountId'] = this.toAccountId;
-    } else {
-      json[r'toAccountId'] = null;
     }
+
     json[r'amount'] = this.amount;
     if (this.toAmount != null) {
       json[r'toAmount'] = this.toAmount;
-    } else {
-      json[r'toAmount'] = null;
     }
     if (this.worth != null) {
       json[r'worth'] = this.worth;
-    } else {
-      json[r'worth'] = null;
     }
+
     json[r'date'] = this.date;
+
     json[r'description'] = this.description;
-    json[r'tags'] = this.tags;
+
+    if (this.tags.isNotEmpty) json[r'tags'] = this.tags;
     if (this.loanPayment != null) {
       json[r'loanPayment'] = this.loanPayment;
-    } else {
-      json[r'loanPayment'] = null;
     }
     return json;
   }

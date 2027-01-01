@@ -24,7 +24,7 @@ import { ASK_MODEL, CONFIG, DATABASE, SCANNER } from '@/http/tokens';
 import { Limiter } from '@/http/limits';
 import type { Scanner } from '@/scanner';
 
-/** Bank statements. The file is read in memory and never stored. */
+/** Bank statements. These get only the rows. The file itself goes to statements-controller.ts. */
 @Controller('api/imports')
 export class ImportsController {
   private readonly cipher: FieldCipher;

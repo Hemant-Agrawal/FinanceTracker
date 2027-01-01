@@ -23,6 +23,8 @@ import type {
   Contact,
   CreatedLink,
   Currency,
+  HomeKey,
+  HomeProof,
   Invitation,
   LinkInfo,
   Me,
@@ -51,6 +53,7 @@ import { updateEntry } from '@/core/edit';
 import { exportEverything, exportTransactions } from '@/core/export';
 import { CoreError } from '@/core/errors';
 import { readFeatures } from '@/core/features';
+import { homeKey, homeProof, isFromHome } from '@/core/home-network';
 import * as invitations from '@/core/invitations';
 import { addForFamily, addTransaction, shareWithFamily, takeBackFromFamily } from '@/core/moves';
 import { withRewards } from '@/core/rewards';
@@ -62,7 +65,7 @@ import { getToday } from '@/core/today';
 import type { Database } from '@/db/client';
 import { authUser } from '@/db/schema';
 import type { SendEmail } from '@/email';
-import { fixedAddress } from '@/http/address';
+import { addressOf, fixedAddress, passedAddresses } from '@/http/address';
 import { BeforeOwnPassword, CurrentActor, OpenedAt, Public } from '@/http/guards';
 import * as input from '@/http/input';
 import { Limiter, visitorOf } from '@/http/limits';
@@ -89,6 +92,24 @@ export class AccessController {
   @Get('status')
   async status(): Promise<ServerStatus> {
     return { needsSetup: await access.needsSetup(this.db), emailReady: this.sendEmail !== null };
+  }
+
+  @Public()
+  @Get('home-proof')
+  homeProof(
+    @Req() { socket, headers }: Request,
+    @Query(new input.Check(input.homeProofQuery)) { user, nonce }: z.infer<typeof input.homeProofQuery>
+  ): HomeProof {
+    if (!isFromHome(passedAddresses(socket.remoteAddress, headers))) {
+      throw new CoreError('forbidden', 'This only works inside your home network.');
+    }
+    const origin = new URL(addressOf(this.config, headers.host)).origin;
+    return { origin, proof: homeProof(this.config.APP_SECRET, user, nonce, origin) };
+  }
+
+  @Get('home-key')
+  homeKey(@CurrentActor() actor: Actor): HomeKey {
+    return { key: homeKey(this.config.APP_SECRET, actor.userId) };
   }
 
   @Public()

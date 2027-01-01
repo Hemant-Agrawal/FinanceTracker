@@ -14,11 +14,14 @@ import {
   useUndoHoldings,
 } from '@/data/api';
 import { useMailedFile } from '@/data/mailed-statements';
+import { useRememberPassword } from '@/data/statements';
+import { withPassword } from '@/lib/with-password';
 import { formatFullDay } from '@/lib/date';
 import { dematRows, isDemat } from '@/lib/demat-rows';
-import { keepPassword, keptPassword } from '@/lib/file-password';
 import { PasswordNeeded, readPdf } from '@/lib/open-pdf';
+import { usePassedFile } from '@/lib/passed-file';
 import { PasswordForm, PickFile } from '@/pages/file-parts';
+import { KeepFile } from '@/pages/kept-files';
 import { NotFoundPage } from '@/pages/not-found';
 import { PastHoldingImports } from '@/pages/past-holding-imports';
 import { Amount } from '@/ui/amount';
@@ -36,46 +39,47 @@ export const plural = (number: number, one: string, many: string) => `${number} 
 
 /** The monthly CAS of NSDL or CDSL: what is held on one day, in all demat accounts and folios. */
 export function DematPage() {
-  const { id: userId, features } = useCurrentUser();
+  const { features } = useCurrentUser();
   const accounts = useAccounts('all');
   const past = usePastTrades();
   const read = useReadDemat();
   const mailed = useMailedFile();
+  const passed = usePassedFile();
+  const rememberPassword = useRememberPassword();
   /** Parts of a statement from Gmail that were imported. It is done with the last one. */
   const [imported, setImported] = useState(0);
-  const [file, setFile] = useState<{ name: string; rows: string[]; statement: DematStatement }>();
+  const [file, setFile] = useState<{ source: File; rows: string[]; statement: DematStatement }>();
   const [locked, setLocked] = useState<File>();
   const [reading, setReading] = useState(false);
   const [problem, setProblem] = useState<string>();
-  const mailedFile = mailed.file;
+  const given = mailed.file ?? passed?.file;
   useEffect(() => {
-    if (!mailedFile) return;
-    void keptPassword(userId, 'demat').then(password => open(mailedFile, password ?? ''));
+    if (given) void open(given, passed?.password);
     // Once for each file. What `open` uses besides does not matter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mailedFile, userId]);
+  }, [given]);
   if (!features.investments) return <NotFoundPage />;
   const busy = reading || read.isPending;
 
-  async function open(picked: File, password = '', keep = false) {
+  async function open(picked: File, typed = '', remember = false) {
     if (busy) return;
     setProblem(undefined);
     read.reset();
     setReading(true);
     try {
-      const all = await readPdf(picked, password);
+      const { content: all } = await withPassword(password => readPdf(picked, password), typed);
       setLocked(undefined);
-      if (keep) await keepPassword(userId, 'demat', password);
+      if (remember) rememberPassword.mutate({ label: 'Demat CAS', password: typed });
       if (!isDemat(all)) {
         return setProblem(t('This is not a CAS from NSDL or CDSL. For one from CAMS or KFintech, use Import a CAS.'));
       }
       const rows = dematRows(all);
-      read.mutate(rows, { onSuccess: statement => setFile({ name: picked.name, rows, statement }) });
+      read.mutate(rows, { onSuccess: statement => setFile({ source: picked, rows, statement }) });
     } catch (error) {
       if (error instanceof PasswordNeeded) {
         setLocked(picked);
         // Asking for it the first time is no mistake.
-        if (!password) return;
+        if (!typed) return;
       } else setLocked(undefined);
       setProblem((error as Error).message);
     } finally {
@@ -111,8 +115,8 @@ export function DematPage() {
                 name={locked.name}
                 busy={busy}
                 error={problem}
-                canKeep={mailedFile !== undefined}
-                onOpen={(password, keep) => void open(locked, password, keep)}
+                isMailed={mailed.file !== undefined}
+                onOpen={(password, remember) => void open(locked, password, remember)}
                 onCancel={() => {
                   setLocked(undefined);
                   setProblem(undefined);
@@ -128,10 +132,10 @@ export function DematPage() {
                 />
                 <p className="text-small text-muted">
                   {t(
-                    'The file is opened on this device. The PDF, its password, your PAN, address and full account numbers are not sent to the server.'
+                    'The file is opened on this device. After the import, the PDF is kept on your server as it came, encrypted and only for you.'
                   )}
                 </p>
-                <Problem error={problem ?? read.error} />
+                <Problem error={problem ?? read.error ?? rememberPassword.error} />
               </>
             )}
           </div>
@@ -161,6 +165,7 @@ export function DematPage() {
             <DematPart
               key={item.ending}
               ending={item.ending}
+              source={file.source}
               rows={file.rows}
               accounts={usable('stock')}
               isOnly={file.statement.demats.length === 1}
@@ -168,7 +173,7 @@ export function DematPage() {
             />
           ))}
           {file.statement.folios.count > 0 && (
-            <FolioPart rows={file.rows} accounts={usable('fund')} onDone={partDone} />
+            <FolioPart source={file.source} rows={file.rows} accounts={usable('fund')} onDone={partDone} />
           )}
         </>
       )}
@@ -178,6 +183,7 @@ export function DematPage() {
 }
 
 interface PartProps {
+  source: File;
   rows: string[];
   accounts: Account[];
   /** Called each time this part was imported. */
@@ -246,7 +252,14 @@ export function CountedRow({ item, text }: { item: DematItem; text: ReactNode })
   );
 }
 
-function DematPart({ ending, rows, accounts, isOnly, onDone }: PartProps & { ending: string; isOnly: boolean }) {
+function DematPart({
+  ending,
+  source,
+  rows,
+  accounts,
+  isOnly,
+  onDone,
+}: PartProps & { ending: string; isOnly: boolean }) {
   const { id, field } = useChosenAccount(accounts, t('Into this investment account'), isOnly);
   const { data, error, isFetching } = usePreviewDemat({ accountId: id, rows, ending });
   const run = useImportDemat();
@@ -257,6 +270,8 @@ function DematPart({ ending, rows, accounts, isOnly, onDone }: PartProps & { end
     return (
       <Section title={title}>
         <Imported
+          source={source}
+          id={done.id}
           text={
             done.count > 0
               ? t('{plural} added or changed.', { plural: plural(done.count, t('holding'), t('holdings')) })
@@ -316,7 +331,7 @@ function DematPart({ ending, rows, accounts, isOnly, onDone }: PartProps & { end
   );
 }
 
-function FolioPart({ rows, accounts, onDone }: PartProps) {
+function FolioPart({ source, rows, accounts, onDone }: PartProps) {
   const { id, field } = useChosenAccount(accounts, t('Into this investment account'), true);
   const preview = usePreviewCas();
   const run = useImportCas();
@@ -329,6 +344,8 @@ function FolioPart({ rows, accounts, onDone }: PartProps) {
     return (
       <Section title={t('Mutual fund folios')}>
         <Imported
+          source={source}
+          id={done.id}
           text={t('{plural} added or updated.', { plural: plural(done.funds, t('fund'), t('funds')) })}
           busy={undo.isPending}
           error={undo.error}
@@ -395,13 +412,16 @@ function FolioPart({ rows, accounts, onDone }: PartProps) {
 }
 
 interface ImportedProps {
+  /** The file it came from, to keep it. A broker sends none. */
+  source?: File;
+  id: string;
   text: string;
   busy: boolean;
   error: Error | null;
   onUndo: () => void;
 }
 
-export function Imported({ text, busy, error, onUndo }: ImportedProps) {
+export function Imported({ source, id, text, busy, error, onUndo }: ImportedProps) {
   return (
     <div role="status" className="flex flex-wrap items-center gap-3 px-4 py-3">
       <CircleCheck size={16} aria-hidden="true" className="shrink-0 text-gain" />
@@ -412,6 +432,11 @@ export function Imported({ text, busy, error, onUndo }: ImportedProps) {
       <Button small disabled={busy} onClick={onUndo}>
         {t('Undo')}
       </Button>
+      {source && (
+        <div className="w-full">
+          <KeepFile file={source} link={{ holdings: id }} />
+        </div>
+      )}
       <Problem error={error} />
     </div>
   );

@@ -14,6 +14,7 @@ import {
 import { formatFullDay } from '@/lib/date';
 import { openTable, TABLE_FILES } from '@/lib/open-table';
 import { PickFile } from '@/pages/file-parts';
+import { KeepFile } from '@/pages/kept-files';
 import { NotFoundPage } from '@/pages/not-found';
 import { PastHoldingImports } from '@/pages/past-holding-imports';
 import { EntryForm, NewStockForm } from '@/pages/stock-forms';
@@ -30,6 +31,7 @@ const count = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 4 });
 const plural = (number: number, one: string, many: string) => `${count.format(number)} ${number === 1 ? one : many}`;
 
 interface Done {
+  file: File;
   id: string;
   stocks: number;
   trades: number;
@@ -41,7 +43,7 @@ export function TradesPage() {
   const past = usePastTrades();
   const preview = usePreviewTrades();
   const [accountId, setAccountId] = useState('');
-  const [file, setFile] = useState<TradesInput & { name: string }>();
+  const [file, setFile] = useState<TradesInput & { source: File }>();
   /** Stays on screen while a change is being read. */
   const [seen, setSeen] = useState<TradePreview>();
   const [problem, setProblem] = useState<string>();
@@ -56,8 +58,8 @@ export function TradesPage() {
     ) ?? [];
   const account = editable.find(item => item.id === accountId) ?? editable[0];
 
-  const look = ({ name, ...input }: TradesInput & { name: string }) => {
-    setFile({ name, ...input });
+  const look = ({ source, ...input }: TradesInput & { source: File }) => {
+    setFile({ source, ...input });
     preview.mutate(input, { onSuccess: setSeen });
   };
   const close = () => {
@@ -72,7 +74,7 @@ export function TradesPage() {
     setReading(true);
     try {
       const { text } = await openTable(picked);
-      look({ accountId: account.id, name: picked.name, text, extras: [] });
+      look({ accountId: account.id, source: picked, text, extras: [] });
     } catch (error) {
       setProblem((error as Error).message);
     } finally {
@@ -86,7 +88,7 @@ export function TradesPage() {
         <h1 className="text-title font-bold">{t('Import trades')}</h1>
         <p className="mt-1 max-w-prose text-muted">
           {t(
-            'Download your equity tradebook or order history from your broker as CSV or Excel, from your first trade until today. The file itself is not kept.'
+            'Download your equity tradebook or order history from your broker as CSV or Excel, from your first trade until today. The original file is kept for you after the import.'
           )}
         </p>
       </div>
@@ -147,7 +149,7 @@ export function TradesPage() {
           <div className="flex flex-wrap items-center gap-3">
             <p className="min-w-0 truncate">
               {rich('{strong} into {strong2}', {
-                strong: <strong>{file.name}</strong>,
+                strong: <strong>{file.source.name}</strong>,
                 strong2: <strong>{editable.find(item => item.id === file.accountId)?.name}</strong>,
               })}
             </p>
@@ -166,7 +168,7 @@ export function TradesPage() {
               isBroken={preview.isError}
               onChange={change => look({ ...file, ...change })}
               onDone={done => {
-                setResult(done);
+                setResult({ ...done, file: file.source });
                 close();
               }}
             />
@@ -190,7 +192,7 @@ interface ReviewProps {
   /** The last change could not be read. */
   isBroken: boolean;
   onChange: (change: { mapping?: TradeMapping; extras?: StockExtra[] }) => void;
-  onDone: (result: Done) => void;
+  onDone: (result: Omit<Done, 'file'>) => void;
 }
 
 function Review({ file, preview, account, isReading, isBroken, onChange, onDone }: ReviewProps) {
@@ -413,6 +415,9 @@ function Result({ result, onUndone }: { result: Done; onUndone: () => void }) {
             })
           : t('You already had every trade in this file.')}
       </Message>
+      <div className="px-4 pb-4">
+        <KeepFile file={result.file} link={{ holdings: result.id }} />
+      </div>
       {undo.error && (
         <div className="px-4 pb-4">
           <Problem error={undo.error} />

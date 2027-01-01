@@ -110,6 +110,17 @@ export interface ServerStatus {
   emailReady: boolean;
 }
 
+/** What the mobile app needs to recognise this server in the home network. */
+export interface HomeKey {
+  key: string;
+}
+
+export interface HomeProof {
+  /** The address the server goes by. It is the origin of every change, whichever way the request came. */
+  origin: string;
+  proof: string;
+}
+
 export interface Space {
   id: string;
   name: string;
@@ -273,6 +284,36 @@ export interface Attachment {
   type: string;
   size: number;
   createdAt: string;
+}
+
+/** The original file of a statement. Only whoever sent it sees it. */
+export interface StatementFile {
+  id: string;
+  name: string;
+  type: string;
+  size: number;
+  /** Needs the password of the bank to be opened. */
+  isLocked: boolean;
+  createdAt: string;
+  accounts: { id: string; name: string }[];
+  /** First and last day of what was imported from it. A CAS only has the last. */
+  from: Day | null;
+  to: Day | null;
+}
+
+/** The password of a kind of statement, or what helps to remember it. */
+export interface FilePassword {
+  id: string;
+  label: string;
+  hint: string | null;
+  hasPassword: boolean;
+  savedAt: string;
+}
+
+export interface FilePasswordInput {
+  label: string;
+  password: string | null;
+  hint: string | null;
 }
 
 export interface Tag {
@@ -507,6 +548,8 @@ export interface ImportBatch {
   by: string;
   added: number;
   canUndo: boolean;
+  /** The original, for whoever sent it. */
+  fileId: string | null;
 }
 
 /** income: money that is expected, such as a salary. */
@@ -1282,6 +1325,8 @@ export interface PastHoldingImport {
   to: Day;
   createdAt: string;
   canUndo: boolean;
+  /** The original, for whoever sent it. */
+  fileId: string | null;
 }
 
 /** Which column of a broker's file holds what. Numbers count from 0. */
@@ -1492,6 +1537,15 @@ export interface Reconciliation {
   date: Day;
   /** What the app has at the end of that day, in the account's own currency. */
   balance: Minor;
+}
+
+/** The newest balance that a bank message printed, next to what the app has. In rupees. */
+export interface BankBalance {
+  accountId: string;
+  date: Day;
+  bank: Paise;
+  app: Paise;
+  agrees: boolean;
 }
 
 /** Sorts what comes in by itself. The rule with the longest text wins. */

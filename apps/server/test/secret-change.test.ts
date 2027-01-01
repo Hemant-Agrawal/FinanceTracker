@@ -8,10 +8,11 @@ import { listNotifications } from '@/core/notifications';
 import { acceptLostSecret, changeSecret, countLost, requireSameSecret } from '@/core/secret-change';
 import { FieldCipher } from '@/core/secrets';
 import { getHandover, saveNote, savePlan } from '@/core/handover';
+import { keepStatement, openPasswords, readStatementFile, savePassword } from '@/core/statement-files';
 import { listVault, revealVaultItem, saveVaultItem } from '@/core/vault';
 import type { Database } from '@/db/client';
 import { authSession, authTwoFactor, authUser, gmailConnection, serverSetting, vaultItem } from '@/db/schema';
-import { createAdmin, createDatabase } from './helpers';
+import { createAdmin, createDatabase, openAccount, privateSpace } from './helpers';
 
 const OLD = 'old-secret-old-secret-old-secret-old';
 const NEW = 'new-secret-new-secret-new-secret-new';
@@ -65,6 +66,23 @@ describe('access to Gmail', () => {
     expect(await changeSecret(db, codeCipher, OLD, NEW)).toMatchObject({ vaultItems: 2, unreadable: 0 });
     const [saved] = await db.select().from(gmailConnection);
     expect(new FieldCipher(NEW).decrypt(saved!.data, gmailPlace(saved!.id))).toContain('very-secret-client');
+  });
+});
+
+describe('statements and their passwords', () => {
+  it('move along with a new secret', async () => {
+    const old = new FieldCipher(OLD);
+    const accountId = await openAccount(db, actor, await privateSpace(db, actor), 'EPF');
+    const data = Buffer.from('%PDF-1.4 statement');
+    const { id } = await keepStatement(db, old, actor, { account: accountId }, { name: 'epf.pdf', data });
+    await savePassword(db, old, actor, { label: 'EPF', password: 'pass', hint: null });
+    expect(await changeSecret(db, codeCipher, OLD, NEW)).toMatchObject({ vaultItems: 3, unreadable: 0 });
+    const now = new FieldCipher(NEW);
+    expect((await readStatementFile(db, now, actor, id)).data.equals(data)).toBe(true);
+    await expect(readStatementFile(db, old, actor, id)).rejects.toThrow(/another APP_SECRET/);
+    expect(await openPasswords(db, now, actor)).toMatchObject([{ password: 'pass' }]);
+    expect(await countLost(db, codeCipher, NEW)).toMatchObject({ vaultItems: 0 });
+    expect(await countLost(db, codeCipher, OLD)).toMatchObject({ vaultItems: 3 });
   });
 });
 

@@ -9,7 +9,7 @@ description: 'How your data is protected, and what you have to take care of your
 - **Passwords** are stored only as hashes. Two-factor codes are optional and recommended. Passkeys work instead of both.
 - **Sign-in is limited** to 5 tries a minute. Ten wrong two-factor codes lock the login for 15 minutes.
 - **Floods and guessing are slowed down,** and large files are only taken from people who are logged in. See [Attacks](../../server/attacks/).
-- **Cards, bank details, [broker keys](../../wealth/brokers/) and the [family handover](../../together/handover/)** are encrypted one by one, with a key made from your `APP_SECRET`.
+- **Cards, bank details, [broker keys](../../wealth/brokers/) and the [family handover](../../together/handover/)** are encrypted one by one, with a key made from your `APP_SECRET`. So are the [originals of imported statements](../../money/kept-statements/) and the passwords of files, which only the person who saved them can open in the app.
 - **Backups** are encrypted before they touch the disk.
 - **Every change is logged,** in a log the database refuses to change. It holds no amounts. Old and new values are kept next to it, and go when their space is deleted. See [History](../../together/history/).
 - **Other websites are kept out.** The app takes changes only from its own pages, at the address you opened it at, or only at `APP_URL` if you set it.
@@ -60,7 +60,7 @@ networks:
 
 ## What to tell the people you invite
 
-The app never shows an admin their private money. But whoever can read the database directly can see it. Cards and bank details are encrypted there, but the person who runs the server also has the key.
+The app never shows an admin their private money. But whoever can read the database directly can see it. Cards, bank details and kept statements are encrypted there, but the person who runs the server also has the key.
 
 ## Reporting a problem
 

@@ -347,6 +347,7 @@ function Review({ item, reading }: { item: BrokerConnection; reading: BrokerRead
     return (
       <Section title={name}>
         <Imported
+          id={done.id}
           text={
             done.count > 0
               ? t('{plural} added or changed.', { plural: plural(done.count, t('holding'), t('holdings')) })

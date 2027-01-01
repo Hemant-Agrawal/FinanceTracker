@@ -2,6 +2,7 @@ import type { Attachment, Transaction } from '@richebutler/contract';
 import { FileText, Paperclip, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useAddFiles, useAttachments, useRemoveFile, useSetTags, useTags } from '@/data/api';
+import { StatementOfEntry } from '@/pages/kept-files';
 import { HistoryList } from '@/pages/history-list';
 import { Button } from '@/ui/button';
 import { Problem } from '@/ui/field';
@@ -16,6 +17,7 @@ export function EntryExtras({ row }: { row: Transaction }) {
     <div className="mt-3 flex flex-col gap-4 border-t border-line pt-3">
       <Tags row={row} />
       <Files row={row} />
+      <StatementOfEntry id={row.id} isImported={row.addedBy === 'import'} />
       <EntryHistory id={row.id} />
     </div>
   );

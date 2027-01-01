@@ -133,12 +133,21 @@ class Section extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 48),
           child: Padding(
             padding: const EdgeInsets.only(left: Sizes.side, right: 8),
-            child: Row(
-              children: [
-                Expanded(child: Heading(title, style: context.styles.titleMedium)),
-                ?action,
-              ],
-            ),
+            child: context.hasLargeText && action != null
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 12),
+                      Heading(title, style: context.styles.titleMedium),
+                      action!,
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Expanded(child: Heading(title, style: context.styles.titleMedium)),
+                      ?action,
+                    ],
+                  ),
           ),
         ),
         for (final child in children) ...[const Divider(), child],
@@ -257,4 +266,41 @@ class Tagged extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// What is known about something: its name on the left, and the value on the right.
+class DetailRow extends StatelessWidget {
+  const DetailRow({required this.label, required this.value, super.key});
+
+  final String label;
+  final Widget value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Flex(
+      direction: context.hasLargeText ? Axis.vertical : Axis.horizontal,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      mainAxisSize: context.hasLargeText ? MainAxisSize.min : MainAxisSize.max,
+      spacing: context.hasLargeText ? 0 : 16,
+      children: [
+        Flexible(
+          child: Text(label, style: context.styles.bodyMedium!.copyWith(color: context.colors.muted)),
+        ),
+        Flexible(child: value),
+      ],
+    ),
+  );
+}
+
+/// The title in the bar at the top. Keeps the line of Latin letters, or Hindi would stand too high in the bar.
+class BarTitle extends StatelessWidget {
+  const BarTitle(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(text, strutStyle: StrutStyle.fromTextStyle(context.styles.titleLarge!, forceStrutHeight: true));
 }

@@ -167,10 +167,22 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Every AI action is logged on behalf of the user, and any connection can be revoked at once.
 - Bank text, emails and imported files are untrusted input and never treated as instructions.
 
+## Kept statements
+
+Asked for by the owner in December 2026. It replaces the earlier choice that neither files nor their passwords reach the server.
+
+- Every imported file is kept exactly as it came: bank and card statements, CAS, demat, trades, EPF, NPS and Wallet. A protected PDF stays protected, and its password is not stored with it.
+- Files are encrypted with a key made from `APP_SECRET`, in the database, so every backup has them. The limits are 15 MB for a file and 2 GB for a person.
+- Only the person who uploaded a file can see or delete it, also in a shared space. A CAS shows a PAN and everything someone owns, which is more than its rows.
+- Undoing an import deletes its file, unless another import or account still uses it. Deleting a file leaves the transactions.
+- Passwords of files can be saved, or only a hint. Both are optional, encrypted, and only for that person. The browser fetches them when a file needs one and tries them. A CAS password is often the PAN, so treat them like cards.
+- `lib/statement-kind.ts` recognises what a file is by its words: the kind, the bank, and the last digits. It only decides where the file goes. When more than one account fits, the app asks.
+- Not read: the weekly and monthly statements of Upstox. They are recognised by their file names, and the app says so.
+
 ## Statement import
 
 - CSV, Excel and PDF. The columns are guessed, can be corrected, and are remembered per account and layout.
-- The browser opens the file, also a protected PDF, and sends its rows as CSV. So all formats share the same checks, and the file and its password never reach the server. The one exception is under Reading files with AI.
+- The browser opens the file, also a protected PDF, and sends its rows as CSV. So all formats share the same checks. The original is sent only after the import, to be kept, see Kept statements.
 - Excel files are read by our own small reader. The usual library is large, and its public version has known weaknesses.
 - Every bank draws its own PDF, so nothing is made for one bank. A row starts with a date and ends with amounts. The printed balance decides between money in and out, and days on which it does not fit are named before the import.
 - A line is identified by account, date, amount, bank text, and how often it appears that day. The same line can never come in twice, even from overlapping files.
@@ -179,7 +191,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - If the file has a balance column, the result is compared with the bank's own balance.
 - The date, amount and account of an imported transaction cannot be edited. Its name and category can.
 - An import can be undone as a whole, unless one of its transactions paid a bill.
-- The file is not stored. The bank's text of each imported row is, so its origin can be checked later.
+- The original is stored, see Kept statements. The bank's text of each imported row is too, so its origin can be checked later.
 
 ## Moving from another app
 
@@ -233,7 +245,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Owners are reminded a week before something matures, on the day, and weekly until it is closed. Closing can move the money to an account, and can be undone.
 - The totals include them. The yearly return covers funds and stocks only, because the others have no list of payments.
 - Re-importing never duplicates. If units do not match the statement, the import stops and shows the mismatch.
-- The browser opens the CAS. The PDF, its password, the PAN, email and address are never sent to the server. One found in Gmail does pass through the server, still protected, see Bank mail from Gmail.
+- The browser opens the CAS and sends its rows without PAN, email and address. The protected PDF is kept after the import, see Kept statements.
 - The full folio number is not stored, only its last 4 digits and a fingerprint that recognises it in the next statement.
 - Every line is checked against the unit balance printed next to it, so a missing or misread line stops that fund.
 - An investment account with funds shows what they are worth, plus money moved in after the last statement.
@@ -270,6 +282,9 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Codes, offers, requests and failed payments are ignored. Anything else that is not understood is ignored too, and nothing is made up.
 - The first message about new last digits asks for the account, and then remembers it. One about a day that was already checked against the bank waits until the account is unlocked.
 - A payment that was already typed by hand, of the same amount and within a day, is not added again.
+- Many banks print what is left in the account. The newest such balance of a bank account is kept, and compared with the app each time (`core/bank-balances.ts`). When they differ, the account says so. Nothing is corrected by itself, and no day is locked by it.
+- It also agrees when the app had that balance at any moment of that day, because the day goes on after a message. A limit left on a card is no balance and is left out.
+- There is no direct connection to banks. India's Account Aggregator network only gives data to companies under a financial regulator, and its rules for looking at one's own data forbid passing it on by itself. Checked in December 2026.
 
 ## Bank mail from Gmail
 
@@ -281,7 +296,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - A payment has at most one text message and one mail. The number of the bank decides whether two are the same, otherwise the day, amount and account.
 - These wait for a yes, and do not count before: an unconfirmed sender, a second mail that looks the same, and at least ₹10,000 that is over three times the largest payment of that account in 180 days, once there are ten.
 - Payments from before the connection are never read, because the balances have them already.
-- A CAS is found too, but the server cannot open it. The browser gets the protected PDF through the server, which keeps nothing of it, and opens it as an uploaded one. If the person wants, the password stays on the device, encrypted with a key the browser does not give out. So statements are read while the app is open, and not in the background.
+- A CAS is found too, but the server cannot open it. The browser gets the protected PDF through the server, and opens it as an uploaded one, with a saved password if there is one. It is kept once it is imported. Statements are read while the app is open, and not in the background.
 - One that only carries on what is here is imported and can be undone. It waits when something is new, gone or does not fit, or when it is not known where it goes. `readStatement` decides that on the server.
 
 ## Calendar and forecast
@@ -305,7 +320,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 ## On a phone
 
-- The web app can be installed from the browser, with a button under Settings where the browser allows it. The app for Android and iOS is not in any app store yet.
+- The web app can be installed from the browser, with a button under **Settings**, **Get the app** where the browser allows it. That page also leads to the Android app. The app for iOS is not in the App Store yet, and Apple allows no installing from a website.
 - Adding money without a connection is a switch for each device, off at first, because it keeps account names, balances and categories on that device. Turning it off or logging out deletes them.
 - Entries wait on the device and are sent when the server answers. Each has its id from the start, so sending twice adds it once. What the server refuses stays there with the reason. Entries that were not sent yet stay on the device after logging out, for the person who made them.
 - Only adding works without a connection, not looking things up, splitting or changing. It needs HTTPS.
@@ -314,11 +329,20 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 `apps/mobile` is an app for Android and iOS, made with Flutter. It talks to one server that the person types in, and needs no other service.
 
-- The first version has the server address, login with two-factor and backup codes, Today, accounts, the list of transactions with search and filters, and adding, changing and deleting one. Everything else is in the browser: passkeys, adding accounts, choosing a first password, undoing a delete.
+- The first version has the server address, login with two-factor and backup codes, Today, accounts, the list of transactions with search and filters, and adding, changing and deleting one. The other sections of the browser follow one by one, and open from the menu behind the picture of the person: budgets, bills, the calendar, goals, net worth, investments, loans, splitting, family and friends, and the family handover are there. Cards, bank details and rewards open from the accounts. What only an admin of the server needs stays in the browser. So do, until their turn comes: reports, importing statements, categories and rules, and the settings of a person, such as passkeys.
 - Rules stay on the server. The app shows what it returns, and only checks whether something was typed.
-- It logs in like the web app, with the same session cookie. That is in the Keychain of iOS or encrypted with the Keystore of Android, and left out of backups. It is only ever sent to the address that was typed. Changes carry that address as `Origin`, because the server refuses them otherwise.
+- It logs in like the web app, with the same session cookie. That is in the Keychain of iOS or encrypted with the Keystore of Android, and left out of backups. It is only ever sent to the address that was typed first, and to the one in the home network below. Changes carry the address the server goes by as `Origin`, because the server refuses them otherwise.
 - An address without `https://` is tried with encryption first. Plain http is allowed, because a server at home often has no certificate, and the login page warns about it. An invalid certificate is an error and never a reason to fall back to http.
+- A second address can be added for the home network, as in Immich. Immich goes by the name of the Wi-Fi, which needs the location permission and proves nothing, because anyone can name their Wi-Fi the same. Here the server proves itself instead (`core/home-network.ts`): the app sends a random value, and the server answers with an HMAC made with a key the phone got while signed in. Without the right answer, nothing else is sent there.
+- The server only proves itself to requests from a private network that no proxy passed on from outside. Otherwise a stranger's computer could fetch the answer from the real server. The proof counts for 10 seconds, because a phone can change its network at any time.
+- The answer also says which `Origin` the server expects. With `APP_URL`, that stays the main address, so the check on the server is the same for both ways.
+- A failed read is tried once more the other way. A change is not, because it may have arrived.
 - The client in `apps/mobile/openapi` is generated from `packages/contract/openapi.json` and never edited. A test fails when it is older than the description. Values that only a newer server knows do not stop the app.
+- The app has its own version and its own `CHANGELOG.md`, apart from those of the server. A tag such as `android-v0.1.0` releases it, and `v0.3.10` releases the server. Neither starts the other.
+- The Android app is an APK on GitHub, without the Play Store. The release `android-latest` always holds the newest one, so its address never changes. No release of the app may become the latest one of GitHub, because `install.sh` is downloaded from there.
+- All Android versions are signed with one key, which only the owner of the repository has. Phones refuse updates with another one. The release compares it with the version before.
+- `oldestServer` in `lib/version.dart` is the oldest server the app works with. It tells people to update an older one. CI checks that this server already sends everything the app requires.
+- Installed apps are not updated together with the server. So a route or field in `openapi.json` is never removed or given another meaning.
 - A new transaction gets its id on the phone, so sending it again after a lost connection does not add it twice.
 
 ## Loans and net worth

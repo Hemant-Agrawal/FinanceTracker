@@ -7,9 +7,35 @@ What people notice in each version. The release takes its notes from here, and t
 ### New
 
 - **Brokers:** read your shares and what you paid from Zerodha, Upstox, Groww or INDmoney, without a file. You allow each update, and see what would change before it is saved. Tested only with made-up answers so far, so compare the first update with your broker's app.
+- **Mobile app:** your picture at the bottom right now opens more of the website:
+  - **Budgets**, to see, set and remove them.
+  - **Bills and SIPs**, to add them and to mark them as paid, also from Home.
+  - **Calendar**, with what is coming, whether it is enough, and **Can I afford it?**
+  - **Goals**, to save for them alone or together.
+  - **Net worth**, with what you own and owe and a line over time. The net worth on Home leads there too.
+  - **Investments**, with what was gained and what it is made of. Add deposits, property, gold and more, enter trades and prices of stocks, and see the tax of a sale.
+  - **Loans**, with the EMIs to come and what paying extra saves. The details of a transaction can say that it paid a loan.
+  - **Accounts**, to add them, also in another currency, count your cash, and check a balance against the bank.
+  - **Cards and bank details**, kept encrypted on your server. They show for half a minute when you ask, and you can share them and see who looked.
+  - **Card bills, goals and rewards:** what is on the last and next bill, how far the goals for the yearly fee or lounge visits are, and what each payment gives back. **Which card should I use?** compares your cards.
+  - **Splitting**, to split expenses in groups or with friends, equally or in any other way, see who owes what, and settle up. A transaction that is there already can be split too, or counted for your family.
+  - **Family and friends**, to make a family space, invite people or join with a link, decide what each of them may do, and connect with others. Invitations also show on the first page.
+  - **Family handover**, to write down where the papers are and whom to call, and to choose who may ask for it. When someone asks, the first page says so, and one tap says no.
+- **A second address for home:** the app for Android and iOS can go straight to your server in your home network, and use its usual address everywhere else. It switches by itself, and needs neither your location nor the name of your Wi-Fi. Set it under **Home network** in the menu of the app. See [HTTPS and a domain](https://hemant-agrawal.github.io/RicheButler/docs/server/https/).
+- **Get the app** under **Settings** downloads the app for Android, and shows how to add the website to the home screen of an iPhone. The app has its own version, apart from that of the server.
+- **Balance from bank messages:** when a text message of your bank names what is left in the account, the app compares it and says so when a payment may be missing.
+
+## 0.3.10
+
+### New
+
 - **Bank mail:** connect your Gmail, and payments are read from the emails of your bank. One that also came as a text message counts once. Mail with an unconfirmed sender, second mails and unusually large payments wait for your approval.
-- **CAS from your mail:** statements of CAMS, KFintech, NSDL and CDSL are found in Gmail. With the password remembered on your device, they are read by themselves, and wait for you when something does not fit.
+- **CAS from your mail:** statements of CAMS, KFintech, NSDL and CDSL are found in Gmail. With the password remembered, they are read by themselves, and wait for you when something does not fit.
+- **Statements are kept:** the original of every file you import, from bank and card statements to CAS, EPF and trade files, is kept encrypted on your server. Until now, files stayed in your browser and were not kept. Open it again under **Statements**, next to the import, or from a transaction. Only you see your files.
+- **Passwords of files:** let the app remember a password, or write down a hint. Saved passwords are tried by themselves on the next protected file.
+- **The app finds out what a file is:** choose any statement under **Import**. The bank, the account and the kind of statement are recognised, and the app asks when it is not sure.
 - **App for Android and iOS:** a first version with login, Today, accounts, and transactions with search and filters. It is not in the app stores yet. To build it yourself, see `apps/mobile`.
+- **Protection against floods and guessing:** the server refuses a visitor who asks more than 1,200 times a minute, and takes in large files only from people who are logged in. After 50 wrong passwords in an hour for one login, from anywhere, new devices have to wait, and its owner is told. The guide says how to [protect a server on the internet](https://hemant-agrawal.github.io/RicheButler/docs/server/attacks/).
 
 ### Changed
 
@@ -27,7 +53,6 @@ What people notice in each version. The release takes its notes from here, and t
 
 ### New
 
-- **Protection against floods and guessing:** the server refuses a visitor who asks more than 1,200 times a minute, and takes in large files only from people who are logged in. After 50 wrong passwords in an hour for one login, from anywhere, new devices have to wait, and its owner is told. The guide says how to [protect a server on the internet](https://hemant-agrawal.github.io/RicheButler/docs/server/attacks/).
 - **Forgot password?** sends a link by email, when email is set up on the server.
 - **Invites and reset links** can be sent by email from **User management**. Without email, you copy the link as before.
 

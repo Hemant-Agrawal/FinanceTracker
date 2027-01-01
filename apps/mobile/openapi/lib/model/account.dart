@@ -96,16 +96,22 @@ class Account {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'id'] = this.id;
+
     json[r'spaceId'] = this.spaceId;
+
     json[r'spaceName'] = this.spaceName;
+
     json[r'name'] = this.name;
+
     json[r'kind'] = this.kind;
     if (this.holder != null) {
       json[r'holder'] = this.holder;
     } else {
       json[r'holder'] = null;
     }
+
     json[r'balance'] = this.balance;
     if (this.foreign != null) {
       json[r'foreign'] = this.foreign;
@@ -117,12 +123,14 @@ class Account {
     } else {
       json[r'holds'] = null;
     }
+
     json[r'canEdit'] = this.canEdit;
     if (this.lockedUntil != null) {
       json[r'lockedUntil'] = this.lockedUntil;
     } else {
       json[r'lockedUntil'] = null;
     }
+
     json[r'endings'] = this.endings;
     return json;
   }

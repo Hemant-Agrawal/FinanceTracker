@@ -12,12 +12,15 @@ import {
   type CasInput,
 } from '@/data/api';
 import { useMailedFile } from '@/data/mailed-statements';
+import { useRememberPassword } from '@/data/statements';
+import { withPassword } from '@/lib/with-password';
 import { formatFullDay } from '@/lib/date';
 import { isDemat } from '@/lib/demat-rows';
-import { keepPassword } from '@/lib/file-password';
 import { readPdf } from '@/lib/open-pdf';
+import { usePassedFile } from '@/lib/passed-file';
 import { withoutPersonalDetails } from '@/lib/pdf-rows';
-import { KeepPassword } from '@/pages/file-parts';
+import { PasswordHints, RememberPassword } from '@/pages/file-parts';
+import { KeepFile } from '@/pages/kept-files';
 import { NotFoundPage } from '@/pages/not-found';
 import { PastHoldingImports } from '@/pages/past-holding-imports';
 import { Amount } from '@/ui/amount';
@@ -32,13 +35,28 @@ const MAX_BYTES = 15_000_000;
 const LINK = 'font-semibold text-accent underline underline-offset-4';
 const plural = (number: number, one: string, many: string) => `${number} ${number === 1 ? one : many}`;
 
+interface Seen {
+  input: CasInput;
+  preview: CasPreview;
+  file: File;
+}
+interface Done {
+  id: string;
+  funds: number;
+  entries: number;
+  file: File;
+}
+
 export function StatementPage() {
   const { features } = useCurrentUser();
   const accounts = useAccounts('all');
   const past = usePastCas();
   const mailed = useMailedFile();
-  const [seen, setSeen] = useState<{ input: CasInput; preview: CasPreview }>();
-  const [result, setResult] = useState<{ id: string; funds: number; entries: number }>();
+  const passed = usePassedFile();
+  const [seen, setSeen] = useState<Seen>();
+  const [result, setResult] = useState<Done>();
+  /** After its import, another file can be chosen. */
+  const [isPassedDone, setPassedDone] = useState(false);
   if (!features.investments) return <NotFoundPage />;
   const editable =
     accounts.data?.filter(
@@ -76,8 +94,10 @@ export function StatementPage() {
       <Problem error={accounts.error ?? mailed.error} />
       {editable.length > 0 && !seen && !mailed.isLoading && (
         <OpenFile
-          key={mailed.file ? 'mailed' : 'picked'}
-          mailed={mailed.file}
+          key={mailed.file ? 'mailed' : passed && !isPassedDone ? 'passed' : 'picked'}
+          given={mailed.file ?? (isPassedDone ? undefined : passed?.file)}
+          password={passed?.password}
+          isMailed={mailed.file !== undefined}
           accounts={editable}
           onRead={next => {
             setResult(undefined);
@@ -87,12 +107,17 @@ export function StatementPage() {
       )}
       {seen && (
         <Review
-          {...seen}
+          input={seen.input}
+          preview={seen.preview}
           account={editable.find(item => item.id === seen.input.accountId)}
-          onClose={() => setSeen(undefined)}
+          onClose={() => {
+            setSeen(undefined);
+            setPassedDone(true);
+          }}
           onDone={done => {
             setSeen(undefined);
-            setResult(done);
+            setPassedDone(true);
+            setResult({ ...done, file: seen.file });
             mailed.done();
           }}
         />
@@ -104,13 +129,16 @@ export function StatementPage() {
 
 interface OpenFileProps {
   accounts: Account[];
-  /** From Gmail, so there is nothing to choose. */
-  mailed: File | undefined;
-  onRead: (seen: { input: CasInput; preview: CasPreview }) => void;
+  /** From Gmail or the page for importing, so there is nothing to choose. */
+  given: File | undefined;
+  /** What already opened it. */
+  password: string | undefined;
+  isMailed: boolean;
+  onRead: (seen: Seen) => void;
 }
 
-function OpenFile({ accounts, mailed, onRead }: OpenFileProps) {
-  const { id: userId } = useCurrentUser();
+function OpenFile({ accounts, given, password, isMailed, onRead }: OpenFileProps) {
+  const rememberPassword = useRememberPassword();
   const preview = usePreviewCas();
   const [reading, setReading] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -120,15 +148,15 @@ function OpenFile({ accounts, mailed, onRead }: OpenFileProps) {
     event.preventDefault();
     if (busy) return;
     const data = new FormData(event.currentTarget);
-    const file = mailed ?? (data.get('file') as File);
+    const file = given ?? (data.get('file') as File);
     if (file.size > MAX_BYTES) return setProblem(t('This file is larger than 15 MB. Check that it is the CAS.'));
     setProblem(undefined);
     preview.reset();
     setReading(true);
     try {
-      const password = String(data.get('password'));
-      const all = await readPdf(file, password);
-      if (data.get('keep') !== null) await keepPassword(userId, 'cas', password);
+      const typed = String(data.get('password') ?? password ?? '');
+      const { content: all } = await withPassword(one => readPdf(file, one), typed);
+      if (typed && data.get('remember') !== null) rememberPassword.mutate({ label: 'CAS', password: typed });
       if (isDemat(all)) {
         return setProblem(t('This CAS is from NSDL or CDSL. Go to Net worth, Add asset or loan, Everything in demat.'));
       }
@@ -137,7 +165,7 @@ function OpenFile({ accounts, mailed, onRead }: OpenFileProps) {
         return setProblem(t('No funds were found in this PDF. It may be a scan, or saved again with "Print to PDF".'));
       }
       const input = { accountId: String(data.get('account')), rows };
-      preview.mutate(input, { onSuccess: found => onRead({ input, preview: found }) });
+      preview.mutate(input, { onSuccess: found => onRead({ input, preview: found, file }) });
     } catch (error) {
       setProblem((error as Error).message);
     } finally {
@@ -164,36 +192,40 @@ function OpenFile({ accounts, mailed, onRead }: OpenFileProps) {
             ))}
           </SelectField>
         </div>
-        {mailed && <p>{t('The file is from your mail.')}</p>}
-        <label className="w-full font-semibold" hidden={mailed !== undefined}>
+        {given && <p>{isMailed ? t('The file is from your mail.') : given.name}</p>}
+        <label className="w-full font-semibold" hidden={given !== undefined}>
           {t('CAS file')}
           <input
             type="file"
             name="file"
-            required={!mailed}
+            required={!given}
             accept=".pdf,application/pdf"
             className="mt-1 block w-full font-normal text-muted file:mr-3 file:h-(--control-h) file:cursor-pointer file:rounded-control file:border file:border-solid file:border-field-line file:bg-surface file:px-3 file:font-semibold file:text-ink"
           />
         </label>
-        <div className="w-full">
-          <Field
-            label={t('Password of the file')}
-            name="password"
-            type="password"
-            autoComplete="off"
-            data-1p-ignore
-            data-lpignore="true"
-            hint={
-              mailed
-                ? t('The file is opened on this device. Its password and your PAN are not sent to the server.')
-                : t(
-                    'The file is opened on this device. The file, its password and your PAN are not sent to the server.'
-                  )
-            }
-          />
-        </div>
-        {mailed && <KeepPassword />}
-        <Problem error={problem ?? preview.error} />
+        {!password && (
+          <>
+            <div className="w-full">
+              <Field
+                label={t('Password of the file')}
+                name="password"
+                type="password"
+                autoComplete="off"
+                data-1p-ignore
+                data-lpignore="true"
+                hint={t('Leave it empty to try the passwords you saved.')}
+              />
+            </div>
+            <PasswordHints />
+            <RememberPassword isMailed={isMailed} />
+          </>
+        )}
+        <p className="text-small text-muted">
+          {t(
+            'The file is opened on this device. After the import, the PDF is kept on your server as it came, encrypted and only for you.'
+          )}
+        </p>
+        <Problem error={problem ?? preview.error ?? rememberPassword.error} />
         <Button type="submit" look="main" disabled={busy}>
           {busy ? t('Reading…') : t('Read statement')}
         </Button>
@@ -302,7 +334,7 @@ function SchemeRow({ item, checked, onChange }: { item: CasScheme; checked: bool
 }
 
 interface ResultProps {
-  result: { id: string; funds: number; entries: number };
+  result: Done;
   onUndone: () => void;
 }
 
@@ -334,6 +366,9 @@ function Result({ result, onUndone }: ResultProps) {
             })
           : t('You already had every line of this statement.')}
       </Message>
+      <div className="px-4 pb-4">
+        <KeepFile file={result.file} link={{ holdings: result.id }} />
+      </div>
       {undo.error && (
         <div className="px-4 pb-4">
           <Problem error={undo.error} />

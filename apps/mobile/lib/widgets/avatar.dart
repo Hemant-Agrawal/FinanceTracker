@@ -34,17 +34,7 @@ class OwnAvatar extends ConsumerWidget {
   }
 
   Widget _content(BuildContext context, String name, Uint8List? picture) {
-    final (background, foreground) = context.colors.tints[tintNumber(name)];
-    final letters = ColoredBox(
-      color: background,
-      child: Center(
-        child: Text(
-          initialsOf(name),
-          textScaler: TextScaler.noScaling,
-          style: context.styles.titleSmall!.copyWith(color: foreground, fontSize: size * 0.38, height: 1),
-        ),
-      ),
-    );
+    final letters = _Letters(name, size: size);
     if (picture == null) return letters;
     return Image.memory(
       picture,
@@ -54,4 +44,44 @@ class OwnAvatar extends ConsumerWidget {
       errorBuilder: (_, _, _) => letters,
     );
   }
+}
+
+class _Letters extends StatelessWidget {
+  const _Letters(this.name, {required this.size});
+
+  final String name;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final (background, foreground) = context.colors.tints[tintNumber(name)];
+    return ColoredBox(
+      color: background,
+      child: Center(
+        child: Text(
+          initialsOf(name),
+          textScaler: TextScaler.noScaling,
+          style: context.styles.titleSmall!.copyWith(color: foreground, fontSize: size * 0.38, height: 1),
+        ),
+      ),
+    );
+  }
+}
+
+/// The letters of someone, on the color their name has everywhere. The name always stands next to it.
+class Avatar extends StatelessWidget {
+  const Avatar(this.name, {this.size = 36, super.key});
+
+  final String name;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: ClipOval(
+      child: SizedBox.square(
+        dimension: size,
+        child: _Letters(name, size: size),
+      ),
+    ),
+  );
 }

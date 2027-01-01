@@ -64,3 +64,39 @@ class FilterPill extends StatelessWidget {
     );
   }
 }
+
+/// Pills next to each other, with what they are about above them.
+class Pills extends StatelessWidget {
+  const Pills({required this.children, this.title, super.key});
+
+  final String? title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      if (title != null) ...[Text(title!, style: context.styles.titleSmall), const SizedBox(height: 8)],
+      Wrap(spacing: 8, runSpacing: 8, children: children),
+    ],
+  );
+}
+
+/// A few choices that are only words, all in sight. One of them is on.
+class ChoicePills<T> extends StatelessWidget {
+  const ChoicePills({required this.options, required this.chosen, required this.onChosen, this.title, super.key});
+
+  final String? title;
+  final List<(T, String)> options;
+  final T? chosen;
+  final ValueChanged<T> onChosen;
+
+  @override
+  Widget build(BuildContext context) => Pills(
+    title: title,
+    children: [
+      for (final (value, label) in options)
+        FilterPill(label: label, isOn: value == chosen, onTap: () => onChosen(value)),
+    ],
+  );
+}

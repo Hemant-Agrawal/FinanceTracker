@@ -2,7 +2,15 @@ import type { Account } from '@richebutler/contract';
 import { CircleCheck, Lock, TriangleAlert } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { useBalanceAt, useCurrentUser, useLockAccount, useSetCash, useSetEndings, useUnlockAccount } from '@/data/api';
+import {
+  useBalanceAt,
+  useBankBalances,
+  useCurrentUser,
+  useLockAccount,
+  useSetCash,
+  useSetEndings,
+  useUnlockAccount,
+} from '@/data/api';
 import { addDays, formatFullDay, today } from '@/lib/date';
 import { currencyName, parseMoney } from '@/lib/money';
 import { moneyOf } from '@/pages/foreign-parts';
@@ -45,10 +53,50 @@ export function ReconcileSection({ account }: { account: Account }) {
             </div>
           )}
         </div>
+        <PrintedBalance account={account} />
         <Problem error={unlock.error} />
         {open && <CheckForm account={account} onDone={() => setOpen(false)} />}
       </div>
     </Section>
+  );
+}
+
+/** What the bank's own message said is in the account, next to what the app has. */
+function PrintedBalance({ account }: { account: Account }) {
+  const found = useBankBalances().data?.find(item => item.accountId === account.id);
+  if (!found) return null;
+  const bank = <Amount value={found.bank} format="total" className="font-semibold" />;
+  const day = formatFullDay(found.date);
+  return (
+    <p className="mt-3 flex items-start gap-2">
+      {found.agrees ? (
+        <CircleCheck size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-gain" />
+      ) : (
+        <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-due" />
+      )}
+      {found.agrees ? (
+        <span>{rich('A message from your bank said {bank} on {day}. The app agrees.', { bank, day })}</span>
+      ) : (
+        <span>
+          {rich(
+            'A message from your bank said {bank} on {day}, but the app has {app}. A payment may be missing, or there twice. {link}',
+            {
+              bank,
+              day,
+              app: <Amount value={found.app} format="total" className="font-semibold" />,
+              link: (
+                <Link
+                  to={`/transactions?${new URLSearchParams({ account: account.id, to: found.date, from: account.lockedUntil ?? '2000-01-01' })}`}
+                  className="font-semibold text-accent underline underline-offset-4"
+                >
+                  {t('Look through them')}
+                </Link>
+              ),
+            }
+          )}
+        </span>
+      )}
+    </p>
   );
 }
 

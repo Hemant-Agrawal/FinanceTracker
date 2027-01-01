@@ -21,6 +21,7 @@ import { IconTile } from '@/ui/icon-tile';
 import { Problem } from '@/ui/field';
 import { Section } from '@/ui/section';
 import { BankDetails } from '@/pages/bank-details';
+import { AccountStatements } from '@/pages/kept-files';
 import { HistoryButton } from '@/pages/history-button';
 import { t } from '@/lib/i18n';
 
@@ -124,6 +125,7 @@ export function AccountPage() {
                 )}
               </Section>
             )}
+            <AccountStatements accountId={account.id} />
             {(account.kind === 'bank' || account.kind === 'card') && <EndingsSection account={account} />}
           </>
         }

@@ -9,6 +9,8 @@ Now and then, compare an account with a real statement. When both agree, everyth
 2. Enter the last day of the statement and its closing balance.
 3. If both agree, choose **Lock up to this day**.
 
+If your phone passes on [bank messages](../bank-messages/), the balance they name is compared by itself, and shown in the same place.
+
 ## When they do not agree
 
 The app shows the difference. Usual reasons:

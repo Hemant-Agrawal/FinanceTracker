@@ -485,6 +485,13 @@ export async function closeStatement(db: Database, actor: Actor, id: string, imp
     .where(eq(gmailStatement.id, found));
 }
 
+/** `imports` are the ones it made, so the file can be kept with them. */
+export interface StatementReading {
+  status: 'imported' | 'held';
+  doubts: StatementDoubt[];
+  imports: string[];
+}
+
 /** The only fund account that statements went into before. Two are no answer. */
 async function fundAccountOf(tx: Transaction, spaces: string[]): Promise<string | null> {
   const used = await tx
@@ -514,18 +521,18 @@ export async function readStatement(
   secret: string,
   id: string,
   rows: string[]
-): Promise<{ status: 'imported' | 'held'; doubts: StatementDoubt[] }> {
+): Promise<StatementReading> {
   await requireFeature(db, 'gmail');
   return db.transaction(async tx => {
     // One at a time, because two open windows both try.
     await tx.select({ id: authUser.id }).from(authUser).where(eq(authUser.id, actor.userId)).for('update');
     const statement = await openStatement(tx, actor, id);
-    if (statement.status === 'held') return { status: 'held', doubts: statement.doubts };
+    if (statement.status === 'held') return { status: 'held', doubts: statement.doubts, imports: [] };
     const spaces = (await listSpaces(tx, actor)).filter(space => space.role !== 'viewer').map(space => space.id);
     // The importers begin a transaction of their own, which here becomes a part of this one.
     const inner = tx as unknown as Database;
     const doubts = new Set<StatementDoubt>();
-    const steps: ((db: Database) => Promise<unknown>)[] = [];
+    const steps: ((db: Database) => Promise<{ id: string }>)[] = [];
 
     const addFunds = async () => {
       const accountId = await fundAccountOf(tx, spaces);
@@ -560,11 +567,14 @@ export async function readStatement(
       if (folios.count > 0) await addFunds();
     } else await addFunds();
 
+    let imports: string[] = [];
     if (doubts.size === 0) {
       try {
         // All parts or none.
         await tx.transaction(async trial => {
-          for (const step of steps) await step(trial as unknown as Database);
+          const made: string[] = [];
+          for (const step of steps) made.push((await step(trial as unknown as Database)).id);
+          imports = made;
         });
       } catch (error) {
         if (!(error instanceof CoreError)) throw error;
@@ -585,6 +595,6 @@ export async function readStatement(
       .update(gmailStatement)
       .set({ status: found.length === 0 ? 'done' : 'held', doubts: found })
       .where(eq(gmailStatement.id, id));
-    return { status, doubts: found };
+    return { status, doubts: found, imports };
   });
 }

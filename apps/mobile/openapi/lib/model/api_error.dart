@@ -32,6 +32,7 @@ class ApiError {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'message'] = this.message;
     return json;
   }

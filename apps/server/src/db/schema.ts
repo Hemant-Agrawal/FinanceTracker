@@ -242,6 +242,10 @@ export const ledgerAccount = pgTable(
     lockedUntil: date('locked_until', { mode: 'string' }),
     lockedBalance: bigint('locked_balance', { mode: 'number' }),
     endings: text('endings').array().notNull().default([]),
+    /** The newest balance that a bank message printed, the day it is for, and when the message came. */
+    bankBalance: bigint('bank_balance', { mode: 'number' }),
+    bankBalanceDate: date('bank_balance_date', { mode: 'string' }),
+    bankBalanceAt: timestamp('bank_balance_at', { withTimezone: true }),
     /**
      * Not an account anyone has, but the place in someone's books for what a splitting group owes them. Never listed as an
      * account. Stays set when the group is gone.
@@ -474,6 +478,8 @@ export const bankMessage = pgTable(
     amount: bigint('amount', { mode: 'number' }).notNull(),
     payee: text('payee').notNull(),
     ending: text('ending'),
+    /** What the message said is left in the account. Empty when it did not. */
+    balance: bigint('balance', { mode: 'number' }),
     /** waiting: the account is not known yet. */
     status: text('status', { enum: ['waiting', 'added', 'ignored'] }).notNull(),
     /** Banks announce one payment in both ways. */
@@ -533,6 +539,59 @@ export const gmailStatement = pgTable(
   table => [unique().on(table.userId, table.mailId)]
 );
 
+/**
+ * The original file of a statement, exactly as it was chosen. It says far more than what is imported from it, so it is
+ * encrypted, and only whoever sent it can open it, also when the account is shared.
+ */
+export const statementFile = pgTable(
+  'statement_file',
+  {
+    id: id(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    type: text('type').notNull(),
+    size: integer('size').notNull(),
+    /** Needs the password of the bank to be opened. */
+    isLocked: boolean('is_locked').notNull(),
+    /** Recognises the same file when it is sent again. */
+    fingerprint: text('fingerprint').notNull(),
+    data: bytes('data').notNull(),
+    createdAt: createdAt(),
+  },
+  table => [index().on(table.ownerId, table.fingerprint)]
+);
+
+/** One file can be for several accounts, such as a CAS. */
+export const statementFileAccount = pgTable(
+  'statement_file_account',
+  {
+    fileId: uuid('file_id')
+      .notNull()
+      .references(() => statementFile.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => ledgerAccount.id, { onDelete: 'cascade' }),
+  },
+  table => [primaryKey({ columns: [table.fileId, table.accountId] }), index().on(table.accountId)]
+);
+
+/** Passwords of statements, or what helps to remember them. Encrypted, and only for whoever wrote them down. */
+export const filePassword = pgTable(
+  'file_password',
+  {
+    id: id(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => authUser.id, { onDelete: 'cascade' }),
+    label: text('label').notNull(),
+    data: text('data').notNull(),
+    savedAt: timestamp('saved_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  table => [index().on(table.ownerId)]
+);
+
 export const importBatch = pgTable(
   'import_batch',
   {
@@ -550,6 +609,8 @@ export const importBatch = pgTable(
     createdBy: text('created_by')
       .notNull()
       .references(() => authUser.id),
+    /** Empty for older imports, and when the file was deleted. */
+    fileId: uuid('file_id').references(() => statementFile.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },
   table => [
@@ -558,6 +619,7 @@ export const importBatch = pgTable(
       columns: [table.spaceId, table.accountId],
       foreignColumns: [ledgerAccount.spaceId, ledgerAccount.id],
     }).onDelete('cascade'),
+    index().on(table.fileId),
   ]
 );
 
@@ -733,6 +795,8 @@ export const holdingImport = pgTable(
     createdBy: text('created_by')
       .notNull()
       .references(() => authUser.id),
+    /** Empty for older imports, and when the file was deleted. */
+    fileId: uuid('file_id').references(() => statementFile.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },
   table => [
@@ -741,6 +805,7 @@ export const holdingImport = pgTable(
       columns: [table.spaceId, table.accountId],
       foreignColumns: [ledgerAccount.spaceId, ledgerAccount.id],
     }).onDelete('cascade'),
+    index().on(table.fileId),
   ]
 );
 

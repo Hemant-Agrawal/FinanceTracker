@@ -11,6 +11,7 @@ import { ApiKeysPage } from '@/pages/api-keys';
 import { AssistantsPage } from '@/pages/assistants';
 import { BillsPage } from '@/pages/bills';
 import { ImportPage } from '@/pages/import';
+import { StatementsPage } from '@/pages/statements';
 import { SplitFriendPage } from '@/pages/split-friend';
 import { SplitGroupPage } from '@/pages/split-group';
 import { SplittingPage } from '@/pages/splitting';
@@ -32,6 +33,7 @@ import { NotFoundPage } from '@/pages/not-found';
 import { PeoplePage } from '@/pages/people';
 import { AuditLogPage, HistoryPage } from '@/pages/history';
 import { ProfilePage } from '@/pages/profile';
+import { GetAppPage } from '@/pages/get-app';
 import { AboutPage } from '@/pages/about';
 import { NotificationsPage } from '@/pages/notifications';
 import { ReportsPage } from '@/pages/reports';
@@ -81,6 +83,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="transactions" element={<TransactionsPage />} />
               <Route path="accounts" element={<AccountsPage />} />
               <Route path="import" element={<ImportPage />} />
+              <Route path="statements" element={<StatementsPage />} />
               <Route path="import/wallet" element={<WalletImportPage />} />
               <Route path="assistants" element={<AssistantsPage />} />
               <Route path="bills" element={<BillsPage />} />
@@ -107,6 +110,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="settings/notifications" element={<NotificationSettingsPage />} />
               <Route path="settings/profile" element={<ProfilePage />} />
               <Route path="settings/about" element={<AboutPage />} />
+              <Route path="settings/app" element={<GetAppPage />} />
               <Route path="settings/device" element={<DeviceSettingsPage />} />
               <Route path="admin" element={<UsersPage />} />
               <Route path="admin/features" element={<FeaturesPage />} />

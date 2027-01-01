@@ -8,7 +8,9 @@ SPEC=../../packages/contract/openapi.json
 VERSION=7.29.0
 SHA256=e4eec5f1bb97f11f625822089f2cfe03fe3d8ac7e1fd7af23921bc39cc502139
 
-# The one changed template: a value that only a newer server knows becomes unknownDefaultOpenApi, and not an error.
+# Two changed templates. In an enum, a value that only a newer server knows becomes unknownDefaultOpenApi, and not an
+# error. In a class, an optional field that is empty is left out: the server refuses null for it, and an empty list would
+# take away what is there. Only where the server asks for the field, such as a budget for everything, is it sent.
 jar="${XDG_CACHE_HOME:-$HOME/.cache}/richebutler/openapi-generator-$VERSION.jar"
 if [ ! -f "$jar" ]; then
   mkdir -p "$(dirname "$jar")"

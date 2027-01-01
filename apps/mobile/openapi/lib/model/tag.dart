@@ -43,9 +43,13 @@ class Tag {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+
     json[r'id'] = this.id;
+
     json[r'spaceId'] = this.spaceId;
+
     json[r'name'] = this.name;
+
     json[r'count'] = this.count;
     return json;
   }

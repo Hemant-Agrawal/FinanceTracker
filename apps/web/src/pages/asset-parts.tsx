@@ -37,7 +37,8 @@ import { useChosenSpace } from '@/data/space';
 import { formatFullDay, today } from '@/lib/date';
 import { parseMoney } from '@/lib/money';
 import { PASSBOOK_KINDS, type PassbookKind, type PassbookValue } from '@/lib/passbook';
-import { PassbookFill } from '@/pages/passbook-fill';
+import { useKeepStatement } from '@/data/statements';
+import { PassbookFill, type GivenPassbook } from '@/pages/passbook-fill';
 import { Amount } from '@/ui/amount';
 import { Button } from '@/ui/button';
 import { BigAmount, FormButtons, LineInput, MoreOptions, TileChoice, typed, type Tile } from '@/ui/entry-parts';
@@ -302,17 +303,42 @@ function readDetails(form: FormData, kind: AssetKind) {
   };
 }
 
-export function AddAssetForm({ kind, onDone, onBack }: { kind: AssetKind; onDone: () => void; onBack: () => void }) {
+/**
+ * Keeps the file a value was read from, after that value was saved. When only this fails, the button of the form tries
+ * just this again, so nothing is added twice.
+ */
+function useKeepAfter(given: GivenPassbook | undefined, onDone: () => void) {
+  const { mutate, isPending, error } = useKeepStatement();
+  const [file, setFile] = useState(given?.file);
+  const [accountId, setAccountId] = useState<string>();
+  const keep = (id: string) => {
+    if (!file) return onDone();
+    setAccountId(id);
+    mutate({ file, link: { account: id } }, { onSuccess: onDone });
+  };
+  return { setFile, keep, isPending, error, again: accountId ? () => keep(accountId) : null };
+}
+
+interface AddAssetFormProps {
+  kind: AssetKind;
+  onDone: () => void;
+  onBack: () => void;
+  given?: GivenPassbook;
+}
+
+export function AddAssetForm({ kind, onDone, onBack, given }: AddAssetFormProps) {
+  const keeping = useKeepAfter(given, onDone);
   const { spaces } = useCurrentUser();
   const chosenSpace = useChosenSpace();
   const accounts = useAccounts('all');
   const add = useAddAsset();
-  const [worth, setWorth] = useState('');
-  const [day, setDay] = useState(today());
+  const [worth, setWorth] = useState(given ? typed(given.value.value) : '');
+  const [day, setDay] = useState(given?.value.day ?? today());
   const [accountId, setAccountId] = useState('');
-  const [filled, setFilled] = useState<PassbookValue>();
+  const [filled, setFilled] = useState(given?.value);
   const [problem, setProblem] = useState<string>();
-  const fill = (found: PassbookValue) => {
+  const fill = (found: PassbookValue, file: File) => {
+    keeping.setFile(file);
     setWorth(typed(found.value));
     setDay(found.day);
     setFilled(found);
@@ -326,6 +352,7 @@ export function AddAssetForm({ kind, onDone, onBack }: { kind: AssetKind; onDone
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (keeping.again) return keeping.again();
     const form = new FormData(event.currentTarget);
     const [value, details] = [readValue(worth, day, form), readDetails(form, kind)];
     if (typeof value === 'string') return setProblem(value);
@@ -334,7 +361,7 @@ export function AddAssetForm({ kind, onDone, onBack }: { kind: AssetKind; onDone
     const target: AssetInput['target'] = accountId
       ? { accountId }
       : { spaceId: read(form, 'space'), name: read(form, 'name'), holder: read(form, 'holder') || null };
-    add.mutate({ target, ...details, ...value }, { onSuccess: onDone });
+    add.mutate({ target, ...details, ...value }, { onSuccess: made => keeping.keep(made.accountId) });
   };
 
   const form = (
@@ -391,17 +418,17 @@ export function AddAssetForm({ kind, onDone, onBack }: { kind: AssetKind; onDone
         )}
         <DayField label={owed ? t('Owed on') : t('Worth this on')} value={day} onChange={setDay} max={today()} />
       </MoreOptions>
-      <Problem error={problem ?? accounts.error ?? add.error} />
+      <Problem error={problem ?? accounts.error ?? add.error ?? keeping.error} />
       <FormButtons
         label={t('Add {kindInText}', { kindInText: kindInText(kind) })}
-        busy={add.isPending || !accounts.data}
+        busy={add.isPending || keeping.isPending || !accounts.data}
         onCancel={onBack}
       />
     </form>
   );
   return (
     <>
-      {isPassbook(kind) && <PassbookFill kind={kind} onRead={fill} />}
+      {isPassbook(kind) && <PassbookFill kind={kind} onRead={fill} given={given} />}
       {form}
     </>
   );
@@ -507,24 +534,34 @@ export function AssetValues({ item }: { item: Asset }) {
   );
 }
 
-function ValueForm({ item, onDone }: { item: Asset; onDone: () => void }) {
+interface ValueFormProps {
+  item: Asset;
+  onDone: () => void;
+  onCancel?: () => void;
+  given?: GivenPassbook;
+}
+
+export function ValueForm({ item, onDone, onCancel = onDone, given }: ValueFormProps) {
+  const keeping = useKeepAfter(given, onDone);
   const save = useSetAssetValue(item.accountId);
   const owed = isLoan(item.kind);
-  const [worth, setWorth] = useState('');
-  const [day, setDay] = useState(today());
-  const [filled, setFilled] = useState<PassbookValue>();
+  const [worth, setWorth] = useState(given ? typed(given.value.value) : '');
+  const [day, setDay] = useState(given?.value.day ?? today());
+  const [filled, setFilled] = useState(given?.value);
   const [problem, setProblem] = useState<string>();
-  const fill = (found: PassbookValue) => {
+  const fill = (found: PassbookValue, file: File) => {
+    keeping.setFile(file);
     setWorth(typed(found.value));
     setDay(found.day);
     setFilled(found);
   };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (keeping.again) return keeping.again();
     const value = readValue(worth, day, new FormData(event.currentTarget));
     if (typeof value === 'string') return setProblem(value);
     setProblem(undefined);
-    save.mutate(value, { onSuccess: onDone });
+    save.mutate(value, { onSuccess: () => keeping.keep(item.accountId) });
   };
   const form = (
     <form onSubmit={submit} className="flex flex-col gap-5">
@@ -536,13 +573,13 @@ function ValueForm({ item, onDone }: { item: Asset; onDone: () => void }) {
       />
       <DayField label={t('On which day')} value={day} onChange={setDay} max={today()} />
       {!owed && <InvestedField key={filled?.value} invested={filled?.invested ?? item.invested} />}
-      <Problem error={problem ?? save.error} />
-      <FormButtons label={t('Save value')} busy={save.isPending} onCancel={onDone} />
+      <Problem error={problem ?? save.error ?? keeping.error} />
+      <FormButtons label={t('Save value')} busy={save.isPending || keeping.isPending} onCancel={onCancel} />
     </form>
   );
   return (
     <>
-      {isPassbook(item.kind) && <PassbookFill kind={item.kind} onRead={fill} />}
+      {isPassbook(item.kind) && <PassbookFill kind={item.kind} onRead={fill} given={given} />}
       {form}
     </>
   );
