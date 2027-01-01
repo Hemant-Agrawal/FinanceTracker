@@ -124,7 +124,7 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 - Containers are named `richebutler_server`, `richebutler_machine_learning` and `richebutler_database`. The volume is `postgres-data` and not `database` as in older files on purpose: otherwise the old and the new Postgres could run on the same data at once.
 - `docker compose up` starts the app with Postgres and text recognition. `DB_HOSTNAME`, `DB_USERNAME`, `DB_PASSWORD` and `DB_DATABASE_NAME` say where the database is, named as in Immich. `DATABASE_URL` still works and wins.
 - `docker-compose.yml` has no `${NAME:-default}` for ports and no profiles. Someone who wants another port or no text recognition changes the file, as in Immich.
-- `APP_URL` is optional. Without it, the app works at every address that leads to it: a change is accepted when the page and the request have the same host, so other sites stay out. Behind HTTPS it is needed, because only then are cookies marked as secure. Email needs it for its links. When set, no other address works.
+- `APP_URL` is optional. Without it, the app works at every address that leads to it: a change is accepted when the page and the request have the same host, so other sites stay out. Behind HTTPS it is needed, because only then are cookies marked as secure. Email in `SMTP_URL` needs it for its links. When set, no other address works.
 - All data stays on the server. S3-compatible storage is only an optional second place for backups.
 - Limits such as read-only containers and a network without internet are an optional file in the guide, under Security.
 - On startup the app takes a lock, applies pending migrations, then starts. If a migration fails, it refuses to start and shows why.
@@ -134,6 +134,9 @@ Status: Release 0 is mostly built in `apps/`, and Release 1 has bills, SIPs, rem
 
 - Email and password by default, through a maintained login library.
 - SMTP and single sign-on are optional.
+- An admin sets up the mail server in the app, as in Immich, and never has to edit a file. It is tried with an email to that admin first. The password is encrypted with `APP_SECRET`, never shown again, and only used for the server and login it was entered for. Other admins are told, because links that open a login go through it. `SMTP_URL` still works until something is saved in the app.
+- Without `APP_URL`, the admin enters where links in emails lead. It is never taken from a request, because a stranger could then send reset links to a site of their own.
+- Invites, password resets and payment reminders can get own words. Warnings about security and backups cannot, so nobody can make them say less.
 - Two-factor codes from an authenticator app are optional, and suggested to admins. Turning them on needs the password and one right code. Ten backup codes work once each. Ten wrong codes in a row lock the login for 15 minutes.
 - A device can be trusted for 30 days. A password reset ends that. Someone who lost everything is let back in by a server command only, never by an admin in the app.
 - Passkeys are optional. The device asks for a finger, face or PIN each time, so a passkey counts as both steps and needs no code. Adding or removing one takes the password. A password reset removes all of them, because one could have been added by whoever is being locked out. They need https and a name, so they do not work at a bare IP address, and stop working when the address of the server changes.

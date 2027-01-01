@@ -161,7 +161,7 @@ async function run([command, value]: string[]): Promise<void> {
     const { db, pool } = connect(config.DATABASE_URL);
     try {
       if (command === 'backup') {
-        const result = await new BackupService(config, db, null).runFromServer();
+        const result = await new BackupService(config, db, async () => null).runFromServer();
         console.log(result.message);
         if (!result.ok) process.exitCode = 1;
       } else if (command === 'two-factor-off') {

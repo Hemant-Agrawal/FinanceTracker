@@ -7,7 +7,7 @@ import { BackupService } from '@/backup/service';
 import { readConfig } from '@/config';
 import { homeKey, isFromHome } from '@/core/home-network';
 import { createJobs } from '@/jobs';
-import { createDatabase, newUser } from './helpers';
+import { createDatabase, newUser, noMail } from './helpers';
 
 // Set up with a domain and https, and asked directly in the home network, as the mobile app does it.
 const MAIN = 'https://money.example.com';
@@ -30,12 +30,12 @@ beforeAll(async () => {
   const config = readConfig({ DATABASE_URL: url, APP_SECRET: 'x'.repeat(32), APP_URL: MAIN, TRUST_PROXY: '1' });
   const jobs = createJobs(db, {
     checkBackups: async () => {},
-    sendEmail: null,
+    loadMail: noMail,
     sendPush: async () => 'sent',
     appUrl: MAIN,
     readGmail: async () => {},
   });
-  app = await createApp({ config, db, backups: new BackupService(config, db, null), jobs, sendEmail: null });
+  app = await createApp({ config, db, backups: new BackupService(config, db, noMail), jobs, loadMail: noMail });
   await app.listen(0, '127.0.0.1');
   base = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`;
   await call('/api/setup', { body: user });

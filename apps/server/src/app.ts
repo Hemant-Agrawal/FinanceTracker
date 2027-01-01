@@ -23,7 +23,8 @@ import { MOST_BYTES } from '@/core/attachments';
 import { MOST_PICTURE_BYTES } from '@/core/profile';
 import { MOST_STATEMENT_BYTES } from '@/core/statement-files';
 import type { Database } from '@/db/client';
-import type { SendEmail } from '@/email';
+import type { ConnectMail, LoadMail } from '@/core/email-settings';
+import { createMailer } from '@/email';
 import { AdminController, NotificationsController } from '@/http/admin-controllers';
 import { BillsController } from '@/http/bills-controller';
 import { AssistantsController } from '@/http/assistants-controller';
@@ -60,11 +61,12 @@ import {
   AUTH,
   BACKUPS,
   CONFIG,
+  CONNECT_MAIL,
   DATABASE,
   GMAIL,
   JOBS,
+  LOAD_MAIL,
   LOAD_RELEASES,
-  MAILER,
   SCANNER,
 } from '@/http/tokens';
 
@@ -104,8 +106,9 @@ interface AppParts {
   db: Database;
   backups: BackupService;
   jobs: Jobs;
-  /** Empty when email is not set up. */
-  sendEmail: SendEmail | null;
+  loadMail: LoadMail;
+  /** Replaced in tests, so they never reach a real mail server. */
+  connectMail?: ConnectMail;
   /** Replaced in tests, so they never ask a real AI model. */
   askModel?: AskModel;
   /** Replaced in tests, so they never ask Google. */
@@ -137,7 +140,8 @@ export async function createApp({
   db,
   backups,
   jobs,
-  sendEmail,
+  loadMail,
+  connectMail = createMailer,
   webFolder,
   askModel = askAiModel,
   gmail = gmailApi,
@@ -155,7 +159,8 @@ export async function createApp({
         { provide: AUTH, useValue: auth },
         { provide: BACKUPS, useValue: backups },
         { provide: JOBS, useValue: jobs },
-        { provide: MAILER, useValue: sendEmail },
+        { provide: LOAD_MAIL, useValue: loadMail },
+        { provide: CONNECT_MAIL, useValue: connectMail },
         { provide: SCANNER, useValue: new Scanner(config.ML_URL) },
         { provide: ASK_MODEL, useValue: askModel },
         { provide: GMAIL, useValue: gmail },

@@ -30,7 +30,16 @@ import type { Database } from '@/db/client';
 import { aiConnection } from '@/db/schema';
 import { createJobs } from '@/jobs';
 import { setReminderSettings } from '@/reminders';
-import { APP_URL, createAdmin, createDatabase, createMember, openAccount, privateSpace, tokenOf } from './helpers';
+import {
+  APP_URL,
+  createAdmin,
+  createDatabase,
+  createMember,
+  openAccount,
+  privateSpace,
+  tokenOf,
+  noMail,
+} from './helpers';
 
 let db: Database;
 let admin: Actor;
@@ -42,15 +51,15 @@ beforeAll(async () => {
   db = created.db;
   admin = await createAdmin(db);
   const config = readConfig({ DATABASE_URL: created.url, APP_SECRET: 'x'.repeat(32), APP_URL });
-  const backups = new BackupService(config, db, null);
+  const backups = new BackupService(config, db, noMail);
   const jobs = createJobs(db, {
     checkBackups: () => backups.tick(),
-    sendEmail: null,
+    loadMail: noMail,
     sendPush: async () => 'sent',
     appUrl: APP_URL,
     readGmail: async () => {},
   });
-  app = await createApp({ config, db, backups, jobs, sendEmail: null });
+  app = await createApp({ config, db, backups, jobs, loadMail: noMail });
   await app.listen(0, '127.0.0.1');
   address = new URL(`http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}/mcp`);
 });

@@ -3,13 +3,14 @@ import type { Handover, HandoverContent } from '@richebutler/contract';
 import type { z } from 'zod';
 import type { Config } from '@/config';
 import type { Actor } from '@/core/actor';
+import type { LoadMail } from '@/core/email-settings';
 import * as handover from '@/core/handover';
 import { FieldCipher } from '@/core/secrets';
 import type { Database } from '@/db/client';
 import { fixedAddress } from '@/http/address';
 import { CurrentActor } from '@/http/guards';
 import * as input from '@/http/input';
-import { CONFIG, DATABASE } from '@/http/tokens';
+import { CONFIG, DATABASE, LOAD_MAIL } from '@/http/tokens';
 
 const Id = () => Param('id', new input.Check(input.uuid));
 const Person = () => Param('userId', new input.Check(input.userId));
@@ -18,14 +19,13 @@ const Person = () => Param('userId', new input.Check(input.userId));
 @Controller('api/handover')
 export class HandoverController {
   private readonly cipher: FieldCipher;
-  private readonly mail: handover.MailOptions;
 
   constructor(
     @Inject(DATABASE) private readonly db: Database,
-    @Inject(CONFIG) config: Config
+    @Inject(CONFIG) private readonly config: Config,
+    @Inject(LOAD_MAIL) private readonly loadMail: LoadMail
   ) {
     this.cipher = new FieldCipher(config.APP_SECRET);
-    this.mail = { appUrl: fixedAddress(config), emailReady: Boolean(config.SMTP_URL && config.SMTP_FROM) };
   }
 
   @Get()
@@ -92,7 +92,9 @@ export class HandoverController {
   @Post('from/:userId/ask')
   @HttpCode(204)
   async ask(@CurrentActor() actor: Actor, @Person() ownerId: string): Promise<void> {
-    await handover.askForHandover(this.db, actor, ownerId, this.mail);
+    const mail = await this.loadMail();
+    const appUrl = mail?.appUrl ?? fixedAddress(this.config);
+    await handover.askForHandover(this.db, actor, ownerId, { appUrl, emailReady: mail !== null });
   }
 
   @Delete('from/:userId/ask')

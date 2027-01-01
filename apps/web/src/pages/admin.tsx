@@ -1,4 +1,4 @@
-import { Columns, Split } from '@/ui/page';
+import { Column, Columns, Split } from '@/ui/page';
 import type { OpenLink, Person, ServerRole } from '@richebutler/contract';
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
@@ -16,10 +16,10 @@ import {
   useSetBlocked,
   useSetFeature,
   useSetServerRole,
-  useTestEmail,
 } from '@/data/api';
 import { formatTime } from '@/lib/date';
 import { BackupsSection } from '@/pages/backups-section';
+import { EmailSection, TemplatesSection } from '@/pages/email-section';
 import { NotFoundPage } from '@/pages/not-found';
 import { ReaderSection, ScannerSection } from '@/pages/reader-section';
 import { SharedLink } from '@/pages/shared-link';
@@ -106,10 +106,7 @@ export function ReadingPage() {
 
 export function StatusPage() {
   return (
-    <AdminLayout
-      title={t('Email and status')}
-      about={t('Whether this server can send email, and what it does by itself.')}
-    >
+    <AdminLayout title={t('Email and status')} about={t('How this server sends email, and what it does by itself.')}>
       <ServerSection />
     </AdminLayout>
   );
@@ -356,32 +353,14 @@ function FeaturesSection() {
 
 function ServerSection() {
   const { data, error } = useServerInfo();
-  const { email } = useCurrentUser();
-  const test = useTestEmail();
   return (
     <Columns>
-      <Section title={t('Email')}>
-        <ErrorRow error={error} />
-        {data && (
-          <div className="flex flex-col items-start gap-3 px-4 py-3">
-            <p className="text-muted">
-              {data.emailReady
-                ? t('Email is set up. It is used to warn admins when backups stop working.')
-                : t(
-                    'Email is not set up. Add SMTP_URL and SMTP_FROM to the server settings to get backup warnings by email.'
-                  )}
-            </p>
-            {data.emailReady && (
-              <Button disabled={test.isPending} onClick={() => test.mutate()}>
-                {rich('Send a test to {email}', { email })}
-              </Button>
-            )}
-            <Problem error={test.error} />
-            {test.isSuccess && <p role="status">{t('Sent. If it does not arrive, look in spam.')}</p>}
-          </div>
-        )}
-      </Section>
+      <Column>
+        <EmailSection />
+        <TemplatesSection />
+      </Column>
       <Section title={t('Background work')}>
+        <ErrorRow error={error} />
         {data?.jobs.map(job => (
           <div key={job.name} className="px-4 py-2">
             <p className="font-semibold">

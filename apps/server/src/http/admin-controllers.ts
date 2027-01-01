@@ -1,13 +1,25 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Put, Query } from '@nestjs/common';
-import type { Feature, Notification, OpenLink, Page, Person, ServerInfo, UpdateInfo } from '@richebutler/contract';
+import type {
+  EmailSetup,
+  EmailTemplate,
+  Feature,
+  Notification,
+  OpenLink,
+  Page,
+  Person,
+  ServerInfo,
+  UpdateInfo,
+} from '@richebutler/contract';
 import { hashPassword } from 'better-auth/crypto';
-import { eq, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Config } from '@/config';
 import type { Actor } from '@/core/actor';
 import { createLogin } from '@/core/access';
 import { requireAdmin } from '@/core/admin';
 import { CoreError } from '@/core/errors';
+import * as email from '@/core/email-settings';
+import * as templates from '@/core/email-templates';
 import * as features from '@/core/features';
 import * as reader from '@/core/file-reader';
 import { FieldCipher } from '@/core/secrets';
@@ -15,11 +27,9 @@ import * as notifications from '@/core/notifications';
 import * as people from '@/core/people';
 import { addPushDevice, removePushDevice } from '@/core/push';
 import type { Database } from '@/db/client';
-import { authUser } from '@/db/schema';
-import type { SendEmail } from '@/email';
 import { CurrentActor, CurrentSession } from '@/http/guards';
 import * as input from '@/http/input';
-import { ASK_MODEL, CONFIG, DATABASE, JOBS, LOAD_RELEASES, MAILER } from '@/http/tokens';
+import { ASK_MODEL, CONFIG, CONNECT_MAIL, DATABASE, JOBS, LOAD_MAIL, LOAD_RELEASES } from '@/http/tokens';
 import type { Jobs } from '@/jobs';
 import { pushKeys } from '@/push';
 import { checkNow, updateInfo, type LoadReleases } from '@/updates';
@@ -106,7 +116,8 @@ export class AdminController {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     @Inject(JOBS) private readonly jobs: Jobs,
-    @Inject(MAILER) private readonly sendEmail: SendEmail | null,
+    @Inject(LOAD_MAIL) private readonly loadMail: email.LoadMail,
+    @Inject(CONNECT_MAIL) private readonly connectMail: email.ConnectMail,
     @Inject(CONFIG) private readonly config: Config,
     @Inject(ASK_MODEL) private readonly askModel: reader.AskModel,
     @Inject(LOAD_RELEASES) private readonly loadReleases: LoadReleases
@@ -144,6 +155,51 @@ export class AdminController {
   @HttpCode(204)
   async removeReader(@CurrentActor() actor: Actor): Promise<void> {
     await reader.removeReader(this.db, actor);
+  }
+
+  @Get('email')
+  email(@CurrentActor() actor: Actor): Promise<EmailSetup> {
+    return email.getEmailSetup(this.db, actor, this.config);
+  }
+
+  @Put('email')
+  @HttpCode(204)
+  async setEmail(
+    @CurrentActor() actor: Actor,
+    @Body(new input.Check(input.emailInput)) body: z.infer<typeof input.emailInput>
+  ): Promise<void> {
+    const cipher = new FieldCipher(this.config.APP_SECRET);
+    await email.setEmailSettings(this.db, cipher, this.connectMail, this.config, actor, body);
+  }
+
+  @Delete('email')
+  @HttpCode(204)
+  async removeEmail(@CurrentActor() actor: Actor): Promise<void> {
+    await email.removeEmailSettings(this.db, this.config, actor);
+  }
+
+  @Get('email/templates')
+  templates(@CurrentActor() actor: Actor): Promise<EmailTemplate[]> {
+    return templates.listTemplates(this.db, actor);
+  }
+
+  @Put('email/templates/:key')
+  @HttpCode(204)
+  async setTemplate(
+    @CurrentActor() actor: Actor,
+    @Param('key', new input.Check(input.templateKey)) key: z.infer<typeof input.templateKey>,
+    @Body(new input.Check(input.templateInput)) body: z.infer<typeof input.templateInput>
+  ): Promise<void> {
+    await templates.setTemplate(this.db, actor, key, body);
+  }
+
+  @Delete('email/templates/:key')
+  @HttpCode(204)
+  async resetTemplate(
+    @CurrentActor() actor: Actor,
+    @Param('key', new input.Check(input.templateKey)) key: z.infer<typeof input.templateKey>
+  ): Promise<void> {
+    await templates.setTemplate(this.db, actor, key, null);
   }
 
   @Get('people')
@@ -214,7 +270,7 @@ export class AdminController {
     return {
       version,
       databaseVersion: rows[0]!.version.split(' ')[0]!,
-      emailReady: this.sendEmail !== null,
+      emailReady: (await this.loadMail()) !== null,
       jobs: await this.jobs.status(),
     };
   }
@@ -224,18 +280,8 @@ export class AdminController {
   @HttpCode(204)
   async testEmail(@CurrentActor() actor: Actor): Promise<void> {
     await requireAdmin(this.db, actor);
-    if (!this.sendEmail)
-      throw new CoreError('invalid', 'Email is not set up. Add SMTP_URL and SMTP_FROM on the server.');
-    const [me] = await this.db.select({ email: authUser.email }).from(authUser).where(eq(authUser.id, actor.userId));
-    try {
-      await this.sendEmail({
-        to: [me!.email],
-        subject: 'RicheButler test',
-        text: 'Email from your server works.\n',
-      });
-    } catch (error) {
-      console.error('Test email failed:', (error as { code?: string }).code ?? 'unknown reason');
-      throw new CoreError('invalid', 'The email could not be sent. Check SMTP_URL, and that the server can reach it.');
-    }
+    const mail = await this.loadMail();
+    if (!mail) throw new CoreError('invalid', 'Email is not set up. An admin can do that under Email and status.');
+    await email.sendTest(this.db, actor, mail.send);
   }
 }

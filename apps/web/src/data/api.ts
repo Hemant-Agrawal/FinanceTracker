@@ -94,6 +94,9 @@ import type {
   PurchaseCheck,
   Rate,
   ReadResult,
+  EmailSettings,
+  EmailSetup,
+  EmailTemplate,
   ReaderSettings,
   BankBalance,
   Reconciliation,
@@ -1024,6 +1027,19 @@ export const useSetFeature = () =>
   useChange(({ key, enabled }: { key: FeatureKey; enabled: boolean }) =>
     request('PUT', `/admin/features/${key}`, { enabled })
   );
+export const useEmailSetup = () =>
+  useQuery({ queryKey: ['email-setup'], queryFn: () => request<EmailSetup>('GET', '/admin/email') });
+export const useSetEmail = () =>
+  useChange((body: EmailSettings & { password?: string }) => request('PUT', '/admin/email', body));
+export const useRemoveEmail = () => useChange(() => request('DELETE', '/admin/email'));
+export const useEmailTemplates = () =>
+  useQuery({ queryKey: ['email-templates'], queryFn: () => request<EmailTemplate[]>('GET', '/admin/email/templates') });
+export const useSetTemplate = () =>
+  useChange(({ key, ...body }: Pick<EmailTemplate, 'key' | 'subject' | 'text'>) =>
+    request('PUT', `/admin/email/templates/${key}`, body)
+  );
+export const useResetTemplate = () =>
+  useChange((key: EmailTemplate['key']) => request('DELETE', `/admin/email/templates/${key}`));
 export const useTestEmail = () => useMutation({ mutationFn: () => request('POST', '/admin/test-email') });
 
 export interface BillInput {
