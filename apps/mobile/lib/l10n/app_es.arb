@@ -2094,6 +2094,8 @@
   "chooseSpaceAtLeast": "Elige al menos un espacio.",
   "openItemNamed": "Abrir: {title}",
   "connections": "Conexiones",
+  "settings": "Ajustes",
+  "thisDevice": "Este dispositivo",
   "aboutTitle": "Acerca de",
   "statusWaiting": "En espera",
   "whatChanged": "Qué cambió en la versión {version}",

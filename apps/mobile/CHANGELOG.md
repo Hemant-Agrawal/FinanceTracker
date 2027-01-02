@@ -4,6 +4,9 @@ What people notice in each version of the app for Android and iOS. It has its ow
 
 ## Unreleased
 
+- A shorter menu that fits on most phones: pages are in groups that open one at a time, and the app remembers the one you used last.
+- Settings have a page of their own, with your profile, login, categories, rules, bank messages, bank mail and connections. The theme, Hide amounts and Home network are there under This device.
+
 ## 0.3.0
 
 It needs a RicheButler server with version 0.3.12 or newer, so update your server first.

@@ -15,6 +15,7 @@ import {
   Landmark,
   Mail,
   MessageSquareText,
+  Plug,
   Server,
   Settings,
   Smartphone,
@@ -64,7 +65,11 @@ export interface NavGroup {
 }
 
 export interface SettingsGroup {
+  id: string;
   label: string;
+  /** Stands before the name on phones, where the group opens to show its pages. */
+  icon: LucideIcon;
+  move: Move;
   items: NavItem[];
 }
 
@@ -136,7 +141,10 @@ const SETTINGS_ENTRY: NavItem = { to: '/settings', label: t('Settings'), icon: S
 /** The settings have a menu of their own, which takes the place of the one above. */
 export const SETTINGS: SettingsGroup[] = [
   {
+    id: 'settings-you',
     label: t('You'),
+    icon: UserRound,
+    move: 'lift',
     items: [
       { to: '/settings/profile', label: t('Profile'), icon: UserRound, move: 'lift' },
       { to: '/settings', label: t('Login and security'), icon: KeyRound, move: 'tip', exact: true },
@@ -148,7 +156,10 @@ export const SETTINGS: SettingsGroup[] = [
     ],
   },
   {
+    id: 'settings-sorting',
     label: t('Money'),
+    icon: Wallet,
+    move: 'tip',
     items: [
       { to: '/categories', label: t('Categories'), icon: Tags, move: 'tip' },
       { to: '/rules', label: t('Rules'), icon: Wand2, move: 'turn' },
@@ -157,14 +168,20 @@ export const SETTINGS: SettingsGroup[] = [
     ],
   },
   {
+    id: 'settings-connections',
     label: t('Connections'),
+    icon: Plug,
+    move: 'dip',
     items: [
       { to: '/assistants', label: t('AI assistants (MCP)'), icon: Sparkles, move: 'lift', feature: 'ai' },
       { to: '/keys', label: t('API keys'), icon: Webhook, move: 'turn', feature: 'api' },
     ],
   },
   {
+    id: 'settings-server',
     label: t('Server'),
+    icon: Server,
+    move: 'dip',
     items: [
       { to: '/admin', label: t('User management'), icon: UserCog, move: 'lift', adminOnly: true, exact: true },
       { to: '/admin/features', label: t('Features'), icon: ToggleRight, move: 'slide', adminOnly: true },

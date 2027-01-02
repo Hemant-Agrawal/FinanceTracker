@@ -11,6 +11,7 @@ import 'package:richebutler/api/server_address.dart';
 import 'package:richebutler/app.dart';
 import 'package:richebutler/pages/home_page.dart';
 import 'package:richebutler/pages/menu_sheet.dart';
+import 'package:richebutler/pages/settings_page.dart';
 import 'package:richebutler/providers/phone_files_provider.dart';
 import 'package:richebutler/services/phone_files.dart';
 import 'package:richebutler/services/storage_service.dart';
@@ -18,6 +19,7 @@ import 'package:richebutler/widgets/avatar.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
 import 'package:richebutler/widgets/dashboard_card_view.dart';
 import 'package:richebutler/widgets/filter_pill.dart';
+import 'package:richebutler/widgets/folding_groups.dart';
 import 'package:richebutler/widgets/form_page.dart';
 import 'package:richebutler/widgets/link_parts.dart';
 import 'package:richebutler/widgets/money_input.dart';
@@ -842,14 +844,36 @@ Future<void> _delete(WidgetTester tester, String name) async {
   await _until(tester, find.text(name), isGone: true);
 }
 
-/// Opens a page from the menu, which can be longer than the screen.
+/// Opens a page from the menu, or from the settings behind it. One group is open at a time.
 Future<void> _openSection(WidgetTester tester, String name) async {
+  // The way back from one of its pages leads to the settings.
+  if (find.byType(SettingsPage).evaluate().isNotEmpty) await _tap(tester, find.byType(BackButton));
   await _tap(tester, find.byType(OwnAvatar));
-  // The page below can show the same words.
-  final row = find.descendant(of: find.byType(MenuSheet), matching: find.widgetWithText(ListTile, name));
   await _until(tester, find.byType(MenuSheet));
+  if (await _openFrom(tester, find.byType(MenuSheet), name)) return;
+  // The name of the button depends on the language, its picture does not.
+  final settings = find.widgetWithIcon(MenuRow, LucideIcons.settings);
+  await _bring(tester, settings);
+  await _tap(tester, settings);
+  await _until(tester, find.byType(SettingsPage));
+  expect(await _openFrom(tester, find.byType(SettingsPage), name), isTrue, reason: name);
+}
+
+Future<bool> _openFrom(WidgetTester tester, Finder place, String name) async {
+  // The page below can show the same words.
+  final row = find.descendant(of: place, matching: find.widgetWithText(MenuRow, name));
+  final groups = find.descendant(of: place, matching: find.byType(FoldingGroups));
+  for (final group in tester.widget<FoldingGroups>(groups).groups) {
+    if (row.evaluate().isNotEmpty) break;
+    if (tester.widget<FoldingGroups>(groups).open == group.label) continue;
+    final heading = find.descendant(of: groups, matching: find.widgetWithText(MenuRow, group.label)).first;
+    await _bring(tester, heading);
+    await _tap(tester, heading);
+  }
+  if (row.evaluate().isEmpty) return false;
   await _bring(tester, row);
   await _tap(tester, row);
+  return true;
 }
 
 /// Scrolls down until it is in sight.

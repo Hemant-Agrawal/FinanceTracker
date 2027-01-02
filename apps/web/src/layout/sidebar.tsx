@@ -12,7 +12,7 @@ import {
   type NavGroup,
   type NavItem,
 } from '@/layout/navigation';
-import { useMedia, TABLET } from '@/lib/media';
+import { PHONE, TABLET, useMedia } from '@/lib/media';
 import { UpdateNotice } from '@/layout/update-notice';
 import { usePreferences } from '@/lib/preferences';
 import { rich, t } from '@/lib/i18n';
@@ -47,14 +47,26 @@ interface NavListProps {
 
 /** Two menus next to each other, with the settings on the left. Going there slides to the right, and back to the left. */
 export function NavList(props: NavListProps) {
-  const inSettings = isInSettings(useLocation().pathname);
+  const { pathname } = useLocation();
+  const inSettings = isInSettings(pathname);
+  const isPhone = useMedia(PHONE);
+  const { openGroup } = usePreferences();
+  const here = useSettingsNavigation().find(group => group.items.some(item => isWithin(item, pathname)))?.id;
+  const [chosen, setChosen] = useState({ on: '', group: '' });
+  // Wherever someone lands, the menu shows where that is, until they open another group there.
+  const openSettings = chosen.on === pathname ? chosen.group : (here ?? chosen.group);
   return (
     <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
       <Tooltip.Provider delayDuration={0}>
-        <Panel label={t('Settings')} isShown={inSettings} side="left" folded={props.folded}>
-          <SettingsMenu {...props} />
+        <Panel label={t('Settings')} isShown={inSettings} side="left" folded={props.folded} openGroup={openSettings}>
+          <SettingsMenu
+            {...props}
+            folds={isPhone}
+            openGroup={openSettings}
+            setOpenGroup={group => setChosen({ on: pathname, group })}
+          />
         </Panel>
-        <Panel label={t('Main')} isShown={!inSettings} side="right" folded={props.folded}>
+        <Panel label={t('Main')} isShown={!inSettings} side="right" folded={props.folded} openGroup={openGroup}>
           <MainMenu {...props} />
         </Panel>
       </Tooltip.Provider>
@@ -68,6 +80,8 @@ interface PanelProps {
   /** Where it waits while the other one is shown. */
   side: 'left' | 'right';
   folded?: boolean;
+  /** The group that shows its pages, which moves what is below it. */
+  openGroup: string;
   children: ReactNode;
 }
 
@@ -84,9 +98,8 @@ function placeOfCurrent(list: HTMLElement): number | undefined {
   return top;
 }
 
-function Panel({ label, isShown, side, folded, children }: PanelProps) {
+function Panel({ label, isShown, side, folded, openGroup, children }: PanelProps) {
   const { pathname } = useLocation();
-  const { openGroup } = usePreferences();
   const list = useRef<HTMLElement>(null);
   const [top, setTop] = useState<number>();
 
@@ -159,10 +172,17 @@ function MainMenu({ folded = false, onNavigate }: NavListProps) {
   );
 }
 
-function SettingsMenu({ folded = false, onNavigate }: NavListProps) {
+interface SettingsMenuProps extends NavListProps {
+  /** Phones have no room for all settings at once, so one group is open at a time. */
+  folds: boolean;
+  openGroup: string;
+  setOpenGroup: (group: string) => void;
+}
+
+function SettingsMenu({ folded = false, folds, openGroup, setOpenGroup, onNavigate }: SettingsMenuProps) {
   const { pathname } = useLocation();
   const groups = useSettingsNavigation();
-  const waiting = useWaitingCount();
+  const badges: Record<string, number> = { '/assistants': useWaitingCount() };
   return (
     <>
       <WithTooltip label={t('Back to the app')} folded={folded}>
@@ -171,23 +191,37 @@ function SettingsMenu({ folded = false, onNavigate }: NavListProps) {
           <span className={folded ? 'sr-only' : ''}>{t('Back to the app')}</span>
         </Link>
       </WithTooltip>
-      {groups.map(group => (
-        <div key={group.label} role="group" aria-label={group.label}>
-          <div aria-hidden="true" className="flex h-9 items-end px-2 pb-1 text-small font-semibold text-muted">
-            {folded ? <span className="mb-2 h-px w-full bg-line" /> : group.label}
+      {groups.map(group =>
+        folds ? (
+          <OpenGroup
+            key={group.id}
+            group={{ ...group, pages: group.items }}
+            pathname={pathname}
+            badges={badges}
+            badge={group.items.reduce((sum, item) => sum + (badges[item.to] ?? 0), 0)}
+            isCurrent={group.items.some(item => isWithin(item, pathname))}
+            isOpen={openGroup === group.id}
+            onToggle={() => setOpenGroup(openGroup === group.id ? '' : group.id)}
+            onNavigate={onNavigate}
+          />
+        ) : (
+          <div key={group.id} role="group" aria-label={group.label}>
+            <div aria-hidden="true" className="flex h-9 items-end px-2 pb-1 text-small font-semibold text-muted">
+              {folded ? <span className="mb-2 h-px w-full bg-line" /> : group.label}
+            </div>
+            {group.items.map(item => (
+              <NavRow
+                key={item.to}
+                item={item}
+                isCurrent={isWithin(item, pathname)}
+                folded={folded}
+                badge={badges[item.to] ?? 0}
+                onNavigate={onNavigate}
+              />
+            ))}
           </div>
-          {group.items.map(item => (
-            <NavRow
-              key={item.to}
-              item={item}
-              isCurrent={isWithin(item, pathname)}
-              folded={folded}
-              badge={item.to === '/assistants' ? waiting : 0}
-              onNavigate={onNavigate}
-            />
-          ))}
-        </div>
-      ))}
+        )
+      )}
     </>
   );
 }

@@ -2094,6 +2094,8 @@
   "chooseSpaceAtLeast": "कम से कम एक स्पेस चुनें।",
   "openItemNamed": "खोलें: {title}",
   "connections": "कनेक्शन",
+  "settings": "सेटिंग",
+  "thisDevice": "यह डिवाइस",
   "aboutTitle": "जानकारी",
   "statusWaiting": "इंतज़ार में",
   "whatChanged": "वर्शन {version} में क्या बदला",
