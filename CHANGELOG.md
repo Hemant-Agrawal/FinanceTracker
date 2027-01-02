@@ -4,8 +4,17 @@ What people notice in each version. The release takes its notes from here, and t
 
 ## Unreleased
 
+## 0.3.12
+
+### New
+
+- **See what an import changes before it is saved:** funds and shares are listed as new, changed or unchanged, with the number before and after. A bank statement shows the balance before and after, and a file of Wallet what goes into each account.
+- **A statement can create its account:** when the bank account or card is not in the app yet, it is made together with the rows, with the balance printed on the statement. Undoing the import removes it again.
+
 ### Changed
 
+- **Add and Import:** Investments has two buttons now. Add is for one investment typed by hand, Import for files and brokers.
+- **Investment statements from your mail always wait under To check.** Until now, one that only carried on what you had was imported by itself. Single payments from bank mail and messages come in as before.
 - **Investments by category:** one row each for mutual funds, stocks, deposits, property, gold and so on, with what you put in, the yearly return (XIRR), the absolute return and what it is worth. It opens to show every investment with its fund house or bank, broker or account, and quantity.
 - **Yearly return for more:** gold, property, deposits and the like get an XIRR too, once their first value is what you paid on that day.
 - **Investments need no account any more:** import a CAS, trades or a demat statement, connect a broker, or add a stock or SIP, and the app makes what it needs. Accounts you added yourself stay as they are.
