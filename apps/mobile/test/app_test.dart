@@ -345,7 +345,7 @@ void main() {
     await tester.tap(find.byType(OwnAvatar));
     await tester.pumpAndSettle();
     await _shoot(tester, 'menu');
-    await _scrollTo(tester, find.text('App $appVersion, server 0.3.10'));
+    await _scrollTo(tester, find.text('App $appVersion, server 0.3.12'));
     await _tap(tester, 'Log out');
     expect(find.byType(HomePage), findsNothing);
     expect(await const FlutterSecureStorage().read(key: 'server'), isNot(contains('ft.session')));
@@ -3302,7 +3302,7 @@ void main() {
     await tester.pumpAndSettle();
     await _openSection(tester, 'About');
     await _tap(tester, 'What is new');
-    expect(server.phone.links.single.path, endsWith('/releases/tag/v0.3.10'));
+    expect(server.phone.links.single.path, endsWith('/releases/tag/v0.3.12'));
     await _shoot(tester, 'about');
   });
 

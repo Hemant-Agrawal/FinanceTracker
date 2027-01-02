@@ -24,9 +24,9 @@ void main() {
 
   test('knows which servers are too old', () {
     expect(isTooOld(oldestServer), isFalse);
-    expect(isTooOld('0.3.10'), isFalse);
+    expect(isTooOld('0.3.13'), isFalse);
     expect(isTooOld('1.0.0'), isFalse);
-    expect(isTooOld('0.3.8'), isTrue);
+    expect(isTooOld('0.3.11'), isTrue);
     expect(isTooOld('0.2.12'), isTrue);
     expect(isTooOld('develop'), isFalse);
   });

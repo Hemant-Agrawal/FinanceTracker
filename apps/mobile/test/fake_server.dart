@@ -19,7 +19,7 @@ class FakeServer {
   final bool needsCode;
   bool mustChangePassword;
   bool needsSetup = false;
-  String version = '0.3.10';
+  String version = '0.3.12';
   bool isOff = false;
   bool isSessionOver = false;
   bool hasPlans = true;
