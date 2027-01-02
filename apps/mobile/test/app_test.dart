@@ -41,6 +41,7 @@ import 'package:richebutler/pages/profile_page.dart';
 import 'package:richebutler/pages/reports_page.dart';
 import 'package:richebutler/pages/review_page.dart';
 import 'package:richebutler/pages/rules_page.dart';
+import 'package:richebutler/pages/settings_page.dart';
 import 'package:richebutler/pages/settle_form.dart';
 import 'package:richebutler/pages/split_form.dart';
 import 'package:richebutler/pages/split_friend_page.dart';
@@ -65,6 +66,7 @@ import 'package:richebutler/widgets/avatar.dart';
 import 'package:richebutler/widgets/card_face.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
 import 'package:richebutler/widgets/filter_pill.dart';
+import 'package:richebutler/widgets/folding_groups.dart';
 import 'package:richebutler/widgets/history_list.dart';
 import 'package:richebutler/widgets/line_chart.dart';
 import 'package:richebutler/widgets/money_input.dart';
@@ -345,7 +347,8 @@ void main() {
     await tester.tap(find.byType(OwnAvatar));
     await tester.pumpAndSettle();
     await _shoot(tester, 'menu');
-    await _scrollTo(tester, find.text('App $appVersion, server 0.3.12'));
+    // All of it is in sight, without scrolling.
+    expect(find.text('App $appVersion, server 0.3.12').hitTestable(), findsOneWidget);
     await _tap(tester, 'Log out');
     expect(find.byType(HomePage), findsNothing);
     expect(await const FlutterSecureStorage().read(key: 'server'), isNot(contains('ft.session')));
@@ -1818,6 +1821,42 @@ void main() {
     expect(find.text('Rate 3.25%'), findsOneWidget);
   });
 
+  testWidgets('has one group of the menu open at a time, and remembers it', (tester) async {
+    await _home(tester, FakeServer());
+    Future<void> openMenu() async {
+      await tester.tap(find.byType(OwnAvatar).last);
+      await tester.pumpAndSettle();
+    }
+
+    await openMenu();
+    expect(find.text('Statements'), findsOneWidget);
+    await _tap(tester, 'Plan');
+    await _shoot(tester, 'menu-plan');
+    expect(find.text('Statements'), findsNothing);
+    await _tap(tester, 'Budgets');
+    expect(find.byType(MenuSheet), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await openMenu();
+    expect(find.text('Budgets'), findsOneWidget);
+    await _tap(tester, 'Plan');
+    expect(find.text('Budgets'), findsNothing);
+
+    await _openSettings(tester);
+    await _shoot(tester, 'settings');
+    await _tap(tester, 'This device');
+    await _shoot(tester, 'settings-device');
+    expect(find.text('Login and security'), findsNothing);
+    await _tap(tester, 'Light');
+    expect(find.text('Hide amounts'), findsOneWidget);
+    // The way back from a page of the settings leads to the settings.
+    await _tap(tester, 'Connections');
+    await _tap(tester, 'API keys');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsPage), findsOneWidget);
+  });
+
   testWidgets('leaves out what is turned off on the server', (tester) async {
     await _home(tester, FakeServer()..hasPlans = false);
     await tester.tap(find.byType(OwnAvatar));
@@ -1841,7 +1880,8 @@ void main() {
     await tester.tap(find.byType(OwnAvatar).last);
     await tester.pumpAndSettle();
     await _shoot(tester, 'menu');
-    await _scrollTo(tester, find.text('Home network'));
+    await _openSettings(tester);
+    await _tap(tester, 'This device');
     await _tap(tester, 'Home network');
     Future<void> save(String address, String answer) async {
       await tester.enterText(find.byType(TextField), address);
@@ -1879,9 +1919,14 @@ void main() {
 
     await tester.tap(find.byType(OwnAvatar).last);
     await tester.pumpAndSettle();
+    await _openSettings(tester);
+    await _tap(tester, 'This device');
+    expect(find.textContaining('Connected through https://money.example.com'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(OwnAvatar).last);
+    await tester.pumpAndSettle();
     server.isSessionOver = true;
-    await _scrollTo(tester, find.textContaining('Connected through https://money.example.com'));
-    await _scrollTo(tester, find.text('Log out'));
     await _tap(tester, 'Log out');
     expect(find.textContaining('password goes to http://192.168.1.20:7227'), findsOneWidget);
   });
@@ -1924,21 +1969,12 @@ void main() {
         (LucideIcons.receiptText, 'bills'),
         (LucideIcons.calendarDays, 'calendar'),
         (LucideIcons.goal, 'goals'),
-        (LucideIcons.trendingUp, 'investments'),
+        (LucideIcons.chartCandlestick, 'investments'),
         (LucideIcons.handCoins, 'loans'),
       ]) {
         await tester.tap(find.byType(OwnAvatar));
         await tester.pumpAndSettle();
-        final sheet = find.byType(BottomSheet);
-        final row = find.descendant(of: sheet, matching: find.widgetWithIcon(IconTile, icon));
-        await tester.dragUntilVisible(
-          row,
-          find.descendant(of: sheet, matching: find.byType(Scrollable)).first,
-          const Offset(0, -100),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(row);
-        await tester.pumpAndSettle();
+        await _openRow(tester, find.widgetWithIcon(MenuRow, icon));
         await _shoot(tester, 'small-$name-$language');
         for (var i = 0; i < 4; i++) {
           await tester.fling(find.byType(Scrollable).last, const Offset(0, -500), 2000);
@@ -3045,6 +3081,8 @@ void main() {
     await tester.pumpAndSettle();
     await _tap(tester, 'Save changes');
     expect(server.sent('PUT', '/api/me/profile'), {'name': 'Asha R. Rao', 'country': 'DE', 'currency': 'USD'});
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(OwnAvatar));
     await tester.pumpAndSettle();
     expect(find.text('Asha R. Rao'), findsOneWidget);
@@ -3211,6 +3249,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
     expect(find.text('Nothing found'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();
 
@@ -3428,12 +3468,45 @@ Future<void> _toTop(WidgetTester tester) async {
   }
 }
 
-/// Opens a page from the menu behind the picture.
+/// Opens a page from the menu behind the picture, or from the settings behind that.
 Future<void> _openSection(WidgetTester tester, String name) async {
+  // The way back from one of its pages leads to the settings.
+  if (find.byType(SettingsPage).evaluate().isNotEmpty) await tester.pageBack();
+  await tester.pumpAndSettle();
   await tester.tap(find.byType(OwnAvatar));
   await tester.pumpAndSettle();
-  // The menu is longer than the screen.
-  final row = find.widgetWithText(ListTile, name);
+  await _openRow(tester, find.widgetWithText(MenuRow, name));
+}
+
+/// The row can be inside a group that is closed, and only one is open at a time.
+Future<void> _openRow(WidgetTester tester, Finder row) async {
+  Future<bool> unfold(Type place) async {
+    final groups = find.descendant(of: find.byType(place), matching: find.byType(FoldingGroups));
+    for (final group in tester.widget<FoldingGroups>(groups).groups) {
+      if (row.evaluate().isNotEmpty) return true;
+      if (tester.widget<FoldingGroups>(groups).open == group.label) continue;
+      final heading = find.descendant(of: groups, matching: find.widgetWithText(MenuRow, group.label)).first;
+      await tester.ensureVisible(heading);
+      await tester.pumpAndSettle();
+      await tester.tap(heading);
+      await tester.pumpAndSettle();
+    }
+    return row.evaluate().isNotEmpty;
+  }
+
+  if (!await unfold(MenuSheet)) {
+    await _openSettings(tester);
+    expect(await unfold(SettingsPage), isTrue);
+  }
+  await tester.ensureVisible(row.last);
+  await tester.pumpAndSettle();
+  await tester.tap(row.last);
+  await tester.pumpAndSettle();
+}
+
+/// From the menu, which is open.
+Future<void> _openSettings(WidgetTester tester) async {
+  final row = find.descendant(of: find.byType(MenuSheet), matching: find.widgetWithIcon(MenuRow, LucideIcons.settings));
   await tester.dragUntilVisible(row, find.byType(MenuSheet), const Offset(0, -150));
   await tester.ensureVisible(row);
   await tester.pumpAndSettle();

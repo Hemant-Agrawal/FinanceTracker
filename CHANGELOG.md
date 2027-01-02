@@ -4,6 +4,10 @@ What people notice in each version. The release takes its notes from here, and t
 
 ## Unreleased
 
+### Changed
+
+- **Shorter settings menu on phones:** the settings are in groups that open one at a time, so there is little to scroll.
+
 ## 0.3.12
 
 ### New

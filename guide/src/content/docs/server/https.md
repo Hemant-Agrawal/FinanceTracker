@@ -69,7 +69,7 @@ Then `127.0.0.1` means the proxy's own container, and it cannot reach the app th
 
 ## Straight to the server at home
 
-The app for Android and iOS can use a second address in your home network, such as `192.168.1.20:7227`. It then works at home even when your internet connection is down. Open the menu of the app while you are at home, choose **Home network**, and type that address. The browser still needs the one in `APP_URL`.
+The app for Android and iOS can use a second address in your home network, such as `192.168.1.20:7227`. It then works at home even when your internet connection is down. Open the menu of the app while you are at home, choose **Home network**, and type that address. In app versions after 0.3.0 it is under **Settings**, **This device**. The browser still needs the one in `APP_URL`.
 
 - The port has to be open in your home network. Leave `7227:3000` in `docker-compose.yml` as it is, instead of adding `127.0.0.1`. Never forward that port in your router.
 - Without HTTPS at that address, others in your home network could read your login and your money data.

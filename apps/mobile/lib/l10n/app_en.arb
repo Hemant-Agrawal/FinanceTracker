@@ -5355,6 +5355,8 @@
     }
   },
   "connections": "Connections",
+  "settings": "Settings",
+  "thisDevice": "This device",
   "aboutTitle": "About",
   "statusWaiting": "Waiting",
   "whatChanged": "What changed in version {version}",
