@@ -741,7 +741,6 @@ export default {
   'A sale you added by hand needs shares from this import. Remove that sale first.':
     'Una venta que añadiste a mano necesita acciones de esta importación. Quita primero esa venta.',
   'A share cannot be below zero.': 'Una parte no puede ser menor que cero.',
-  'A SIP goes into an investment account.': 'Un SIP va a una cuenta de inversión.',
   'A smaller model costs less, and misses more.': 'Un modelo más pequeño cuesta menos y se equivoca más.',
   'A split needs two different numbers.': 'Un split necesita dos números distintos.',
   'A text has no numbers.': 'Un texto no tiene números.',
@@ -797,7 +796,6 @@ export default {
   'Add an account first': 'Añade primero una cuenta',
   'Add an entry by hand with this key:': 'Añade una entrada a mano con esta clave:',
   'Add an expense': 'Añadir un gasto',
-  'Add an investment account first': 'Añade primero una cuenta de inversión',
   'Add as new': 'Añadir como nuevo',
   'Add asset or loan': 'Añadir activo o préstamo',
   'Add bill, SIP or income': 'Añadir factura, SIP o ingreso',
@@ -1125,7 +1123,6 @@ export default {
   'Choose PDF': 'Elegir PDF',
   'Choose people of this group.': 'Elige personas de este grupo.',
   'Choose the account': 'Elige la cuenta',
-  'Choose the account and file': 'Elige la cuenta y el archivo',
   'Choose the account the money went to.': 'Elige la cuenta a la que fue el dinero.',
   'Choose the account these details are for.': 'Elige la cuenta a la que pertenecen estos datos.',
   'Choose the column with the amount.': 'Elige la columna del importe.',
@@ -1486,8 +1483,6 @@ export default {
     'Los precios de los fondos vienen de tu último extracto. Un admin del servidor puede activar la actualización diaria. ',
   funds: 'fondos',
   'Funds in this statement': 'Fondos de este extracto',
-  'Funds need an account of their own, apart from shares.':
-    'Los fondos necesitan una cuenta propia, separada de las acciones.',
   'Give at least one person a part.': 'Asigna una parte al menos a una persona.',
   'Give each rate a name.': 'Ponle nombre a cada tasa.',
   'Give each rate its own name.': 'Dale a cada tasa un nombre propio.',
@@ -1630,8 +1625,6 @@ export default {
   'It is a refund': 'Es un reembolso',
   'It is hidden, so it is not offered for new transactions.':
     'Está oculta, así que no se ofrece para movimientos nuevos.',
-  'It must not be used for stocks or a deposit. Your funds are kept in it, and its balance then shows what they are worth.':
-    'No debe usarse para acciones ni para un depósito. Tus fondos se guardan en ella y su saldo pasa a mostrar cuánto valen.',
   'It was for {name}': 'Fue para {name}',
   'It was saved, but not its files. {message}': 'Se guardó, pero sin sus archivos. {message}',
   'Its changes happen at once, without asking you first.': 'Sus cambios se aplican al momento, sin preguntarte antes.',
@@ -2941,10 +2934,6 @@ export default {
   'Use at most 10 tags.': 'Usa como máximo 10 etiquetas.',
   'Use my authenticator app': 'Usar mi app de autenticación',
   'Use new key': 'Usar la clave nueva',
-  'Use one account for each demat account. It must not hold mutual funds or a deposit.':
-    'Usa una cuenta para cada cuenta demat. No debe contener fondos ni un depósito.',
-  'Use one account for each demat account. Its balance then shows what the shares are worth.':
-    'Usa una cuenta para cada cuenta demat. Su saldo pasa a mostrar cuánto valen las acciones.',
   'Use points of': 'Usar puntos de',
   'Use the email and password you joined with.': 'Usa el correo y la contraseña con los que te uniste.',
   'Use the same symbol as your broker, so later files match it.':
@@ -3646,7 +3635,6 @@ export default {
   'Disconnect {name}? The saved key is deleted. Your shares stay.':
     '¿Desconectar {name}? Se borra la clave guardada. Tus acciones se quedan.',
   'Disconnected a broker': 'Desconectó un bróker',
-  'Each broker goes into an investment account of its own.': 'Cada bróker va en su propia cuenta de inversión.',
   'Enter it at the broker exactly like this. Always open this app at the same address.':
     'Ponla en el bróker exactamente así. Abre esta app siempre en la misma dirección.',
   'Enter the key and the secret.': 'Introduce la clave y el secreto.',
@@ -3990,4 +3978,14 @@ export default {
   'Changed the words of an email': 'Cambió el texto de un correo',
   Preview: 'Vista previa',
   'With made-up names and links.': 'Con nombres y enlaces inventados.',
+  'Mutual funds, stocks, deposits and property need no account. Add them under {link}.':
+    'Los fondos, las acciones, los depósitos y los inmuebles no necesitan una cuenta. Añádelos en {link}.',
+  'It counts under Mutual funds. Import your CAS later to see each fund.':
+    'Cuenta en Fondos. Importa más tarde tu CAS para ver cada fondo.',
+  'Connect one, and its shares show under Investments.': 'Conecta uno y sus acciones aparecerán en Inversiones.',
+  'Demat {ending}': 'Demat {ending}',
+  'Stocks|account': 'Acciones',
+  'If {names} stands for the same money, choose it, so that nothing counts twice.':
+    'Si {names} representa el mismo dinero, elígela, para que nada cuente dos veces.',
+  'New: {name} ({space})': 'Nueva: {name} ({space})',
 } satisfies Texts;

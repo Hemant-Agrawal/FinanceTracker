@@ -1,11 +1,19 @@
-import type { DematItem, DematPreview, DematStatement, Day, Paise, Price } from '@richebutler/contract';
+import type {
+  DematItem,
+  DematPreview,
+  DematStatement,
+  Day,
+  InvestmentPlace,
+  Paise,
+  Price,
+} from '@richebutler/contract';
 import { and, eq, inArray, isNull, lte, or } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { factsOf } from '@/core/cas-import';
 import { parseDemat, type DematHolding, type ParsedDemat } from '@/core/demat';
 import { CoreError } from '@/core/errors';
 import { requireFeature } from '@/core/features';
-import { checkStocks, lockAccount } from '@/core/holding-imports';
+import { checkStocks, lockAccount, withoutSaving } from '@/core/holding-imports';
 import { StatementError } from '@/core/statement';
 import { refuseFuture } from '@/core/day';
 import { createHolding } from '@/core/stock-import';
@@ -15,8 +23,7 @@ import type { Database, Queryable, Transaction } from '@/db/client';
 import { newId } from '@/db/ids';
 import { holding, holdingEntry, holdingImport } from '@/db/schema';
 
-export interface DematInput {
-  accountId: string;
+export interface DematInput extends InvestmentPlace {
   /** Lines of the PDF, read in the browser. Used in memory and never stored. */
   rows: string[];
   /** Which demat account of the statement. */
@@ -89,7 +96,7 @@ export async function countKeys(tx: Transaction, accountId: string, until: Day):
 }
 
 /** Shares of another demat account would look as if they had been sold. */
-async function refuseOtherDemat(tx: Transaction, { accountId, ending }: DematInput, date: Day): Promise<void> {
+async function refuseOtherDemat(tx: Transaction, accountId: string, ending: string, date: Day): Promise<void> {
   const keys = await countKeys(tx, accountId, date);
   const other = keys.find(key => key.startsWith(KEY) && !key.startsWith(keyOf(ending, '')));
   if (!other) return;
@@ -157,11 +164,11 @@ export const itemsOf = (steps: Step[]): DematItem[] =>
 
 /** Shows what a statement would add or change. Nothing is saved. */
 export async function previewDemat(db: Database, actor: Actor, input: DematInput): Promise<DematPreview> {
-  return db.transaction(async tx => {
-    await lockAccount(tx, actor, input.accountId, 'stock');
+  return withoutSaving(db, async tx => {
+    const account = await lockAccount(tx, actor, input, 'stock');
     const count = partOf(read(input.rows), input.ending);
-    await refuseOtherDemat(tx, input, count.date);
-    return { date: count.date, items: itemsOf(await compareCount(tx, input.accountId, count)) };
+    await refuseOtherDemat(tx, account.id, input.ending, count.date);
+    return { date: count.date, items: itemsOf(await compareCount(tx, account.id, count)) };
   });
 }
 
@@ -172,9 +179,9 @@ export async function importDemat(
   input: DematInput
 ): Promise<{ id: string; count: number }> {
   return db.transaction(async tx => {
-    const account = await lockAccount(tx, actor, input.accountId, 'stock');
+    const account = await lockAccount(tx, actor, input, 'stock');
     const count = partOf(read(input.rows), input.ending);
-    await refuseOtherDemat(tx, input, count.date);
+    await refuseOtherDemat(tx, account.id, input.ending, count.date);
     return saveCount(tx, actor, account, count, {
       action: 'demat.import',
       key: () => keyOf(input.ending, count.date),

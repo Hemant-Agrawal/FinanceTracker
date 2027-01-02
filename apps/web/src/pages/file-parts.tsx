@@ -9,21 +9,23 @@ interface PickFileProps {
   label: string;
   accept: string;
   busy: boolean;
+  /** Something else has to be chosen first. */
+  disabled?: boolean;
   onPick: (file: File) => void;
 }
 
 /** A button that opens the device's own window for choosing a file. */
-export function PickFile({ label, accept, busy, onPick }: PickFileProps) {
+export function PickFile({ label, accept, busy, disabled = false, onPick }: PickFileProps) {
   return (
     <label
-      className={`inline-flex h-(--control-h) cursor-pointer items-center gap-1.5 rounded-control bg-accent px-3 font-semibold text-on-accent transition-opacity focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent hover:opacity-90 ${busy ? 'opacity-60' : ''}`}
+      className={`inline-flex h-(--control-h) cursor-pointer items-center gap-1.5 rounded-control bg-accent px-3 font-semibold text-on-accent transition-opacity focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent hover:opacity-90 ${busy || disabled ? 'opacity-60' : ''}`}
     >
       <FileUp size={16} aria-hidden="true" />
       {busy ? t('Reading…') : label}
       <input
         type="file"
         accept={accept}
-        disabled={busy}
+        disabled={busy || disabled}
         className="sr-only"
         onChange={event => {
           const input = event.currentTarget;

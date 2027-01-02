@@ -440,3 +440,43 @@ Example Mutual Fund
     expect(await db.select().from(fundPrice).where(eq(fundPrice.isin, 'INF000X01AB9'))).toEqual([]);
   });
 });
+
+describe('importing without an account', () => {
+  const names = async (actor: Actor) =>
+    (await listAccounts(db, actor, 'all')).filter(item => item.kind === 'investment').map(item => item.name);
+
+  it('makes one with the import, and none while looking', async () => {
+    const actor = await createMember(db, admin, 'nisha');
+    const spaceId = await privateSpace(db, actor);
+    const newAccount = { spaceId, name: 'Mutual funds', holder: null };
+    const input = { newAccount, rows: FULL };
+    expect((await previewCas(db, actor, SECRET, input)).schemes[0]).toMatchObject({ newEntries: 8, problem: null });
+    expect(await names(actor)).toEqual([]);
+    await importCas(db, actor, SECRET, { ...input, indexes: [0] });
+    const made = (await listAccounts(db, actor, 'all')).find(item => item.kind === 'investment')!;
+    const { value } = await getPortfolio(db, actor, 'all');
+    expect(value).toBeGreaterThan(0);
+    expect(made).toMatchObject({ name: 'Mutual funds', holds: 'fund', balance: value });
+    expect((await getToday(db, actor, 'all', '2026-12-26')).netWorth).toBe(value);
+
+    // The same folio cannot end up in a second account, so nothing counts twice.
+    const again = await previewCas(db, actor, SECRET, input);
+    expect(again.schemes[0]!.problem).toMatch('already in another account');
+    await expect(importCas(db, actor, SECRET, { ...input, indexes: [0] })).rejects.toThrow('already in another');
+    expect(await names(actor)).toEqual(['Mutual funds']);
+  });
+
+  it('gives a taken name a number, and wants exactly one place', async () => {
+    const { actor, spaceId, accountId, open } = await person('omkar');
+    await open('Mutual funds', 'investment');
+    const newAccount = { spaceId, name: 'Mutual funds', holder: 'Papa' };
+    await importCas(db, actor, SECRET, { newAccount, rows: FULL, indexes: [0] });
+    expect(await names(actor)).toContain('Mutual funds 2');
+    for (const place of [{}, { accountId, newAccount }])
+      await expect(previewCas(db, actor, SECRET, { ...place, rows: FULL })).rejects.toThrow('Choose an account');
+    const stranger = await createMember(db, admin, 'ravi');
+    await expect(previewCas(db, stranger, SECRET, { newAccount, rows: FULL })).rejects.toMatchObject({
+      kind: 'missing',
+    });
+  });
+});

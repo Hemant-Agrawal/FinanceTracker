@@ -724,7 +724,6 @@ export default {
   'A sale you added by hand needs shares from this import. Remove that sale first.':
     'आपकी जोड़ी हुई एक बिक्री को इस इंपोर्ट के शेयर चाहिए। पहले वह बिक्री हटाएँ।',
   'A share cannot be below zero.': 'हिस्सा शून्य से कम नहीं हो सकता।',
-  'A SIP goes into an investment account.': 'SIP का पैसा निवेश खाते में जाता है।',
   'A smaller model costs less, and misses more.': 'छोटा मॉडल सस्ता पड़ता है, पर ज़्यादा चीज़ें छोड़ देता है।',
   'A split needs two different numbers.': 'स्प्लिट के लिए दो अलग-अलग संख्याएँ चाहिए।',
   'A text has no numbers.': 'टेक्स्ट में कोई आँकड़े नहीं होते।',
@@ -777,7 +776,6 @@ export default {
   'Add an account first': 'पहले खाता जोड़ें',
   'Add an entry by hand with this key:': 'इस कुंजी से खुद एंट्री जोड़ें:',
   'Add an expense': 'खर्च जोड़ें',
-  'Add an investment account first': 'पहले निवेश खाता जोड़ें',
   'Add as new': 'नया जोड़ें',
   'Add asset or loan': 'संपत्ति या लोन जोड़ें',
   'Add bill, SIP or income': 'बिल, SIP या आमदनी जोड़ें',
@@ -1095,7 +1093,6 @@ export default {
   'Choose PDF': 'PDF चुनें',
   'Choose people of this group.': 'इसी ग्रुप के लोग चुनें।',
   'Choose the account': 'खाता चुनें',
-  'Choose the account and file': 'खाता और फ़ाइल चुनें',
   'Choose the account the money went to.': 'वह खाता चुनें जिसमें पैसा गया।',
   'Choose the account these details are for.': 'वह खाता चुनें जिसकी यह जानकारी है।',
   'Choose the column with the amount.': 'रकम वाला कॉलम चुनें।',
@@ -1435,7 +1432,6 @@ export default {
     'फ़ंड की कीमतें आपके पिछले स्टेटमेंट से हैं। सर्वर एडमिन रोज़ के अपडेट चालू कर सकता है। ',
   funds: 'फ़ंड',
   'Funds in this statement': 'इस स्टेटमेंट के फ़ंड',
-  'Funds need an account of their own, apart from shares.': 'फ़ंड के लिए शेयर से अलग, अपना खाता चाहिए।',
   'Give at least one person a part.': 'कम से कम एक व्यक्ति को हिस्सा दें।',
   'Give each rate a name.': 'हर दर को एक नाम दें।',
   'Give each rate its own name.': 'हर दर को अलग नाम दें।',
@@ -1576,8 +1572,6 @@ export default {
     'अब इससे लॉगिन नहीं हो सकता। अगर यह आपने नहीं किया, तो अभी अपना पासवर्ड बदलें।',
   'It is a refund': 'यह रिफ़ंड है',
   'It is hidden, so it is not offered for new transactions.': 'यह छिपी हुई है, इसलिए नए लेन-देन में नहीं दिखाई जाती।',
-  'It must not be used for stocks or a deposit. Your funds are kept in it, and its balance then shows what they are worth.':
-    'इसका इस्तेमाल शेयर या जमा के लिए नहीं होना चाहिए। आपके फ़ंड इसी में रखे जाते हैं, और इसका बैलेंस फिर उनकी कीमत दिखाता है।',
   'It was for {name}': 'यह {name} के लिए था',
   'It was saved, but not its files. {message}': 'यह सेव हो गया, लेकिन इसकी फ़ाइलें नहीं। {message}',
   'Its changes happen at once, without asking you first.': 'इसके बदलाव तुरंत हो जाते हैं, आपसे पहले पूछे बिना।',
@@ -2845,10 +2839,6 @@ export default {
   'Use at most 10 tags.': 'ज़्यादा से ज़्यादा 10 टैग लगाएँ।',
   'Use my authenticator app': 'मेरा ऑथेंटिकेटर ऐप इस्तेमाल करें',
   'Use new key': 'नई कुंजी इस्तेमाल करें',
-  'Use one account for each demat account. It must not hold mutual funds or a deposit.':
-    'हर डीमैट खाते के लिए एक अलग खाता रखें। उसमें म्यूचुअल फ़ंड या डिपॉज़िट नहीं होने चाहिए।',
-  'Use one account for each demat account. Its balance then shows what the shares are worth.':
-    'हर डीमैट खाते के लिए एक अलग खाता रखें। फिर उसका बैलेंस शेयरों की कीमत दिखाता है।',
   'Use points of': 'पॉइंट इस्तेमाल करें:',
   'Use the email and password you joined with.': 'वही ईमेल और पासवर्ड डालें जिनसे आप जुड़े थे।',
   'Use the same symbol as your broker, so later files match it.':
@@ -3539,7 +3529,6 @@ export default {
   'Disconnect {name}? The saved key is deleted. Your shares stay.':
     '{name} को डिस्कनेक्ट करें? सेव की गई की मिट जाएगी। आपके शेयर बने रहेंगे।',
   'Disconnected a broker': 'ब्रोकर डिस्कनेक्ट किया',
-  'Each broker goes into an investment account of its own.': 'हर ब्रोकर का अपना अलग निवेश खाता होता है।',
   'Enter it at the broker exactly like this. Always open this app at the same address.':
     'इसे ब्रोकर के यहाँ ठीक इसी तरह डालें। यह ऐप हमेशा इसी पते पर खोलें।',
   'Enter the key and the secret.': 'की और सीक्रेट डालें।',
@@ -3868,4 +3857,14 @@ export default {
   'Changed the words of an email': 'एक ईमेल के शब्द बदले',
   Preview: 'पूर्वावलोकन',
   'With made-up names and links.': 'बनाए हुए नामों और लिंक के साथ।',
+  'Mutual funds, stocks, deposits and property need no account. Add them under {link}.':
+    'म्यूचुअल फ़ंड, शेयर, जमा और संपत्ति के लिए खाता नहीं चाहिए। उन्हें {link} में जोड़ें।',
+  'It counts under Mutual funds. Import your CAS later to see each fund.':
+    'यह म्यूचुअल फ़ंड में गिना जाता है। हर फ़ंड देखने के लिए बाद में अपना CAS इंपोर्ट करें।',
+  'Connect one, and its shares show under Investments.': 'एक ब्रोकर जोड़ें, और उसके शेयर निवेश में दिखेंगे।',
+  'Demat {ending}': 'डीमैट {ending}',
+  'Stocks|account': 'शेयर',
+  'If {names} stands for the same money, choose it, so that nothing counts twice.':
+    'अगर {names} में यही पैसा है, तो उसे चुनें, ताकि कुछ भी दो बार न गिना जाए।',
+  'New: {name} ({space})': 'नया: {name} ({space})',
 } satisfies Texts;

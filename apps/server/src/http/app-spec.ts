@@ -147,6 +147,7 @@ inputNames
   .add(input.importInput.shape.choices.element.shape.action, { id: 'ImportAction' })
   .add(input.importInput.shape.choices.element.shape.target.unwrap(), { id: 'ImportTargetInput' })
   .add(input.suggestInput, { id: 'SuggestInput' })
+  .add(input.newPlace, { id: 'NewPlaceInput' })
   .add(input.casInput, { id: 'CasInput' })
   .add(input.casImportInput, { id: 'CasImportInput' })
   .add(input.dematRows, { id: 'DematRowsInput' })
@@ -2208,7 +2209,8 @@ export const OPERATIONS: Operation[] = [
     path: '/api/investments/statements/preview',
     tag: 'Imports',
     summary: 'The funds in a CAS, and what of it is new',
-    description: '`rows` are the lines of the PDF, without personal details. Nothing is saved.',
+    description:
+      '`rows` are the lines of the PDF, without personal details. Funds go into `accountId`, or into `newAccount`, which the import then makes. Nothing is saved.',
     body: input.casInput,
     answer: answer.casPreview,
     status: 200,

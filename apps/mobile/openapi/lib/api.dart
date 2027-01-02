@@ -285,6 +285,7 @@ part 'model/new_api_key.dart';
 part 'model/new_goal_input.dart';
 part 'model/new_member_input.dart';
 part 'model/new_message_key.dart';
+part 'model/new_place_input.dart';
 part 'model/new_space_input.dart';
 part 'model/new_transaction_input.dart';
 part 'model/new_wallet_account_input.dart';

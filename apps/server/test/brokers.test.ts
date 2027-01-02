@@ -247,6 +247,14 @@ describe('a connected broker', () => {
     expect(url).toBe('https://kite.zerodha.com/connect/login?v=3&api_key=my-key&redirect_params=state%3Ds');
   });
 
+  it('makes an account for its shares when none is given', async () => {
+    const { actor } = await person('tara');
+    const spaceId = await privateSpace(db, actor);
+    const newAccount = { spaceId, name: 'INDmoney', holder: null };
+    await connectBroker(db, cipher, actor, { broker: 'indmoney', newAccount });
+    expect((await listBrokers(db, actor)).map(item => item.account)).toEqual(['Demat', 'INDmoney']);
+  });
+
   it('asks with the saved key, and saves nothing by itself', async () => {
     const { actor, id, stock } = await person('bina');
     const asked: unknown[] = [];

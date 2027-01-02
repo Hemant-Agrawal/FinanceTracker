@@ -621,14 +621,24 @@ void main() {
     await _shoot(tester, 'bill-form');
     await _tap(tester, 'What is it?');
     await _tap(tester, 'SIP');
-    expect(find.text('A SIP goes into an investment account.'), findsOneWidget);
+    expect(find.textContaining('It counts under Mutual funds.'), findsOneWidget);
+    await _tap(tester, 'Add');
+    final sip = server.sent('POST', '/api/bills');
+    expect(sip, containsPair('toNewAccount', 'Mutual funds'));
+    expect(sip, isNot(contains('toAccountId')));
+
+    await tester.tap(find.byTooltip('Add bill, SIP or income'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('amount')), '649');
+    await tester.enterText(find.byKey(const Key('name')), 'Netflix');
+    await tester.pumpAndSettle();
     await _tap(tester, 'What is it?');
     await _tap(tester, 'Card payment');
     await _tap(tester, 'Add');
     final card = server.sent('POST', '/api/bills');
     expect(card, containsPair('toAccountId', FakeServer.card));
     expect(card, containsPair('responsibleId', 'u1'));
-    expect(find.text('Netflix'), findsOneWidget);
+    expect(find.text('Netflix'), findsNWidgets(2));
   });
 
   testWidgets('pays what is due from the first page', (tester) async {
@@ -2258,6 +2268,21 @@ void main() {
     expect(find.text('Import a statement'), findsOneWidget);
   });
 
+  testWidgets('imports a CAS without an account for it', (tester) async {
+    final server = FakeServer()..phone.statement = fileNamed('cas.pdf');
+    server.accounts.removeWhere((account) => account['kind'] == 'investment');
+    server.imports.reader.kind = 'cas';
+    await _home(tester, server);
+    await _openSection(tester, 'Import a statement');
+    await _tap(tester, 'Choose file');
+    expect(find.textContaining('This is a new account.'), findsOneWidget);
+    await _shoot(tester, 'cas-new');
+    await _tap(tester, 'Import 2 funds');
+    final sent = server.sent('POST', '/api/investments/statements');
+    expect(sent['newAccount'], {'spaceId': FakeServer.space, 'name': 'Mutual funds'});
+    expect(sent, isNot(contains('accountId')));
+  });
+
   testWidgets('imports each part of a demat CAS into its own account', (tester) async {
     final server = FakeServer()..phone.statement = fileNamed('demat.pdf');
     server.accounts.add(FakeServer.account('funds', 'Parag Parikh', 'investment', 0));
@@ -2370,7 +2395,7 @@ void main() {
     await tester.enterText(_field('secret'), 'made-up-secret');
     await _scrollTo(tester, find.text('Choose the account'));
     await _tap(tester, 'Choose the account');
-    expect(find.text('Zerodha').hitTestable(), findsNothing, reason: 'another broker is in it');
+    expect(find.text('Zerodha').hitTestable(), findsOneWidget, reason: 'a new one, as another broker is in the old');
     await _tap(tester, 'Upstox shares');
     await _tap(tester, 'Connect');
     expect(server.sent('POST', '/api/brokers'), {

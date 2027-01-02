@@ -402,6 +402,9 @@ export function BillForm({ bill, card, start, onDone }: BillFormProps) {
         item.id !== account.id
     ) ?? [];
   const target = targets.find(item => item.id === targetId) ?? targets[0];
+  // A SIP needs no account first. Its funds come later, with the statement.
+  const makesTarget = kind === 'sip' && !target;
+  const noTarget = kind === 'card' && !target;
   const categories = useCategories(account?.spaceId);
   const members = useMembers(account?.spaceId);
 
@@ -437,7 +440,9 @@ export function BillForm({ bill, card, start, onDone }: BillFormProps) {
         kind,
         amount,
         accountId: account.id,
-        ...(isTransfer(kind) ? { toAccountId: target?.id } : { category }),
+        ...(isTransfer(kind)
+          ? { toAccountId: target?.id, toNewAccount: makesTarget ? t('Mutual funds') : undefined }
+          : { category }),
         frequency,
         nextDue,
         endDate: text('endDate') || null,
@@ -448,7 +453,6 @@ export function BillForm({ bill, card, start, onDone }: BillFormProps) {
     );
   };
 
-  const noTarget = isTransfer(kind) && targets.length === 0;
   const remindText =
     remind === 0
       ? t('Reminder on the day')
@@ -503,10 +507,7 @@ export function BillForm({ bill, card, start, onDone }: BillFormProps) {
         (noTarget ? (
           <p role="status" className="rounded-control bg-hover px-3 py-2">
             {rich('{word} Add one to the same space first. {link}', {
-              word:
-                kind === 'sip'
-                  ? t('A SIP goes into an investment account.')
-                  : t('A card payment goes to a credit card.'),
+              word: t('A card payment goes to a credit card.'),
               link: (
                 <Link to="/accounts" className="font-semibold text-accent underline underline-offset-4">
                   {t('Go to Accounts')}
@@ -514,6 +515,8 @@ export function BillForm({ bill, card, start, onDone }: BillFormProps) {
               ),
             })}
           </p>
+        ) : makesTarget ? (
+          <p className="text-muted">{t('It counts under Mutual funds. Import your CAS later to see each fund.')}</p>
         ) : (
           <AccountSelect
             label={kind === 'sip' ? t('Goes into') : t('Pays off')}

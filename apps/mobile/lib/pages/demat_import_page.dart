@@ -9,9 +9,9 @@ import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/day.dart';
 import 'package:richebutler/utils/wealth_look.dart';
 import 'package:richebutler/widgets/form_page.dart';
-import 'package:richebutler/widgets/form_tiles.dart';
 import 'package:richebutler/widgets/holding_import_parts.dart';
 import 'package:richebutler/widgets/import_parts.dart';
+import 'package:richebutler/widgets/investment_place.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler_api/api.dart'
     show Account, AccountHolds, CasScheme, DematInput, DematStatement, DematStatus;
@@ -106,7 +106,37 @@ class _PartState extends ConsumerState<_Part> with Sending, AutomaticKeepAliveCl
   @override
   bool get wantKeepAlive => true;
 
-  DematInput get _input => DematInput(accountId: _account!.id, rows: widget.rows, ending: widget.ending!);
+  DematInput get _input => DematInput(
+    accountId: _account!.placeId,
+    newAccount: _account!.newPlace,
+    rows: widget.rows,
+    ending: widget.ending!,
+  );
+
+  List<Account> _places(Texts texts, List<Account>? accounts) => switch (widget.ending) {
+    null => placesFor(ref, accounts, AccountHolds.fund, texts.kindFunds),
+    '' => placesFor(ref, accounts, AccountHolds.stock, texts.stocksAccount),
+    final ending => placesFor(ref, accounts, AccountHolds.stock, texts.dematNamed(ending)),
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _begin());
+  }
+
+  /// With no account to choose from, it goes into a new one, and can be looked at right away.
+  Future<void> _begin() async {
+    final List<Account> accounts;
+    try {
+      accounts = await ref.read(accountsProvider.future);
+    } on Object {
+      return; // The list of accounts says what went wrong.
+    }
+    if (!mounted) return;
+    final place = soleBeginning(_places(Texts.of(context), accounts));
+    if (place != null) await _look(place);
+  }
 
   Future<void> _look(Account account) async {
     final texts = Texts.of(context);
@@ -128,7 +158,7 @@ class _PartState extends ConsumerState<_Part> with Sending, AutomaticKeepAliveCl
             ),
         ];
       } else {
-        final seen = await service.previewCas(account.id, widget.rows);
+        final seen = await service.previewCas(account, widget.rows);
         _indexes = [
           for (final scheme in seen.schemes)
             if (scheme.problem == null) scheme.index,
@@ -156,7 +186,7 @@ class _PartState extends ConsumerState<_Part> with Sending, AutomaticKeepAliveCl
               : texts.onlyPrices,
         );
       } else {
-        final done = await service.importCas(_account!.id, widget.rows, _indexes);
+        final done = await service.importCas(_account!, widget.rows, _indexes);
         _done = (id: done.id, text: texts.addedOrUpdated(countOf(done.funds, texts.fundWord, texts.fundsWord)));
       }
       await widget.onImported();
@@ -168,7 +198,6 @@ class _PartState extends ConsumerState<_Part> with Sending, AutomaticKeepAliveCl
     super.build(context);
     final texts = Texts.of(context);
     final isDemat = widget.ending != null;
-    final accounts = accountsFor(ref, isDemat ? AccountHolds.stock : AccountHolds.fund);
     if (_done case final done?) {
       return Section(
         title: widget.title,
@@ -190,20 +219,16 @@ class _PartState extends ConsumerState<_Part> with Sending, AutomaticKeepAliveCl
     return Section(
       title: widget.title,
       children: [
-        if (ref.watch(accountsProvider).hasValue && accounts.isEmpty)
-          InvestmentAccountMissing(isDemat ? texts.dematAccountText : texts.folioAccountText)
-        else
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: AccountTile(
-              label: texts.intoInvestment,
-              empty: texts.chooseTheAccount,
-              account: _account,
-              accounts: accounts,
-              isFixed: isBusy,
-              onChosen: (id) => _look(accounts.firstWhere((account) => account.id == id)),
-            ),
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: PlaceTile(
+            label: texts.intoInvestment,
+            place: _account,
+            places: _places(texts, ref.watch(accountsProvider).value),
+            isFixed: isBusy,
+            onChosen: _look,
           ),
+        ),
         for (final (:name, :about, :value, :isWarning) in found ?? const <_Found>[])
           FoundRow(name: name, about: about, value: value, isWarning: isWarning),
         if (_account case final account?)

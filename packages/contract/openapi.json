@@ -7923,7 +7923,7 @@
         "operationId": "previewCas",
         "tags": ["Imports"],
         "summary": "The funds in a CAS, and what of it is new",
-        "description": "`rows` are the lines of the PDF, without personal details. Nothing is saved.",
+        "description": "`rows` are the lines of the PDF, without personal details. Funds go into `accountId`, or into `newAccount`, which the import then makes. Nothing is saved.",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -11764,6 +11764,11 @@
             "type": "string",
             "format": "uuid"
           },
+          "toNewAccount": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
           "frequency": {
             "$ref": "#/components/schemas/Frequency"
           },
@@ -11950,6 +11955,13 @@
             "type": "string",
             "format": "uuid"
           },
+          "newAccount": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewPlaceInput"
+              }
+            ]
+          },
           "key": {
             "type": "string",
             "minLength": 1,
@@ -11961,7 +11973,7 @@
             "maxLength": 500
           }
         },
-        "required": ["broker", "accountId"]
+        "required": ["broker"]
       },
       "BrokerLoginInput": {
         "type": "object",
@@ -12676,6 +12688,13 @@
             "type": "string",
             "format": "uuid"
           },
+          "newAccount": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewPlaceInput"
+              }
+            ]
+          },
           "rows": {
             "minItems": 1,
             "maxItems": 50000,
@@ -12695,7 +12714,7 @@
             }
           }
         },
-        "required": ["accountId", "rows", "indexes"]
+        "required": ["rows", "indexes"]
       },
       "CasInput": {
         "type": "object",
@@ -12703,6 +12722,13 @@
           "accountId": {
             "type": "string",
             "format": "uuid"
+          },
+          "newAccount": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewPlaceInput"
+              }
+            ]
           },
           "rows": {
             "minItems": 1,
@@ -12714,7 +12740,7 @@
             }
           }
         },
-        "required": ["accountId", "rows"]
+        "required": ["rows"]
       },
       "CasPreview": {
         "type": "object",
@@ -13639,6 +13665,13 @@
             "type": "string",
             "format": "uuid"
           },
+          "newAccount": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewPlaceInput"
+              }
+            ]
+          },
           "rows": {
             "minItems": 1,
             "maxItems": 50000,
@@ -13653,7 +13686,7 @@
             "pattern": "^\\w{0,4}$"
           }
         },
-        "required": ["accountId", "rows", "ending"]
+        "required": ["rows", "ending"]
       },
       "DematItem": {
         "type": "object",
@@ -14540,6 +14573,13 @@
           "accountId": {
             "type": "string",
             "format": "uuid"
+          },
+          "newAccount": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewPlaceInput"
+              }
+            ]
           },
           "symbol": {
             "type": "string",
@@ -16346,6 +16386,26 @@
           }
         },
         "required": ["id", "token", "url"]
+      },
+      "NewPlaceInput": {
+        "type": "object",
+        "properties": {
+          "spaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "holder": {
+            "nullable": true,
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": ["spaceId", "name"]
       },
       "NewSpaceInput": {
         "type": "object",
@@ -19107,6 +19167,13 @@
             "type": "string",
             "format": "uuid"
           },
+          "newAccount": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewPlaceInput"
+              }
+            ]
+          },
           "text": {
             "type": "string",
             "minLength": 1,
@@ -19132,7 +19199,7 @@
             }
           }
         },
-        "required": ["accountId", "text", "mapping", "extras", "keys"]
+        "required": ["text", "mapping", "extras", "keys"]
       },
       "TradesInput": {
         "type": "object",
@@ -19140,6 +19207,13 @@
           "accountId": {
             "type": "string",
             "format": "uuid"
+          },
+          "newAccount": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewPlaceInput"
+              }
+            ]
           },
           "text": {
             "type": "string",
@@ -19161,7 +19235,7 @@
             }
           }
         },
-        "required": ["accountId", "text", "extras"]
+        "required": ["text", "extras"]
       },
       "TradesResult": {
         "type": "object",
