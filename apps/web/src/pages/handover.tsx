@@ -16,6 +16,7 @@ import {
   useSaveTrustee,
   useTakeBackHandover,
 } from '@/data/api';
+import { Skeleton } from '@/ui/skeleton';
 import { t } from '@/lib/i18n';
 import { ASSET_KINDS } from '@/pages/asset-parts';
 import { dayOf, HandoverRequests, missingText, Reader } from '@/pages/handover-parts';
@@ -68,7 +69,7 @@ export function HandoverPage() {
       <div className="empty:hidden">
         <HandoverRequests />
       </div>
-      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-80 rounded-card" />}
+      {!data && !error && <Skeleton count={5} />}
       {data && (
         <Columns>
           <Column>

@@ -198,6 +198,20 @@ describe('paying', () => {
   });
 });
 
+describe('a SIP without an investment account', () => {
+  it('makes one for its money, and only for a SIP', async () => {
+    const { actor, add, get } = await person('sipper');
+    const investments = async () =>
+      (await listAccounts(db, actor, 'all')).filter(item => item.kind === 'investment').map(item => item.name);
+    await expect(add({ kind: 'sip', category: undefined })).rejects.toThrow('investment account');
+    await add({ toNewAccount: 'Mutual funds' });
+    expect(await investments()).toEqual([]);
+    const id = await add({ kind: 'sip', category: undefined, toNewAccount: 'Mutual funds' });
+    expect(await investments()).toEqual(['Mutual funds']);
+    expect((await get(id)).target).toBe('Mutual funds');
+  });
+});
+
 describe('what is due', () => {
   it('lists late and coming payments, and warns when earlier ones use up the account', async () => {
     const { actor, add } = await person('short', db, admin, 25_000_00);

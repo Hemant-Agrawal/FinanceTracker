@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/theme/colors.dart';
+import 'package:richebutler/widgets/motion.dart';
 
 /// The sizes of docs/DESIGN.md for touch screens.
 abstract final class Sizes {
@@ -73,6 +74,7 @@ ThemeData _theme(AppColors colors, Brightness brightness) {
       surfaceTint: Colors.transparent,
     ),
     scaffoldBackgroundColor: colors.page,
+    splashFactory: const TouchFeedback(InkSparkle.splashFactory),
     dividerTheme: DividerThemeData(color: colors.line, thickness: 1, space: 1),
     appBarTheme: AppBarThemeData(
       backgroundColor: colors.page,

@@ -4,6 +4,7 @@ import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/failure_text.dart';
+import 'package:richebutler/widgets/motion.dart';
 
 /// An area on the page: a surface with a thin line around it.
 class Panel extends StatelessWidget {
@@ -240,7 +241,68 @@ class Skeleton extends StatelessWidget {
     label: Texts.of(context).loading,
     child: Container(
       height: height,
-      decoration: BoxDecoration(color: context.colors.hover, borderRadius: BorderRadius.circular(Sizes.card)),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: context.colors.surface,
+        border: Border.all(color: context.colors.line),
+        borderRadius: BorderRadius.circular(Sizes.card),
+      ),
+      child: Pulsing(
+        child: Padding(
+          padding: const EdgeInsets.all(Sizes.side),
+          // Only as many lines as fit. Very low ones are cut off at the bottom.
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            maxHeight: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: Sizes.side,
+              children: [
+                const _Bar(width: 0.4),
+                if (height >= _headHeight) const _Bar(width: 0.6, height: 24),
+                for (var space = height - _headHeight; space >= _rowHeight; space -= _rowHeight) const _BarRow(),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  /// The name and the big number, with the space around them.
+  static const _headHeight = 88.0;
+  static const _rowHeight = 52.0;
+}
+
+/// A picture with a name next to it and an amount at the end.
+class _BarRow extends StatelessWidget {
+  const _BarRow();
+
+  @override
+  Widget build(BuildContext context) => const Row(
+    spacing: Sizes.gap,
+    children: [
+      SizedBox(width: 36, child: _Bar(height: 36)),
+      Expanded(child: _Bar(width: 0.6)),
+      SizedBox(width: 64, child: _Bar()),
+    ],
+  );
+}
+
+class _Bar extends StatelessWidget {
+  const _Bar({this.width = 1, this.height = 14});
+
+  /// As a part of the room there is.
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => FractionallySizedBox(
+    alignment: Alignment.centerLeft,
+    widthFactor: width,
+    child: Container(
+      height: height,
+      decoration: BoxDecoration(color: context.colors.hover, borderRadius: BorderRadius.circular(Sizes.control / 2)),
     ),
   );
 }

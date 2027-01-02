@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
+import 'package:richebutler/widgets/motion.dart';
 import 'package:richebutler/widgets/parts.dart';
 
 /// A page of areas under a title. Pulling it down asks the server again.
@@ -19,15 +20,21 @@ class PageList extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RefreshIndicator(
     onRefresh: () => quietly(onRefresh),
-    child: ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(Sizes.side),
-      children: [
-        if (title != null) Heading(title!),
-        if (subtitle != null) Text(subtitle!, style: context.styles.bodyMedium!.copyWith(color: context.colors.muted)),
-        if (error != null) Outdated(error!),
-        for (final child in children) ...[const SizedBox(height: Sizes.gap), child],
-      ],
+    child: Cascade(
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(Sizes.side),
+        children: [
+          if (title != null) Heading(title!),
+          if (subtitle != null)
+            Text(subtitle!, style: context.styles.bodyMedium!.copyWith(color: context.colors.muted)),
+          if (error != null) Outdated(error!),
+          for (final (index, child) in children.indexed) ...[
+            const SizedBox(height: Sizes.gap),
+            Arriving(index: index, child: child),
+          ],
+        ],
+      ),
     ),
   );
 }

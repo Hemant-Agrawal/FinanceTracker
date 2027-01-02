@@ -16,6 +16,7 @@ import { audit, type Actor } from '@/core/actor';
 import { RUPEE } from '@/core/currency';
 import { CoreError } from '@/core/errors';
 import { requireFeature } from '@/core/features';
+import { makePlace } from '@/core/holding-imports';
 import { listAccounts, writeEntry } from '@/core/ledger';
 import { addDays, endOfMonth, occurrence } from '@/core/schedule';
 import { canEdit, requireRole, visibleSpaces } from '@/core/spaces';
@@ -47,6 +48,8 @@ export interface BillInput {
   category?: string;
   /** For SIPs and card payments. */
   toAccountId?: string;
+  /** For a SIP, instead of `toAccountId`: the name of an investment account that is made for it. */
+  toNewAccount?: string;
   frequency: Frequency;
   nextDue: Day;
   endDate: Day | null;
@@ -60,7 +63,7 @@ const IN_RUPEES = 'Bills are kept in rupees. Choose an account in rupees.';
 
 /** Checks the accounts, category and person, and returns the columns to save. */
 async function resolve(tx: Transaction, actor: Actor, input: BillInput) {
-  const { category, toAccountId, ...plain } = input;
+  const { category, toAccountId: chosenId, toNewAccount, ...plain } = input;
   if (input.endDate && input.endDate < input.nextDue) {
     throw new CoreError('invalid', 'The end date is before the next payment.');
   }
@@ -77,6 +80,8 @@ async function resolve(tx: Transaction, actor: Actor, input: BillInput) {
 
   const into = PAYS_INTO[input.kind];
   const inSpace = eq(ledgerAccount.spaceId, spaceId);
+  const isNew = into === 'investment' && !chosenId && toNewAccount;
+  const toAccountId = isNew ? await makePlace(tx, actor, { spaceId, name: toNewAccount, holder: null }) : chosenId;
   const [target] = await tx
     .select({ id: ledgerAccount.id, currency: ledgerAccount.currency })
     .from(ledgerAccount)

@@ -13,6 +13,7 @@ import { NotFoundPage } from '@/pages/not-found';
 import { Fact, FACTS, WealthOverview } from '@/pages/wealth-overview';
 import { WealthTable, type WealthRow } from '@/pages/wealth-table';
 import { Amount, RollingAmount } from '@/ui/amount';
+import { Skeleton } from '@/ui/skeleton';
 import { Button } from '@/ui/button';
 import { Donut } from '@/ui/donut';
 import { IconTile } from '@/ui/icon-tile';
@@ -121,7 +122,7 @@ export function LoansPage() {
         )}
       </div>
       <Problem error={error ?? assets.error} />
-      {!isReady && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-60 rounded-card" />}
+      {!isReady && !error && <Skeleton look="page" />}
       {isEmpty && (
         <div className="rounded-card border border-line bg-surface">
           <Message icon={HandCoins} title={t('No loans here')}>
@@ -192,7 +193,7 @@ export function LoansPage() {
           />
         </>
       )}
-      <AddWorth open={adding} onClose={() => setAdding(false)} />
+      <AddWorth only="loans" open={adding} onClose={() => setAdding(false)} />
     </div>
   );
 }

@@ -39,10 +39,12 @@ import { ChoiceMenu } from '@/ui/choice-menu';
 import { Dialog } from '@/ui/dialog';
 import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
+import { Skeleton } from '@/ui/skeleton';
 import { t } from '@/lib/i18n';
+import { Here } from '@/layout/trail';
 
 const MOST_CARDS = 40;
-const Loading = () => <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-80 rounded-card" />;
+const Loading = () => <Skeleton look="chart" />;
 
 /** Opens the first one, or offers to make one. */
 export function DashboardsPage() {
@@ -309,6 +311,7 @@ function Chooser({ current }: { current: Dashboard }) {
   };
   return (
     <h1 className="flex max-w-full min-w-0">
+      <Here>{current.name}</Here>
       <ChoiceMenu
         label={t('Custom dashboards')}
         value={current.id}

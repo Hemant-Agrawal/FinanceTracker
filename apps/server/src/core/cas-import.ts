@@ -1,11 +1,11 @@
 import { createHash, createHmac } from 'node:crypto';
-import type { CasPreview, CasScheme, Day, Paise, Price, Units } from '@richebutler/contract';
+import type { CasPreview, CasScheme, Day, InvestmentPlace, Paise, Price, Units } from '@richebutler/contract';
 import { and, eq } from 'drizzle-orm';
 import { audit, type Actor } from '@/core/actor';
 import { parseCas, type CasEntry, type ParsedCas, type ParsedScheme } from '@/core/cas';
 import { foliosOf, isDematCas } from '@/core/demat';
 import { CoreError } from '@/core/errors';
-import { lockAccount } from '@/core/holding-imports';
+import { lockAccount, withoutSaving } from '@/core/holding-imports';
 import { addDays } from '@/core/schedule';
 import { StatementError } from '@/core/statement';
 import { valueOf } from '@/core/units';
@@ -38,8 +38,7 @@ export interface HoldingBefore {
   removedOpenings?: EntryRow[];
 }
 
-export interface CasInput {
-  accountId: string;
+export interface CasInput extends InvestmentPlace {
   /** Lines of the PDF, read in the browser. Used in memory and never stored. */
   rows: string[];
 }
@@ -111,7 +110,15 @@ async function plan(
 ) {
   const folioHash = createHmac('sha256', secret).update(`folio:${scheme.folio}`).digest('base64url');
   const entries = withKeys(scheme.entries);
-  const fresh = { folioHash, existing: null, entries, removedOpening: null, addOpening: scheme.opening > 0 };
+  const fresh = {
+    folioHash,
+    existing: null,
+    entries,
+    removedOpening: null,
+    addOpening: scheme.opening > 0,
+    before: null,
+    after: scheme.closing,
+  };
   if (scheme.problem) return { ...fresh, problem: scheme.problem };
   const keys = entries.map(entry => entry.key);
   const { existing, problem } = await findHolding(tx, account, scheme, folioHash, keys);
@@ -141,6 +148,8 @@ async function plan(
     entries: added,
     removedOpening,
     addOpening,
+    before: sum(saved),
+    after: sum(kept) + sum(added) + (addOpening ? scheme.opening : 0),
     problem: isExplained
       ? null
       : 'The units do not match what is already here. Some months may be missing in between. Upload one statement that covers them all.',
@@ -149,12 +158,12 @@ async function plan(
 
 /** Shows what a statement would add. Nothing is saved. */
 export async function previewCas(db: Database, actor: Actor, secret: string, input: CasInput): Promise<CasPreview> {
-  return db.transaction(async tx => {
-    const account = await lockAccount(tx, actor, input.accountId, 'fund');
+  return withoutSaving(db, async tx => {
+    const account = await lockAccount(tx, actor, input, 'fund');
     const cas = read(input.rows);
     const schemes: CasScheme[] = [];
     for (const [index, scheme] of cas.schemes.entries()) {
-      const { entries, existing, problem } = await plan(tx, account, secret, scheme, cas);
+      const { entries, existing, before, after, problem } = await plan(tx, account, secret, scheme, cas);
       schemes.push({
         index,
         name: scheme.name,
@@ -165,6 +174,8 @@ export async function previewCas(db: Database, actor: Actor, secret: string, inp
         value: scheme.price === null ? null : valueOf(scheme.closing, scheme.price),
         // A demat CAS has no movements, only the units.
         newEntries: entries.length || Number(!existing && scheme.opening > 0),
+        before,
+        after,
         problem,
       });
     }
@@ -193,7 +204,7 @@ export async function importCas(
   input: CasInput & { indexes: number[] }
 ): Promise<{ id: string; funds: number; entries: number }> {
   return db.transaction(async tx => {
-    const account = await lockAccount(tx, actor, input.accountId, 'fund');
+    const account = await lockAccount(tx, actor, input, 'fund');
     const cas = read(input.rows);
     const chosen = [...new Set(input.indexes)].map(index => cas.schemes[index]);
     if (chosen.length === 0) throw new CoreError('invalid', 'Choose at least one fund.');

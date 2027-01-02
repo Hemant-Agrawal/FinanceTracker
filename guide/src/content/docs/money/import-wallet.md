@@ -36,7 +36,7 @@ Categories that fit are already chosen. For the others you can take a new catego
 
 ## 5. Check and import
 
-Choose **Check what is new**. You see how many transactions will be added, and which ones look like something you already have. Those are left out unless you tick them.
+Choose **Check what is new**. You see how many transactions go into each account, which categories are new, and which ones look like something you already have. Those are left out unless you tick them.
 
 Then choose **Import**.
 

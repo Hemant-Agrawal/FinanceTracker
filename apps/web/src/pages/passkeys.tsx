@@ -9,6 +9,7 @@ import { FormButtons } from '@/ui/entry-parts';
 import { Field, Problem } from '@/ui/field';
 import { Section } from '@/ui/section';
 import { rich, t } from '@/lib/i18n';
+import { Skeleton } from '@/ui/skeleton';
 
 export function PasskeysSection() {
   const { data: passkeys, error } = usePasskeys();
@@ -25,6 +26,7 @@ export function PasskeysSection() {
         </p>
         {canUsePasskeys && <Button onClick={() => setAdding(true)}>{t('Add a passkey')}</Button>}
       </div>
+      {!passkeys && !error && <Skeleton inset count={1} />}
       {passkeys?.map(item => (
         <div key={item.id} className="flex items-center gap-3 px-4 py-3">
           <div className="min-w-0 flex-1">

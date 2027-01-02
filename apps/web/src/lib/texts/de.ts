@@ -91,6 +91,7 @@ export default {
   'Audit log': 'Prüfprotokoll',
   'Back to the app': 'Zurück zur App',
   'Back|calendar': 'Zurück',
+  'Balance on {date}, if you know it': 'Kontostand am {date}, falls bekannt',
   'Bank|icon': 'Bank',
   'Basket|icon': 'Einkaufskorb',
   'Between spaces': 'Zwischen Bereichen',
@@ -143,6 +144,7 @@ export default {
   'Count your cash': 'Bargeld zählen',
   'Counted the cash': 'Bargeld gezählt',
   Country: 'Land',
+  'Create a new account': 'Neues Konto anlegen',
   'Credit cards and loans': 'Kreditkarten und Kredite',
   'Custom dashboards': 'Eigene Dashboards',
   'Database: Postgres {version}': 'Datenbank: Postgres {version}',
@@ -325,6 +327,7 @@ export default {
   'Other spaces': 'Andere Bereiche',
   Others: 'Weitere',
   'Other|icon': 'Sonstiges',
+  'Owed on {date}, if you know it': 'Geschuldet am {date}, falls bekannt',
   'Owed to you': 'Dir geschuldet',
   'Own dates': 'Eigene Daten',
   'Paid back': 'Zurückgezahlt',
@@ -433,10 +436,17 @@ export default {
     'Die E-Mail konnte nicht gesendet werden. Kopiere den Link und schicke ihn selbst.',
   'The percentages come to {total}%, not 100%.': 'Die Prozente ergeben {total} %, nicht 100 %.',
   'The same as on {label}': 'Gleich wie am {label}',
+  'The statement does not print it. Without it, the account starts at zero before the first row.':
+    'Der Auszug nennt ihn nicht. Ohne ihn beginnt das Konto vor der ersten Zeile bei null.',
   'The whole history of this one is needed to work out the tax.':
     'Um die Steuer auszurechnen, wird der ganze Verlauf gebraucht.',
   'The yearly fee can only have one goal.': 'Die Jahresgebühr kann nur ein Ziel haben.',
   'This account is locked. Unlock it first.': 'Dieses Konto ist gesperrt. Entsperre es zuerst.',
+  'This account is not in the app yet. It is created together with the rows you import.':
+    'Dieses Konto gibt es in der App noch nicht. Es wird zusammen mit den importierten Zeilen angelegt.',
+  'This import also makes a new account, {name}.': 'Dieser Import legt auch ein neues Konto an: {name}.',
+  'This import also makes a new account, {name}. Its balance will be {amount}.':
+    'Dieser Import legt auch ein neues Konto an: {name}. Sein Kontostand ist dann {amount}.',
   'This is no payment for that loan.': 'Das ist keine Zahlung für diesen Kredit.',
   'This one': 'Diese',
   'This picture is too large.': 'Dieses Bild ist zu groß.',
@@ -500,6 +510,8 @@ export default {
   With: 'Bei',
   'With files': 'Mit Dateien',
   'With tax, as it is charged.': 'Mit Steuer, wie sie abgebucht wird.',
+  'With the bank and the last digits in it, the next statement finds it by itself.':
+    'Mit der Bank und den letzten Ziffern im Namen findet der nächste Auszug es von selbst.',
   'With the EMIs of today': 'Mit den heutigen Raten',
   'Work|icon': 'Arbeit',
   'Worth now': 'Jetzt wert',
@@ -748,7 +760,6 @@ export default {
   'A sale you added by hand needs shares from this import. Remove that sale first.':
     'Ein von dir eingetragener Verkauf braucht Aktien aus diesem Import. Entferne zuerst diesen Verkauf.',
   'A share cannot be below zero.': 'Ein Anteil kann nicht unter null liegen.',
-  'A SIP goes into an investment account.': 'Ein SIP geht in ein Konto für Geldanlagen.',
   'A smaller model costs less, and misses more.': 'Ein kleineres Modell kostet weniger und übersieht mehr.',
   'A split needs two different numbers.': 'Ein Aktiensplit braucht zwei verschiedene Zahlen.',
   'A text has no numbers.': 'Ein Text hat keine Zahlen.',
@@ -801,10 +812,8 @@ export default {
   'Add a photo or PDF': 'Foto oder PDF hinzufügen',
   'Add a stock by hand': 'Aktie von Hand hinzufügen',
   'Add account': 'Konto hinzufügen',
-  'Add an account first': 'Füge zuerst ein Konto hinzu',
   'Add an entry by hand with this key:': 'Füge einen Eintrag von Hand mit diesem Schlüssel hinzu:',
   'Add an expense': 'Ausgabe hinzufügen',
-  'Add an investment account first': 'Füge zuerst ein Konto für Geldanlagen hinzu',
   'Add as new': 'Neu hinzufügen',
   'Add asset or loan': 'Wert oder Kredit hinzufügen',
   'Add bill, SIP or income': 'Rechnung, SIP oder Einnahmen hinzufügen',
@@ -816,7 +825,6 @@ export default {
   'Add details': 'Daten hinzufügen',
   'Add expense': 'Ausgabe hinzufügen',
   'Add goal': 'Sparziel hinzufügen',
-  'Add investment': 'Geldanlage hinzufügen',
   'Add it as an expense': 'Als Ausgabe hinzufügen',
   'Add money without a connection': 'Geld ohne Verbindung eintragen',
   'Add payment {v1}': 'Zahlung {v1} hinzufügen',
@@ -1134,7 +1142,6 @@ export default {
   'Choose PDF': 'PDF auswählen',
   'Choose people of this group.': 'Wähle Personen aus dieser Gruppe.',
   'Choose the account': 'Konto wählen',
-  'Choose the account and file': 'Konto und Datei auswählen',
   'Choose the account the money went to.': 'Wähle das Konto, auf das das Geld ging.',
   'Choose the account these details are for.': 'Wähle das Konto, zu dem diese Daten gehören.',
   'Choose the column with the amount.': 'Wähle die Spalte mit dem Betrag.',
@@ -1398,7 +1405,6 @@ export default {
   'every minute': 'jede Minute',
   'Every month': 'Jeden Monat',
   'Every owner of the space': 'Alle Inhaber des Bereichs',
-  'Every statement belongs to one account.': 'Jeder Kontoauszug gehört zu einem Konto.',
   'Every week': 'Jede Woche',
   'Every year': 'Jedes Jahr',
   'Everyone in a shared space sees everything that is imported.':
@@ -1484,7 +1490,6 @@ export default {
     'Aus der Claude Console. Jede gelesene Datei kostet dort ein wenig. Er wird verschlüsselt gespeichert.',
   'From whom?': 'Von wem?',
   'From your account': 'Von deinem Konto',
-  'From your broker’s file, or by hand': 'Aus der Datei deines Brokers oder von Hand',
   'From your CAS, one PDF for all': 'Aus deinem CAS, ein PDF für alle',
   fund: 'Fonds',
   'Fund prices': 'Fondskurse',
@@ -1492,8 +1497,6 @@ export default {
   'Fund prices come from your last statement. A server admin can turn on daily updates. ':
     'Fondskurse kommen aus deinem letzten Kontoauszug. Die Serververwaltung kann tägliche Aktualisierungen einschalten. ',
   funds: 'Fonds',
-  'Funds in this statement': 'Fonds in diesem Kontoauszug',
-  'Funds need an account of their own, apart from shares.': 'Fonds brauchen ein eigenes Konto, getrennt von Aktien.',
   'Give at least one person a part.': 'Gib mindestens einer Person einen Anteil.',
   'Give each rate a name.': 'Gib jedem Satz einen Namen.',
   'Give each rate its own name.': 'Gib jedem Satz einen eigenen Namen.',
@@ -1529,7 +1532,6 @@ export default {
   'Have your NPS transaction statement as a PDF? It can fill this in.':
     'Hast du deinen NPS-Kontoauszug als PDF? Damit lässt sich das ausfüllen.',
   Height: 'Höhe',
-  'Here {unitsText}, will be {unitsText2}': 'Hier {unitsText}, danach {unitsText2}',
   'Here {unitsText}. Not changed, because your trades say otherwise. Add what is missing there.':
     'Hier {unitsText}. Nicht geändert, weil deine Käufe und Verkäufe etwas anderes ergeben. Trage dort nach, was fehlt.',
   Hidden: 'Ausgeblendet',
@@ -1637,8 +1639,6 @@ export default {
   'It is a refund': 'Das ist eine Erstattung',
   'It is hidden, so it is not offered for new transactions.':
     'Sie ist ausgeblendet und wird für neue Buchungen nicht angeboten.',
-  'It must not be used for stocks or a deposit. Your funds are kept in it, and its balance then shows what they are worth.':
-    'Es darf nicht für Aktien oder eine Einlage genutzt werden. Deine Fonds liegen darin, und der Kontostand zeigt dann, was sie wert sind.',
   'It was for {name}': 'Es war für {name}',
   'It was saved, but not its files. {message}': 'Es wurde gespeichert, aber ohne die Dateien. {message}',
   'Its changes happen at once, without asking you first.': 'Änderungen passieren sofort, ohne dich vorher zu fragen.',
@@ -2461,7 +2461,6 @@ export default {
   stocks: 'Aktien',
   Stocks: 'Aktien',
   'Stocks and ETFs': 'Aktien und ETFs',
-  'Stocks in this file': 'Aktien in dieser Datei',
   'Stop showing only': 'Filter aufheben:',
   'Stored encrypted, and shown only when you ask.': 'Verschlüsselt gespeichert und nur gezeigt, wenn du es willst.',
   Studies: 'Studium',
@@ -2507,6 +2506,7 @@ export default {
   'That is more than this card had on that day. Enter the points you received first.':
     'Das ist mehr, als diese Karte an dem Tag hatte. Trage zuerst die erhaltenen Punkte ein.',
   'That is not a valid backup key.': 'Das ist kein gültiger Backup-Schlüssel.',
+  'That is the balance on the statement, on {date}.': 'Das ist der Kontostand auf dem Auszug vom {date}.',
   'That is your own email.': 'Das ist deine eigene E-Mail-Adresse.',
   'That password does not open this file. Try again.':
     'Dieses Passwort öffnet die Datei nicht. Versuche es noch einmal.',
@@ -2960,10 +2960,6 @@ export default {
   'Use at most 10 tags.': 'Nimm höchstens 10 Tags.',
   'Use my authenticator app': 'Authenticator-App verwenden',
   'Use new key': 'Neuen Schlüssel benutzen',
-  'Use one account for each demat account. It must not hold mutual funds or a deposit.':
-    'Nimm für jedes Demat-Konto ein eigenes Konto. Es darf keine Fonds und kein Festgeld enthalten.',
-  'Use one account for each demat account. Its balance then shows what the shares are worth.':
-    'Nimm für jedes Demat-Konto ein eigenes Konto. Der Kontostand zeigt dann, was die Aktien wert sind.',
   'Use points of': 'Punkte einlösen:',
   'Use the email and password you joined with.': 'Nimm die E-Mail-Adresse und das Passwort von deinem Beitritt.',
   'Use the same symbol as your broker, so later files match it.':
@@ -3139,6 +3135,7 @@ export default {
     'Du hast für dieses Konto schon Daten gespeichert. Ändere stattdessen diese.',
   'You also get a private space that only you can see.': 'Du bekommst auch einen privaten Bereich, den nur du siehst.',
   'You and {v1} are connected': 'Du und {v1} seid verbunden',
+  'You are here': 'Wo du gerade bist',
   'You are in it already. People with a login get an invitation. For everyone else a name is enough.':
     'Du bist schon dabei. Wer einen Zugang hat, bekommt eine Einladung. Bei allen anderen genügt ein Name.',
   'You are no longer a server admin': 'Du gehörst nicht mehr zur Serververwaltung',
@@ -3672,7 +3669,6 @@ export default {
   'Disconnect {name}? The saved key is deleted. Your shares stay.':
     '{name} trennen? Der gespeicherte Schlüssel wird gelöscht. Deine Aktien bleiben.',
   'Disconnected a broker': 'Broker getrennt',
-  'Each broker goes into an investment account of its own.': 'Jeder Broker bekommt ein eigenes Anlagekonto.',
   'Enter it at the broker exactly like this. Always open this app at the same address.':
     'Trage sie beim Broker genau so ein. Öffne diese App immer unter derselben Adresse.',
   'Enter the key and the secret.': 'Gib den Schlüssel und das Secret ein.',
@@ -3780,8 +3776,6 @@ export default {
   'Should these be added?': 'Sollen diese hinzugefügt werden?',
   'It could not be confirmed who sent it. Compare the address with an earlier one first.':
     'Der Absender konnte nicht bestätigt werden. Vergleiche die Adresse zuerst mit einer früheren.',
-  'Choose once which account it goes into. The next one goes there by itself.':
-    'Wähle einmal, in welches Konto er gehört. Der nächste kommt von selbst dorthin.',
   'It has something that was not here before.': 'Er enthält etwas, das vorher nicht hier war.',
   'Something that is here is missing in it.': 'Etwas, das hier steht, fehlt darin.',
   'Its numbers do not fit what is here.': 'Seine Zahlen passen nicht zu dem, was hier steht.',
@@ -4021,4 +4015,41 @@ export default {
   'Changed the words of an email': 'Den Text einer E-Mail geändert',
   Preview: 'Vorschau',
   'With made-up names and links.': 'Mit erfundenen Namen und Links.',
+  'From the file of your broker': 'Aus der Datei deines Brokers',
+  'EPF passbook or NPS statement': 'EPF-Passbook oder NPS-Auszug',
+  'Reads the value from the PDF': 'Liest den Wert aus dem PDF',
+  'What do you want to import?': 'Was möchtest du importieren?',
+  'You see what is new and what changes before anything is saved.':
+    'Du siehst, was neu ist und was sich ändert, bevor etwas gespeichert wird.',
+  'Shares and funds': 'Aktien und Fonds',
+  'Mutual funds come from your CAS. Choose Import for that.': 'Fonds kommen aus deinem CAS. Wähle dafür „Importieren“.',
+  '{name} is {before} now, as of {day}. It will be {after}, as of {newDay}.':
+    '{name}: jetzt {before}, Stand {day}. Danach {after}, Stand {newDay}.',
+  'No change': 'Keine Änderung',
+  'Here {before}, will be {after} ({difference})': 'Hier {before}, danach {after} ({difference})',
+  'What will change': 'Was sich ändert',
+  'Already here': 'Schon vorhanden',
+  'Left out': 'Weggelassen',
+  'Balance of {name}: {before} now, {after} after the import.':
+    'Kontostand von {name}: jetzt {before}, nach dem Import {after}.',
+  'Choose which account it goes into.': 'Wähle, in welches Konto er gehört.',
+  'It fits what is here. Open it to see what changes, then import it.':
+    'Er passt zu dem, was hier ist. Öffne ihn, um zu sehen, was sich ändert, und importiere ihn dann.',
+  'From {name}': 'Aus {name}',
+  'New categories: {names}': 'Neue Kategorien: {names}',
+  'Mutual funds, stocks, deposits and property need no account. Add them under {link}.':
+    'Investmentfonds, Aktien, Einlagen und Immobilien brauchen kein Konto. Füge sie unter {link} hinzu.',
+  'It counts under Mutual funds. Import your CAS later to see each fund.':
+    'Er zählt unter Fonds. Importiere später deinen CAS, um jeden Fonds zu sehen.',
+  'Connect one, and its shares show under Investments.': 'Verbinde einen, dann stehen seine Aktien unter Anlagen.',
+  'Demat {ending}': 'Demat {ending}',
+  'Stocks|account': 'Aktien',
+  'If {names} stands for the same money, choose it, so that nothing counts twice.':
+    'Wenn {names} für dasselbe Geld steht, wähle das, damit nichts doppelt zählt.',
+  'New: {name} ({space})': 'Neu: {name} ({space})',
+  'Absolute return': 'Absolute Rendite',
+  '{count} held': '{count} im Bestand',
+  Provider: 'Anbieter',
+  'Broker or account': 'Broker oder Konto',
+  'Hide what was sold or closed': 'Verkauftes und Geschlossenes ausblenden',
 } satisfies Texts;

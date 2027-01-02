@@ -6,7 +6,6 @@ import 'package:richebutler/pages/investments_page.dart';
 import 'package:richebutler/providers/changes_provider.dart';
 import 'package:richebutler/providers/files_provider.dart';
 import 'package:richebutler/providers/import_provider.dart';
-import 'package:richebutler/providers/money_provider.dart';
 import 'package:richebutler/providers/phone_files_provider.dart';
 import 'package:richebutler/services/phone_files.dart';
 import 'package:richebutler/theme/colors.dart';
@@ -18,8 +17,7 @@ import 'package:richebutler/widgets/amount.dart';
 import 'package:richebutler/widgets/form_page.dart';
 import 'package:richebutler/widgets/import_parts.dart';
 import 'package:richebutler/widgets/parts.dart';
-import 'package:richebutler_api/api.dart'
-    show Account, AccountHolds, AccountKind, DematItem, DematStatus, PastHoldingImport;
+import 'package:richebutler_api/api.dart' show DematItem, DematStatus, PastHoldingImport;
 
 /// 1 fund, or 1,234 funds.
 String countOf(int count, String one, String many) => '${groupDigits('$count')} ${count == 1 ? one : many}';
@@ -27,36 +25,48 @@ String countOf(int count, String one, String many) => '${groupDigits('$count')} 
 /// 1 share, or 2.5 shares.
 String sharesOf(Texts texts, int units) => '${fineText(units)} ${units == 10000 ? texts.shareWord : texts.sharesWord}';
 
+/// What an import does to a fund or stock.
+enum Change { added, changed, same }
+
+/// [before] is empty for what is not here yet.
+Change changeOf({required int? before, required int after, required int entries}) => before == null
+    ? Change.added
+    : entries > 0 || before != after
+    ? Change.changed
+    : Change.same;
+
+/// How many there are now and after the import. Empty when the number stays as it is, or there are none yet.
+String? unitsChange(Texts texts, int? before, int after) => before == null || before == after
+    ? null
+    : texts.unitsChange(
+        fineText(before),
+        fineText(after),
+        '${after > before ? '+' : '−'}${fineText((after - before).abs())}',
+      );
+
+/// The funds or stocks of an import by what happens to them: new, changed, and last those that stay the same.
+List<Widget> changeSections<T>(
+  Texts texts,
+  List<T> items, {
+  required Change Function(T item) changeOf,
+  required Widget Function(T item) row,
+}) => [
+  for (final (change, title) in [
+    (Change.added, texts.newStatus),
+    (Change.changed, texts.changedGroup),
+    (Change.same, texts.unchangedGroup),
+  ])
+    if (items.where((item) => changeOf(item) == change).toList() case final rows when rows.isNotEmpty)
+      Section(title: '$title (${rows.length})', children: [for (final item in rows) row(item)]),
+];
+
 /// What importing a holding would do to what is here.
 String dematStatus(Texts texts, DematItem item) => switch (item.status) {
   DematStatus.new_ => texts.newStatus,
-  DematStatus.changed => texts.dematChanged(fineText(item.before), fineText(item.units)),
+  DematStatus.changed => unitsChange(texts, item.before, item.units) ?? texts.changedGroup,
   DematStatus.differs => texts.dematDiffers(fineText(item.before)),
   _ => texts.dematSame,
 };
-
-/// The accounts that funds or stocks can go into. Those that hold some already come first.
-List<Account> accountsFor(WidgetRef ref, AccountHolds holds) {
-  final usable = [
-    for (final account in ref.watch(accountsProvider).value ?? const <Account>[])
-      if (account.canEdit &&
-          account.kind == AccountKind.investment &&
-          (account.holds == null || account.holds == holds))
-        account,
-  ];
-  return [...usable.where((account) => account.holds == holds), ...usable.where((account) => account.holds == null)];
-}
-
-/// Shown when nothing can be imported into.
-class InvestmentAccountMissing extends StatelessWidget {
-  const InvestmentAccountMissing(this.text, {super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) =>
-      Message(icon: LucideIcons.fileUp, title: Texts.of(context).investmentFirst, text: text);
-}
 
 /// A fund or stock in a file, with a box when it can be left out.
 class FoundRow extends StatelessWidget {

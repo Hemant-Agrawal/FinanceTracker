@@ -11,6 +11,7 @@ import 'package:richebutler/utils/wording.dart';
 import 'package:richebutler/widgets/amount.dart';
 import 'package:richebutler/widgets/category_icon.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
+import 'package:richebutler/widgets/investment_place.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler_api/api.dart' show Account, EntryType, Space, SpaceKind, SpaceRole;
 
@@ -63,7 +64,8 @@ class AccountTile extends StatelessWidget {
                       value: account.id,
                       icon: picture(account),
                       title: account.name,
-                      about: '${lookOf(texts, account).label}, ${spaceTitle(texts, account.spaceName)}',
+                      about:
+                          '${account is NewAccount ? texts.newPlace : lookOf(texts, account).label}, ${spaceTitle(texts, account.spaceName)}',
                       trailing: Amount(account.balance, foreign: account.foreign?.plain, format: AmountFormat.total),
                     ),
                 ],

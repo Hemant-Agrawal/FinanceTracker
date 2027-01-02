@@ -1,5 +1,5 @@
 import { isIP } from 'node:net';
-import type { Day, FileReader, ReaderSettings, ReadResult, ReadRow } from '@richebutler/contract';
+import type { Day, FileReader, ReaderSettings, ReadResult, ReadRow, StatementPlace } from '@richebutler/contract';
 import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { audit, refuseAi, type Actor } from '@/core/actor';
@@ -8,6 +8,7 @@ import { CoreError } from '@/core/errors';
 import { writableAccount } from '@/core/ledger';
 import { addDays, localTime } from '@/core/schedule';
 import type { FieldCipher } from '@/core/secrets';
+import { requireRole } from '@/core/spaces';
 import { parseAmount, parseDate } from '@/core/statement';
 import type { Database, Queryable } from '@/db/client';
 import { authUser, serverSetting } from '@/db/schema';
@@ -224,11 +225,14 @@ export async function readPart(
   cipher: FieldCipher,
   ask: AskModel,
   actor: Actor,
-  { accountId, text, picture }: { accountId: string; text?: string; picture?: string }
+  { accountId, newAccount, text, picture }: StatementPlace & { text?: string; picture?: string }
 ): Promise<ReadResult> {
   refuseAi(actor);
   const { kind, reader, today } = await db.transaction(async tx => {
-    const account = await writableAccount(tx, actor, accountId);
+    if (Boolean(accountId) === Boolean(newAccount)) throw new CoreError('invalid', 'Choose an account.');
+    // A new account is only made once the rows are imported.
+    if (newAccount) await requireRole(tx, actor, newAccount.spaceId, 'editor');
+    const account = newAccount ?? (await writableAccount(tx, actor, accountId!));
     const found = await stored(tx);
     if (!found) throw new CoreError('conflict', 'Reading with AI is not set up on this server.');
     // Before anything leaves the server, and never with anything from the file.

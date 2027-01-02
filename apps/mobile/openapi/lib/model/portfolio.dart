@@ -14,6 +14,7 @@ class Portfolio {
   /// Returns a new [Portfolio] instance.
   Portfolio({
     this.holdings = const [],
+    this.categories = const [],
     required this.value,
     required this.invested,
     required this.gain,
@@ -22,6 +23,9 @@ class Portfolio {
   });
 
   List<Holding> holdings;
+
+  /// The largest first.
+  List<InvestmentCategory> categories;
 
   /// Everything, with what is typed in by hand.
   int value;
@@ -43,6 +47,7 @@ class Portfolio {
       identical(this, other) ||
       other is Portfolio &&
           _deepEquality.equals(other.holdings, holdings) &&
+          _deepEquality.equals(other.categories, categories) &&
           other.value == value &&
           other.invested == invested &&
           other.gain == gain &&
@@ -53,6 +58,7 @@ class Portfolio {
   int get hashCode =>
       // ignore: unnecessary_parenthesis
       (holdings.hashCode) +
+      (categories.hashCode) +
       (value.hashCode) +
       (invested == null ? 0 : invested!.hashCode) +
       (gain == null ? 0 : gain!.hashCode) +
@@ -61,12 +67,14 @@ class Portfolio {
 
   @override
   String toString() =>
-      'Portfolio[holdings=$holdings, value=$value, invested=$invested, gain=$gain, yearlyReturn=$yearlyReturn, dailyPrices=$dailyPrices]';
+      'Portfolio[holdings=$holdings, categories=$categories, value=$value, invested=$invested, gain=$gain, yearlyReturn=$yearlyReturn, dailyPrices=$dailyPrices]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
 
     json[r'holdings'] = this.holdings;
+
+    json[r'categories'] = this.categories;
 
     json[r'value'] = this.value;
     if (this.invested != null) {
@@ -102,6 +110,8 @@ class Portfolio {
       assert(() {
         assert(json.containsKey(r'holdings'), 'Required key "Portfolio[holdings]" is missing from JSON.');
         assert(json[r'holdings'] != null, 'Required key "Portfolio[holdings]" has a null value in JSON.');
+        assert(json.containsKey(r'categories'), 'Required key "Portfolio[categories]" is missing from JSON.');
+        assert(json[r'categories'] != null, 'Required key "Portfolio[categories]" has a null value in JSON.');
         assert(json.containsKey(r'value'), 'Required key "Portfolio[value]" is missing from JSON.');
         assert(json[r'value'] != null, 'Required key "Portfolio[value]" has a null value in JSON.');
         assert(json.containsKey(r'invested'), 'Required key "Portfolio[invested]" is missing from JSON.');
@@ -114,6 +124,7 @@ class Portfolio {
 
       return Portfolio(
         holdings: Holding.listFromJson(json[r'holdings']),
+        categories: InvestmentCategory.listFromJson(json[r'categories']),
         value: mapValueOfType<int>(json, r'value')!,
         invested: mapValueOfType<int>(json, r'invested'),
         gain: mapValueOfType<int>(json, r'gain'),
@@ -176,6 +187,7 @@ class Portfolio {
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
     'holdings',
+    'categories',
     'value',
     'invested',
     'gain',

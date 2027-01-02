@@ -13,13 +13,28 @@ part of openapi.api;
 class TradesInput {
   /// Returns a new [TradesInput] instance.
   TradesInput({
-    required this.accountId,
+    this.accountId,
+    this.newAccount,
     required this.text,
     this.mapping,
     this.extras = const [],
   });
 
-  String accountId;
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? accountId;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  NewPlaceInput? newAccount;
 
   String text;
 
@@ -38,6 +53,7 @@ class TradesInput {
       identical(this, other) ||
       other is TradesInput &&
           other.accountId == accountId &&
+          other.newAccount == newAccount &&
           other.text == text &&
           other.mapping == mapping &&
           _deepEquality.equals(other.extras, extras);
@@ -45,15 +61,24 @@ class TradesInput {
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
-      (accountId.hashCode) + (text.hashCode) + (mapping == null ? 0 : mapping!.hashCode) + (extras.hashCode);
+      (accountId == null ? 0 : accountId!.hashCode) +
+      (newAccount == null ? 0 : newAccount!.hashCode) +
+      (text.hashCode) +
+      (mapping == null ? 0 : mapping!.hashCode) +
+      (extras.hashCode);
 
   @override
-  String toString() => 'TradesInput[accountId=$accountId, text=$text, mapping=$mapping, extras=$extras]';
+  String toString() =>
+      'TradesInput[accountId=$accountId, newAccount=$newAccount, text=$text, mapping=$mapping, extras=$extras]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
-
-    json[r'accountId'] = this.accountId;
+    if (this.accountId != null) {
+      json[r'accountId'] = this.accountId;
+    }
+    if (this.newAccount != null) {
+      json[r'newAccount'] = this.newAccount;
+    }
 
     json[r'text'] = this.text;
     if (this.mapping != null) {
@@ -75,8 +100,6 @@ class TradesInput {
       // Note 1: the values aren't checked for validity beyond being non-null.
       // Note 2: this code is stripped in release mode!
       assert(() {
-        assert(json.containsKey(r'accountId'), 'Required key "TradesInput[accountId]" is missing from JSON.');
-        assert(json[r'accountId'] != null, 'Required key "TradesInput[accountId]" has a null value in JSON.');
         assert(json.containsKey(r'text'), 'Required key "TradesInput[text]" is missing from JSON.');
         assert(json[r'text'] != null, 'Required key "TradesInput[text]" has a null value in JSON.');
         assert(json.containsKey(r'extras'), 'Required key "TradesInput[extras]" is missing from JSON.');
@@ -85,7 +108,8 @@ class TradesInput {
       }());
 
       return TradesInput(
-        accountId: mapValueOfType<String>(json, r'accountId')!,
+        accountId: mapValueOfType<String>(json, r'accountId'),
+        newAccount: NewPlaceInput.fromJson(json[r'newAccount']),
         text: mapValueOfType<String>(json, r'text')!,
         mapping: TradeMapping.fromJson(json[r'mapping']),
         extras: StockExtraInput.listFromJson(json[r'extras']),
@@ -145,7 +169,6 @@ class TradesInput {
 
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
-    'accountId',
     'text',
     'extras',
   };

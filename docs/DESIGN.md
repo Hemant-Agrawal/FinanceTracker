@@ -71,6 +71,7 @@ All sizes are shared CSS variables. No one-off sizes on single screens.
 - On phones, a bottom bar plus menu replaces the sidebar. It has Home, Transactions, Add, Accounts and the picture of the person, or their letters, which opens the menu. The mobile app has the same bar. Its menu is a sheet with the other pages in the same groups, and each opens with the way back at its top. It also has the logo and the name in a bar at the top of Home, Transactions and Accounts, except on a phone held sideways.
 - There is no space picker for the whole app. Reports and net worth have quiet pills for it. Transactions has it among its filters, and investments and loans show it as faces. They are left out for someone with a single space. Elsewhere, what is shared carries a small mark with the name of the family, and private is not marked. On the right of the top bar are Add, hide amounts, notifications and the profile, which shows who is signed in. On phones the profile is in the bottom bar instead.
 - On phones, a round Add button sits in the middle of the bottom bar.
+- Every page except Home has the same strip at its top, which stays while the page scrolls: a Back button, then the path, such as Home, Wealth, Investments, Brokers. Back leads to the page someone came from, or one step up for someone who came with a link. Pages in the path are links, groups of the menu are plain text. A phone shows the last two steps. Pages do not draw a way back of their own. A page below another is named in `layout/navigation.ts`, and the page of one thing gives its name with `<Here>`.
 - Title, tabs, search and first column start on the same left line. Main actions sit on the right.
 - One tab style: small pills, one row, scrolling sideways when they do not fit.
 - The menu hides features that are turned off. Unread notifications show as a small count on the bell.
@@ -129,7 +130,7 @@ Sign in, first setup, invites, password reset and "no connection" share one look
 - A payment for several categories shows up to three pictures on top of each other. The mouse shows the first three names, a click all of them.
 - Every field for an amount puts in commas while someone types (`MoneyInput`): 1,25,000 for rupees, 125,000 for other currencies. The mobile app puts them in when someone leaves the field, because changing the text under the keyboard of a phone can lose a digit.
 - A line of what something was worth has seven choices below it, from 1D to All. Lines about the future have none.
-- Investments and loans share one table (`wealth-table.tsx`) under an overview with the total, a ring and a line. Each one has a page of its own with what comes next and what can be worked out. Whose it is shows as faces, also in the filters.
+- Investments (`category-table.tsx`) and loans (`wealth-table.tsx`) have a table under an overview with the total, a ring and a line. Investments have one row for each category, which opens to a table of its own. Open, the row and its table share one background, and the table stands in from the left in a frame, so both read as one. Each one has a page of its own with what comes next and what can be worked out. Whose it is shows as faces, also in the filters.
 - An expense that is already there can be split or given to a family from its own details, and turned back.
 
 - A receipt fills in the same sheet, and a suggested category is chosen already. A short line says so, and one tap changes it.
@@ -206,12 +207,16 @@ Sign in, first setup, invites, password reset and "no connection" share one look
 
 ## Motion
 
-- CSS only. Everything is off when the device asks for reduced motion.
-- Content fades in over about 150ms. The sidebar and top bar never move, except when the menu changes to the settings and back.
+- CSS, with the browser's own `animate()` where a size or place is only known while running. No animation library. Everything is off when the device asks for reduced motion.
+- The parts of a page slide in one after the other, from the right, and from the left when going back. So does what was loading. The sidebar and top bar never move, except when the menu changes to the settings and back.
+- Dialogs grow in the middle, rise from the bottom on phones, and drawers come from the side. Each leaves the way it came, and its content stays until it is gone: make a dialog from `open`, and use `useLastOpened` when it is made from a row.
+- Steps inside a dialog go in `Steps` (`ui/steps.tsx`). It slides to the next one, back to the one before, and takes its height.
+- A group in the sidebar opens to its height, and its pages follow one by one.
+- What is pressed gives way a little, and a circle spreads from the finger (`lib/ripple.ts`, for the whole app). Scrolling over a button does not start it. In the mobile app the phone also gives a light tick, unless its settings turn that off.
 - The selected sidebar item and tab glide over about 200ms.
 - Large totals roll their digits once on load, within one second. Never in tables or forms.
 - Sidebar icons make one small movement on hover and never loop.
-- Loading skeletons match the real layout, so nothing jumps.
+- Loading skeletons match the real layout, so nothing jumps. They come from `ui/skeleton.tsx`, and every list and page that waits for the server has one.
 
 ## States and access
 

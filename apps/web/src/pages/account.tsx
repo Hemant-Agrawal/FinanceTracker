@@ -2,9 +2,9 @@ import { AccountEntries } from '@/pages/account-entries';
 import { Split } from '@/ui/page';
 import { CardBill, CardGoals } from '@/pages/card-terms';
 import { RewardsSection } from '@/pages/rewards';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router';
+import { Navigate } from 'react-router';
 import { useAccounts, useAssets, useCardOverview, useCurrentUser, useRewards, useVault } from '@/data/api';
 import { lookOf } from '@/lib/account-look';
 import { slugOf } from '@/lib/slug';
@@ -23,7 +23,9 @@ import { Section } from '@/ui/section';
 import { BankDetails } from '@/pages/bank-details';
 import { AccountStatements } from '@/pages/kept-files';
 import { HistoryButton } from '@/pages/history-button';
+import { Skeleton } from '@/ui/skeleton';
 import { t } from '@/lib/i18n';
+import { Here } from '@/layout/trail';
 
 /** Everything about one account in one place: what is in it, how to reach it, its cards and what happened. */
 export function AccountPage() {
@@ -40,29 +42,20 @@ export function AccountPage() {
   const [addsCard, setAddsCard] = useState(false);
   const [opened, setOpened] = useState<string>();
 
-  const back = (
-    <Link to="/accounts" className="inline-flex min-h-7 items-center gap-1 self-start text-muted hover:text-ink">
-      <ArrowLeft size={14} aria-hidden="true" />
-      {t('Accounts')}
-    </Link>
-  );
   if (!account) {
     return (
       <div className="page-wide flex flex-col gap-4">
-        {back}
         <Problem
           error={accounts.error ?? (accounts.data ? t('This account does not exist, or is not yours to see.') : null)}
         />
-        {accounts.isPending && (
-          <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />
-        )}
+        {accounts.isPending && <Skeleton look="page" />}
       </div>
     );
   }
   // A loan or deposit has one page, wherever someone comes from.
   const mayHavePage = features.investments && (account.kind === 'loan' || account.kind === 'investment');
   if (mayHavePage && assets.isPending) {
-    return <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />;
+    return <Skeleton look="page" />;
   }
   if (mayHavePage && asset) return <Navigate replace to={`${isLoan(asset.kind) ? '/loans' : '/investments'}/${id}`} />;
   const look = lookOf(account);
@@ -73,7 +66,7 @@ export function AccountPage() {
 
   return (
     <div className="page-wide flex flex-col gap-4 pb-4">
-      {back}
+      <Here>{account.name}</Here>
       <Split
         side={
           <>

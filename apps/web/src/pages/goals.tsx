@@ -29,6 +29,7 @@ import { formatFullDay, toDay, today } from '@/lib/date';
 import { parseMoney } from '@/lib/money';
 import { NotFoundPage } from '@/pages/not-found';
 import { Amount, RollingAmount } from '@/ui/amount';
+import { Skeleton } from '@/ui/skeleton';
 import { Avatar, AvatarStack } from '@/ui/avatar';
 import { Button } from '@/ui/button';
 import { Chip } from '@/ui/chip';
@@ -67,7 +68,7 @@ export function GoalsPage() {
     <div className="page-wide flex flex-col gap-4 pb-4">
       <h1 className="text-title font-bold">{t('Goals')}</h1>
       <Problem error={error} />
-      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
+      {!data && !error && <Skeleton look="page" />}
       {data && (
         <section aria-label={t('Overall')} className="rounded-card border border-line bg-surface p-5">
           <div className="flex flex-wrap items-end justify-between gap-4">

@@ -3,6 +3,7 @@ import 'package:richebutler/services/file_reader.dart';
 import 'package:richebutler/services/files_service.dart';
 import 'package:richebutler/services/import_service.dart';
 import 'package:richebutler/services/phone_files.dart';
+import 'package:richebutler/services/statement_target.dart';
 import 'package:richebutler/utils/day.dart';
 import 'package:richebutler_api/api.dart' show Account, AiReader, AssetKind, ReadResult, Readers;
 
@@ -232,11 +233,11 @@ class StatementOpener {
 
 /// Sends a file to an AI model in parts. Parts that were read already are not sent again after a failure.
 class AiReading {
-  AiReading(this._reader, this._imports, {required this.accountId, required this.model});
+  AiReading(this._reader, this._imports, {required this.into, required this.model});
 
   final FileReader _reader;
   final ImportService _imports;
-  final String accountId;
+  final StatementTarget into;
   final AiReader model;
   final _finished = <String, ReadResult>{};
   bool _isStopped = false;
@@ -254,10 +255,7 @@ class AiReading {
     Future<void> work() async {
       while (next < parts.length && !_isStopped) {
         final part = parts[next++];
-        _finished[part] ??= await (content.pictures.isNotEmpty ? _imports.readPicture : _imports.readText)(
-          accountId,
-          part,
-        );
+        _finished[part] ??= await (content.pictures.isNotEmpty ? _imports.readPicture : _imports.readText)(into, part);
         if (!_isStopped) onPart(++done, parts.length);
       }
     }

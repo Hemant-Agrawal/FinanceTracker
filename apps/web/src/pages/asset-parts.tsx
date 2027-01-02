@@ -47,6 +47,7 @@ import { DayField } from '@/ui/day-field';
 import { Field, Problem, SelectField } from '@/ui/field';
 import { lower, rich, t } from '@/lib/i18n';
 import { spaceTitle } from '@/lib/wording';
+import { Skeleton } from '@/ui/skeleton';
 
 interface KindLook {
   label: string;
@@ -500,7 +501,7 @@ export function AssetValues({ item }: { item: Asset }) {
   return (
     <>
       <Problem error={error ?? remove.error} />
-      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-24 rounded-card" />}
+      {!data && !error && <Skeleton plain count={2} />}
       <ul className="divide-y divide-line">
         {data?.map(entry => (
           <li key={entry.date} className="flex items-center gap-3 py-2">
@@ -580,6 +581,17 @@ export function ValueForm({ item, onDone, onCancel = onDone, given }: ValueFormP
   return (
     <>
       {isPassbook(item.kind) && <PassbookFill kind={item.kind} onRead={fill} given={given} />}
+      {filled && (
+        <p className="mb-5 rounded-card border border-line p-3">
+          {rich('{name} is {before} now, as of {day}. It will be {after}, as of {newDay}.', {
+            name: <strong>{item.name}</strong>,
+            before: <Amount value={item.value} className="font-semibold" />,
+            day: formatFullDay(item.valueDate),
+            after: <Amount value={filled.value} className="font-semibold" />,
+            newDay: formatFullDay(filled.day),
+          })}
+        </p>
+      )}
       {form}
     </>
   );

@@ -18,9 +18,9 @@ For gains, also import [your trades](../../wealth/stocks/), or the [detailed CAS
 
 With [your Gmail connected](../../money/bank-mail/#investment-statements), the app finds the file by itself.
 
-1. Open **Net worth**, choose **Add asset or loan**, then **Everything in demat, and folios**.
+1. Open **Investments**, choose **Import**, then **Everything in demat, and folios**.
 2. Choose the PDF and enter its password.
-3. Choose an investment account for each demat account. Funds need one of their own, apart from shares.
+3. Look at what was found: what is new, what changes and by how much, and what stays the same. Each demat account gets its own place under **Investments**, and funds get one apart from shares. If you have imported one before, choose the same again.
 4. Import. Next month's statement updates the same accounts.
 
 Where your trades say something else, nothing is changed, and you see the difference. Then a trade or split is usually missing.

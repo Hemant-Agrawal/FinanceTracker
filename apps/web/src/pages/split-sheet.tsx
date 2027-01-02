@@ -23,10 +23,11 @@ import { TILE, TileText } from '@/ui/tile';
 /** The first is the form itself. The others slide in over it, as the settings do in the menu. */
 type Step = 'form' | 'with' | 'how' | 'payer';
 
-export function SplitSheet({ start, onClose }: { start: AddStart; onClose: () => void }) {
+/** Closed when empty. */
+export function SplitSheet({ start, onClose }: { start: AddStart | undefined; onClose: () => void }) {
   return (
-    <Dialog title={t('Split an expense')} open onOpenChange={open => !open && onClose()}>
-      <SplitForm start={start.split ?? {}} receipt={start.receipt} onDone={onClose} />
+    <Dialog title={t('Split an expense')} open={start !== undefined} onOpenChange={open => !open && onClose()}>
+      {start && <SplitForm start={start.split ?? {}} receipt={start.receipt} onDone={onClose} />}
     </Dialog>
   );
 }
@@ -286,10 +287,10 @@ interface PanelProps {
 /** One of several views in the same place. The one that is shown decides how high the window is. */
 function Panel({ isShown, isFirst = false, title, onBack, children }: PanelProps) {
   const place = isShown
-    ? 'relative'
+    ? 'cascade relative'
     : `invisible absolute inset-x-0 top-0 h-full overflow-hidden ${isFirst ? '-translate-x-full' : 'translate-x-full'}`;
   return (
-    <div inert={!isShown} className={`menu-slide flex flex-col gap-5 px-5 ${place}`}>
+    <div inert={!isShown} className={`menu-slide ${isFirst ? 'from-back' : ''} flex flex-col gap-5 px-5 ${place}`}>
       {title && (
         <div className="-mt-1 flex items-center gap-1">
           <Button look="quiet" icon aria-label={t('Back')} onClick={onBack} className="-ml-2">

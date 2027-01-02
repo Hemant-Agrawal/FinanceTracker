@@ -11,7 +11,7 @@ Open **Bills and SIPs** and choose **Add**. Pick what it is: bill, subscription,
 
 Under more options you can choose who gets the reminder, how many days before, and until when it runs.
 
-- A **SIP** goes into an investment account.
+- A **SIP** counts under your mutual funds. Import your [CAS](../../wealth/mutual-funds/) to see each fund.
 - A **card payment** goes to a credit card. It is not counted as spending, because what you bought already is.
 - **Income**, such as salary, helps the [calendar](../../plan/calendar/) to see ahead.
 

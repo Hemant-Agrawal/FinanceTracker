@@ -50,6 +50,46 @@ async function person(name: string, on = db, inviter = admin) {
   return { actor, spaceId, bank, add, get, move, account };
 }
 
+describe('investments by category', () => {
+  it('adds up each kind, with a yearly return from the day something was bought', async () => {
+    const { actor, add, get, move } = await person('categories');
+    const coins = await add(
+      { kind: 'gold', date: '2024-01-01', value: 1_00_000_00, invested: 1_00_000_00 },
+      'Gold coins'
+    );
+    await assets.setAssetValue(db, actor, coins, { date: '2024-12-31', value: 1_10_000_00, invested: 1_00_000_00 });
+    expect((await get(coins)).yearlyReturn).toBeCloseTo(10, 1);
+    await add({ kind: 'property', date: '2026-04-01', value: 90_00_000_00, invested: 40_00_000_00 }, 'Flat');
+    await add({ kind: 'property', value: 10_00_000_00, invested: null }, 'Plot');
+    const closed = await add({ kind: 'gold', value: 50_000_00, invested: 50_000_00 }, 'Old coins');
+    await assets.closeAsset(db, actor, closed, { date: '2026-05-01', payout: null });
+
+    const { categories } = await getPortfolio(db, actor, 'all');
+    expect(categories).toEqual([
+      // Nobody said when the flat was paid, nor what the plot cost.
+      { kind: 'property', count: 2, value: 1_00_00_000_00, invested: null, gain: null, yearlyReturn: null },
+      {
+        kind: 'gold',
+        count: 1,
+        value: 1_10_000_00,
+        invested: 1_00_000_00,
+        gain: 10_000_00,
+        yearlyReturn: expect.closeTo(10, 1),
+      },
+    ]);
+
+    // A payment counts from its own day, one that nobody recorded from the day of the next value.
+    const ppf = await add({ kind: 'ppf', date: '2024-01-01' }, 'PPF');
+    await move(ppf, 1_00_000_00, '2024-12-31');
+    await assets.setAssetValue(db, actor, ppf, { date: '2025-12-31', value: 2_31_000_00, invested: 2_00_000_00 });
+    expect((await get(ppf)).yearlyReturn).toBeCloseTo(10, 1);
+    await assets.setAssetValue(db, actor, ppf, { date: '2026-01-31', value: 3_31_000_00, invested: 3_00_000_00 });
+    expect((await get(ppf)).yearlyReturn).toBeGreaterThan(8);
+    await assets.setAssetValue(db, actor, ppf, { date: '2026-02-28', value: 3_31_000_00, invested: null });
+    expect((await get(ppf)).yearlyReturn).toBeNull();
+  });
+});
+
 describe('investments entered by hand', () => {
   it('count the last typed value, plus money moved in after it', async () => {
     const { actor, add, get, move, account } = await person('asha');

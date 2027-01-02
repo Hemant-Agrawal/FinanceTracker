@@ -1,5 +1,5 @@
 import type { Friend, FriendEntry } from '@richebutler/contract';
-import { ArrowLeft, HandCoins, Plus, Receipt } from 'lucide-react';
+import { HandCoins, Plus, Receipt } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useBetween, useCurrentUser, useFriends, useGroup, useGroups } from '@/data/api';
@@ -13,6 +13,7 @@ import { PaymentForm } from '@/pages/split-forms';
 import { GroupTile } from '@/pages/split-with';
 import { FriendStanding } from '@/pages/splitting';
 import { Amount, RollingAmount } from '@/ui/amount';
+import { Skeleton } from '@/ui/skeleton';
 import { Avatar } from '@/ui/avatar';
 import { Button } from '@/ui/button';
 import { CategoryIcon } from '@/ui/category-icon';
@@ -21,6 +22,7 @@ import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Split } from '@/ui/page';
 import { Section } from '@/ui/section';
+import { Here } from '@/layout/trail';
 
 const PER_PAGE = 25;
 
@@ -38,7 +40,7 @@ export function SplitFriendPage() {
   if (!features.splitting || (friends.data && !friend)) return <NotFoundPage />;
   if (!friend) {
     if (friends.error) return <Problem error={friends.error} />;
-    return <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />;
+    return <Skeleton look="page" />;
   }
   return <OneFriend key={friend.key} friend={friend} />;
 }
@@ -54,13 +56,7 @@ function OneFriend({ friend }: { friend: Friend }) {
   const isOpen = friend.groups.some(group => group.balance !== 0);
   return (
     <div className="page-wide flex flex-col gap-4 pb-4">
-      <Link
-        to="/splitting?show=friends"
-        className="inline-flex min-h-7 items-center gap-1 self-start text-muted hover:text-ink"
-      >
-        <ArrowLeft size={14} aria-hidden="true" />
-        {t('Friends')}
-      </Link>
+      <Here>{name}</Here>
       <Split
         side={
           <>
@@ -165,7 +161,7 @@ function OneFriend({ friend }: { friend: Friend }) {
 function Settle({ groupId, friend, onDone }: { groupId: string; friend: Friend; onDone: () => void }) {
   const { data, error } = useGroup(groupId);
   if (error) return <Problem error={error} />;
-  if (!data) return <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40" />;
+  if (!data) return <Skeleton plain count={3} />;
   const them = data.people.find(person =>
     friend.userId ? person.userId === friend.userId : person.name.trim().toLowerCase() === friend.key
   );

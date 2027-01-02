@@ -15,6 +15,7 @@ import 'package:richebutler/widgets/amount.dart';
 import 'package:richebutler/widgets/attached_files.dart';
 import 'package:richebutler/widgets/form_page.dart';
 import 'package:richebutler/widgets/loan_payment.dart';
+import 'package:richebutler/widgets/motion.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler/widgets/reward_text.dart';
 import 'package:richebutler/widgets/share_actions.dart';
@@ -120,76 +121,78 @@ class _TransactionDetailsState extends ConsumerState<TransactionDetails> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Flexible(
-            child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(fixedName(texts, row.description), style: context.styles.titleMedium),
-                ),
-                const SizedBox(height: 4),
-                TransactionAmount(row, style: amounts),
-                if (row.foreign != null && !isMoved)
-                  _WithAmount(
-                    text: texts.worthThen,
-                    amount: Amount(row.amount.abs(), style: muted),
-                    style: muted,
-                  ),
-                if (isMoved && (row.foreign ?? row.received) != null)
-                  _WithAmount(
-                    text: texts.arrived,
-                    amount: Amount(row.amount, foreign: row.received, style: muted),
-                    style: muted,
-                  ),
-                if (tags.isNotEmpty) ...[const SizedBox(height: 8), Wrap(spacing: 6, runSpacing: 6, children: tags)],
-                const SizedBox(height: 12),
-                for (final (index, (label, value)) in details.indexed) ...[
-                  if (index > 0) const Divider(),
-                  DetailRow(
-                    label: label,
-                    value: Text(value, textAlign: TextAlign.right, style: context.styles.titleSmall),
-                  ),
-                ],
-                if (row.reward != null && row.amount != 0) ...[
-                  const Divider(),
-                  DetailRow(
-                    label: texts.reward,
-                    value: RewardOf(row, style: context.styles.titleSmall),
-                  ),
-                ],
-                for (final part in parts) ...[
-                  const Divider(),
-                  DetailRow(
-                    label: categoryTitle(texts, part.category),
-                    value: Amount(part.amount, style: context.styles.titleSmall),
-                  ),
-                ],
-                if (row.split case final split? when row.canEdit) Text(texts.splitNote(split.name), style: muted),
-                if (row.acrossSpaces && row.family == null && row.split == null) Text(texts.acrossNote, style: muted),
-                ShareActions(row),
-                LoanPaymentPart(row),
-                AttachedFiles(row),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    onPressed: () =>
-                        openPage(context, HistoryOfPage(id: row.id, name: fixedName(texts, row.description))),
-                    icon: const Icon(LucideIcons.history, size: 16),
-                    label: Text(texts.history),
-                  ),
-                ),
-                if (_failure case final failure?) ...[
-                  const SizedBox(height: 12),
+            child: Cascade(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                children: arriving([
                   Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      failureText(texts, failure),
-                      style: context.styles.bodyMedium!.copyWith(color: colors.loss),
+                    header: true,
+                    child: Text(fixedName(texts, row.description), style: context.styles.titleMedium),
+                  ),
+                  const SizedBox(height: 4),
+                  TransactionAmount(row, style: amounts),
+                  if (row.foreign != null && !isMoved)
+                    _WithAmount(
+                      text: texts.worthThen,
+                      amount: Amount(row.amount.abs(), style: muted),
+                      style: muted,
+                    ),
+                  if (isMoved && (row.foreign ?? row.received) != null)
+                    _WithAmount(
+                      text: texts.arrived,
+                      amount: Amount(row.amount, foreign: row.received, style: muted),
+                      style: muted,
+                    ),
+                  if (tags.isNotEmpty) ...[const SizedBox(height: 8), Wrap(spacing: 6, runSpacing: 6, children: tags)],
+                  const SizedBox(height: 12),
+                  for (final (index, (label, value)) in details.indexed) ...[
+                    if (index > 0) const Divider(),
+                    DetailRow(
+                      label: label,
+                      value: Text(value, textAlign: TextAlign.right, style: context.styles.titleSmall),
+                    ),
+                  ],
+                  if (row.reward != null && row.amount != 0) ...[
+                    const Divider(),
+                    DetailRow(
+                      label: texts.reward,
+                      value: RewardOf(row, style: context.styles.titleSmall),
+                    ),
+                  ],
+                  for (final part in parts) ...[
+                    const Divider(),
+                    DetailRow(
+                      label: categoryTitle(texts, part.category),
+                      value: Amount(part.amount, style: context.styles.titleSmall),
+                    ),
+                  ],
+                  if (row.split case final split? when row.canEdit) Text(texts.splitNote(split.name), style: muted),
+                  if (row.acrossSpaces && row.family == null && row.split == null) Text(texts.acrossNote, style: muted),
+                  ShareActions(row),
+                  LoanPaymentPart(row),
+                  AttachedFiles(row),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: () =>
+                          openPage(context, HistoryOfPage(id: row.id, name: fixedName(texts, row.description))),
+                      icon: const Icon(LucideIcons.history, size: 16),
+                      label: Text(texts.history),
                     ),
                   ),
-                ],
-              ],
+                  if (_failure case final failure?) ...[
+                    const SizedBox(height: 12),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        failureText(texts, failure),
+                        style: context.styles.bodyMedium!.copyWith(color: colors.loss),
+                      ),
+                    ),
+                  ],
+                ]),
+              ),
             ),
           ),
           if (row.isDeletable) ...[

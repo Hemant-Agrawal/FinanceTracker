@@ -1,5 +1,6 @@
 import type { RewardCard, RewardCycle, RewardKind, RewardOffer, RewardPlan, RewardRate } from '@richebutler/contract';
 import { AccountLink } from '@/ui/account-link';
+import { Skeleton } from '@/ui/skeleton';
 import { BadgePercent, Settings2, Star, Trash2, Trophy } from 'lucide-react';
 import { useDeferredValue, useState, type FormEvent } from 'react';
 import {
@@ -499,7 +500,7 @@ function History({ card }: { card: RewardCard }) {
   return (
     <div className="flex flex-col gap-5">
       <Problem error={cycles.error ?? entries.error ?? remove.error} />
-      {!cycles.data && !cycles.error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40" />}
+      {!cycles.data && !cycles.error && <Skeleton plain count={3} />}
       <ul className="divide-y divide-line">
         {cycles.data?.map(cycle => (
           <li key={cycle.to} className="flex items-start justify-between gap-3 py-2.5">

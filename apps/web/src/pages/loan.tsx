@@ -1,5 +1,5 @@
 import type { Asset, LoanItem, LoansPage, LoanStep } from '@richebutler/contract';
-import { ArrowLeft, BellPlus } from 'lucide-react';
+import { BellPlus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAccounts, useAssets, useBills, useCurrentUser, useLoans, useLoanSteps, usePeopleOf } from '@/data/api';
@@ -18,6 +18,7 @@ import { PaidFacts, RecordPrepayment } from '@/pages/loan-payments';
 import { NotFoundPage } from '@/pages/not-found';
 import { Fact, FACTS } from '@/pages/wealth-overview';
 import { Amount, RollingAmount } from '@/ui/amount';
+import { Skeleton } from '@/ui/skeleton';
 import { AvatarStack } from '@/ui/avatar';
 import { Button } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
@@ -25,6 +26,7 @@ import { Problem } from '@/ui/field';
 import { IconTile } from '@/ui/icon-tile';
 import { Split } from '@/ui/page';
 import { Section } from '@/ui/section';
+import { Here } from '@/layout/trail';
 
 /** One loan: what is left, the EMIs to come, and what paying extra would save. */
 export function LoanPage() {
@@ -37,7 +39,7 @@ export function LoanPage() {
   if (!every || !loans.data) {
     const error = assets.error ?? loans.error;
     if (error) return <Problem error={error} />;
-    return <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />;
+    return <Skeleton look="page" />;
   }
   const item = every.find(row => row.accountId === id);
   if (!item) return <NotFoundPage />;
@@ -64,10 +66,7 @@ function OneLoan({ item, loan, spare }: OneLoanProps) {
   const share = loan && loan.start.amount > 0 ? Math.round((paid / loan.start.amount) * 100) : 100;
   return (
     <div className="page-wide flex flex-col gap-4 pb-4">
-      <Link to="/loans" className="inline-flex min-h-7 items-center gap-1 self-start text-muted hover:text-ink">
-        <ArrowLeft size={14} aria-hidden="true" />
-        {t('Loans')}
-      </Link>
+      <Here>{item.name}</Here>
       <Split
         side={
           <>

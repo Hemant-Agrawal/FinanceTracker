@@ -19,7 +19,7 @@ class FakeServer {
   final bool needsCode;
   bool mustChangePassword;
   bool needsSetup = false;
-  String version = '0.3.9';
+  String version = '0.3.10';
   bool isOff = false;
   bool isSessionOver = false;
   bool hasPlans = true;
@@ -1032,7 +1032,8 @@ class FakeServer {
         ]);
       case ('POST', []):
         final hasTarget = body!['kind'] == 'sip' || body['kind'] == 'card';
-        if (body.containsKey('toAccountId') != hasTarget || body.containsKey('category') == hasTarget) {
+        final target = body['kind'] == 'sip' ? body['toNewAccount'] ?? body['toAccountId'] : body['toAccountId'];
+        if ((target != null) != hasTarget || body.containsKey('category') == hasTarget) {
           return refuse(400, 'Choose one of the two.');
         }
         bills = [
@@ -1197,6 +1198,7 @@ class FakeServer {
     'gain': invested == null ? null : value - invested,
     'maturesOn': maturesOn,
     'maturityValue': maturesOn == null ? null : 54000000,
+    'yearlyReturn': null,
     'closedOn': closedOn,
     'provider': provider,
     'rate': rate,
@@ -1244,6 +1246,8 @@ class FakeServer {
       'spaceName': 'Private',
       'accountId': kind == 'fund' ? fund : demat,
       'account': kind == 'fund' ? 'Groww' : 'Zerodha',
+      'provider': kind == 'fund' ? 'Nippon India' : null,
+      'broker': kind == 'fund' ? null : 'zerodha',
       'holder': null,
       'name': name,
       'isin': 'INF000000001',
@@ -1259,6 +1263,18 @@ class FakeServer {
     };
   }
 
+  Map<String, Object?> _category(Object? kind, List<Map<String, Object?>> rows) {
+    final held = rows.where((row) => row['closedOn'] == null);
+    int? sum(String key) =>
+        held.any((row) => row[key] == null) ? null : held.fold(0, (sum, row) => sum! + (row[key]! as int));
+    return {
+      'kind': kind,
+      'count': held.length,
+      for (final key in ['value', 'invested', 'gain']) key: sum(key),
+      'yearlyReturn': null,
+    };
+  }
+
   http.Response _invest(String method, String path, Map<String, Object?>? body) {
     final [_, ...parts] = path.split('/');
     switch ((method, parts)) {
@@ -1270,6 +1286,22 @@ class FakeServer {
         final value = holdings.fold(202500000, (sum, row) => sum + (row['value']! as int));
         return json({
           'holdings': holdings,
+          'categories': [
+            for (final kind in {
+              for (final row in assets)
+                if (!'${row['kind']}'.endsWith('_loan')) row['kind'],
+            })
+              _category(kind, [
+                for (final row in assets)
+                  if (row['kind'] == kind) row,
+              ]),
+            for (final row in holdings)
+              {
+                'kind': row['kind'],
+                'count': 1,
+                for (final key in ['value', 'invested', 'gain', 'yearlyReturn']) key: row[key],
+              },
+          ],
           'value': value,
           'invested': 209700000,
           'gain': value - 209700000,

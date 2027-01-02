@@ -20,6 +20,8 @@ Open the entry and choose to update its value whenever you get a new statement. 
 
 For **EPF** and **NPS**, the PDF of the passbook or transaction statement can fill in the value. Compare it before you save. The pension part of EPF is not counted.
 
+For a yearly return (XIRR) of gold, a flat or a deposit, the first value has to be what you paid, on the day you paid it. Add that day under the values of the entry, then what it is worth now.
+
 ## Deposits that mature
 
 Enter the maturity date, and you get a reminder a week before and on the day. When the money is back, choose **Mark as closed**. It can record the transfer to your bank, and you can undo it.

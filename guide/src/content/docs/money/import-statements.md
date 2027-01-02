@@ -13,8 +13,9 @@ If your bank offers several kinds, take CSV or Excel. A PDF is made for reading,
 
 1. **Choose the file.** If a PDF has a password, the app tries the ones you saved, and asks if none fits.
 2. **Check the account.** With several accounts, the app finds the right one from the bank and the last digits in the file. When it is not sure, it asks you. You can also choose the account yourself first.
-3. **Check the rows.** The app shows what is new, what you already had, and what it is not sure about.
-4. **Import.** Afterwards you can still undo the whole file under **Past imports**.
+   If the account is not in the app yet, choose **Create a new account**. It is made together with the rows, with the balance printed on the statement. If none is printed, you can type it.
+3. **Check the rows.** The app shows what is new, what you already had, what it is not sure about, and the balance before and after.
+4. **Import.** Afterwards you can still undo the whole file under **Past imports**. An account that was made for it goes too, unless you use it by now.
 
 A CAS, a demat statement, an EPF passbook or an NPS statement can be chosen here too. The app recognises it and opens the right page.
 

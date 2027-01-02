@@ -33,6 +33,7 @@ import { InOwnCurrency } from '@/ui/second-currency';
 import { IconTile } from '@/ui/icon-tile';
 import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
+import { Skeleton } from '@/ui/skeleton';
 import { t } from '@/lib/i18n';
 import { SpacePills } from '@/ui/space-pills';
 
@@ -67,7 +68,7 @@ export function NetWorthPage() {
       <h1 className="text-title font-bold">{t('Net worth')}</h1>
       <SpacePills />
       <Problem error={error} />
-      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-48 rounded-card" />}
+      {!data && !error && <Skeleton look="chart" />}
       {data && (
         <Columns>
           <Column>

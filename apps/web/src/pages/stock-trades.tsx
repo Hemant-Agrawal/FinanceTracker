@@ -1,5 +1,5 @@
-import type { Account, DateOrder, StockExtra, TradeMapping, TradePreview } from '@richebutler/contract';
-import { CircleCheck, FileUp, Plus, TriangleAlert } from 'lucide-react';
+import type { DateOrder, StockExtra, TradeMapping, TradePreview } from '@richebutler/contract';
+import { CircleCheck, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import {
@@ -14,21 +14,29 @@ import {
 import { formatFullDay } from '@/lib/date';
 import { openTable, TABLE_FILES } from '@/lib/open-table';
 import { PickFile } from '@/pages/file-parts';
+import { changeOf, HoldingChanges, NewPlace, UnitsLine } from '@/pages/import-summary';
+import { PlaceField, placeOf, useChosenPlace, usePlaces, type PlaceChoice } from '@/pages/investment-place';
 import { KeepFile } from '@/pages/kept-files';
 import { NotFoundPage } from '@/pages/not-found';
 import { PastHoldingImports } from '@/pages/past-holding-imports';
-import { EntryForm, NewStockForm } from '@/pages/stock-forms';
+import { EntryForm } from '@/pages/stock-forms';
 import { Button } from '@/ui/button';
+import { Skeleton } from '@/ui/skeleton';
 import { Dialog } from '@/ui/dialog';
 import { Problem, SelectField } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Section } from '@/ui/section';
 import { rich, t } from '@/lib/i18n';
-import { spaceTitle } from '@/lib/wording';
 
 const LINK = 'font-semibold text-accent underline underline-offset-4';
 const count = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 4 });
 const plural = (number: number, one: string, many: string) => `${count.format(number)} ${number === 1 ? one : many}`;
+
+/** A file, and where its stocks go. */
+interface Opened extends TradesInput {
+  source: File;
+  place: PlaceChoice;
+}
 
 interface Done {
   file: File;
@@ -42,24 +50,18 @@ export function TradesPage() {
   const accounts = useAccounts('all');
   const past = usePastTrades();
   const preview = usePreviewTrades();
-  const [accountId, setAccountId] = useState('');
-  const [file, setFile] = useState<TradesInput & { source: File }>();
+  const places = usePlaces('stock', t('Stocks|account'));
+  const { place, choose } = useChosenPlace(places);
+  const [file, setFile] = useState<Opened>();
   /** Stays on screen while a change is being read. */
   const [seen, setSeen] = useState<TradePreview>();
   const [problem, setProblem] = useState<string>();
   const [result, setResult] = useState<Done>();
-  const [adding, setAdding] = useState(false);
   const [reading, setReading] = useState(false);
   if (!features.investments) return <NotFoundPage />;
 
-  const editable =
-    accounts.data?.filter(
-      item => item.canEdit && item.kind === 'investment' && (!item.holds || item.holds === 'stock')
-    ) ?? [];
-  const account = editable.find(item => item.id === accountId) ?? editable[0];
-
-  const look = ({ source, ...input }: TradesInput & { source: File }) => {
-    setFile({ source, ...input });
+  const look = ({ source, place, ...input }: Opened) => {
+    setFile({ source, place, ...input });
     preview.mutate(input, { onSuccess: setSeen });
   };
   const close = () => {
@@ -68,13 +70,13 @@ export function TradesPage() {
     preview.reset();
   };
   const openFile = async (picked: File) => {
-    if (!account || reading) return;
+    if (!place || reading) return;
     setResult(undefined);
     setProblem(undefined);
     setReading(true);
     try {
       const { text } = await openTable(picked);
-      look({ accountId: account.id, source: picked, text, extras: [] });
+      look({ ...placeOf(place), place, source: picked, text, extras: [] });
     } catch (error) {
       setProblem((error as Error).message);
     } finally {
@@ -94,76 +96,48 @@ export function TradesPage() {
       </div>
       {result && <Result result={result} onUndone={() => setResult(undefined)} />}
       <Problem error={accounts.error} />
-      {accounts.data && !account && (
-        <div className="rounded-card border border-line bg-surface">
-          <Message
-            icon={FileUp}
-            title={t('Add an investment account first')}
-            action={
-              <Link to="/accounts" className={LINK}>
-                {t('Go to Accounts')}
-              </Link>
-            }
-          >
-            {t('Use one account for each demat account. Its balance then shows what the shares are worth.')}
-          </Message>
-        </div>
-      )}
-      {account && !file && (
-        <Section title={t('Choose the account and file')}>
+      {places && !file && (
+        <Section title={t('Choose the file')}>
           <div className="flex flex-col items-start gap-4 px-4 py-4">
-            <div className="w-full max-w-96">
-              <SelectField
+            <div className="w-full max-w-96 empty:hidden">
+              <PlaceField
                 label={t('Investment account')}
-                value={account.id}
-                onChange={event => setAccountId(event.target.value)}
                 hint={t(
                   'From now on, its balance shows what the shares in it are worth. Mutual funds need another account.'
                 )}
-              >
-                {editable.map(item => (
-                  <option key={item.id} value={item.id}>
-                    {item.name} ({spaceTitle(item.spaceName)})
-                  </option>
-                ))}
-              </SelectField>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <PickFile
-                label={t('Choose file')}
-                accept={TABLE_FILES}
-                busy={reading}
-                onPick={picked => void openFile(picked)}
+                places={places}
+                place={place}
+                onChoose={choose}
               />
-              <Button onClick={() => setAdding(true)}>
-                <Plus size={16} />
-                {t('Add a stock by hand')}
-              </Button>
             </div>
+            <PickFile
+              label={t('Choose file')}
+              accept={TABLE_FILES}
+              busy={reading}
+              disabled={!place}
+              onPick={picked => void openFile(picked)}
+            />
             <Problem error={problem} />
           </div>
         </Section>
       )}
-      {account && file && (
+      {file && (
         <>
           <div className="flex flex-wrap items-center gap-3">
             <p className="min-w-0 truncate">
               {rich('{strong} into {strong2}', {
                 strong: <strong>{file.source.name}</strong>,
-                strong2: <strong>{editable.find(item => item.id === file.accountId)?.name}</strong>,
+                strong2: <strong>{file.place.name}</strong>,
               })}
             </p>
             <Button onClick={close}>{t('Choose another file')}</Button>
           </div>
           <Problem error={preview.error} />
-          {preview.isPending && !seen && (
-            <div aria-busy="true" aria-label={t('Reading the file')} className="skeleton h-60 rounded-card" />
-          )}
+          {preview.isPending && !seen && <Skeleton label={t('Reading the file')} count={5} />}
           {seen && (
             <Review
               file={file}
               preview={seen}
-              account={editable.find(item => item.id === file.accountId)}
               isReading={preview.isPending}
               isBroken={preview.isError}
               onChange={change => look({ ...file, ...change })}
@@ -176,17 +150,13 @@ export function TradesPage() {
         </>
       )}
       {!file && <PastHoldingImports title={t('Past imports')} items={past.data} />}
-      <Dialog title={t('Add a stock by hand')} open={adding} onOpenChange={setAdding}>
-        {account && <NewStockForm accountId={account.id} onDone={() => setAdding(false)} />}
-      </Dialog>
     </div>
   );
 }
 
 interface ReviewProps {
-  file: TradesInput;
+  file: Opened;
   preview: TradePreview;
-  account: Account | undefined;
   /** The last change is still being read. */
   isReading: boolean;
   /** The last change could not be read. */
@@ -195,7 +165,7 @@ interface ReviewProps {
   onDone: (result: Omit<Done, 'file'>) => void;
 }
 
-function Review({ file, preview, account, isReading, isBroken, onChange, onDone }: ReviewProps) {
+function Review({ file, preview, isReading, isBroken, onChange, onDone }: ReviewProps) {
   const run = useImportTrades();
   const [left, setLeft] = useState<string[]>([]);
   const [fixing, setFixing] = useState<string>();
@@ -249,9 +219,13 @@ function Review({ file, preview, account, isReading, isBroken, onChange, onDone 
           ))}
         </Section>
       )}
+      <NewPlace place={file.place} />
       {ready.length > 0 && (
-        <Section title={t('Stocks in this file')}>
-          {ready.map(item => (
+        <HoldingChanges
+          items={ready}
+          stuck={stuck.length}
+          changeOf={({ before, units, newTrades }) => changeOf({ before, after: units, added: newTrades })}
+          row={item => (
             <label key={item.key} className="flex cursor-pointer items-center gap-3 px-4 py-2 hover:bg-hover">
               <input
                 type="checkbox"
@@ -268,13 +242,14 @@ function Review({ file, preview, account, isReading, isBroken, onChange, onDone 
                 <span className="block text-small text-muted">
                   {item.newTrades > 0 ? plural(item.newTrades, t('new trade'), t('new trades')) : t('nothing new')}
                 </span>
+                <UnitsLine before={item.before} after={item.units} unit={t('shares')} />
               </span>
               <span className="shrink-0 text-muted">
                 {item.units > 0 ? plural(item.units / 10_000, t('share'), t('shares')) : t('Sold')}
               </span>
             </label>
-          ))}
-        </Section>
+          )}
+        />
       )}
       <Problem error={run.error} />
       <div className="flex flex-wrap items-center gap-3">
@@ -283,7 +258,7 @@ function Review({ file, preview, account, isReading, isBroken, onChange, onDone 
           disabled={keys.length === 0 || isReading || isBroken || run.isPending}
           onClick={() =>
             run.mutate(
-              { accountId: file.accountId, text: file.text, extras: file.extras, mapping, keys },
+              { ...placeOf(file.place), text: file.text, extras: file.extras, mapping, keys },
               { onSuccess: onDone }
             )
           }
@@ -292,7 +267,7 @@ function Review({ file, preview, account, isReading, isBroken, onChange, onDone 
         </Button>
         <p className="text-muted">
           {rich('Nothing is saved yet. After the import, the balance of {name} is the value of its shares.', {
-            name: account?.name,
+            name: file.place.name,
           })}
         </p>
       </div>

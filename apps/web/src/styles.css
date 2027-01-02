@@ -202,14 +202,64 @@
     opacity: 0;
   }
 }
+@keyframes vanish {
+  to {
+    opacity: 0;
+  }
+}
+/* One part after another, each from a little to the side. */
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: var(--arrive-from, 20px);
+  }
+}
 @keyframes from-right {
   from {
+    transform: translateX(100%);
+  }
+}
+@keyframes to-right {
+  to {
     transform: translateX(100%);
   }
 }
 @keyframes from-left {
   from {
     transform: translateX(-100%);
+  }
+}
+@keyframes to-left {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes from-below {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes to-below {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes grow {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+}
+@keyframes shrink {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
   }
 }
 @keyframes roll {
@@ -251,19 +301,160 @@
   }
 }
 
+:root {
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/*
+ * The parts of a page, a dialog or one of its steps slide in one after the other. Both levels, because most have one
+ * element around all their parts. Going back, they come from the left.
+ */
+.cascade > *,
+.page-enter > * > *,
+.dialog-body > * > *,
+.steps > .cascade > * > * {
+  animation: arrive 260ms var(--ease) backwards;
+  animation-delay: calc(var(--place, 0) * 28ms);
+}
+.from-back {
+  --arrive-from: -20px;
+}
+.page-enter,
+.cascade,
+.dialog-body > *,
+.page-enter > *,
+.steps > .cascade > * {
+  > :nth-child(2) {
+    --place: 1;
+  }
+  > :nth-child(3) {
+    --place: 2;
+  }
+  > :nth-child(4) {
+    --place: 3;
+  }
+  > :nth-child(5) {
+    --place: 4;
+  }
+  > :nth-child(6) {
+    --place: 5;
+  }
+  > :nth-child(n + 7) {
+    --place: 6;
+  }
+}
 .page-enter {
   animation: appear 150ms ease-out;
 }
+
+/* What floats comes and goes. The library keeps it until the way out has ended. */
 .float-enter {
-  animation: appear 120ms ease-out;
+  transform-origin: var(--radix-popper-transform-origin, top);
+  animation: unfold 160ms var(--ease);
 }
-@media (min-width: 768px) {
-  .drawer-enter {
-    animation: from-right 220ms cubic-bezier(0.2, 0, 0, 1);
-  }
+.veil {
+  animation: appear 200ms ease-out;
+}
+.dialog-enter,
+.drawer-enter {
+  animation: from-below 300ms var(--ease);
 }
 .side-enter {
-  animation: from-left 220ms cubic-bezier(0.2, 0, 0, 1);
+  animation: from-left 260ms var(--ease);
+}
+.float-enter[data-state='closed'] {
+  animation: vanish 100ms ease-in forwards;
+}
+.veil[data-state='closed'] {
+  animation: vanish 180ms ease-in forwards;
+}
+:is(.dialog-enter, .drawer-enter)[data-state='closed'] {
+  animation: to-below 180ms ease-in forwards;
+}
+.side-enter[data-state='closed'] {
+  animation: to-left 180ms ease-in forwards;
+}
+@media (min-width: 768px) {
+  .dialog-enter {
+    animation: grow 220ms var(--ease);
+  }
+  .dialog-enter[data-state='closed'] {
+    animation: shrink 140ms ease-in forwards;
+  }
+  .drawer-enter {
+    animation: from-right 260ms var(--ease);
+  }
+  .drawer-enter[data-state='closed'] {
+    animation: to-right 180ms ease-in forwards;
+  }
+}
+
+/* The pages of a group in the menu. It opens to its own height. */
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 220ms var(--ease),
+    visibility 220ms;
+}
+.fold[data-open] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+.fold > * {
+  min-height: 0;
+  overflow: hidden;
+}
+/* The link and not its line in the list, because the glowing shape measures where the link stands. */
+.fold[data-open] a {
+  --arrive-from: -10px;
+  animation: arrive 220ms var(--ease) backwards;
+  animation-delay: calc(var(--place, 0) * 24ms);
+}
+
+/* What opens under its heading, such as more options. */
+details[open] > :not(summary) {
+  --arrive-from: 0 -6px;
+  animation: arrive 200ms var(--ease) backwards;
+}
+
+/* What is pressed gives way a little, and a circle spreads from the finger. */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+a,
+label,
+summary {
+  touch-action: manipulation;
+}
+.press {
+  transition:
+    scale 140ms var(--ease),
+    color 150ms,
+    background-color 150ms,
+    border-color 150ms,
+    opacity 150ms;
+}
+.press:active:not(:disabled) {
+  scale: 0.97;
+}
+tr.cursor-pointer:active {
+  background: var(--accent-soft);
+}
+.ripple {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.ripple > span {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.16;
 }
 .skeleton {
   border-radius: 4px;

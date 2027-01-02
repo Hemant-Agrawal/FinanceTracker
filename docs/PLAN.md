@@ -192,6 +192,7 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 - A transaction with the same amount within 3 days is offered as the same one. This also covers moved money that appears in both accounts' statements.
 - Each account remembers the day its balance was entered. Older imported rows are already part of that balance, so the opening balance is moved back instead.
 - If the file has a balance column, the result is compared with the bank's own balance.
+- A statement of an account that is not in the app yet can make it, named after the bank and the last digits. It is made in the same step as its rows, so a look at the file leaves nothing behind, and undoing the import removes it. It ends with the printed balance, or with one the person types. Without either it starts at zero before the first row.
 - The date, amount and account of an imported transaction cannot be edited. Its name and category can.
 - An import can be undone as a whole, unless one of its transactions paid a bill.
 - The original is stored, see Kept statements. The bank's text of each imported row is too, so its origin can be checked later.
@@ -231,6 +232,8 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 
 ## Investments
 
+- Add and Import are two buttons. Add is for one investment typed by hand, and has no loans. Import is for files and brokers.
+- Every import shows first what is new, what changes, with the number before and after, and what stays the same. The server works that out (`before` and `after` of the previews), so the browser and the app say the same.
 - Mutual funds: CAS upload, daily AMFI prices, returns (XIRR), SIP reminders.
 - Stocks and ETFs: CSV or Excel import of trades, with columns that can be matched by hand. Splits, bonuses, IPO shares and dividends are added by hand.
 - CAS from NSDL or CDSL: what is held on one day, without costs. Units, price and value are found by their sum, so a misread number is never imported.
@@ -243,10 +246,14 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 - Shares bought and sold on one day are matched with each other first. After that the oldest shares are sold first.
 - A stock's price is the newest of the last trade, a price typed by hand and, for ETFs, AMFI's list. There is no automatic share price until the exchanges' terms are checked.
 - An investment account holds funds, stocks or one investment entered by hand, never a mix.
+- Nobody has to add such an account. An import, a broker, a SIP or a stock added by hand makes the one it needs, in the same step as what goes into it, so a failed import leaves none behind. Accounts people added themselves stay and can be chosen.
+- Someone with an investment account that has only a typed balance is asked whether it is the same money, because a new account beside it would count twice.
 - Deposits, bonds, PPF, EPF, NPS, insurance, real estate, gold, vehicles, US stocks, crypto and money lent: value entered by hand, with what fits, such as rate or maturity date. Each has an account of its own.
 - Such an account is worth the last typed value plus money moved in after that day. No interest or gold price is worked out.
 - Owners are reminded a week before something matures, on the day, and weekly until it is closed. Closing can move the money to an account, and can be undone.
-- The totals include them. The yearly return covers funds and stocks only, because the others have no list of payments.
+- The totals include them. The yearly return at the top covers funds and stocks only.
+- Investments are grouped by category, each with its value, what was put in, its absolute and its yearly return. What is typed in has a yearly return only when its first value is what was paid on that day. It runs until the last typed value, never to today, because nobody knows what happened since. A category has one only when all in it do.
+- The fund house is told from the start of a fund's name (`core/fund-houses.ts`), because statements do not name it reliably. The broker is known only for an account that the person connected to one. Others in the space see the account instead, because the connection is personal.
 - Re-importing never duplicates. If units do not match the statement, the import stops and shows the mismatch.
 - The browser opens the CAS and sends its rows without PAN, email and address. The protected PDF is kept after the import, see Kept statements.
 - The full folio number is not stored, only its last 4 digits and a fingerprint that recognises it in the next statement.
@@ -300,7 +307,7 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 - These wait for a yes, and do not count before: an unconfirmed sender, a second mail that looks the same, and at least ₹10,000 that is over three times the largest payment of that account in 180 days, once there are ten.
 - Payments from before the connection are never read, because the balances have them already.
 - A CAS is found too, but the server cannot open it. The browser gets the protected PDF through the server, and opens it as an uploaded one, with a saved password if there is one. It is kept once it is imported. Statements are read while the app is open, and not in the background.
-- One that only carries on what is here is imported and can be undone. It waits when something is new, gone or does not fit, or when it is not known where it goes. `readStatement` decides that on the server.
+- It always waits under "To check", also when it only carries on what is here: nothing is imported before the person has seen what changes. `readStatement` only says what does not fit.
 
 ## Calendar and forecast
 
@@ -410,7 +417,7 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 ## Accounts and cards
 
 - Every login starts with an account **Cash**, empty. No bank says what it holds, so its owner counts it, which moves the opening balance. It comes after bank accounts and cards, so it is never chosen by itself. Families start without one.
-- Accounts shows own accounts on the left, and what is owed on the right: credit cards with the day their bill is due, and loans with their EMI. Investments and property are a single row on the left, Others, which opens to show each of them, because their pages are under Wealth. What belongs to families, and cards others share, comes last, each with a badge that names where it is from.
+- Accounts shows own accounts on the left, and what is owed on the right: credit cards with the day their bill is due, and loans with their EMI. Investments and property are a single row on the left, Others, which opens to a total for each category, such as mutual funds or gold, because their pages are under Wealth. An investment account with only a typed balance keeps a row of its own. What belongs to families, and cards others share, comes last, each with a badge that names where it is from.
 - The day a card is due comes from the bill that pays it off, so there is one place for it and one reminder.
 - Cards are a part of Accounts: credit cards with what is owed, and saved cards. What one card gives, and its bill, fee and goals, are on the page of that card. **All cards** only has what is about several: which one to use, and the saved details.
 

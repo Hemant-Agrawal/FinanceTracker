@@ -1,10 +1,18 @@
 import { createHash, randomUUID } from 'node:crypto';
-import type { Day, HandEntry, Price, StockExtra, TradeMapping, TradePreview } from '@richebutler/contract';
+import type {
+  Day,
+  HandEntry,
+  InvestmentPlace,
+  Price,
+  StockExtra,
+  TradeMapping,
+  TradePreview,
+} from '@richebutler/contract';
 import { and, eq, inArray, like } from 'drizzle-orm';
 import { audit, type Actor } from '@/core/actor';
 import { factsOf, type HoldingBefore } from '@/core/cas-import';
 import { CoreError } from '@/core/errors';
-import { checkStocks, lockAccount } from '@/core/holding-imports';
+import { checkStocks, lockAccount, withoutSaving } from '@/core/holding-imports';
 import { requireRole } from '@/core/spaces';
 import { parseCsv, StatementError } from '@/core/statement';
 import { replay } from '@/core/stocks';
@@ -16,8 +24,7 @@ import { holding, holdingEntry, holdingImport } from '@/db/schema';
 import { refuseFuture } from '@/core/day';
 import { pictureOf } from '@/core/picture';
 
-export interface TradesInput {
-  accountId: string;
+export interface TradesInput extends InvestmentPlace {
   /** The file's text. Used in memory and never stored. */
   text: string;
   mapping?: TradeMapping;
@@ -97,6 +104,8 @@ interface Step {
   existing: Holding | null;
   added: NewEntry[];
   isNew: number;
+  /** Held now. Empty when the stock is not here yet. */
+  before: number | null;
   units: number;
   problem: string | null;
   /** Whether the file knows this stock better than what is saved. */
@@ -130,7 +139,8 @@ async function plan(tx: Transaction, accountId: string, stocks: TradedStock[], e
     const problem = gap ?? sold;
     const newest = (rows: { date: Day }[]) => rows.reduce((last, { date }) => (date > last ? date : last), '');
     const isNewer = newest(stock.trades) >= newest(saved);
-    return { stock, existing, added, isNew: trades.length, units, problem, isNewer, explained };
+    const before = existing && replay(saved).units;
+    return { stock, existing, added, isNew: trades.length, before, units, problem, isNewer, explained };
   });
 }
 
@@ -158,20 +168,22 @@ const isSame = (item: Holding, stock: { symbol: string; isin: string | null }) =
 
 /** Shows what a file would add. Nothing is saved. */
 export async function previewTrades(db: Database, actor: Actor, input: TradesInput): Promise<TradePreview> {
-  return db.transaction(async tx => {
-    const account = await lockAccount(tx, actor, input.accountId, 'stock');
+  return withoutSaving(db, async tx => {
+    const account = await lockAccount(tx, actor, input, 'stock');
     const { mapping, columns, stocks, leftOut } = readFile(input);
     const steps = await plan(tx, account.id, stocks, input.extras);
     return {
       mapping,
       columns,
       leftOut,
-      stocks: steps.map(({ stock, isNew, units, problem }) => ({
+      stocks: steps.map(({ stock, existing, isNew, before, units, problem }) => ({
         key: stock.key,
         symbol: stock.symbol,
         isin: stock.isin,
         trades: stock.trades.length,
         newTrades: isNew,
+        isNew: !existing,
+        before,
         units,
         problem,
       })),
@@ -185,7 +197,7 @@ export async function importTrades(
   input: TradesInput & { mapping: TradeMapping; keys: string[] }
 ): Promise<{ id: string; stocks: number; trades: number }> {
   return db.transaction(async tx => {
-    const account = await lockAccount(tx, actor, input.accountId, 'stock');
+    const account = await lockAccount(tx, actor, input, 'stock');
     const { stocks } = readFile(input);
     const wanted = new Set(input.keys);
     const chosen = stocks.filter(item => wanted.has(item.key));
@@ -269,7 +281,7 @@ async function editableStock(tx: Transaction, actor: Actor, holdingId: string): 
     throw missing();
   });
   if (found.kind !== 'stock') throw new CoreError('invalid', 'Mutual funds are only changed by importing a CAS.');
-  await lockAccount(tx, actor, found.accountId, 'stock');
+  await lockAccount(tx, actor, { accountId: found.accountId }, 'stock');
   return found;
 }
 
@@ -277,7 +289,7 @@ async function editableStock(tx: Transaction, actor: Actor, holdingId: string): 
 export async function addHandEntry(
   db: Database,
   actor: Actor,
-  target: { holdingId: string } | { accountId: string; symbol: string },
+  target: { holdingId: string } | (InvestmentPlace & { symbol: string }),
   entry: HandEntry
 ): Promise<{ holdingId: string }> {
   return db.transaction(async tx => {
@@ -286,7 +298,7 @@ export async function addHandEntry(
     if ('holdingId' in target) {
       ({ id: holdingId, spaceId } = await editableStock(tx, actor, target.holdingId));
     } else {
-      const account = await lockAccount(tx, actor, target.accountId, 'stock');
+      const account = await lockAccount(tx, actor, target, 'stock');
       const stock = { symbol: cleanSymbol(target.symbol), isin: null };
       if (!stock.symbol) throw new CoreError('invalid', 'Enter the symbol of the stock.');
       const [existing] = await tx

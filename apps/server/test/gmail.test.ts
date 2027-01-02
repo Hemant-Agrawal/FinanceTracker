@@ -500,7 +500,7 @@ describe('a connected mailbox', () => {
       expect(await core.listMailedStatements(db, actor)).toEqual([]);
     });
 
-    it('imports by itself what only carries on, and holds the rest', async () => {
+    it('says what is odd in one, and never imports by itself', async () => {
       const { connect, receive, actor, spaceId } = await person('omar');
       await connect();
       const next = async (rows: string[], more: MailInput = {}) => {
@@ -516,11 +516,10 @@ describe('a connected mailbox', () => {
       const first = FUNDS([APR], '299.985');
       expect(await next(first)).toMatchObject({ status: 'held', doubts: ['account'] });
       await importCas(db, actor, SECRET, { accountId, rows: first, indexes: [0] });
-      expect(await next(FUNDS([APR, MAY], '591.233'))).toMatchObject({
-        status: 'imported',
-        doubts: [],
-        imports: [expect.any(String)],
-      });
+      const second = FUNDS([APR, MAY], '591.233');
+      expect(await next(second)).toEqual({ status: 'held', doubts: [], imports: [] });
+      expect(await holdings(actor)).toMatchObject([{ units: 2_999_850 }]);
+      await importCas(db, actor, SECRET, { accountId, rows: second, indexes: [0] });
       expect(await holdings(actor)).toMatchObject([{ units: 5_912_330 }]);
       // A line is missing, so the units do not add up.
       expect(await next(FUNDS([APR, MAY], '700.000'))).toMatchObject({ status: 'held', doubts: ['differs'] });
@@ -546,11 +545,10 @@ describe('a connected mailbox', () => {
       const october = DEMAT('31-Oct-2026', '50', '5,000.00');
       expect(await next(october)).toMatchObject({ status: 'held', doubts: ['account'] });
       await importDemat(db, actor, { accountId, rows: october, ending: '5678' });
-      expect(await next(DEMAT('30-Nov-2026', '60', '6,000.00'))).toMatchObject({
-        status: 'imported',
-        doubts: [],
-        imports: [expect.any(String)],
-      });
+      const november = DEMAT('30-Nov-2026', '60', '6,000.00');
+      expect(await next(november)).toEqual({ status: 'held', doubts: [], imports: [] });
+      expect(await holdings(actor)).toMatchObject([{ units: 500_000 }]);
+      await importDemat(db, actor, { accountId, rows: november, ending: '5678' });
       const more = ['INE000X01AC7 TRIAL TECHNOLOGIES 10.00 3 1,000.00 3,000.00', 'TRIALTECH.NSE LIMITED'];
       expect(await next(DEMAT('15-Dec-2026', '60', '6,000.00', more))).toMatchObject({
         status: 'held',

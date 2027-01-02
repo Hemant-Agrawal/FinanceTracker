@@ -10,7 +10,7 @@ import type {
   ScanPage,
   StatementMapping,
 } from '@richebutler/contract';
-import { ChevronRight, CircleCheck, FileUp, ReceiptText, Sparkles, TriangleAlert } from 'lucide-react';
+import { ChevronRight, CircleCheck, ReceiptText, Sparkles, TriangleAlert } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
@@ -23,11 +23,11 @@ import {
   useRunImport,
   useUndoImport,
   scanPicture,
-  type StatementFile,
 } from '@/data/api';
 import { useRememberPassword } from '@/data/statements';
 import { withPassword } from '@/lib/with-password';
 import { formatFullDay, formatTime, today } from '@/lib/date';
+import { parseMoney } from '@/lib/money';
 import { readPdf } from '@/lib/open-pdf';
 import { bytesOf, isPdf, openStatement, openTable, PasswordNeeded, STATEMENT_FILES } from '@/lib/open-table';
 import { readPassbook, type PassbookKind } from '@/lib/passbook';
@@ -43,12 +43,15 @@ import { toCsv } from '@/lib/spreadsheet';
 import { accountFor, passwordLabel, recognise, type Recognised, type StatementKind } from '@/lib/statement-kind';
 import { AiReading } from '@/pages/ai-reading';
 import { PasswordForm, PickFile } from '@/pages/file-parts';
+import { ImportSummary } from '@/pages/import-summary';
 import { KeepFile, OriginalButton } from '@/pages/kept-files';
+import { AskAccount, statementPlace, type StatementAccount } from '@/pages/statement-account';
 import { PassbookDialog } from '@/pages/passbook-dialog';
 import type { GivenPassbook } from '@/pages/passbook-fill';
 import { Amount } from '@/ui/amount';
+import { Skeleton } from '@/ui/skeleton';
 import { Button } from '@/ui/button';
-import { Problem, SelectField } from '@/ui/field';
+import { Field, Problem, SelectField } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { PillTabs } from '@/ui/pill-tabs';
 import { Section } from '@/ui/section';
@@ -61,8 +64,11 @@ const count = new Intl.NumberFormat('en-IN');
 export const rowsText = (number: number) =>
   number === 1 ? t('1 row') : t('{count} rows', { count: count.format(number) });
 
-interface OpenFile extends StatementFile {
+interface OpenFile {
   name: string;
+  text: string;
+  mapping?: StatementMapping;
+  into: StatementAccount;
   /** Days on which the balance printed in a PDF does not fit. */
   doubts: string[];
   /** The file itself, so it can also be read in the other way. */
@@ -76,7 +82,9 @@ interface OpenFile extends StatementFile {
 interface Picked {
   file: File;
   password: string;
-  accountId: string;
+  into: StatementAccount;
+  /** What the file says about itself, to name a new account after it. */
+  found?: Recognised;
 }
 
 /** Waits for the person to say which account it is for. */
@@ -127,13 +135,12 @@ export function ImportPage() {
   const [forAi, setForAi] = useState<Picked>();
 
   const editable = accounts.data?.filter(item => item.canEdit) ?? [];
-  const chosen = editable.length === 1 ? editable[0] : editable.find(item => item.id === accountId);
-  const aiAccount = editable.find(item => item.id === forAi?.accountId);
+  const chosen = editable.find(item => item.id === accountId);
 
   const look = (next: OpenFile) => {
     setFile(next);
     preview.mutate(
-      { accountId: next.accountId, text: next.text, mapping: next.mapping },
+      { ...statementPlace(next.into), text: next.text, mapping: next.mapping },
       { onSuccess: data => setSeen({ id: `${next.name}${performance.now()}`, data }) }
     );
   };
@@ -193,7 +200,7 @@ export function ImportPage() {
     }
     return true;
   };
-  const openFile = async (picked: File, typed = '', remember = false, into: Account | undefined = chosen) => {
+  const openFile = async (picked: File, typed = '', remember = false, into: StatementAccount | undefined = chosen) => {
     if (reading) return;
     setResult(undefined);
     setProblem(undefined);
@@ -201,14 +208,17 @@ export function ImportPage() {
     setReceipt(undefined);
     setPassbookSaved(false);
     if (isPicture(picked)) {
+      // A picture does not say whose it is before it is read.
+      into ??= editable.length === 1 ? editable[0] : undefined;
       if (!canScan && !reader) {
         return setProblem(t('This server cannot read pictures. An admin can add text recognition or AI for that.'));
       }
       if (!into) return setAsking({ file: picked, password: '' });
-      if (!canScan) return setForAi({ file: picked, password: '', accountId: into.id });
+      if (!canScan) return setForAi({ file: picked, password: '', into });
     }
     setReading(true);
     let [password, account] = [typed, into];
+    let found: Recognised | undefined;
     try {
       if (!isPicture(picked)) {
         // Upstox names its files, so nobody has to find the password of one that cannot be read anyway.
@@ -217,14 +227,14 @@ export function ImportPage() {
         const seen = await inspect(picked, typed, remember);
         password = seen.password;
         setLocked(undefined);
-        const found = recognise(seen.rows, picked.name);
+        found = recognise(seen.rows, picked.name);
         if (passOn(found.kind, picked, password, seen.rows)) return;
         account ??= accountFor(found, editable) ?? undefined;
         if (!account) return setAsking({ file: picked, password, found });
       }
       const opened = await open(picked, password, account!.kind === 'card');
-      const source = { file: picked, password, accountId: account!.id };
-      look({ accountId: account!.id, name: picked.name, source, ...opened });
+      const source = { file: picked, password, into: account!, found };
+      look({ into: account!, name: picked.name, source, ...opened });
     } catch (error) {
       if (error instanceof PasswordNeeded) {
         setLocked(picked);
@@ -234,7 +244,7 @@ export function ImportPage() {
         setLocked(undefined);
         if (error instanceof IsReceipt) setReceipt(error.receipt);
         else if (account && (isPicture(picked) || /\.pdf$/i.test(picked.name))) {
-          setFailed({ file: picked, password, accountId: account.id });
+          setFailed({ file: picked, password, into: account, found });
         }
       }
       setProblem((error as Error).message);
@@ -275,37 +285,24 @@ export function ImportPage() {
           onCancel={() => setPassbook(undefined)}
         />
       )}
-      {accounts.data && editable.length === 0 && (
-        <div className="rounded-card border border-line bg-surface">
-          <Message
-            icon={FileUp}
-            title={t('Add an account first')}
-            action={
-              <Link to="/accounts" className={LINK}>
-                {t('Go to Accounts')}
-              </Link>
-            }
-          >
-            {t('Every statement belongs to one account.')}
-          </Message>
-        </div>
-      )}
-      {aiAccount && forAi && reader && (
+      {forAi && reader && (
         <AiReading
-          {...forAi}
+          file={forAi.file}
+          password={forAi.password}
           reader={reader}
-          account={aiAccount}
+          account={forAi.into}
           onCancel={() => setForAi(undefined)}
           onRead={read => {
             setForAi(undefined);
             setSeen(undefined);
-            look({ accountId: aiAccount.id, name: forAi.file.name, source: forAi, ...read });
+            look({ into: forAi.into, name: forAi.file.name, source: forAi, ...read });
           }}
         />
       )}
       {asking && !forAi && (
         <AskAccount
-          asking={asking}
+          fileName={asking.file.name}
+          found={asking.found}
           accounts={editable}
           onChoose={account => {
             setAsking(undefined);
@@ -314,23 +311,25 @@ export function ImportPage() {
           onCancel={() => setAsking(undefined)}
         />
       )}
-      {editable.length > 0 && !file && !forAi && !asking && (
+      {accounts.data && !file && !forAi && !asking && (
         <Section title={t('Choose the file')}>
           <div className="flex flex-col items-start gap-4 px-4 py-4">
-            <div className="w-full max-w-96">
-              <SelectField
-                label={t('Account')}
-                value={chosen?.id ?? ''}
-                onChange={event => setAccountId(event.target.value)}
-              >
-                {editable.length > 1 && <option value="">{t('Find it from the file')}</option>}
-                {editable.map(item => (
-                  <option key={item.id} value={item.id}>
-                    {item.name} ({spaceTitle(item.spaceName)})
-                  </option>
-                ))}
-              </SelectField>
-            </div>
+            {editable.length > 0 && (
+              <div className="w-full max-w-96">
+                <SelectField
+                  label={t('Account')}
+                  value={chosen?.id ?? ''}
+                  onChange={event => setAccountId(event.target.value)}
+                >
+                  <option value="">{t('Find it from the file')}</option>
+                  {editable.map(item => (
+                    <option key={item.id} value={item.id}>
+                      {item.name} ({spaceTitle(item.spaceName)})
+                    </option>
+                  ))}
+                </SelectField>
+              </div>
+            )}
             {locked ? (
               <PasswordForm
                 name={locked.name}
@@ -397,19 +396,17 @@ export function ImportPage() {
             <p className="min-w-0 truncate">
               {rich('{strong} into {strong2}', {
                 strong: <strong>{file.name}</strong>,
-                strong2: <strong>{editable.find(item => item.id === file.accountId)?.name}</strong>,
+                strong2: <strong>{file.into.name}</strong>,
               })}
             </p>
-            {editable.length > 1 && (
-              <Button
-                onClick={() => {
-                  setAsking({ file: file.source.file, password: file.source.password });
-                  close();
-                }}
-              >
-                {t('Another account')}
-              </Button>
-            )}
+            <Button
+              onClick={() => {
+                setAsking({ file: file.source.file, password: file.source.password, found: file.source.found });
+                close();
+              }}
+            >
+              {t('Another account')}
+            </Button>
             <Button onClick={close}>{t('Choose another file')}</Button>
           </div>
           {file.byAi ? (
@@ -458,9 +455,7 @@ export function ImportPage() {
             )
           )}
           <Problem error={preview.error} />
-          {preview.isPending && !seen && (
-            <div aria-busy="true" aria-label={t('Reading the file')} className="skeleton h-60 rounded-card" />
-          )}
+          {preview.isPending && !seen && <Skeleton label={t('Reading the file')} count={5} />}
           {seen && (
             <>
               <Columns
@@ -474,7 +469,7 @@ export function ImportPage() {
                 key={seen.id}
                 file={file}
                 busy={preview.isPending || preview.isError}
-                account={editable.find(item => item.id === file.accountId)!}
+                account={file.into}
                 accounts={editable}
                 preview={seen.data}
                 onDone={done => {
@@ -501,59 +496,6 @@ export function ImportPage() {
       )}
       {!file && !forAi && <PastImports />}
     </div>
-  );
-}
-
-interface AskAccountProps {
-  asking: Asking;
-  accounts: Account[];
-  onChoose: (account: Account) => void;
-  onCancel: () => void;
-}
-
-function AskAccount({ asking: { file, found }, accounts, onChoose, onCancel }: AskAccountProps) {
-  const [id, setId] = useState('');
-  const what = found?.bank && [found.bank, ...found.endings.slice(0, 1)].join(' ');
-  return (
-    <Section title={t('Which account is it for?')}>
-      <form
-        className="flex flex-col items-start gap-4 px-4 py-4"
-        onSubmit={event => {
-          event.preventDefault();
-          const account = accounts.find(item => item.id === id);
-          if (account) onChoose(account);
-        }}
-      >
-        <p className="max-w-prose wrap-anywhere">
-          <strong>{file.name}</strong>
-          {what && `: ${found.isCard ? t('looks like a card, {what}.', { what }) : t('looks like {what}.', { what })}`}
-        </p>
-        <div className="w-full max-w-96">
-          <SelectField label={t('Account')} value={id} required onChange={event => setId(event.target.value)}>
-            <option value="">{t('Choose an account')}</option>
-            {accounts.map(item => (
-              <option key={item.id} value={item.id}>
-                {item.name} ({spaceTitle(item.spaceName)})
-              </option>
-            ))}
-          </SelectField>
-        </div>
-        <p className="text-small text-muted">
-          {t(
-            'To have it found next time, put the name of the bank into the name of the account, or add its last digits on the page of the account.'
-          )}{' '}
-          <Link to="/accounts" className={LINK}>
-            {t('Go to Accounts')}
-          </Link>
-        </p>
-        <div className="flex gap-2">
-          <Button look="main" type="submit">
-            {t('Continue')}
-          </Button>
-          <Button onClick={onCancel}>{t('Cancel')}</Button>
-        </div>
-      </form>
-    </Section>
   );
 }
 
@@ -799,7 +741,7 @@ interface ReviewProps {
   file: OpenFile;
   /** True while changed columns are being read, so an outdated list is not imported. */
   busy: boolean;
-  account: Account;
+  account: StatementAccount;
   accounts: Account[];
   preview: ImportPreview;
   onDone: (result: ImportResult) => void;
@@ -812,6 +754,7 @@ function Review({ file, busy, account, accounts, preview, onDone }: ReviewProps)
   const [shown, setShown] = useState(SHOWN);
   const [isKeeping, setKeeping] = useState(false);
   const [keepBalance, setKeepBalance] = useState(true);
+  const [endText, setEndText] = useState('');
   const [choices, setChoices] = useState(
     () =>
       new Map<number, Choice>(
@@ -858,10 +801,19 @@ function Review({ file, busy, account, accounts, preview, onDone }: ReviewProps)
     setChoices(next);
   };
 
+  const isNew = account.id === null;
+  const isCard = account.kind === 'card';
+  // The printed balance is taken by itself. Without one, someone can type it, and for a card that is what they owe.
+  const asksEnd = isNew && !preview.check;
+  const typedEnd = asksEnd && endText.trim() ? parseMoney(endText) : undefined;
+  const end = typedEnd ? (isCard ? -typedEnd : typedEnd) : (typedEnd ?? undefined);
+  const place = statementPlace(account);
+
   const submit = () =>
     run.mutate(
       {
-        accountId: file.accountId,
+        ...place,
+        ...(place.newAccount && { newAccount: { ...place.newAccount, balance: end } }),
         text: file.text,
         mapping: preview.mapping,
         fileName: file.name,
@@ -892,8 +844,25 @@ function Review({ file, busy, account, accounts, preview, onDone }: ReviewProps)
   }
 
   const isAllIncluded = included.length === open.length;
+  const now = account.foreign?.amount ?? account.balance;
+  // With the balance kept, older rows are already part of it.
+  const newEnd = preview.check?.bank ?? end ?? added.reduce((sum, row) => sum + row.amount, 0);
+  const lastDay = formatFullDay(
+    preview.rows
+      .map(row => row.date)
+      .toSorted()
+      .at(-1)!
+  );
+  const moved = added.reduce((sum, row) => sum + (keepBalance && row.beforeBalance ? 0 : row.amount), 0);
   return (
     <>
+      <ImportSummary
+        counts={[
+          { label: t('New'), count: added.length },
+          { label: t('Already here'), count: imported + included.length - added.length },
+          { label: t('Left out'), count: preview.leftOut + open.length - included.length },
+        ]}
+      />
       <div className="rounded-card border border-line bg-surface">
         <p className="px-4 py-3">
           <strong>{rich('{rowsText} to check.', { rowsText: rowsText(open.length) })}</strong>{' '}
@@ -907,7 +876,50 @@ function Review({ file, busy, account, accounts, preview, onDone }: ReviewProps)
               })}
           </span>
         </p>
-        {older.length > 0 && (
+        {isNew && (
+          <div className="flex flex-col gap-3 border-t border-line px-4 py-3">
+            <p>
+              {rich('This import also makes a new account, {name}. Its balance will be {amount}.', {
+                name: <strong>{account.name}</strong>,
+                amount: <Amount value={newEnd} format="total" className="font-semibold" />,
+              })}{' '}
+              {preview.check &&
+                t('That is the balance on the statement, on {date}.', { date: formatFullDay(preview.check.date) })}
+            </p>
+            {asksEnd && (
+              <div className="w-full max-w-96">
+                <Field
+                  label={
+                    isCard
+                      ? t('Owed on {date}, if you know it', { date: lastDay })
+                      : t('Balance on {date}, if you know it', { date: lastDay })
+                  }
+                  hint={t(
+                    'The statement does not print it. Without it, the account starts at zero before the first row.'
+                  )}
+                  money
+                  value={endText}
+                  onChange={event => setEndText(event.target.value)}
+                />
+                {typedEnd === null && (
+                  <Problem error={t('Enter the balance as a number, such as 25,000 or 1,250.50.')} />
+                )}
+              </div>
+            )}
+          </div>
+        )}
+        {!isNew && added.length > 0 && (
+          <p className="border-t border-line px-4 py-3">
+            {rich('Balance of {name}: {before} now, {after} after the import.', {
+              name: account.name,
+              before: <Amount value={now} foreign={foreignOf(now)} format="total" className="font-semibold" />,
+              after: (
+                <Amount value={now + moved} foreign={foreignOf(now + moved)} format="total" className="font-semibold" />
+              ),
+            })}
+          </p>
+        )}
+        {!isNew && older.length > 0 && (
           <div className="border-t border-line">
             <SwitchRow
               label={t('Keep the balance as it is')}
@@ -926,7 +938,7 @@ function Review({ file, busy, account, accounts, preview, onDone }: ReviewProps)
           </div>
         )}
         {/* A statement that ends before the balance was entered says nothing about that balance. */}
-        {preview.check && preview.check.date >= preview.balanceDate && (
+        {!isNew && preview.check && preview.check.date >= preview.balanceDate && (
           <BalanceCheck check={preview.check} foreignOf={foreignOf} added={added} keepBalance={keepBalance} />
         )}
       </div>
@@ -937,7 +949,7 @@ function Review({ file, busy, account, accounts, preview, onDone }: ReviewProps)
           </p>
           {/* Such as one from the time when originals were not kept. */}
           {isKeeping ? (
-            <KeepFile file={file.source.file} link={{ account: file.accountId }} />
+            <KeepFile file={file.source.file} link={{ account: account.id! }} />
           ) : (
             <Button onClick={() => setKeeping(true)}>{t('Keep the original file')}</Button>
           )}
@@ -1000,7 +1012,11 @@ function Review({ file, busy, account, accounts, preview, onDone }: ReviewProps)
       )}
       {open.length > 0 && (
         <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 border-t border-line bg-page px-4 py-3">
-          <Button look="main" disabled={run.isPending || busy || included.length === 0} onClick={submit}>
+          <Button
+            look="main"
+            disabled={run.isPending || busy || included.length === 0 || typedEnd === null}
+            onClick={submit}
+          >
             {run.isPending ? t('Importing') : t('Import {rowsText}', { rowsText: rowsText(included.length) })}
           </Button>
           <Problem error={run.error} />

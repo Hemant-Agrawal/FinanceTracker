@@ -422,6 +422,24 @@ export interface ImportRow {
   beforeBalance: boolean;
 }
 
+/** A bank account or card that an import makes, for a statement of one that is not in the app yet. */
+export interface NewStatementAccount {
+  spaceId: string;
+  name: string;
+  kind: 'bank' | 'card';
+  /**
+   * What is on it after the last row, negative for money owed. Left out to take the balance that the statement prints.
+   * Without that one either, it starts at zero before the first row.
+   */
+  balance?: Paise;
+}
+
+/** Exactly one of them: an account that is there, or a new one. */
+export interface StatementPlace {
+  accountId?: string;
+  newAccount?: NewStatementAccount;
+}
+
 export interface ImportPreview {
   columns: string[];
   mapping: StatementMapping;
@@ -523,6 +541,10 @@ export interface WalletCheck {
     decimals: number;
     like: { date: Day; description: string };
   }[];
+  /** How many of the added ones go into each account of the file. Moved money counts in both. */
+  accounts?: { key: string; added: number }[];
+  /** Categories that would be made. */
+  newCategories?: string[];
 }
 
 /** Where files can be sent to be read by AI, once an admin set that up. */
@@ -725,6 +747,13 @@ export interface LoanStep {
 
 export type HoldingKind = 'fund' | 'stock';
 
+/** Where funds or stocks go. Nobody has to add an account first: a new one is made together with what goes into it. */
+export interface InvestmentPlace {
+  accountId?: string;
+  /** Instead of `accountId`. A number is added to the name when the space already has one like it. */
+  newAccount?: { spaceId: string; name: string; holder: string | null };
+}
+
 export interface Holding {
   id: string;
   kind: HoldingKind;
@@ -735,6 +764,10 @@ export interface Holding {
   account: string;
   holder: string | null;
   name: string;
+  /** The fund house, told from the name. Empty for stocks, and when it is not known. */
+  provider: string | null;
+  /** The broker that this person connected for the account. Empty without one. */
+  broker: Broker | null;
   /** Empty for a stock whose ISIN is not known. */
   isin: string;
   /** Empty for stocks. Last digits only. The full folio number is not stored. */
@@ -751,8 +784,24 @@ export interface Holding {
   statementTo: Day;
 }
 
+/** Everything of one kind together, such as all funds or all gold. */
+export interface InvestmentCategory {
+  /** Never a loan or a split. */
+  kind: AccountHolds;
+  /** How many are held now. */
+  count: number;
+  value: Paise;
+  /** Empty when the cost of at least one is not known. */
+  invested: Paise | null;
+  gain: Paise | null;
+  /** Yearly return in percent (XIRR). Empty when the days of payment are not known for all, or for less than 90 days. */
+  yearlyReturn: number | null;
+}
+
 export interface Portfolio {
   holdings: Holding[];
+  /** Funds, stocks and what is typed in by hand, the largest first. */
+  categories: InvestmentCategory[];
   /** Everything, with what is typed in by hand. */
   value: Paise;
   /** Empty when at least one holding has no complete history. */
@@ -800,6 +849,11 @@ export interface Asset {
   moved: Paise;
   invested: Paise | null;
   gain: Paise | null;
+  /**
+   * Yearly return in percent (XIRR) until the last typed value. Empty for a loan, and when the first value was not what
+   * was paid on that day.
+   */
+  yearlyReturn: number | null;
   maturesOn: Day | null;
   maturityValue: Paise | null;
   closedOn: Day | null;
@@ -1351,6 +1405,10 @@ export interface CasScheme {
   price: Price | null;
   value: Paise | null;
   newEntries: number;
+  /** Held here now. Empty for a fund that is not here yet, and not sent by servers up to 0.3.11. */
+  before?: Units | null;
+  /** Held here after the import. An older statement does not take away what was bought later. */
+  after?: Units;
   /** Why it cannot be imported. */
   problem: string | null;
 }
@@ -1405,6 +1463,10 @@ export interface TradePreview {
     isin: string | null;
     trades: number;
     newTrades: number;
+    /** Not here yet. This and `before` are not sent by servers up to 0.3.11. */
+    isNew?: boolean;
+    /** Shares held now. Empty for a stock that is not here yet. */
+    before?: Units | null;
     /** Shares held after the import. */
     units: Units;
     problem: string | null;

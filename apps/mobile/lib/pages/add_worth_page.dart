@@ -1,29 +1,25 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/pages/asset_forms.dart';
-import 'package:richebutler/pages/brokers_page.dart';
-import 'package:richebutler/pages/investment_files_page.dart';
 import 'package:richebutler/pages/stock_forms.dart';
-import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/wealth_look.dart';
 import 'package:richebutler/widgets/form_page.dart';
+import 'package:richebutler/widgets/motion.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler_api/api.dart' show AssetKind;
 
 /// Asks what it is first, and then only what fits that.
-class AddWorthPage extends ConsumerWidget {
+class AddWorthPage extends StatelessWidget {
   const AddWorthPage({this.isLoan = false, super.key});
 
-  /// Loans come first then, and stocks are left out.
+  /// Only loans then, and otherwise only what someone owns.
   final bool isLoan;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final texts = Texts.of(context);
-    final features = ref.watch(signedInProvider).me.features;
     Widget row(IconData icon, int tint, String label, Widget form, [String? about]) => ListTile(
       leading: IconTile(icon: icon, tint: tint),
       title: Text(label, style: context.styles.titleSmall),
@@ -46,32 +42,28 @@ class AddWorthPage extends ConsumerWidget {
           ),
       ],
     );
-    final loans = group(texts.groupOwe, loanKinds);
-    final groups = [
-      if (isLoan)
-        loans
-      else
-        Section(
-          title: texts.worthStocks,
-          children: [
-            row(LucideIcons.chartCandlestick, 3, texts.addStockByHand, const NewStockForm(), texts.kindStocks),
-            row(LucideIcons.fileUp, 0, texts.importInvestments, const InvestmentFilesPage(), texts.fromFiles),
-            if (features['brokers'] ?? false)
-              row(LucideIcons.plug, 1, texts.connectBroker, const BrokersPage(), texts.fromTheBroker),
-          ],
-        ),
-      for (final (title, kinds) in ownedKinds(texts)) group(title, kinds),
-      if (!isLoan) loans,
-    ];
+    final groups = isLoan
+        ? [group(texts.groupOwe, loanKinds)]
+        : [
+            Section(
+              title: texts.worthStocks,
+              children: [
+                row(LucideIcons.chartCandlestick, 3, texts.addStockByHand, const NewStockForm(), texts.fundsFromCas),
+              ],
+            ),
+            for (final (title, kinds) in ownedKinds(texts)) group(title, kinds),
+          ];
     return Scaffold(
       appBar: AppBar(leading: const CloseButton(), title: BarTitle(texts.whatToAdd)),
       body: SafeArea(
         top: false,
-        child: ListView.separated(
-          padding: const EdgeInsets.all(Sizes.side),
-          itemCount: groups.length,
-          separatorBuilder: (_, _) => const SizedBox(height: Sizes.gap),
-          itemBuilder: (_, index) => groups[index],
+        child: Cascade(
+          child: ListView.separated(
+            padding: const EdgeInsets.all(Sizes.side),
+            itemCount: groups.length,
+            separatorBuilder: (_, _) => const SizedBox(height: Sizes.gap),
+            itemBuilder: (_, index) => Arriving(index: index, child: groups[index]),
+          ),
         ),
       ),
     );

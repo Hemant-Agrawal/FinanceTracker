@@ -6,6 +6,7 @@ import { daysBetween, endOfMonth, formatMonth, today } from '@/lib/date';
 import { parseMoney } from '@/lib/money';
 import { NotFoundPage } from '@/pages/not-found';
 import { Amount } from '@/ui/amount';
+import { Skeleton } from '@/ui/skeleton';
 import { Button } from '@/ui/button';
 import { CategoryIcon } from '@/ui/category-icon';
 import { Chip } from '@/ui/chip';
@@ -51,7 +52,7 @@ export function BudgetsPage() {
         )}
       </div>
       <Problem error={error} />
-      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
+      {!data && !error && <Skeleton look="cards" />}
       {data?.length === 0 && (
         <div className="rounded-card border border-line bg-surface">
           <Message icon={Gauge} title={t('Decide where your money goes')}>

@@ -1,5 +1,5 @@
 import type { Asset, Bill, Holding, TaxKind } from '@richebutler/contract';
-import { ArrowLeft, CalendarClock, Plus } from 'lucide-react';
+import { CalendarClock, Plus } from 'lucide-react';
 import { useDeferredValue, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAccounts, useAssets, useBills, useCurrentUser, useHoldingTax, usePeopleOf, usePortfolio } from '@/data/api';
@@ -15,12 +15,14 @@ import { BankDetails } from '@/pages/bank-details';
 import { HistoryButton } from '@/pages/history-button';
 import { DueText } from '@/pages/bill-parts';
 import { BillForm } from '@/pages/bills';
+import { BROKERS } from '@/pages/brokers';
 import { HoldingHistory, price, UnitCount } from '@/pages/holding-parts';
 import { HOLDING_KINDS, namedInvestments } from '@/pages/investments';
 import { useWorthChart } from '@/pages/worth-chart';
 import { NotFoundPage } from '@/pages/not-found';
 import { Fact, FACTS } from '@/pages/wealth-overview';
 import { AccountLink } from '@/ui/account-link';
+import { Skeleton } from '@/ui/skeleton';
 import { Amount, formatRate, Gain, RollingAmount } from '@/ui/amount';
 import { AvatarStack } from '@/ui/avatar';
 import { Button } from '@/ui/button';
@@ -31,6 +33,7 @@ import { IconTile } from '@/ui/icon-tile';
 import { LineChart } from '@/ui/line-chart';
 import { Split } from '@/ui/page';
 import { Section } from '@/ui/section';
+import { Here } from '@/layout/trail';
 
 /** One fund, stock, deposit or anything else: what it is worth, what comes next, and what it could mean. */
 export function InvestmentPage() {
@@ -43,20 +46,13 @@ export function InvestmentPage() {
   if (!isReady) {
     const error = portfolio.error ?? assets.error;
     if (error) return <Problem error={error} />;
-    return <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />;
+    return <Skeleton look="page" />;
   }
   const holding = portfolio.data!.holdings.find(item => item.id === id);
   if (holding) return <HoldingPage key={holding.id} item={holding} />;
   const asset = assets.data!.find(item => item.accountId === id);
   return asset ? <AssetPage key={asset.accountId} item={asset} /> : <NotFoundPage />;
 }
-
-const Back = () => (
-  <Link to="/investments" className="inline-flex min-h-7 items-center gap-1 self-start text-muted hover:text-ink">
-    <ArrowLeft size={14} aria-hidden="true" />
-    {t('Investments')}
-  </Link>
-);
 
 interface HeadProps {
   look: { label: string; icon: Parameters<typeof IconTile>[0]['icon']; tint: number };
@@ -109,7 +105,7 @@ function HoldingPage({ item }: { item: Holding }) {
   const isHeld = item.units > 0;
   return (
     <div className="page-wide flex flex-col gap-4 pb-4">
-      <Back />
+      <Here>{item.name}</Here>
       <Split
         side={
           <>
@@ -130,6 +126,8 @@ function HoldingPage({ item }: { item: Holding }) {
                 <Fact label={t('Price, {date}', { date: formatFullDay(item.priceDate) })}>
                   ₹{price.format(item.price / 10_000)}
                 </Fact>
+                {item.provider && <Fact label={t('Provider')}>{item.provider}</Fact>}
+                {item.broker && <Fact label={t('Broker')}>{BROKERS[item.broker].name}</Fact>}
                 {item.isin && <Fact label="ISIN">{item.isin}</Fact>}
                 {item.folio && <Fact label={t('Folio')}>•••• {item.folio}</Fact>}
               </dl>
@@ -162,7 +160,7 @@ function AssetPage({ item }: { item: Asset }) {
   const chart = useWorthChart({ account: item.accountId });
   return (
     <div className="page-wide flex flex-col gap-4 pb-4">
-      <Back />
+      <Here>{item.name}</Here>
       <Split
         side={
           <>
@@ -178,6 +176,7 @@ function AssetPage({ item }: { item: Asset }) {
                     <Amount value={item.invested} />
                   </Fact>
                 )}
+                {item.yearlyReturn !== null && <Fact label={t('A year (XIRR)')}>{formatRate(item.yearlyReturn)}</Fact>}
                 {item.rate !== null && <Fact label={t('Interest a year')}>{item.rate / 100}%</Fact>}
                 {item.provider && <Fact label={t('With')}>{item.provider}</Fact>}
                 {item.maturesOn && <Fact label={t('Matures on')}>{formatFullDay(item.maturesOn)}</Fact>}

@@ -47,7 +47,7 @@ import { Button, LINK_BUTTON } from '@/ui/button';
 import { EntryIcon, EntryIconHint } from '@/ui/entry-icon';
 import { CategoryIcon } from '@/ui/category-icon';
 import { DataTable, type Column } from '@/ui/data-table';
-import { Dialog } from '@/ui/dialog';
+import { Dialog, useLastOpened } from '@/ui/dialog';
 import { Problem } from '@/ui/field';
 import { Hint } from '@/ui/hint';
 import { Message } from '@/ui/message';
@@ -446,9 +446,10 @@ interface DetailsDrawerProps {
   onDeleted: (row: Transaction) => void;
 }
 
-function DetailsDrawer({ row, onClose, onOpen, onRepeat, onEdit, onDeleted }: DetailsDrawerProps) {
+function DetailsDrawer({ row: opened, onClose, onOpen, onRepeat, onEdit, onDeleted }: DetailsDrawerProps) {
   const remove = useDeleteTransaction();
   const { spaces } = useCurrentUser();
+  const row = useLastOpened(opened);
   if (!row) return null;
   const link = (id: string, name: string) => (
     <AccountLink id={id} className="[&:is(a)]:text-accent">
@@ -469,7 +470,7 @@ function DetailsDrawer({ row, onClose, onOpen, onRepeat, onEdit, onDeleted }: De
     ...(row.bankText ? [[t('Bank wrote'), row.bankText] as [string, ReactNode]] : []),
   ];
   return (
-    <Dialog title={fixedName(row.description)} open onOpenChange={onClose} side>
+    <Dialog title={fixedName(row.description)} open={opened !== undefined} onOpenChange={onClose} side>
       <p className="text-title font-semibold">
         <TransactionAmount row={row} />
       </p>

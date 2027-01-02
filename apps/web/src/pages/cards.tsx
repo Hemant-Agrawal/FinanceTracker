@@ -1,7 +1,6 @@
 import type { VaultItem } from '@richebutler/contract';
-import { ArrowLeft, ContactRound, Landmark, LockKeyhole, Plus } from 'lucide-react';
+import { ContactRound, Landmark, LockKeyhole, Plus } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
 import { useAccounts, useCurrentUser, useRewards, useVault } from '@/data/api';
 import { NotFoundPage } from '@/pages/not-found';
 import { CardPicker } from '@/pages/rewards';
@@ -13,6 +12,7 @@ import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Split } from '@/ui/page';
 import { Section } from '@/ui/section';
+import { Skeleton } from '@/ui/skeleton';
 import { t } from '@/lib/i18n';
 
 /** All cards at once: which one to use now, and their saved details. Everything else is on the page of each card. */
@@ -22,10 +22,6 @@ export function CardsPage() {
   if (!features.vault && !features.rewards) return <NotFoundPage />;
   return (
     <div className="page-wide flex flex-col gap-4 pb-4">
-      <Link to="/accounts" className="inline-flex min-h-7 items-center gap-1 self-start text-muted hover:text-ink">
-        <ArrowLeft size={14} aria-hidden="true" />
-        {t('Accounts')}
-      </Link>
       <div className="flex min-h-(--control-h) flex-wrap items-center justify-between gap-3">
         <h1 className="text-title font-bold">{t('Cards')}</h1>
         {features.vault && (
@@ -100,7 +96,7 @@ function Details() {
         </p>
       </div>
       <Problem error={error ?? accounts.error} />
-      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
+      {!data && !error && <Skeleton look="cards" />}
       {data && mine.length === 0 && (
         <div className="rounded-card border border-line bg-surface">
           <Message icon={ContactRound} title={t('Never search for a card number again')}>

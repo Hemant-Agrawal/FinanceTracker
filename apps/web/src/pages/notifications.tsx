@@ -17,6 +17,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { useNotifications, useReadAll, useSetRead, useUnreadCount } from '@/data/api';
 import { formatTime } from '@/lib/date';
 import { Button } from '@/ui/button';
+import { Skeleton } from '@/ui/skeleton';
 import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { PillTabs } from '@/ui/pill-tabs';
@@ -67,7 +68,7 @@ function Feed({ unreadOnly }: { unreadOnly: boolean }) {
   const [pages, setPages] = useState(1);
   const { data, error, isPlaceholderData } = useNotifications(unreadOnly, pages);
   if (error) return <Problem error={error} />;
-  if (!data) return <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />;
+  if (!data) return <Skeleton count={6} />;
   return (
     <div className="rounded-card border border-line bg-surface">
       {data.total === 0 &&

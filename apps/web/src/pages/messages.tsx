@@ -14,6 +14,7 @@ import { Field, Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Section } from '@/ui/section';
 import { rich, t } from '@/lib/i18n';
+import { Skeleton } from '@/ui/skeleton';
 
 /** Phones that pass on the text messages banks send for each payment. */
 export function MessagesPage() {
@@ -53,6 +54,7 @@ export function MessagesPage() {
       >
         <Problem error={keys.error} />
         <Section title={t('Phones')}>
+          {keys.isPending && <Skeleton inset count={2} />}
           {keys.data?.length === 0 && (
             <Message icon={MessageSquareText} title={t('No phone yet')}>
               {t('Add your phone, then follow the steps for iPhone or Android. It takes about five minutes.')}

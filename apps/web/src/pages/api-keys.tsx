@@ -14,6 +14,7 @@ import { Field, Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Section } from '@/ui/section';
 import { rich, t } from '@/lib/i18n';
+import { Skeleton } from '@/ui/skeleton';
 
 const ACCESS: Record<ApiAccess, string> = { read: t('Only read'), write: t('Read, and change transactions') };
 
@@ -55,6 +56,7 @@ export function ApiKeysPage() {
       >
         <Problem error={keys.error} />
         <Section title={t('Keys')}>
+          {keys.isPending && <Skeleton inset count={2} />}
           {keys.data?.length === 0 && (
             <Message icon={KeyRound} title={t('No key yet')}>
               {t('Make one for each program, so you can remove a single one later.')}

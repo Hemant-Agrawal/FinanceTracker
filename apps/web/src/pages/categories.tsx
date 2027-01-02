@@ -12,6 +12,7 @@ import { Problem } from '@/ui/field';
 import { PillTabs } from '@/ui/pill-tabs';
 import { Section } from '@/ui/section';
 import { TagsSection } from '@/pages/tags-section';
+import { Skeleton } from '@/ui/skeleton';
 import { t } from '@/lib/i18n';
 import { categoryTitle, categoryName } from '@/lib/wording';
 
@@ -68,7 +69,7 @@ function SpaceCategories({ space, kind }: { space: Space; kind: Kind }) {
           <Problem error={error} />
         </div>
       )}
-      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton m-4 h-60" />}
+      {!data && !error && <Skeleton inset count={8} />}
       {sorted.map(item => (
         <button
           key={item.id}
