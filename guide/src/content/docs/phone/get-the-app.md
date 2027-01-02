@@ -5,7 +5,7 @@ description: 'Install RicheButler on an Android phone, and what to do on an iPho
 
 RicheButler has an app of its own for phones. It has nearly everything the website has. Only in the browser are the settings of the server, adding a passkey, printing the family handover, moving the charts of a dashboard, and writing down expenses without a connection.
 
-It only talks to your own server, which needs version 0.3.10 or newer. Connecting a broker, and a second address for your home network, need 0.3.11. Your phone has to reach that server, see [HTTPS and a domain](../../server/https/).
+It only talks to your own server, which needs version 0.3.12 or newer. Your phone has to reach that server, see [HTTPS and a domain](../../server/https/).
 
 ## Android
 
