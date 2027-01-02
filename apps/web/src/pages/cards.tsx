@@ -1,7 +1,6 @@
 import type { VaultItem } from '@richebutler/contract';
-import { ArrowLeft, ContactRound, Landmark, LockKeyhole, Plus } from 'lucide-react';
+import { ContactRound, Landmark, LockKeyhole, Plus } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
 import { useAccounts, useCurrentUser, useRewards, useVault } from '@/data/api';
 import { NotFoundPage } from '@/pages/not-found';
 import { CardPicker } from '@/pages/rewards';
@@ -23,10 +22,6 @@ export function CardsPage() {
   if (!features.vault && !features.rewards) return <NotFoundPage />;
   return (
     <div className="page-wide flex flex-col gap-4 pb-4">
-      <Link to="/accounts" className="inline-flex min-h-7 items-center gap-1 self-start text-muted hover:text-ink">
-        <ArrowLeft size={14} aria-hidden="true" />
-        {t('Accounts')}
-      </Link>
       <div className="flex min-h-(--control-h) flex-wrap items-center justify-between gap-3">
         <h1 className="text-title font-bold">{t('Cards')}</h1>
         {features.vault && (

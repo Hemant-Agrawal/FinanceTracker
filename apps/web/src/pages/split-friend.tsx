@@ -1,5 +1,5 @@
 import type { Friend, FriendEntry } from '@richebutler/contract';
-import { ArrowLeft, HandCoins, Plus, Receipt } from 'lucide-react';
+import { HandCoins, Plus, Receipt } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useBetween, useCurrentUser, useFriends, useGroup, useGroups } from '@/data/api';
@@ -22,6 +22,7 @@ import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Split } from '@/ui/page';
 import { Section } from '@/ui/section';
+import { Here } from '@/layout/trail';
 
 const PER_PAGE = 25;
 
@@ -55,13 +56,7 @@ function OneFriend({ friend }: { friend: Friend }) {
   const isOpen = friend.groups.some(group => group.balance !== 0);
   return (
     <div className="page-wide flex flex-col gap-4 pb-4">
-      <Link
-        to="/splitting?show=friends"
-        className="inline-flex min-h-7 items-center gap-1 self-start text-muted hover:text-ink"
-      >
-        <ArrowLeft size={14} aria-hidden="true" />
-        {t('Friends')}
-      </Link>
+      <Here>{name}</Here>
       <Split
         side={
           <>

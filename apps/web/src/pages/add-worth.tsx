@@ -176,11 +176,11 @@ function KindButton({ icon, tint, label, onClick }: KindButtonProps) {
 function AddStock({ onDone, onBack }: { onDone: () => void; onBack: () => void }) {
   const places = usePlaces('stock', t('Stocks|account'));
   const { place, choose } = useChosenPlace(places);
-  if (!places || !place) return <Skeleton />;
+  if (!places) return <Skeleton />;
   return (
     <div className="flex flex-col gap-5">
       <PlaceField label={t('Investment account')} places={places} place={place} onChoose={choose} />
-      <NewStockForm place={placeOf(place)} onDone={onDone} onBack={onBack} />
+      <NewStockForm place={place && placeOf(place)} onDone={onDone} onBack={onBack} />
     </div>
   );
 }

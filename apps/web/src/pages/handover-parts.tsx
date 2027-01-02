@@ -1,5 +1,5 @@
 import type { HandoverContent, HandoverItem } from '@richebutler/contract';
-import { ArrowLeft, HeartHandshake, Printer } from 'lucide-react';
+import { HeartHandshake, Printer } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useAnswerHandover, useHandover } from '@/data/api';
 import { formatFullDay, toDay } from '@/lib/date';
@@ -9,6 +9,7 @@ import { Amount } from '@/ui/amount';
 import { Button } from '@/ui/button';
 import { Problem } from '@/ui/field';
 import { Section } from '@/ui/section';
+import { Here } from '@/layout/trail';
 
 export const dayOf = (moment: string) => formatFullDay(toDay(new Date(moment)));
 
@@ -67,11 +68,8 @@ export function Reader({ data, note, onBack }: ReaderProps) {
   const debts = data.items.filter(item => (item.amount ?? 0) < 0);
   return (
     <div className="page-wide flex flex-col gap-4 pb-4">
-      <div className="no-print flex flex-wrap items-center justify-between gap-2">
-        <Button look="quiet" className="-ml-2" onClick={onBack}>
-          <ArrowLeft size={16} />
-          {t('Back')}
-        </Button>
+      <Here onBack={onBack}>{t('Handover of {name}', { name: data.ownerName })}</Here>
+      <div className="no-print flex justify-end">
         <Button onClick={() => window.print()}>
           <Printer size={16} />
           {t('Print')}

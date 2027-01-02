@@ -1,9 +1,9 @@
 import { Split } from '@/ui/page';
 import { Skeleton } from '@/ui/skeleton';
 import type { Debt, SharedEntry, SplitGroupDetail, SplitPerson } from '@richebutler/contract';
-import { ArrowLeft, CircleHelp, HandCoins, Plus, Receipt } from 'lucide-react';
+import { CircleHelp, HandCoins, Plus, Receipt } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import {
   useAddPerson,
   useChangeMember,
@@ -38,6 +38,7 @@ import { Field, Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { rich, t } from '@/lib/i18n';
 import { categoryTitle } from '@/lib/wording';
+import { Here } from '@/layout/trail';
 
 const PER_PAGE = 25;
 
@@ -62,16 +63,9 @@ function OneGroup({ id }: { id: string }) {
   const change = useSetSharedDeleted();
   if (!features.splitting) return <NotFoundPage />;
 
-  const back = (
-    <Link to="/splitting" className="inline-flex min-h-7 items-center gap-1 self-start text-muted hover:text-ink">
-      <ArrowLeft size={14} aria-hidden="true" />
-      {t('Splitting')}
-    </Link>
-  );
   if (!group.data) {
     return (
       <div className="page-wide flex flex-col gap-4">
-        {back}
         <Problem error={group.error} />
         {!group.error && <Skeleton look="page" />}
       </div>
@@ -90,7 +84,7 @@ function OneGroup({ id }: { id: string }) {
 
   return (
     <div className="page-wide flex flex-col gap-4 pb-4">
-      {back}
+      <Here>{data.name}</Here>
       <Split
         side={
           <>

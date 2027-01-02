@@ -1,5 +1,5 @@
 import type { Asset, Bill, Holding, TaxKind } from '@richebutler/contract';
-import { ArrowLeft, CalendarClock, Plus } from 'lucide-react';
+import { CalendarClock, Plus } from 'lucide-react';
 import { useDeferredValue, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAccounts, useAssets, useBills, useCurrentUser, useHoldingTax, usePeopleOf, usePortfolio } from '@/data/api';
@@ -33,6 +33,7 @@ import { IconTile } from '@/ui/icon-tile';
 import { LineChart } from '@/ui/line-chart';
 import { Split } from '@/ui/page';
 import { Section } from '@/ui/section';
+import { Here } from '@/layout/trail';
 
 /** One fund, stock, deposit or anything else: what it is worth, what comes next, and what it could mean. */
 export function InvestmentPage() {
@@ -52,13 +53,6 @@ export function InvestmentPage() {
   const asset = assets.data!.find(item => item.accountId === id);
   return asset ? <AssetPage key={asset.accountId} item={asset} /> : <NotFoundPage />;
 }
-
-const Back = () => (
-  <Link to="/investments" className="inline-flex min-h-7 items-center gap-1 self-start text-muted hover:text-ink">
-    <ArrowLeft size={14} aria-hidden="true" />
-    {t('Investments')}
-  </Link>
-);
 
 interface HeadProps {
   look: { label: string; icon: Parameters<typeof IconTile>[0]['icon']; tint: number };
@@ -111,7 +105,7 @@ function HoldingPage({ item }: { item: Holding }) {
   const isHeld = item.units > 0;
   return (
     <div className="page-wide flex flex-col gap-4 pb-4">
-      <Back />
+      <Here>{item.name}</Here>
       <Split
         side={
           <>
@@ -166,7 +160,7 @@ function AssetPage({ item }: { item: Asset }) {
   const chart = useWorthChart({ account: item.accountId });
   return (
     <div className="page-wide flex flex-col gap-4 pb-4">
-      <Back />
+      <Here>{item.name}</Here>
       <Split
         side={
           <>

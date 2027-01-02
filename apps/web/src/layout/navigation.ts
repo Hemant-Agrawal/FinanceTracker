@@ -71,7 +71,7 @@ export interface SettingsGroup {
 const HOME: NavItem = { to: '/', label: t('Home|page'), icon: House, move: 'lift' };
 
 // What happened, what is planned, what is owned, what it adds up to, and with whom.
-const GROUPS: NavGroup[] = [
+export const GROUPS: NavGroup[] = [
   {
     id: 'money',
     label: t('Money'),
@@ -134,7 +134,7 @@ const GROUPS: NavGroup[] = [
 const SETTINGS_ENTRY: NavItem = { to: '/settings', label: t('Settings'), icon: Settings, move: 'turn' };
 
 /** The settings have a menu of their own, which takes the place of the one above. */
-const SETTINGS: SettingsGroup[] = [
+export const SETTINGS: SettingsGroup[] = [
   {
     label: t('You'),
     items: [
@@ -205,6 +205,42 @@ export function useSettingsNavigation(): SettingsGroup[] {
   return SETTINGS.map(group => ({ ...group, items: group.items.filter(isShown) })).filter(
     group => group.items.length > 0
   );
+}
+
+/** Pages without an entry in a menu. They stand below the entry they belong to. */
+export const BELOW: { at: string; to?: string; label: string }[] = [
+  { at: '/notifications', label: t('Notifications') },
+  { at: '/review', label: t('To check') },
+  { at: '/import', label: t('Import a statement') },
+  { at: '/import/wallet', label: t('Import from Wallet by BudgetBakers') },
+  { at: '/cards', label: t('Cards') },
+  { at: '/splitting/friends', to: '/splitting?show=friends', label: t('Friends') },
+  { at: '/investments/statement', label: t('Import a CAS') },
+  { at: '/investments/trades', label: t('Import trades') },
+  { at: '/investments/demat', label: t('Import a demat CAS') },
+  { at: '/investments/brokers', label: t('Brokers') },
+];
+
+/** One step of the path to a page. Groups of the menu have no page of their own. */
+export interface Crumb {
+  label: string;
+  to?: string;
+}
+
+/** The path from the first page to this one. The name of something like one account comes from its own page. */
+export function useTrail(pathname: string): Crumb[] {
+  const { groups } = useNavigation();
+  const settings = useSettingsNavigation();
+  const path: Crumb[] = [{ label: HOME.label, to: HOME.to }];
+  const group = groups.find(({ pages }) => pages.some(page => isWithin(page, pathname)));
+  const page = group?.pages.find(item => isWithin(item, pathname));
+  const part = settings.find(({ items }) => items.some(item => isWithin(item, pathname)));
+  const item = part?.items.find(entry => isWithin(entry, pathname));
+  if (group && page) path.push({ label: group.label }, { label: page.label, to: page.to });
+  else if (part && item)
+    path.push({ label: SETTINGS_ENTRY.label }, { label: part.label }, { label: item.label, to: item.to });
+  const below = BELOW.filter(({ at }) => pathname === at || pathname.startsWith(`${at}/`));
+  return [...path, ...below.map(({ at, to, label }) => ({ label, to: to ?? at }))];
 }
 
 /** Kept within thumb reach on phones. The rest sits under Menu. */

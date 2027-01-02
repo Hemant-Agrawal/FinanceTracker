@@ -3017,6 +3017,7 @@ export default {
     'इस खाते की जानकारी आप पहले ही सेव कर चुके हैं। उसी को बदलें।',
   'You also get a private space that only you can see.': 'आपको एक निजी स्पेस भी मिलता है, जिसे सिर्फ़ आप देख सकते हैं।',
   'You and {v1} are connected': 'आप और {v1} जुड़ गए हैं',
+  'You are here': 'आप यहाँ हैं',
   'You are in it already. People with a login get an invitation. For everyone else a name is enough.':
     'आप इसमें पहले से हैं। जिनका लॉगिन है, उन्हें न्योता जाएगा। बाकी सबका सिर्फ़ नाम काफ़ी है।',
   'You are no longer a server admin': 'अब आप सर्वर एडमिन नहीं हैं',
