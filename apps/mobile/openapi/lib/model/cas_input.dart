@@ -13,31 +13,53 @@ part of openapi.api;
 class CasInput {
   /// Returns a new [CasInput] instance.
   CasInput({
-    required this.accountId,
+    this.accountId,
+    this.newAccount,
     this.rows = const [],
   });
 
-  String accountId;
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? accountId;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  NewPlaceInput? newAccount;
 
   List<String> rows;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is CasInput && other.accountId == accountId && _deepEquality.equals(other.rows, rows);
+      other is CasInput &&
+          other.accountId == accountId &&
+          other.newAccount == newAccount &&
+          _deepEquality.equals(other.rows, rows);
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
-      (accountId.hashCode) + (rows.hashCode);
+      (accountId == null ? 0 : accountId!.hashCode) + (newAccount == null ? 0 : newAccount!.hashCode) + (rows.hashCode);
 
   @override
-  String toString() => 'CasInput[accountId=$accountId, rows=$rows]';
+  String toString() => 'CasInput[accountId=$accountId, newAccount=$newAccount, rows=$rows]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
-
-    json[r'accountId'] = this.accountId;
+    if (this.accountId != null) {
+      json[r'accountId'] = this.accountId;
+    }
+    if (this.newAccount != null) {
+      json[r'newAccount'] = this.newAccount;
+    }
 
     json[r'rows'] = this.rows;
     return json;
@@ -54,15 +76,14 @@ class CasInput {
       // Note 1: the values aren't checked for validity beyond being non-null.
       // Note 2: this code is stripped in release mode!
       assert(() {
-        assert(json.containsKey(r'accountId'), 'Required key "CasInput[accountId]" is missing from JSON.');
-        assert(json[r'accountId'] != null, 'Required key "CasInput[accountId]" has a null value in JSON.');
         assert(json.containsKey(r'rows'), 'Required key "CasInput[rows]" is missing from JSON.');
         assert(json[r'rows'] != null, 'Required key "CasInput[rows]" has a null value in JSON.');
         return true;
       }());
 
       return CasInput(
-        accountId: mapValueOfType<String>(json, r'accountId')!,
+        accountId: mapValueOfType<String>(json, r'accountId'),
+        newAccount: NewPlaceInput.fromJson(json[r'newAccount']),
         rows: json[r'rows'] is Iterable ? (json[r'rows'] as Iterable).cast<String>().toList(growable: false) : const [],
       );
     }
@@ -120,7 +141,6 @@ class CasInput {
 
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
-    'accountId',
     'rows',
   };
 }

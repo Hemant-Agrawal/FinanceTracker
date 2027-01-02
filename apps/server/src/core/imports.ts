@@ -11,6 +11,7 @@ import type {
   Paise,
   Rule,
   StatementMapping,
+  StatementPlace,
 } from '@richebutler/contract';
 import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
 import { audit, type Actor, refuseAi } from '@/core/actor';
@@ -18,7 +19,8 @@ import { FALLBACKS, standardNames } from '@/core/categories';
 import { decimalsOf, RUPEE, rateOn, worthOf } from '@/core/currency';
 import { CoreError } from '@/core/errors';
 import { OPENING_ACCOUNT, requireRole } from '@/core/spaces';
-import { ownAmount, writableAccount } from '@/core/ledger';
+import { withoutSaving } from '@/core/holding-imports';
+import { createAccount, ownAmount, writableAccount } from '@/core/ledger';
 import { knownCategory, namedCategory, payeeKey, payeeOf } from '@/core/payee';
 import { listRules, matchRule } from '@/core/rules';
 import { addDays, daysBetween } from '@/core/schedule';
@@ -59,8 +61,7 @@ const CHUNK = 500;
 /** Starts the key of rows from another app. Someone wrote those down, so their day may differ from the bank's. */
 export const APP_KEY = 'app:';
 
-export interface StatementFile {
-  accountId: string;
+export interface StatementFile extends StatementPlace {
   text: string;
   /** Left out at first, so the columns are guessed. */
   mapping?: StatementMapping;
@@ -223,6 +224,32 @@ async function lockAccount(tx: Transaction, actor: Actor, accountId: string) {
   return { ...account!, spaceId };
 }
 
+/**
+ * The account a statement goes into. One that is not there yet is made from the statement: it ends with the balance
+ * that was given or printed, and otherwise starts at zero before the first row.
+ */
+async function openAccount(tx: Transaction, actor: Actor, file: StatementFile) {
+  const { accountId, newAccount } = file;
+  if (Boolean(accountId) === Boolean(newAccount)) throw new CoreError('invalid', 'Choose an account.');
+  if (!newAccount) return { account: await lockAccount(tx, actor, accountId!), isNew: false, hasBalance: true };
+  const { spaceId, name, kind } = newAccount;
+  const { rows } = read(file, kind === 'card', null);
+  const days = rows.map(row => row.date).sort();
+  const closing = closingBalance(rows);
+  const last = closing?.date ?? days.at(-1) ?? new Date().toISOString().slice(0, 10);
+  const balance = newAccount.balance ?? closing?.balance;
+  const hasBalance = balance !== undefined;
+  const made = await createAccount(tx, actor, {
+    spaceId,
+    name,
+    kind,
+    holder: null,
+    openingBalance: balance ?? 0,
+    date: hasBalance || !days[0] ? last : addDays(days[0], -1),
+  });
+  return { account: await lockAccount(tx, actor, made), isNew: true, hasBalance };
+}
+
 /** The category and name for one payment that did not come from a file, worked out in the same way. */
 export async function suggestFor(
   tx: Transaction,
@@ -298,8 +325,8 @@ async function classify(db: Queryable, account: typeof ledgerAccount.$inferSelec
 /** Shows what a file holds. Nothing is saved. */
 export async function previewImport(db: Database, actor: Actor, file: StatementFile): Promise<ImportPreview> {
   refuseAi(actor);
-  return db.transaction(async tx => {
-    const account = await lockAccount(tx, actor, file.accountId);
+  return withoutSaving(db, async tx => {
+    const { account } = await openAccount(tx, actor, file);
     const { columns, mapping, leftOut, rows, known, similar } = await classify(tx, account, file);
     const learned = await learnTargets(tx, account.spaceId);
     const categories = await standardNames(tx, account.spaceId);
@@ -360,8 +387,10 @@ export interface ImportInput extends StatementFile {
 export async function runImport(db: Database, actor: Actor, input: ImportInput): Promise<ImportResult> {
   refuseAi(actor);
   return db.transaction(async tx => {
-    const account = await lockAccount(tx, actor, input.accountId);
+    const { account, isNew, hasBalance } = await openAccount(tx, actor, input);
     const { spaceId } = account;
+    // The balance of a new account is the one after its last row, whatever happens to the others.
+    const keeps = (id: string) => (isNew && id === account.id ? hasBalance : input.keepBalance);
     const { rows, columns, mapping, known, similar } = await classify(tx, account, input);
     const choices = new Map(input.choices.map(choice => [choice.line, choice]));
     // Every account of the space, to turn categories into accounts and check moved money.
@@ -454,13 +483,12 @@ export async function runImport(db: Database, actor: Actor, input: ImportInput):
       );
       done.push({ accountId: account.id, key: row.key, batchId, transactionId: id, created: true });
 
-      if (!input.keepBalance) continue;
       for (const [touched, change] of [
         [first, amount],
         [second, -amount],
       ] as const) {
         const isMoney = (MONEY_KINDS as readonly string[]).includes(touched.kind);
-        if (!isMoney || row.date > touched.balanceDate) continue;
+        if (!isMoney || !keeps(touched.id) || row.date > touched.balanceDate) continue;
         const shift = shifts.get(touched.id) ?? { amount: 0, first: row.date };
         shifts.set(touched.id, {
           amount: shift.amount - change,
@@ -477,6 +505,7 @@ export async function runImport(db: Database, actor: Actor, input: ImportInput):
       fileName: input.fileName,
       keepBalance: input.keepBalance,
       openingShifts: Object.fromEntries([...shifts].map(([id, shift]) => [id, shift.amount])),
+      madeAccounts: isNew ? [account.id] : [],
       createdBy: actor.userId,
     });
     await insertAll(transactions, chunk => tx.insert(ledgerTransaction).values(chunk));

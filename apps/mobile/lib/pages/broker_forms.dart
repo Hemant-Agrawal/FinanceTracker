@@ -13,6 +13,7 @@ import 'package:richebutler/widgets/form_page.dart';
 import 'package:richebutler/widgets/form_tiles.dart';
 import 'package:richebutler/widgets/holding_import_parts.dart';
 import 'package:richebutler/widgets/import_parts.dart';
+import 'package:richebutler/widgets/investment_place.dart';
 import 'package:richebutler/widgets/link_parts.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler/widgets/wealth_parts.dart';
@@ -50,12 +51,13 @@ class _ConnectBrokerFormState extends ConsumerState<ConnectBrokerForm> with Send
     super.dispose();
   }
 
-  Future<void> _connect(Texts texts, {required bool hasKeys}) => sendAndClose(() {
-    final account = _account ?? (throw FormProblem(texts.chooseTheAccount));
+  Future<void> _connect(Texts texts, Account? chosen, {required bool hasKeys}) => sendAndClose(() {
+    final account = chosen ?? (throw FormProblem(texts.chooseTheAccount));
     // Without a key, the server says what is missing.
     final input = BrokerInput(
       broker: '$_broker',
-      accountId: account.id,
+      accountId: account.placeId,
+      newAccount: account.newPlace,
       key: hasKeys ? _key.text.trim() : null,
       secret: hasKeys ? _secret.text.trim() : null,
     );
@@ -68,61 +70,54 @@ class _ConnectBrokerFormState extends ConsumerState<ConnectBrokerForm> with Send
     final look = brokerLook(texts, _broker)!;
     final hasKeys = look.access != BrokerAccess.token;
     final used = {for (final item in ref.watch(brokersProvider).value ?? const <BrokerConnection>[]) item.accountId};
-    final accounts = [
-      for (final account in accountsFor(ref, AccountHolds.stock))
-        if (!used.contains(account.id)) account,
-    ];
-    final isMissing = ref.watch(accountsProvider).hasValue && accounts.isEmpty;
+    final places = placesFor(ref, ref.watch(accountsProvider).value, AccountHolds.stock, look.name, used: used);
+    // Found again by its id, because a new one is named after the broker.
+    final place = places.where((place) => place.id == _account?.id).firstOrNull ?? soleBeginning(places);
     return FormPage(
       title: texts.connectBroker,
       action: texts.connect,
       isBusy: isBusy,
       failure: failure,
-      onSave: isMissing ? null : () => _connect(texts, hasKeys: hasKeys),
+      onSave: () => _connect(texts, place, hasKeys: hasKeys),
       children: [
-        if (isMissing)
-          InvestmentAccountMissing(texts.brokerOwnAccount)
-        else ...[
-          OptionTile<Broker>(
-            icon: const IconTile(icon: LucideIcons.plug, tint: 1),
-            label: texts.brokerWord,
-            chosen: _broker,
-            options: [for (final broker in _brokers) (broker, brokerLook(texts, broker)!.name)],
-            onChosen: (broker) => setState(() {
-              _broker = broker;
-              _key.clear();
-              _secret.clear();
-              failure = null;
-            }),
+        OptionTile<Broker>(
+          icon: const IconTile(icon: LucideIcons.plug, tint: 1),
+          label: texts.brokerWord,
+          chosen: _broker,
+          options: [for (final broker in _brokers) (broker, brokerLook(texts, broker)!.name)],
+          onChosen: (broker) => setState(() {
+            _broker = broker;
+            _key.clear();
+            _secret.clear();
+            failure = null;
+          }),
+        ),
+        Text(look.steps, style: context.styles.bodyMedium),
+        LinkButton(look.site),
+        if (look.access == BrokerAccess.login)
+          CopyLine(
+            label: texts.redirectUrl,
+            value: ref.watch(brokersServiceProvider).returnAddress,
+            hint: texts.redirectHint,
           ),
-          Text(look.steps, style: context.styles.bodyMedium),
-          LinkButton(look.site),
-          if (look.access == BrokerAccess.login)
-            CopyLine(
-              label: texts.redirectUrl,
-              value: ref.watch(brokersServiceProvider).returnAddress,
-              hint: texts.redirectHint,
-            ),
-          if (hasKeys) ...[
-            WordField(label: texts.apiKey, controller: _key, maxLength: 500, isPrivate: true, key: const Key('key')),
-            WordField(
-              label: texts.apiSecret,
-              controller: _secret,
-              maxLength: 500,
-              isPrivate: true,
-              hint: texts.apiSecretHint,
-              key: const Key('secret'),
-            ),
-          ],
-          AccountTile(
-            label: texts.intoInvestment,
-            empty: texts.chooseTheAccount,
-            account: _account,
-            accounts: accounts,
-            onChosen: (id) => setState(() => _account = accounts.firstWhere((account) => account.id == id)),
+        if (hasKeys) ...[
+          WordField(label: texts.apiKey, controller: _key, maxLength: 500, isPrivate: true, key: const Key('key')),
+          WordField(
+            label: texts.apiSecret,
+            controller: _secret,
+            maxLength: 500,
+            isPrivate: true,
+            hint: texts.apiSecretHint,
+            key: const Key('secret'),
           ),
-          Text(texts.brokerAccountHint, style: context.styles.bodySmall),
         ],
+        PlaceTile(
+          label: texts.intoInvestment,
+          hint: texts.brokerAccountHint,
+          place: place,
+          places: places,
+          onChosen: (place) => setState(() => _account = place),
+        ),
       ],
     );
   }
@@ -241,23 +236,23 @@ class _BrokerReviewPageState extends ConsumerState<BrokerReviewPage> with Sendin
         if (preview == null)
           if (failure == null) const Skeleton(height: 200) else const SizedBox.shrink()
         else
-          Panel(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final one in preview.items)
-                  FoundRow(
-                    name: one.name,
-                    about: [
-                      // What was sold is not at the broker any more.
-                      texts.unitsAtBroker(fineText(one.units)),
-                      '${dematStatus(texts, one)}${unpriced.contains(one.isin) ? '\n${texts.noPriceCame}' : ''}',
-                    ].join(' '),
-                    value: one.value,
-                    isWarning: one.status == DematStatus.differs,
-                  ),
-              ],
+          ...changeSections(
+            texts,
+            preview.items,
+            changeOf: (one) => switch (one.status) {
+              DematStatus.new_ => Change.added,
+              DematStatus.changed => Change.changed,
+              _ => Change.same,
+            },
+            row: (one) => FoundRow(
+              name: one.name,
+              about: [
+                // What was sold is not at the broker any more.
+                texts.unitsAtBroker(fineText(one.units)),
+                '${dematStatus(texts, one)}${unpriced.contains(one.isin) ? '\n${texts.noPriceCame}' : ''}',
+              ].join(' '),
+              value: one.value,
+              isWarning: one.status == DematStatus.differs,
             ),
           ),
       ],

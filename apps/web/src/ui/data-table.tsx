@@ -53,7 +53,7 @@ export function DataTable<T extends { id: string }, K extends string>(props: Dat
         {filters}
       </div>
       {isEmpty && empty}
-      {!isEmpty && !isPhone && <Rows {...props} />}
+      {!isEmpty && !isPhone && <DataRows {...props} paging={props} />}
       {!isEmpty && isPhone && (
         <>
           <ul aria-label={label} className="divide-y divide-line">
@@ -84,8 +84,18 @@ export function DataTable<T extends { id: string }, K extends string>(props: Dat
   );
 }
 
-function Rows<T extends { id: string }, K extends string>(props: DataTableProps<T, K>) {
-  const { label, columns, data, updating, sort, onSort, pageSize, onPage, onPageSize, onRow } = props;
+type RowsProps<T extends { id: string }, K extends string> = Pick<
+  DataTableProps<T, K>,
+  'label' | 'columns' | 'data' | 'updating' | 'sort' | 'onSort' | 'onRow'
+> & {
+  /** Left out for a short list that is shown whole. */
+  paging?: Pick<DataTableProps<T, K>, 'pageSize' | 'onPage' | 'onPageSize'>;
+};
+
+/** The rows with their headings, also for a table inside of something else. */
+export function DataRows<T extends { id: string }, K extends string>(props: RowsProps<T, K>) {
+  const { label, columns, data, updating, sort, onSort, onRow, paging } = props;
+  const pageSize = paging?.pageSize;
   const scroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -161,21 +171,21 @@ function Rows<T extends { id: string }, K extends string>(props: DataTableProps<
           </tbody>
         </table>
       </div>
-      {data && (
+      {data && paging && (
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-2 text-muted">
           <div className="flex items-center gap-4">
             <span>
-              {count.format((data.page - 1) * pageSize + 1)}–
+              {count.format((data.page - 1) * paging.pageSize + 1)}–
               {rich('{format} of {format2}', {
-                format: count.format((data.page - 1) * pageSize + data.rows.length),
+                format: count.format((data.page - 1) * paging.pageSize + data.rows.length),
                 format2: count.format(data.total),
               })}
             </span>
             <label className="flex items-center gap-2">
               {t('Rows per page')}
               <select
-                value={pageSize}
-                onChange={event => onPageSize(Number(event.target.value))}
+                value={paging.pageSize}
+                onChange={event => paging.onPageSize(Number(event.target.value))}
                 className="h-(--control-h-small) rounded-control border border-field-line bg-surface px-1.5 text-ink"
               >
                 {PAGE_SIZES.map(size => (
@@ -184,7 +194,7 @@ function Rows<T extends { id: string }, K extends string>(props: DataTableProps<
               </select>
             </label>
           </div>
-          <Pager page={data.page} pageCount={data.pageCount} onPage={onPage} />
+          <Pager page={data.page} pageCount={data.pageCount} onPage={paging.onPage} />
         </div>
       )}
     </>

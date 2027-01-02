@@ -13,7 +13,8 @@ part of openapi.api;
 class ImportInput {
   /// Returns a new [ImportInput] instance.
   ImportInput({
-    required this.accountId,
+    this.accountId,
+    this.newAccount,
     required this.text,
     required this.mapping,
     required this.fileName,
@@ -21,7 +22,21 @@ class ImportInput {
     this.choices = const [],
   });
 
-  String accountId;
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? accountId;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  NewStatementAccountInput? newAccount;
 
   String text;
 
@@ -38,6 +53,7 @@ class ImportInput {
       identical(this, other) ||
       other is ImportInput &&
           other.accountId == accountId &&
+          other.newAccount == newAccount &&
           other.text == text &&
           other.mapping == mapping &&
           other.fileName == fileName &&
@@ -47,7 +63,8 @@ class ImportInput {
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
-      (accountId.hashCode) +
+      (accountId == null ? 0 : accountId!.hashCode) +
+      (newAccount == null ? 0 : newAccount!.hashCode) +
       (text.hashCode) +
       (mapping.hashCode) +
       (fileName.hashCode) +
@@ -56,12 +73,16 @@ class ImportInput {
 
   @override
   String toString() =>
-      'ImportInput[accountId=$accountId, text=$text, mapping=$mapping, fileName=$fileName, keepBalance=$keepBalance, choices=$choices]';
+      'ImportInput[accountId=$accountId, newAccount=$newAccount, text=$text, mapping=$mapping, fileName=$fileName, keepBalance=$keepBalance, choices=$choices]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
-
-    json[r'accountId'] = this.accountId;
+    if (this.accountId != null) {
+      json[r'accountId'] = this.accountId;
+    }
+    if (this.newAccount != null) {
+      json[r'newAccount'] = this.newAccount;
+    }
 
     json[r'text'] = this.text;
 
@@ -86,8 +107,6 @@ class ImportInput {
       // Note 1: the values aren't checked for validity beyond being non-null.
       // Note 2: this code is stripped in release mode!
       assert(() {
-        assert(json.containsKey(r'accountId'), 'Required key "ImportInput[accountId]" is missing from JSON.');
-        assert(json[r'accountId'] != null, 'Required key "ImportInput[accountId]" has a null value in JSON.');
         assert(json.containsKey(r'text'), 'Required key "ImportInput[text]" is missing from JSON.');
         assert(json[r'text'] != null, 'Required key "ImportInput[text]" has a null value in JSON.');
         assert(json.containsKey(r'mapping'), 'Required key "ImportInput[mapping]" is missing from JSON.');
@@ -102,7 +121,8 @@ class ImportInput {
       }());
 
       return ImportInput(
-        accountId: mapValueOfType<String>(json, r'accountId')!,
+        accountId: mapValueOfType<String>(json, r'accountId'),
+        newAccount: NewStatementAccountInput.fromJson(json[r'newAccount']),
         text: mapValueOfType<String>(json, r'text')!,
         mapping: StatementMapping.fromJson(json[r'mapping'])!,
         fileName: mapValueOfType<String>(json, r'fileName')!,
@@ -164,7 +184,6 @@ class ImportInput {
 
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
-    'accountId',
     'text',
     'mapping',
     'fileName',

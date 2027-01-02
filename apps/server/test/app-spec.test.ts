@@ -902,7 +902,10 @@ describe('the app routes', () => {
       categories: seen.categories.map(({ key, name }) => ({ key, name })),
     };
     const look = await call('POST', '/api/imports/wallet/check', choices);
-    expect(check('checkWallet', look)).toEqual({ added: 1, imported: 0, similar: [] });
+    expect(check('checkWallet', look)).toMatchObject({
+      ...{ added: 1, imported: 0, similar: [] },
+      accounts: [{ key: seen.accounts[0]!.key, added: 1 }],
+    });
     const run = await call('POST', '/api/imports/wallet', { ...choices, fileName: 'wallet.csv', addAnyway: [] });
     const done = check<{ batchId: string }>('importWallet', run);
     expect(done).toMatchObject({ added: 1 });

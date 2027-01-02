@@ -13,10 +13,9 @@ Summary statements and scans do not work.
 
 ## Import it
 
-1. Add an account of the kind **investment** that holds nothing else.
-2. Open **Investments**, choose **Add investment**, then **Mutual funds**.
-3. Choose the account and the file, and enter the password.
-4. Look through the funds, then import.
+1. Open **Investments**, choose **Import**, then **Mutual funds**.
+2. Choose the file, and enter the password.
+3. Look through the funds, then import. The review lists what is **new**, what **changes** and what stays the same, each with the number you have now and after the import.
 
 Your browser opens the PDF. After the import, it is [kept on your server](../../money/kept-statements/), encrypted and only for you. The password is saved only if you ask for it.
 
@@ -36,7 +35,11 @@ The yearly return (XIRR) appears once your funds have 90 days and their full his
 
 ## The page of a fund
 
-**Investments** lists everything you own, with its category, what you put in and what it is worth. Search it, or filter by kind or by whose it is. Open a fund or stock to see:
+**Investments** has one row for each category, such as mutual funds, stocks, deposits or gold: what you put in, the yearly return (XIRR), the absolute return and what it is worth. Choose a category to see each investment in it, with its fund house or bank, its broker or account, and how many units you hold. Search it, or filter by whose it is.
+
+The broker is known when you [connected it](../../wealth/brokers/). Otherwise you see the account.
+
+Open a fund or stock to see:
 
 - **Coming up:** the next SIPs into its account, and **Add SIP**
 - **Tax if you sell:** what the tax would be today, for everything or a part of it. It takes the oldest units first, and says when waiting saves tax

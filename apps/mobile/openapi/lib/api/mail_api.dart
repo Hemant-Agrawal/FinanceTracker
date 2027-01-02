@@ -295,9 +295,9 @@ class MailApi {
     return null;
   }
 
-  /// Import one when it fits what is here
+  /// Say what is new, missing or odd in one
   ///
-  /// `rows` are the lines of the PDF, without personal details. What does not fit waits for the person.
+  /// `rows` are the lines of the PDF, without personal details. Nothing is imported: each statement waits until the person has seen what it changes.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -335,9 +335,9 @@ class MailApi {
     );
   }
 
-  /// Import one when it fits what is here
+  /// Say what is new, missing or odd in one
   ///
-  /// `rows` are the lines of the PDF, without personal details. What does not fit waits for the person.
+  /// `rows` are the lines of the PDF, without personal details. Nothing is imported: each statement waits until the person has seen what it changes.
   ///
   /// Parameters:
   ///

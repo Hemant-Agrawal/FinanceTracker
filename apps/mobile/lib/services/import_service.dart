@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:richebutler/api/api.dart';
+import 'package:richebutler/services/statement_target.dart';
+import 'package:richebutler/widgets/investment_place.dart';
 import 'package:richebutler_api/api.dart';
 
 /// Statements that were read on the phone, and what the server makes of their rows.
@@ -18,17 +20,21 @@ class ImportService {
     return jsonDecode(utf8.decode(page));
   }
 
-  Future<ReadResult> readText(String accountId, String text) =>
-      _api.read(() => _api.imports.readPart(ReadPartInput(accountId: accountId, text: text)));
+  Future<ReadResult> readText(StatementTarget into, String text) =>
+      _api.read(() => _api.imports.readPart(ReadPartInput(accountId: into.id, newAccount: into.made, text: text)));
 
-  Future<ReadResult> readPicture(String accountId, String picture) =>
-      _api.read(() => _api.imports.readPart(ReadPartInput(accountId: accountId, picture: picture)));
+  Future<ReadResult> readPicture(StatementTarget into, String picture) => _api.read(
+    () => _api.imports.readPart(ReadPartInput(accountId: into.id, newAccount: into.made, picture: picture)),
+  );
 
   Future<List<ImportBatch>> past() => _api.read(_api.imports.listImports);
 
   /// Without a [mapping], the server finds out by itself what each column holds.
-  Future<ImportPreview> preview(String accountId, String text, StatementMapping? mapping) =>
-      _api.read(() => _api.imports.previewImport(PreviewInput(accountId: accountId, text: text, mapping: mapping)));
+  Future<ImportPreview> preview(StatementTarget into, String text, StatementMapping? mapping) => _api.read(
+    () => _api.imports.previewImport(
+      PreviewInput(accountId: into.id, newAccount: into.made, text: text, mapping: mapping),
+    ),
+  );
 
   Future<ImportResult> run(ImportInput input) => _api.read(() => _api.imports.runImport(input));
 
@@ -62,11 +68,15 @@ class ImportService {
 
   Future<void> undoHoldings(String id) => _api.call(() => _api.imports.undoHoldingImport(id));
 
-  Future<CasPreview> previewCas(String accountId, List<String> rows) =>
-      _api.read(() => _api.imports.previewCas(CasInput(accountId: accountId, rows: rows)));
+  Future<CasPreview> previewCas(Account place, List<String> rows) => _api.read(
+    () => _api.imports.previewCas(CasInput(accountId: place.placeId, newAccount: place.newPlace, rows: rows)),
+  );
 
-  Future<CasResult> importCas(String accountId, List<String> rows, List<int> indexes) =>
-      _api.read(() => _api.imports.importCas(CasImportInput(accountId: accountId, rows: rows, indexes: indexes)));
+  Future<CasResult> importCas(Account place, List<String> rows, List<int> indexes) => _api.read(
+    () => _api.imports.importCas(
+      CasImportInput(accountId: place.placeId, newAccount: place.newPlace, rows: rows, indexes: indexes),
+    ),
+  );
 
   Future<DematStatement> readDemat(List<String> rows) =>
       _api.read(() => _api.imports.readDemat(DematRowsInput(rows: rows)));

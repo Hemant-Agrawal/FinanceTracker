@@ -12,8 +12,8 @@ import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/day.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
 import 'package:richebutler/widgets/form_page.dart';
-import 'package:richebutler/widgets/form_tiles.dart';
 import 'package:richebutler/widgets/holding_import_parts.dart';
+import 'package:richebutler/widgets/investment_place.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler_api/api.dart'
     show
@@ -54,10 +54,41 @@ class _TradesImportPageState extends ConsumerState<TradesImportPage> with Sendin
   final _left = <String>{};
   TradesResult? _done;
 
+  List<Account> _places(Texts texts, List<Account>? accounts) =>
+      placesFor(ref, accounts, AccountHolds.stock, texts.stocksAccount);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _begin());
+  }
+
+  /// With no account to choose from, it goes into a new one, and can be looked at right away.
+  Future<void> _begin() async {
+    final List<Account> accounts;
+    try {
+      accounts = await ref.read(accountsProvider.future);
+    } on Object {
+      return; // The list of accounts says what went wrong.
+    }
+    if (!mounted) return;
+    final place = soleBeginning(_places(Texts.of(context), accounts));
+    if (place != null) {
+      _account = place;
+      await _look();
+    }
+  }
+
   Future<void> _look() async {
     setState(() => _isOutdated = true);
     await send(() async {
-      final input = TradesInput(accountId: _account!.id, text: widget.text, mapping: _mapping, extras: _extras);
+      final input = TradesInput(
+        accountId: _account!.placeId,
+        newAccount: _account!.newPlace,
+        text: widget.text,
+        mapping: _mapping,
+        extras: _extras,
+      );
       final seen = await ref.read(importServiceProvider).previewTrades(input);
       if (!mounted) return;
       setState(() {
@@ -88,7 +119,8 @@ class _TradesImportPageState extends ConsumerState<TradesImportPage> with Sendin
   Future<void> _import(List<String> keys) => send(
     () => ref.read(changesProvider).imports((service) async {
       final input = TradesImportInput(
-        accountId: _account!.id,
+        accountId: _account!.placeId,
+        newAccount: _account!.newPlace,
         text: widget.text,
         mapping: _mapping!,
         extras: _extras,
@@ -104,6 +136,17 @@ class _TradesImportPageState extends ConsumerState<TradesImportPage> with Sendin
     'bonus' => texts.bonusNew('${entry.to}', '${entry.from}'),
     _ => '${texts.boughtWord} ${sharesOf(texts, entry.units!)}',
   };
+
+  Widget _row(Texts texts, TradedStock stock) => FoundRow(
+    name: stock.symbol,
+    about: [
+      if (stock.newTrades > 0) countOf(stock.newTrades, texts.newTradeWord, texts.newTradesWord) else texts.nothingNew,
+      ?unitsChange(texts, stock.before, stock.units),
+    ].join('\n'),
+    trailing: stock.units > 0 ? sharesOf(texts, stock.units) : texts.tradeSold,
+    isChosen: !_left.contains(stock.key),
+    onChanged: isBusy ? null : (isChosen) => setState(() => isChosen ? _left.remove(stock.key) : _left.add(stock.key)),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -130,7 +173,6 @@ class _TradesImportPageState extends ConsumerState<TradesImportPage> with Sendin
         ],
       );
     }
-    final accounts = accountsFor(ref, AccountHolds.stock);
     final account = _account;
     final preview = _preview;
     final stocks = preview?.stocks ?? const <TradedStock>[];
@@ -152,22 +194,17 @@ class _TradesImportPageState extends ConsumerState<TradesImportPage> with Sendin
           ? (account == null ? null : _look)
           : (chosen.isEmpty || _isOutdated ? null : () => _import(chosen)),
       children: [
-        if (ref.watch(accountsProvider).hasValue && accounts.isEmpty)
-          InvestmentAccountMissing(texts.tradeAccountText)
-        else ...[
-          AccountTile(
-            label: texts.investmentAccount,
-            empty: texts.chooseTheAccount,
-            account: account,
-            accounts: accounts,
-            isFixed: isBusy,
-            onChosen: (id) {
-              _account = accounts.firstWhere((account) => account.id == id);
-              _look();
-            },
-          ),
-          Text(texts.stockAccountHint, style: context.styles.bodySmall),
-        ],
+        PlaceTile(
+          label: texts.investmentAccount,
+          hint: texts.stockAccountHint,
+          place: account,
+          places: _places(texts, ref.watch(accountsProvider).value),
+          isFixed: isBusy,
+          onChosen: (place) {
+            _account = place;
+            _look();
+          },
+        ),
         if (preview != null) ...[
           ChoiceTile(
             icon: const IconTile(icon: LucideIcons.columns3, tint: 0),
@@ -230,23 +267,15 @@ class _TradesImportPageState extends ConsumerState<TradesImportPage> with Sendin
                   ),
               ],
             ),
-          if (ready.isNotEmpty)
-            Section(
-              title: texts.stocksInFile,
-              children: [
-                for (final stock in ready)
-                  FoundRow(
-                    name: stock.symbol,
-                    about: stock.newTrades > 0
-                        ? countOf(stock.newTrades, texts.newTradeWord, texts.newTradesWord)
-                        : texts.nothingNew,
-                    trailing: stock.units > 0 ? sharesOf(texts, stock.units) : texts.tradeSold,
-                    isChosen: !_left.contains(stock.key),
-                    onChanged: isBusy
-                        ? null
-                        : (isChosen) => setState(() => isChosen ? _left.remove(stock.key) : _left.add(stock.key)),
-                  ),
-              ],
+          // A server of an older version does not say what is here already.
+          if (ready.any((stock) => stock.isNew == null))
+            Section(title: texts.stocksInFile, children: [for (final stock in ready) _row(texts, stock)])
+          else
+            ...changeSections(
+              texts,
+              ready,
+              changeOf: (stock) => changeOf(before: stock.before, after: stock.units, entries: stock.newTrades),
+              row: (stock) => _row(texts, stock),
             ),
           Text(texts.tradesNotSaved(account?.name ?? ''), style: context.styles.bodySmall),
         ],

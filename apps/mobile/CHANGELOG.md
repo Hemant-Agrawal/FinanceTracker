@@ -4,6 +4,14 @@ What people notice in each version of the app for Android and iOS. It has its ow
 
 ## Unreleased
 
+Needs a RicheButler server newer than 0.3.11.
+
+- Mutual funds and stocks need no account any more. Import them, connect a broker or add a SIP, and the app makes what it needs.
+- Investments are grouped by category, each with what you put in, its yearly and absolute return, and what it is worth. Open one to see every investment in it.
+- The row Others under Accounts shows your investments by category, each with its total.
+- Investments have two buttons: Add for one by hand, and Import for files and brokers.
+- Before an import, you see what is new, what changes and by how much, and what stays the same.
+- A statement of a bank account or card that is not in the app yet can create it.
 - Pages, forms and the menu slide in part by part, and the main pages slide to the side. Grey shapes show where something is still loading. Nothing moves when your phone asks for less motion.
 - Buttons and rows give a light tick when you touch them, unless touch feedback is off on your phone.
 

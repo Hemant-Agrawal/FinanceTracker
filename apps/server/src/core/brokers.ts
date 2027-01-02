@@ -5,6 +5,7 @@ import type {
   BrokerReading,
   Day,
   DematPreview,
+  InvestmentPlace,
   Paise,
   Price,
   Units,
@@ -129,18 +130,18 @@ export async function connectBroker(
   db: Database,
   cipher: FieldCipher,
   actor: Actor,
-  { broker, accountId, ...keys }: { broker: Broker; accountId: string } & Partial<BrokerKeys>
+  { broker, accountId, newAccount, ...keys }: { broker: Broker } & InvestmentPlace & Partial<BrokerKeys>
 ): Promise<{ id: string }> {
   await requireFeature(db, 'brokers');
   return db.transaction(async tx => {
-    await lockAccount(tx, actor, accountId, 'stock');
+    const account = await lockAccount(tx, actor, { accountId, newAccount }, 'stock');
     const id = newId();
     const { key, secret } = keys;
     if (broker !== 'indmoney' && !(key && secret)) throw new CoreError('invalid', 'Enter the key and the secret.');
     const data = key && secret ? cipher.encrypt(JSON.stringify({ key, secret }), brokerPlace(id)) : null;
     const added = await tx
       .insert(brokerConnection)
-      .values({ id, ownerId: actor.userId, accountId, broker, data })
+      .values({ id, ownerId: actor.userId, accountId: account.id, broker, data })
       .onConflictDoNothing()
       .returning({ id: brokerConnection.id });
     if (added.length === 0) {
@@ -251,7 +252,7 @@ const KEY = 'broker:';
 async function open(tx: Transaction, actor: Actor, id: string, reading: BrokerReading) {
   const { broker, accountId } = await own(tx, actor, id);
   refuseFuture(reading.date);
-  const account = await lockAccount(tx, actor, accountId, 'stock');
+  const account = await lockAccount(tx, actor, { accountId }, 'stock');
   // Shares at another broker would look as if they had been sold.
   const other = (await countKeys(tx, accountId, reading.date))
     .map(key => (key.startsWith(KEY) ? (key.split(':')[1] as Broker) : broker))
