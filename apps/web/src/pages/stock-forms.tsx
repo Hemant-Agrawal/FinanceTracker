@@ -134,7 +134,8 @@ export function HandEntryForm({ target, onDone }: { target: { holdingId: string 
 }
 
 interface NewStockFormProps {
-  place: InvestmentPlace;
+  /** Empty until someone has said which account it is. */
+  place: InvestmentPlace | undefined;
   onDone: () => void;
   onBack: () => void;
 }
@@ -156,9 +157,9 @@ export function NewStockForm({ place, onDone, onBack }: NewStockFormProps) {
       />
       <EntryForm
         types={['buy']}
-        busy={add.isPending || !symbol.trim()}
+        busy={add.isPending || !place || !symbol.trim()}
         error={add.error}
-        onSubmit={entry => add.mutate({ target: { ...place, symbol }, entry }, { onSuccess: onDone })}
+        onSubmit={entry => place && add.mutate({ target: { ...place, symbol }, entry }, { onSuccess: onDone })}
         onCancel={onBack}
       />
     </div>
