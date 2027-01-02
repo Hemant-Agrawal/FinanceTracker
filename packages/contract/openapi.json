@@ -7679,6 +7679,7 @@
         "operationId": "runImport",
         "tags": ["Imports"],
         "summary": "Import the rows that were chosen",
+        "description": "With `newAccount` the account is made together with its rows, and undoing the import removes it again.",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -7724,7 +7725,7 @@
         "operationId": "previewImport",
         "tags": ["Imports"],
         "summary": "What a statement holds, and what of it is new",
-        "description": "`text` is the statement as CSV. Nothing is saved.",
+        "description": "`text` is the statement as CSV. Send either `accountId` or `newAccount`, for a bank account or card that is not here yet. Nothing is saved.",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -8948,8 +8949,8 @@
       "post": {
         "operationId": "readMailedStatement",
         "tags": ["Mail"],
-        "summary": "Import one when it fits what is here",
-        "description": "`rows` are the lines of the PDF, without personal details. What does not fit waits for the person.",
+        "summary": "Say what is new, missing or odd in one",
+        "description": "`rows` are the lines of the PDF, without personal details. Nothing is imported: each statement waits until the person has seen what it changes.",
         "parameters": [
           {
             "name": "id",
@@ -12821,6 +12822,17 @@
             "type": "integer",
             "format": "int64"
           },
+          "before": {
+            "description": "Held here now. Empty for a fund that is not here yet.",
+            "nullable": true,
+            "type": "integer",
+            "format": "int64"
+          },
+          "after": {
+            "description": "Held here after the import.",
+            "type": "integer",
+            "format": "int64"
+          },
           "problem": {
             "nullable": true,
             "description": "Why it cannot be imported.",
@@ -15364,6 +15376,13 @@
             "type": "string",
             "format": "uuid"
           },
+          "newAccount": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewStatementAccountInput"
+              }
+            ]
+          },
           "text": {
             "type": "string",
             "minLength": 1,
@@ -15388,7 +15407,7 @@
             }
           }
         },
-        "required": ["accountId", "text", "mapping", "fileName", "keepBalance", "choices"]
+        "required": ["text", "mapping", "fileName", "keepBalance", "choices"]
       },
       "ImportPreview": {
         "type": "object",
@@ -16426,6 +16445,30 @@
         },
         "required": ["name"]
       },
+      "NewStatementAccountInput": {
+        "type": "object",
+        "properties": {
+          "spaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "kind": {
+            "$ref": "#/components/schemas/StatementAccountKind"
+          },
+          "balance": {
+            "type": "integer",
+            "minimum": -1000000000000,
+            "maximum": 1000000000000,
+            "format": "int64"
+          }
+        },
+        "required": ["spaceId", "name", "kind"]
+      },
       "NewTransactionInput": {
         "type": "object",
         "properties": {
@@ -16969,6 +17012,13 @@
             "type": "string",
             "format": "uuid"
           },
+          "newAccount": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewStatementAccountInput"
+              }
+            ]
+          },
           "text": {
             "type": "string",
             "minLength": 1,
@@ -16982,7 +17032,7 @@
             ]
           }
         },
-        "required": ["accountId", "text"]
+        "required": ["text"]
       },
       "PriceInput": {
         "type": "object",
@@ -17134,6 +17184,13 @@
             "type": "string",
             "format": "uuid"
           },
+          "newAccount": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewStatementAccountInput"
+              }
+            ]
+          },
           "text": {
             "type": "string",
             "minLength": 1,
@@ -17145,8 +17202,7 @@
             "maxLength": 6000000,
             "format": "byte"
           }
-        },
-        "required": ["accountId"]
+        }
       },
       "ReadResult": {
         "type": "object",
@@ -18613,6 +18669,10 @@
         },
         "required": ["id", "name"]
       },
+      "StatementAccountKind": {
+        "type": "string",
+        "enum": ["bank", "card"]
+      },
       "StatementDoubt": {
         "type": "string",
         "enum": ["account", "new", "gone", "differs", "unread", "sender"]
@@ -19145,6 +19205,16 @@
             "format": "int64"
           },
           "newTrades": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "isNew": {
+            "description": "Not here yet.",
+            "type": "boolean"
+          },
+          "before": {
+            "description": "Held here now. Empty for a stock that is not here yet.",
+            "nullable": true,
             "type": "integer",
             "format": "int64"
           },
@@ -20027,6 +20097,19 @@
         },
         "required": ["key", "to"]
       },
+      "WalletAdded": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "added": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": ["key", "added"]
+      },
       "WalletCategory": {
         "type": "object",
         "properties": {
@@ -20089,6 +20172,20 @@
               "$ref": "#/components/schemas/SimilarRecord"
             },
             "description": "Look like a transaction that is there, so they are left out unless they are chosen."
+          },
+          "accounts": {
+            "description": "How many of the added ones go into each account of the file. Moved money counts in both.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletAdded"
+            }
+          },
+          "newCategories": {
+            "description": "Categories that would be made.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": ["added", "imported", "similar"]

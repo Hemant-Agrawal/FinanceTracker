@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
+import 'package:richebutler/pages/brokers_page.dart';
 import 'package:richebutler/pages/file_recognising.dart';
 import 'package:richebutler/pages/trades_import_page.dart';
 import 'package:richebutler/providers/import_provider.dart';
 import 'package:richebutler/providers/money_provider.dart';
 import 'package:richebutler/providers/phone_files_provider.dart';
+import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/widgets/form_page.dart';
 import 'package:richebutler/widgets/holding_import_parts.dart';
@@ -83,6 +85,17 @@ class _InvestmentFilesPageState extends ConsumerState<InvestmentFilesPage> with 
             ],
           ),
         ),
+        if (ref.watch(signedInProvider).me.features['brokers'] ?? false)
+          Panel(
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              leading: const IconTile(icon: LucideIcons.plug, tint: 1),
+              title: Text(texts.connectBroker, style: context.styles.titleSmall),
+              subtitle: Text(texts.fromTheBroker, style: context.styles.bodySmall),
+              trailing: const Icon(LucideIcons.chevronRight, size: 18),
+              onTap: () => openPage(context, const BrokersPage()),
+            ),
+          ),
         const PastHoldingImports(),
         Section(
           title: texts.whereFromFiles,

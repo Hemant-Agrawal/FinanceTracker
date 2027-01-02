@@ -70,7 +70,7 @@ class _DematImportPageState extends State<DematImportPage> {
 }
 
 /// What the server says about one security or fund of a part.
-typedef _Found = ({String name, String about, int? value, bool isWarning});
+typedef _Found = ({String name, String about, int? value, bool isWarning, Change? change});
 
 class _Part extends ConsumerStatefulWidget {
   const _Part({
@@ -155,6 +155,11 @@ class _PartState extends ConsumerState<_Part> with Sending, AutomaticKeepAliveCl
               about: texts.unitsInStatement(fineText(item.units), dematStatus(texts, item)),
               value: item.value,
               isWarning: item.status == DematStatus.differs,
+              change: switch (item.status) {
+                DematStatus.new_ => Change.added,
+                DematStatus.changed => Change.changed,
+                _ => Change.same,
+              },
             ),
         ];
       } else {
@@ -170,9 +175,22 @@ class _PartState extends ConsumerState<_Part> with Sending, AutomaticKeepAliveCl
 
   static _Found _fund(Texts texts, CasScheme scheme) => (
     name: scheme.name,
-    about: scheme.problem ?? texts.folioWith(scheme.folio, scheme.newEntries > 0 ? texts.newThing : texts.alreadyHere),
+    about:
+        scheme.problem ??
+        [
+          texts.folioWith(scheme.folio, scheme.newEntries > 0 ? texts.newThing : texts.alreadyHere),
+          if (scheme.after case final after?) ?unitsChange(texts, scheme.before, after),
+        ].join('\n'),
     value: scheme.value,
     isWarning: scheme.problem != null,
+    change: switch (scheme.after) {
+      final after? when scheme.problem == null => changeOf(
+        before: scheme.before,
+        after: after,
+        entries: scheme.newEntries,
+      ),
+      _ => null,
+    },
   );
 
   Future<void> _import(Texts texts) => send(
@@ -229,8 +247,26 @@ class _PartState extends ConsumerState<_Part> with Sending, AutomaticKeepAliveCl
             onChosen: _look,
           ),
         ),
-        for (final (:name, :about, :value, :isWarning) in found ?? const <_Found>[])
-          FoundRow(name: name, about: about, value: value, isWarning: isWarning),
+        // What cannot be imported, and everything from a server that does not say what is here already, has no title.
+        for (final (change, title) in [
+          (null, null),
+          (Change.added, texts.newStatus),
+          (Change.changed, texts.changedGroup),
+          (Change.same, texts.unchangedGroup),
+        ])
+          if ([
+                for (final item in found ?? const <_Found>[])
+                  if (item.change == change) item,
+              ]
+              case final rows when rows.isNotEmpty) ...[
+            if (title != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Sizes.side, 8, Sizes.side, 4),
+                child: Text('$title (${rows.length})', style: context.styles.titleSmall),
+              ),
+            for (final (:name, :about, :value, :isWarning, change: _) in rows)
+              FoundRow(name: name, about: about, value: value, isWarning: isWarning),
+          ],
         if (_account case final account?)
           Padding(
             padding: const EdgeInsets.all(Sizes.side),

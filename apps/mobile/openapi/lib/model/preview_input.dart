@@ -13,12 +13,27 @@ part of openapi.api;
 class PreviewInput {
   /// Returns a new [PreviewInput] instance.
   PreviewInput({
-    required this.accountId,
+    this.accountId,
+    this.newAccount,
     required this.text,
     this.mapping,
   });
 
-  String accountId;
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? accountId;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  NewStatementAccountInput? newAccount;
 
   String text;
 
@@ -33,20 +48,31 @@ class PreviewInput {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is PreviewInput && other.accountId == accountId && other.text == text && other.mapping == mapping;
+      other is PreviewInput &&
+          other.accountId == accountId &&
+          other.newAccount == newAccount &&
+          other.text == text &&
+          other.mapping == mapping;
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
-      (accountId.hashCode) + (text.hashCode) + (mapping == null ? 0 : mapping!.hashCode);
+      (accountId == null ? 0 : accountId!.hashCode) +
+      (newAccount == null ? 0 : newAccount!.hashCode) +
+      (text.hashCode) +
+      (mapping == null ? 0 : mapping!.hashCode);
 
   @override
-  String toString() => 'PreviewInput[accountId=$accountId, text=$text, mapping=$mapping]';
+  String toString() => 'PreviewInput[accountId=$accountId, newAccount=$newAccount, text=$text, mapping=$mapping]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
-
-    json[r'accountId'] = this.accountId;
+    if (this.accountId != null) {
+      json[r'accountId'] = this.accountId;
+    }
+    if (this.newAccount != null) {
+      json[r'newAccount'] = this.newAccount;
+    }
 
     json[r'text'] = this.text;
     if (this.mapping != null) {
@@ -66,15 +92,14 @@ class PreviewInput {
       // Note 1: the values aren't checked for validity beyond being non-null.
       // Note 2: this code is stripped in release mode!
       assert(() {
-        assert(json.containsKey(r'accountId'), 'Required key "PreviewInput[accountId]" is missing from JSON.');
-        assert(json[r'accountId'] != null, 'Required key "PreviewInput[accountId]" has a null value in JSON.');
         assert(json.containsKey(r'text'), 'Required key "PreviewInput[text]" is missing from JSON.');
         assert(json[r'text'] != null, 'Required key "PreviewInput[text]" has a null value in JSON.');
         return true;
       }());
 
       return PreviewInput(
-        accountId: mapValueOfType<String>(json, r'accountId')!,
+        accountId: mapValueOfType<String>(json, r'accountId'),
+        newAccount: NewStatementAccountInput.fromJson(json[r'newAccount']),
         text: mapValueOfType<String>(json, r'text')!,
         mapping: StatementMapping.fromJson(json[r'mapping']),
       );
@@ -133,7 +158,6 @@ class PreviewInput {
 
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
-    'accountId',
     'text',
   };
 }

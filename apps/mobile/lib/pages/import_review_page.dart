@@ -9,6 +9,7 @@ import 'package:richebutler/providers/money_provider.dart';
 import 'package:richebutler/services/import_choices.dart';
 import 'package:richebutler/services/phone_files.dart';
 import 'package:richebutler/services/statement_opener.dart';
+import 'package:richebutler/services/statement_target.dart';
 import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/account_look.dart';
@@ -23,6 +24,7 @@ import 'package:richebutler/widgets/filter_pill.dart';
 import 'package:richebutler/widgets/form_page.dart';
 import 'package:richebutler/widgets/import_parts.dart';
 import 'package:richebutler/widgets/parts.dart';
+import 'package:richebutler/widgets/wealth_parts.dart';
 import 'package:richebutler_api/api.dart'
     show Account, ForeignAmount, ImportInput, ImportPreview, ImportResult, ImportRow, StatementMapping;
 
@@ -59,7 +61,7 @@ class ImportReviewPage extends ConsumerStatefulWidget {
 
   final PhoneFile file;
   final OpenedStatement statement;
-  final Account account;
+  final StatementTarget account;
 
   /// Everything someone can change, to move money to.
   final List<Account> accounts;
@@ -79,6 +81,9 @@ class _ImportReviewPageState extends ConsumerState<ImportReviewPage> with Sendin
   bool _showsBefore = false;
   bool _keepsFile = false;
 
+  /// Typed for a new account when the statement prints no balance.
+  String _endText = '';
+
   @override
   void initState() {
     super.initState();
@@ -89,7 +94,7 @@ class _ImportReviewPageState extends ConsumerState<ImportReviewPage> with Sendin
     if (!mounted) return;
     setState(() => _isOutdated = true);
     await send(() async {
-      final seen = await ref.read(importServiceProvider).preview(widget.account.id, widget.statement.text, _mapping);
+      final seen = await ref.read(importServiceProvider).preview(widget.account, widget.statement.text, _mapping);
       if (!mounted) return;
       setState(() {
         _choices = ImportChoices.of(seen);
@@ -117,6 +122,7 @@ class _ImportReviewPageState extends ConsumerState<ImportReviewPage> with Sendin
         result = await service.run(
           ImportInput(
             accountId: widget.account.id,
+            newAccount: widget.account.endingWith(_end(choices.preview)),
             text: widget.statement.text,
             mapping: choices.preview.mapping,
             fileName: widget.file.name,
@@ -128,6 +134,17 @@ class _ImportReviewPageState extends ConsumerState<ImportReviewPage> with Sendin
     );
     if (isDone && mounted) navigator.pop<ReviewEnd>(Imported(result!));
   }
+
+  bool _asksEnd(ImportPreview preview) => widget.account.made != null && preview.check == null;
+
+  /// For a card, people type what they owe as a plain number. Empty when they typed nothing, or no number.
+  int? _end(ImportPreview preview) {
+    final typed = _asksEnd(preview) ? parseMoney(_endText) : null;
+    return typed == null || !widget.account.isCard ? typed : -typed;
+  }
+
+  bool _isEndWrong(ImportPreview preview) =>
+      _asksEnd(preview) && _endText.trim().isNotEmpty && parseMoney(_endText) == null;
 
   ForeignAmount? _foreign(int amount) {
     final currency = _choices!.preview.currency;
@@ -197,7 +214,9 @@ class _ImportReviewPageState extends ConsumerState<ImportReviewPage> with Sendin
           children: [
             FailureLine(failure),
             FilledButton(
-              onPressed: isBusy || _isOutdated || count == 0 ? null : () => _import(choices),
+              onPressed: isBusy || _isOutdated || count == 0 || _isEndWrong(choices.preview)
+                  ? null
+                  : () => _import(choices),
               child: Text(isBusy && !_isOutdated ? texts.importing : texts.importRows(rowsText(texts, count))),
             ),
           ],
@@ -215,9 +234,7 @@ class _ImportReviewPageState extends ConsumerState<ImportReviewPage> with Sendin
         icon: const IconTile(icon: LucideIcons.landmark, tint: 0),
         label: texts.account,
         value: widget.account.name,
-        onTap: isBusy || widget.accounts.length < 2
-            ? null
-            : () => Navigator.of(context).pop<ReviewEnd>(const OtherAccount()),
+        onTap: isBusy ? null : () => Navigator.of(context).pop<ReviewEnd>(const OtherAccount()),
       ),
       if (_noticeText(texts, statement) case final text?)
         Notice(
@@ -255,7 +272,7 @@ class _ImportReviewPageState extends ConsumerState<ImportReviewPage> with Sendin
                   Text(texts.everythingThere, style: context.styles.titleSmall),
                   // Such as one from the time when originals were not kept.
                   if (_keepsFile)
-                    KeepFile(widget.file, accountId: widget.account.id)
+                    KeepFile(widget.file, accountId: widget.account.id!)
                   else
                     OutlinedButton(onPressed: () => setState(() => _keepsFile = true), child: Text(texts.keepOriginal)),
                 ],
@@ -304,11 +321,54 @@ class _ImportReviewPageState extends ConsumerState<ImportReviewPage> with Sendin
     };
   }
 
+  /// That the import makes the account too, and with which balance.
+  List<Widget> _newAccount(Texts texts, ImportChoices choices) {
+    final preview = choices.preview;
+    final check = preview.check;
+    final balance = check?.bank ?? _end(preview) ?? choices.added.fold<int>(0, (sum, row) => sum + row.amount);
+    final last = Day(preview.rows.map((row) => row.date).reduce((a, b) => a.compareTo(b) > 0 ? a : b))
+        .full(texts.localeName);
+    return [
+      const Divider(height: 1),
+      Padding(
+        padding: const EdgeInsets.all(Sizes.side),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            AmountText(
+              (show) => [
+                texts.makesAccount(widget.account.name, show(balance)),
+                if (check != null) texts.balanceOnStatement(Day(check.date).full(texts.localeName)),
+              ].join(' '),
+              style: context.styles.bodyMedium,
+            ),
+            if (_asksEnd(preview)) ...[
+              NumberField(
+                key: const Key('end'),
+                label: widget.account.isCard ? texts.owedOnEnd(last) : texts.balanceOn(last),
+                text: _endText,
+                sign: '₹',
+                hint: Text(texts.balanceNotPrinted, style: context.styles.bodySmall),
+                onChanged: (text) => setState(() => _endText = text),
+              ),
+              if (_isEndWrong(preview)) FailureLine(FormProblem(texts.balanceInvalid)),
+            ],
+          ],
+        ),
+      ),
+    ];
+  }
+
   Widget _summary(Texts texts, ImportChoices choices) {
     final preview = choices.preview;
     final before = choices.cameBefore.length;
     final older = choices.added.where((row) => row.beforeBalance).length;
     final check = choices.check(keepsBalance: _keepsBalance);
+    final account = widget.account.account;
+    final now = account?.foreign?.amount ?? account?.balance ?? 0;
+    // With the balance kept, older rows are already part of it.
+    final moved = choices.added.fold(0, (sum, row) => sum + (_keepsBalance && row.beforeBalance ? 0 : row.amount));
     return Panel(
       padding: EdgeInsets.zero,
       child: Column(
@@ -333,7 +393,20 @@ class _ImportReviewPageState extends ConsumerState<ImportReviewPage> with Sendin
               ],
             ),
           ),
-          if (older > 0) ...[
+          if (widget.account.made != null)
+            ..._newAccount(texts, choices)
+          else if (choices.added.isNotEmpty) ...[
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.all(Sizes.side),
+              child: AmountText(
+                foreign: _foreign,
+                (show) => texts.balanceAfter(widget.account.name, show(now), show(now + moved)),
+                style: context.styles.bodyMedium,
+              ),
+            ),
+          ],
+          if (older > 0 && widget.account.made == null) ...[
             const Divider(height: 1),
             SwitchListTile(
               value: _keepsBalance,
@@ -350,7 +423,7 @@ class _ImportReviewPageState extends ConsumerState<ImportReviewPage> with Sendin
               ),
             ),
           ],
-          if (check != null) ...[
+          if (check != null && widget.account.made == null) ...[
             const Divider(height: 1),
             Padding(
               padding: const EdgeInsets.all(Sizes.side),
@@ -399,7 +472,7 @@ class _Row extends ConsumerWidget {
   final ImportRow row;
   final ImportChoices choices;
   final ForeignAmount? foreign;
-  final Account account;
+  final StatementTarget account;
   final List<Account> accounts;
   final ValueChanged<ImportChoices> onChanged;
 
@@ -434,9 +507,7 @@ class _Row extends ConsumerWidget {
           ),
         for (final other in accounts)
           // Between two currencies both amounts are needed, and a statement only has one.
-          if (other.id != account.id &&
-              other.spaceId == account.spaceId &&
-              other.foreign?.currency == account.foreign?.currency)
+          if (other.id != account.id && other.spaceId == account.spaceId && other.foreign?.currency == account.currency)
             Choice(value: IntoAccount(other.id), icon: _accountIcon(texts, other), title: other.name, about: moved),
       ],
     );

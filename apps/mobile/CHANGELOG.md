@@ -8,6 +8,9 @@ Needs a RicheButler server newer than 0.3.11.
 
 - Mutual funds and stocks need no account any more. Import them, connect a broker or add a SIP, and the app makes what it needs.
 - The row Others under Accounts shows your investments by category, each with its total.
+- Investments have two buttons: Add for one by hand, and Import for files and brokers.
+- Before an import, you see what is new, what changes and by how much, and what stays the same.
+- A statement of a bank account or card that is not in the app yet can create it.
 
 ## 0.2.0
 

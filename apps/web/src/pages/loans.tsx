@@ -192,7 +192,7 @@ export function LoansPage() {
           />
         </>
       )}
-      <AddWorth open={adding} onClose={() => setAdding(false)} />
+      <AddWorth only="loans" open={adding} onClose={() => setAdding(false)} />
     </div>
   );
 }

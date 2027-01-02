@@ -422,6 +422,24 @@ export interface ImportRow {
   beforeBalance: boolean;
 }
 
+/** A bank account or card that an import makes, for a statement of one that is not in the app yet. */
+export interface NewStatementAccount {
+  spaceId: string;
+  name: string;
+  kind: 'bank' | 'card';
+  /**
+   * What is on it after the last row, negative for money owed. Left out to take the balance that the statement prints.
+   * Without that one either, it starts at zero before the first row.
+   */
+  balance?: Paise;
+}
+
+/** Exactly one of them: an account that is there, or a new one. */
+export interface StatementPlace {
+  accountId?: string;
+  newAccount?: NewStatementAccount;
+}
+
 export interface ImportPreview {
   columns: string[];
   mapping: StatementMapping;
@@ -523,6 +541,10 @@ export interface WalletCheck {
     decimals: number;
     like: { date: Day; description: string };
   }[];
+  /** How many of the added ones go into each account of the file. Moved money counts in both. */
+  accounts?: { key: string; added: number }[];
+  /** Categories that would be made. */
+  newCategories?: string[];
 }
 
 /** Where files can be sent to be read by AI, once an admin set that up. */
@@ -1358,6 +1380,10 @@ export interface CasScheme {
   price: Price | null;
   value: Paise | null;
   newEntries: number;
+  /** Held here now. Empty for a fund that is not here yet, and not sent by servers up to 0.3.11. */
+  before?: Units | null;
+  /** Held here after the import. An older statement does not take away what was bought later. */
+  after?: Units;
   /** Why it cannot be imported. */
   problem: string | null;
 }
@@ -1412,6 +1438,10 @@ export interface TradePreview {
     isin: string | null;
     trades: number;
     newTrades: number;
+    /** Not here yet. This and `before` are not sent by servers up to 0.3.11. */
+    isNew?: boolean;
+    /** Shares held now. Empty for a stock that is not here yet. */
+    before?: Units | null;
     /** Shares held after the import. */
     units: Units;
     problem: string | null;

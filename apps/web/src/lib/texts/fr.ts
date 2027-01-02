@@ -90,6 +90,7 @@ export default {
   'Audit log': 'Journal d’audit',
   'Back to the app': 'Retour à l’app',
   'Back|calendar': 'Précédent',
+  'Balance on {date}, if you know it': 'Solde au {date}, si vous le connaissez',
   'Bank|icon': 'Banque',
   'Basket|icon': 'Panier',
   'Between spaces': 'Entre espaces',
@@ -142,6 +143,7 @@ export default {
   'Count your cash': 'Comptez vos espèces',
   'Counted the cash': 'A compté les espèces',
   Country: 'Pays',
+  'Create a new account': 'Créer un nouveau compte',
   'Credit cards and loans': 'Cartes de crédit et prêts',
   'Custom dashboards': 'Tableaux de bord personnalisés',
   'Database: Postgres {version}': 'Base de données : Postgres {version}',
@@ -326,6 +328,7 @@ export default {
   'Other spaces': 'Autres espaces',
   Others: 'Autres',
   'Other|icon': 'Autre',
+  'Owed on {date}, if you know it': 'Montant dû au {date}, si vous le connaissez',
   'Owed to you': 'On vous doit',
   'Own dates': 'Dates au choix',
   'Paid back': 'Remboursé',
@@ -434,9 +437,16 @@ export default {
     'L’e-mail n’a pas pu être envoyé. Copiez le lien et envoyez-le vous-même.',
   'The percentages come to {total}%, not 100%.': 'Les pourcentages font {total} %, pas 100 %.',
   'The same as on {label}': 'Comme le {label}',
+  'The statement does not print it. Without it, the account starts at zero before the first row.':
+    'Le relevé ne l’indique pas. Sans lui, le compte commence à zéro avant la première ligne.',
   'The whole history of this one is needed to work out the tax.': 'Il faut tout l’historique pour calculer l’impôt.',
   'The yearly fee can only have one goal.': 'La cotisation annuelle ne peut avoir qu’un objectif.',
   'This account is locked. Unlock it first.': 'Ce compte est verrouillé. Déverrouillez-le d’abord.',
+  'This account is not in the app yet. It is created together with the rows you import.':
+    'Ce compte n’est pas encore dans l’application. Il est créé avec les lignes que vous importez.',
+  'This import also makes a new account, {name}.': 'Cet import crée aussi un nouveau compte : {name}.',
+  'This import also makes a new account, {name}. Its balance will be {amount}.':
+    'Cet import crée aussi un nouveau compte : {name}. Son solde sera de {amount}.',
   'This is no payment for that loan.': 'Ce n’est pas un paiement de ce prêt.',
   'This one': 'Celui-ci',
   'This picture is too large.': 'Cette image est trop grande.',
@@ -500,6 +510,8 @@ export default {
   With: 'Avec',
   'With files': 'Avec fichiers',
   'With tax, as it is charged.': 'Taxes comprises, comme elle est prélevée.',
+  'With the bank and the last digits in it, the next statement finds it by itself.':
+    'Avec la banque et les derniers chiffres dans le nom, le prochain relevé le trouve tout seul.',
   'With the EMIs of today': 'Avec les mensualités actuelles',
   'Work|icon': 'Travail',
   'Worth now': 'Valeur actuelle',
@@ -800,7 +812,6 @@ export default {
   'Add a photo or PDF': 'Ajouter une photo ou un PDF',
   'Add a stock by hand': 'Ajouter une action à la main',
   'Add account': 'Ajouter un compte',
-  'Add an account first': 'Ajoutez d’abord un compte',
   'Add an entry by hand with this key:': 'Ajoutez une entrée à la main avec cette clé :',
   'Add an expense': 'Ajouter une dépense',
   'Add as new': 'Ajouter comme nouvelle',
@@ -814,7 +825,6 @@ export default {
   'Add details': 'Ajouter les données',
   'Add expense': 'Ajouter une dépense',
   'Add goal': 'Ajouter un objectif',
-  'Add investment': 'Ajouter un placement',
   'Add it as an expense': 'L’ajouter comme dépense',
   'Add money without a connection': 'Saisir sans connexion',
   'Add payment {v1}': 'Ajouter le paiement {v1}',
@@ -1401,7 +1411,6 @@ export default {
   'every minute': 'toutes les minutes',
   'Every month': 'Chaque mois',
   'Every owner of the space': 'Tous les propriétaires de l’espace',
-  'Every statement belongs to one account.': 'Chaque relevé appartient à un seul compte.',
   'Every week': 'Chaque semaine',
   'Every year': 'Chaque année',
   'Everyone in a shared space sees everything that is imported.':
@@ -1488,7 +1497,6 @@ export default {
     'Depuis la Claude Console. Chaque fichier lu y coûte un peu. Elle est stockée chiffrée.',
   'From whom?': 'À qui ?',
   'From your account': 'Depuis votre compte',
-  'From your broker’s file, or by hand': 'Depuis le fichier de votre courtier, ou à la main',
   'From your CAS, one PDF for all': 'Depuis votre CAS, un seul PDF pour tout',
   fund: 'fonds',
   'Fund prices': 'Prix des fonds',
@@ -1497,7 +1505,6 @@ export default {
   'Fund prices come from your last statement. A server admin can turn on daily updates. ':
     'Les prix des fonds viennent de votre dernier relevé. Un admin du serveur peut activer l’actualisation quotidienne. ',
   funds: 'fonds',
-  'Funds in this statement': 'Fonds de ce relevé',
   'Give at least one person a part.': 'Donnez une part à au moins une personne.',
   'Give each rate a name.': 'Donnez un nom à chaque taux.',
   'Give each rate its own name.': 'Donnez à chaque taux un nom différent.',
@@ -1533,7 +1540,6 @@ export default {
   'Have your NPS transaction statement as a PDF? It can fill this in.':
     'Vous avez votre relevé d’opérations NPS en PDF ? Il peut remplir ces champs.',
   Height: 'Hauteur',
-  'Here {unitsText}, will be {unitsText2}': 'Ici {unitsText}, passera à {unitsText2}',
   'Here {unitsText}. Not changed, because your trades say otherwise. Add what is missing there.':
     'Ici {unitsText}. Pas modifié, car vos ordres disent autre chose. Ajoutez-y ce qui manque.',
   Hidden: 'Masquée',
@@ -2465,7 +2471,6 @@ export default {
   stocks: 'actions',
   Stocks: 'Actions',
   'Stocks and ETFs': 'Actions et ETF',
-  'Stocks in this file': 'Actions de ce fichier',
   'Stop showing only': 'Ne plus afficher seulement',
   'Stored encrypted, and shown only when you ask.': 'Stockées chiffrées, et affichées seulement à votre demande.',
   Studies: 'Études',
@@ -2512,6 +2517,7 @@ export default {
   'That is more than this card had on that day. Enter the points you received first.':
     'C’est plus que ce que cette carte avait ce jour-là. Saisissez d’abord les points reçus.',
   'That is not a valid backup key.': 'Cette clé de sauvegarde n’est pas valide.',
+  'That is the balance on the statement, on {date}.': 'C’est le solde du relevé au {date}.',
   'That is your own email.': 'C’est votre propre e-mail.',
   'That password does not open this file. Try again.': 'Ce mot de passe n’ouvre pas ce fichier. Réessayez.',
   'That password is not right.': 'Ce mot de passe est incorrect.',
@@ -3775,8 +3781,6 @@ export default {
   'Should these be added?': 'Faut-il les ajouter ?',
   'It could not be confirmed who sent it. Compare the address with an earlier one first.':
     'L’expéditeur n’a pas pu être confirmé. Comparez d’abord l’adresse avec une précédente.',
-  'Choose once which account it goes into. The next one goes there by itself.':
-    'Choisissez une fois le compte où il va. Le suivant ira là tout seul.',
   'It has something that was not here before.': 'Il contient quelque chose qui n’était pas ici avant.',
   'Something that is here is missing in it.': 'Il manque quelque chose qui est ici.',
   'Its numbers do not fit what is here.': 'Ses chiffres ne correspondent pas à ce qui est ici.',
@@ -4017,6 +4021,29 @@ export default {
   'Changed the words of an email': 'A changé le texte d’un e-mail',
   Preview: 'Aperçu',
   'With made-up names and links.': 'Avec des noms et des liens inventés.',
+  'From the file of your broker': 'Depuis le fichier de votre courtier',
+  'EPF passbook or NPS statement': 'Livret EPF ou relevé NPS',
+  'Reads the value from the PDF': 'Lit la valeur dans le PDF',
+  'What do you want to import?': 'Que voulez-vous importer ?',
+  'You see what is new and what changes before anything is saved.':
+    'Vous voyez ce qui est nouveau et ce qui change avant tout enregistrement.',
+  'Shares and funds': 'Actions et fonds',
+  'Mutual funds come from your CAS. Choose Import for that.':
+    'Les fonds viennent de votre CAS. Choisissez pour cela Importer.',
+  '{name} is {before} now, as of {day}. It will be {after}, as of {newDay}.':
+    '{name} : {before} actuellement, au {day}. Passera à {after}, au {newDay}.',
+  'No change': 'Aucun changement',
+  'Here {before}, will be {after} ({difference})': 'Ici {before}, passera à {after} ({difference})',
+  'What will change': 'Ce qui va changer',
+  'Already here': 'Déjà présent',
+  'Left out': 'Ignoré',
+  'Balance of {name}: {before} now, {after} after the import.':
+    'Solde de {name} : {before} actuellement, {after} après l’import.',
+  'Choose which account it goes into.': 'Choisissez le compte où il va.',
+  'It fits what is here. Open it to see what changes, then import it.':
+    'Il correspond à ce qui est ici. Ouvrez-le pour voir ce qui change, puis importez-le.',
+  'From {name}': 'De {name}',
+  'New categories: {names}': 'Nouvelles catégories : {names}',
   'Mutual funds, stocks, deposits and property need no account. Add them under {link}.':
     'Les fonds, les actions, les dépôts et l’immobilier n’ont pas besoin de compte. Ajoutez-les sous {link}.',
   'It counts under Mutual funds. Import your CAS later to see each fund.':

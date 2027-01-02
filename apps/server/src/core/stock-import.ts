@@ -104,6 +104,8 @@ interface Step {
   existing: Holding | null;
   added: NewEntry[];
   isNew: number;
+  /** Held now. Empty when the stock is not here yet. */
+  before: number | null;
   units: number;
   problem: string | null;
   /** Whether the file knows this stock better than what is saved. */
@@ -137,7 +139,8 @@ async function plan(tx: Transaction, accountId: string, stocks: TradedStock[], e
     const problem = gap ?? sold;
     const newest = (rows: { date: Day }[]) => rows.reduce((last, { date }) => (date > last ? date : last), '');
     const isNewer = newest(stock.trades) >= newest(saved);
-    return { stock, existing, added, isNew: trades.length, units, problem, isNewer, explained };
+    const before = existing && replay(saved).units;
+    return { stock, existing, added, isNew: trades.length, before, units, problem, isNewer, explained };
   });
 }
 
@@ -173,12 +176,14 @@ export async function previewTrades(db: Database, actor: Actor, input: TradesInp
       mapping,
       columns,
       leftOut,
-      stocks: steps.map(({ stock, isNew, units, problem }) => ({
+      stocks: steps.map(({ stock, existing, isNew, before, units, problem }) => ({
         key: stock.key,
         symbol: stock.symbol,
         isin: stock.isin,
         trades: stock.trades.length,
         newTrades: isNew,
+        isNew: !existing,
+        before,
         units,
         problem,
       })),

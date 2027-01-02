@@ -125,6 +125,7 @@ import type {
   SplitInput,
   StatementDoubt,
   StatementMapping,
+  StatementPlace,
   StockExtra,
   Tag,
   TaxEstimate,
@@ -1082,8 +1083,7 @@ export const useUndoBill = () =>
 export const useSetReminders = () =>
   useChange((settings: ReminderSettings) => request('PUT', '/me/reminders', settings));
 
-export interface StatementFile {
-  accountId: string;
+export interface StatementFile extends StatementPlace {
   text: string;
   mapping?: StatementMapping;
 }
@@ -1106,7 +1106,7 @@ export const useFileReader = () =>
     queryKey: ['reader'],
     queryFn: () => request<{ reader: FileReader | null; canScan: boolean }>('GET', '/imports/reader'),
   });
-export const readPart = (body: { accountId: string; text?: string; picture?: string }, signal: AbortSignal) =>
+export const readPart = (body: StatementPlace & { text?: string; picture?: string }, signal: AbortSignal) =>
   request<ReadResult>('POST', '/imports/read', body, signal);
 
 /** A category for what is being typed, from the person's own history, rules and well-known shops. */

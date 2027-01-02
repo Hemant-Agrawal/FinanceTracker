@@ -180,7 +180,13 @@ describe('importing a Wallet file', () => {
     const before = await balances();
     await expect(run()).rejects.toThrow('nothing new');
     const longer = `${FILE}\n${line({ amount: '-99.00', payee: 'Tea stall', date: '2026-11-09 08:00:00' })}`;
-    expect(await checkWallet(db, actor, choose(await read(longer), longer))).toMatchObject({ added: 1, imported: 5 });
+    expect(await checkWallet(db, actor, choose(await read(longer), longer))).toMatchObject({
+      ...{ added: 1, imported: 5, newCategories: [] },
+      accounts: [
+        { key: expect.stringContaining('Bank'), added: 1 },
+        { key: expect.any(String), added: 0 },
+      ],
+    });
     expect(await run(longer)).toMatchObject({ added: 1 });
     expect(await balances()).toEqual(before);
   });

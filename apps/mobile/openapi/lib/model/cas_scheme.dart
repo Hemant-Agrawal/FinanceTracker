@@ -21,6 +21,8 @@ class CasScheme {
     required this.price,
     required this.value,
     required this.newEntries,
+    this.before,
+    this.after,
     required this.problem,
   });
 
@@ -45,6 +47,18 @@ class CasScheme {
 
   int newEntries;
 
+  /// Held here now. Empty for a fund that is not here yet.
+  int? before;
+
+  /// Held here after the import.
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  int? after;
+
   /// Why it cannot be imported.
   String? problem;
 
@@ -60,6 +74,8 @@ class CasScheme {
           other.price == price &&
           other.value == value &&
           other.newEntries == newEntries &&
+          other.before == before &&
+          other.after == after &&
           other.problem == problem;
 
   @override
@@ -73,11 +89,13 @@ class CasScheme {
       (price == null ? 0 : price!.hashCode) +
       (value == null ? 0 : value!.hashCode) +
       (newEntries.hashCode) +
+      (before == null ? 0 : before!.hashCode) +
+      (after == null ? 0 : after!.hashCode) +
       (problem == null ? 0 : problem!.hashCode);
 
   @override
   String toString() =>
-      'CasScheme[index=$index, name=$name, isin=$isin, folio=$folio, units=$units, price=$price, value=$value, newEntries=$newEntries, problem=$problem]';
+      'CasScheme[index=$index, name=$name, isin=$isin, folio=$folio, units=$units, price=$price, value=$value, newEntries=$newEntries, before=$before, after=$after, problem=$problem]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -106,6 +124,12 @@ class CasScheme {
     }
 
     json[r'newEntries'] = this.newEntries;
+    if (this.before != null) {
+      json[r'before'] = this.before;
+    }
+    if (this.after != null) {
+      json[r'after'] = this.after;
+    }
     if (this.problem != null) {
       json[r'problem'] = this.problem;
     } else {
@@ -151,6 +175,8 @@ class CasScheme {
         price: mapValueOfType<int>(json, r'price'),
         value: mapValueOfType<int>(json, r'value'),
         newEntries: mapValueOfType<int>(json, r'newEntries')!,
+        before: mapValueOfType<int>(json, r'before'),
+        after: mapValueOfType<int>(json, r'after'),
         problem: mapValueOfType<String>(json, r'problem'),
       );
     }

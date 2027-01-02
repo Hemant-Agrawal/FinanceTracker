@@ -14,6 +14,7 @@ import 'package:richebutler/utils/day.dart';
 import 'package:richebutler/utils/money.dart';
 import 'package:richebutler/utils/wealth_look.dart';
 import 'package:richebutler/utils/wording.dart';
+import 'package:richebutler/widgets/amount.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
 import 'package:richebutler/widgets/form_page.dart';
 import 'package:richebutler/widgets/form_tiles.dart';
@@ -421,6 +422,17 @@ class _ValueFormState extends ConsumerState<ValueForm> with Sending, Recognising
       onSave: () => _save(texts),
       children: [
         ...passbookFields(context, widget.item.kind),
+        if (passbook case (file: _, value: final read))
+          AmountText(
+            (show) => texts.valueChange(
+              widget.item.name,
+              show(widget.item.value),
+              Day(widget.item.valueDate).full(texts.localeName),
+              show(read.value),
+              read.day.full(texts.localeName),
+            ),
+            style: context.styles.bodyMedium,
+          ),
         const SizedBox.shrink(),
         BigAmount(
           key: ObjectKey(passbook),

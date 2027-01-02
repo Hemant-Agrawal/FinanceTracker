@@ -22,7 +22,7 @@ Prices are from December 2026. Brokers end every access at night, so updates can
 
 ## Connect it
 
-1. Open **Investments**, choose **Add investment**, then **From your broker**.
+1. Open **Investments**, choose **Import**, then **From your broker**.
 2. Choose **Connect a broker**, and follow the link to make a key:
    - **Zerodha:** at [developers.kite.trade](https://developers.kite.trade), create an app of the type **Personal**. Enter the redirect URL that RicheButler shows.
    - **Upstox:** at [account.upstox.com](https://account.upstox.com/developer/apps), create an app with the same redirect URL.

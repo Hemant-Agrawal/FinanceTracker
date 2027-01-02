@@ -2,7 +2,7 @@ import type { Account } from '@richebutler/contract';
 import { describe, expect, it } from 'vitest';
 import { linesOf, textOf } from '@/lib/pdf-rows';
 import { DEMAT_CAS, drawPdf } from '@/lib/sample-statements';
-import { accountFor, passwordLabel, recognise } from '@/lib/statement-kind';
+import { accountFor, nameFor, passwordLabel, recognise } from '@/lib/statement-kind';
 
 // All names, numbers and amounts are made up.
 
@@ -96,6 +96,23 @@ describe('accountFor', () => {
     expect(accountFor(recognise(HDFC_CARD, ''), [card, account('c', 'card', 'HDFC Swiggy')])).toBeNull();
     expect(accountFor(recognise(HDFC_CARD, ''), [account('c', 'card', 'HDFC', ['1111']), bank])).toBeNull();
     expect(accountFor(recognise(['Date,Text,Amount'], ''), [bank, card])).toBeNull();
+  });
+
+  it('asks when the only account is of another bank or kind', () => {
+    expect(accountFor(recognise(ICICI_CARD, ''), [card])).toBeNull();
+    expect(accountFor(recognise(['Total Amount Due'], ''), [bank])).toBeNull();
+    expect(accountFor(recognise(['Date,Text,Amount'], ''), [bank])?.id).toBe('bank');
+  });
+});
+
+describe('nameFor', () => {
+  it('names a new account so that the next file finds it', () => {
+    const name = nameFor(recognise(HDFC_CARD, ''));
+    expect(name).toBe('HDFC card 7788');
+    expect(accountFor(recognise(HDFC_CARD, ''), [account('new', 'card', name), account('x', 'bank', 'SBI')])?.id).toBe(
+      'new'
+    );
+    expect(nameFor(recognise(['Date,Text,Amount'], 'mine.csv'))).toBe('');
   });
 });
 
