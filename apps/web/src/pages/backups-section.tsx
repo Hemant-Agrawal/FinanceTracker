@@ -8,6 +8,7 @@ import { CopyField } from '@/ui/copy-field';
 import { Field, Problem } from '@/ui/field';
 import { Section } from '@/ui/section';
 import { t, translated } from '@/lib/i18n';
+import { Skeleton } from '@/ui/skeleton';
 
 export function BackupsSection() {
   const { data, error } = useBackups();
@@ -20,6 +21,7 @@ export function BackupsSection() {
           <Problem error={error} />
         </div>
       )}
+      {!data && !error && <Skeleton inset count={2} />}
       {data?.warning && (
         <p className="flex items-start gap-2 px-4 py-3">
           <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-due" />

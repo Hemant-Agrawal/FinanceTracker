@@ -49,6 +49,7 @@ import { AskAccount, statementPlace, type StatementAccount } from '@/pages/state
 import { PassbookDialog } from '@/pages/passbook-dialog';
 import type { GivenPassbook } from '@/pages/passbook-fill';
 import { Amount } from '@/ui/amount';
+import { Skeleton } from '@/ui/skeleton';
 import { Button } from '@/ui/button';
 import { Field, Problem, SelectField } from '@/ui/field';
 import { Message } from '@/ui/message';
@@ -454,9 +455,7 @@ export function ImportPage() {
             )
           )}
           <Problem error={preview.error} />
-          {preview.isPending && !seen && (
-            <div aria-busy="true" aria-label={t('Reading the file')} className="skeleton h-60 rounded-card" />
-          )}
+          {preview.isPending && !seen && <Skeleton label={t('Reading the file')} count={5} />}
           {seen && (
             <>
               <Columns

@@ -19,7 +19,7 @@ export function PhoneMenu({ open, onOpenChange }: PhoneMenuProps) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="float-enter fixed inset-0 z-40 bg-black/40" />
+        <Dialog.Overlay className="veil fixed inset-0 z-40 bg-black/40" />
         <Dialog.Content
           aria-describedby={undefined}
           className="side-enter fixed inset-y-0 left-0 z-50 flex w-[300px] max-w-[85vw] flex-col border-r border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-float"

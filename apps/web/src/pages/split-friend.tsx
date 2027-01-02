@@ -13,6 +13,7 @@ import { PaymentForm } from '@/pages/split-forms';
 import { GroupTile } from '@/pages/split-with';
 import { FriendStanding } from '@/pages/splitting';
 import { Amount, RollingAmount } from '@/ui/amount';
+import { Skeleton } from '@/ui/skeleton';
 import { Avatar } from '@/ui/avatar';
 import { Button } from '@/ui/button';
 import { CategoryIcon } from '@/ui/category-icon';
@@ -38,7 +39,7 @@ export function SplitFriendPage() {
   if (!features.splitting || (friends.data && !friend)) return <NotFoundPage />;
   if (!friend) {
     if (friends.error) return <Problem error={friends.error} />;
-    return <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />;
+    return <Skeleton look="page" />;
   }
   return <OneFriend key={friend.key} friend={friend} />;
 }
@@ -165,7 +166,7 @@ function OneFriend({ friend }: { friend: Friend }) {
 function Settle({ groupId, friend, onDone }: { groupId: string; friend: Friend; onDone: () => void }) {
   const { data, error } = useGroup(groupId);
   if (error) return <Problem error={error} />;
-  if (!data) return <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40" />;
+  if (!data) return <Skeleton plain count={3} />;
   const them = data.people.find(person =>
     friend.userId ? person.userId === friend.userId : person.name.trim().toLowerCase() === friend.key
   );

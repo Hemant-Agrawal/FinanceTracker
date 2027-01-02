@@ -7,7 +7,7 @@ import { rich, t } from '@/lib/i18n';
 import { Avatar } from '@/ui/avatar';
 
 const TAB =
-  'flex flex-1 flex-col items-center justify-center gap-0.5 text-small font-medium text-muted focus-visible:-outline-offset-2';
+  'flex flex-1 flex-col items-center justify-center gap-0.5 text-small font-medium text-muted press focus-visible:-outline-offset-2';
 
 export function BottomBar({ onMenu }: { onMenu: () => void }) {
   const { pathname } = useLocation();
@@ -35,7 +35,7 @@ export function BottomBar({ onMenu }: { onMenu: () => void }) {
             <button
               aria-label={t('Add')}
               onClick={() => add()}
-              className="flex size-12 -translate-y-2 items-center justify-center rounded-full bg-accent text-on-accent shadow-float"
+              className="press flex size-12 -translate-y-2 items-center justify-center rounded-full bg-accent text-on-accent shadow-float"
             >
               <Plus size={24} aria-hidden="true" />
             </button>

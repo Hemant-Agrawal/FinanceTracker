@@ -1,5 +1,6 @@
 import type { MailedStatement, StatementDoubt, Transaction, WaitingMessage } from '@richebutler/contract';
 import { AccountLink } from '@/ui/account-link';
+import { Skeleton } from '@/ui/skeleton';
 import { Check, CircleCheck, FileText, Settings2, TriangleAlert, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -63,7 +64,7 @@ export function ReviewPage() {
         </Link>
       </div>
       <Problem error={error ?? messages.error ?? statements.error ?? all.error} />
-      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
+      {!data && !error && <Skeleton count={5} />}
       {isDone && (
         <div className="rounded-card border border-line bg-surface">
           <Message

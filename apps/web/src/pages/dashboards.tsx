@@ -39,10 +39,11 @@ import { ChoiceMenu } from '@/ui/choice-menu';
 import { Dialog } from '@/ui/dialog';
 import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
+import { Skeleton } from '@/ui/skeleton';
 import { t } from '@/lib/i18n';
 
 const MOST_CARDS = 40;
-const Loading = () => <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-80 rounded-card" />;
+const Loading = () => <Skeleton look="chart" />;
 
 /** Opens the first one, or offers to make one. */
 export function DashboardsPage() {

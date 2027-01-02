@@ -13,6 +13,7 @@ import 'package:richebutler/utils/day.dart';
 import 'package:richebutler/utils/wording.dart';
 import 'package:richebutler/widgets/amount.dart';
 import 'package:richebutler/widgets/form_page.dart';
+import 'package:richebutler/widgets/motion.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler/widgets/wealth_parts.dart';
 import 'package:richebutler_api/api.dart'
@@ -74,55 +75,58 @@ class _SharedEntrySheetState extends ConsumerState<_SharedEntrySheet> with Sendi
     final isPayment = entry.kind == SharedEntryKind.payment;
     final title = isPayment ? group.paymentText(texts, entry) : entry.description;
     return SafeArea(
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-        children: [
-          Semantics(header: true, child: Text(title, style: context.styles.titleMedium)),
-          Amount(entry.amount, style: context.styles.titleLarge),
-          const SizedBox(height: 8),
-          Facts([
-            (texts.date, Facts.words(context, Day(entry.date).full(texts.localeName))),
-            (texts.paidByLabel, Facts.words(context, group.nameOf(texts, entry.paidById))),
-            if (entry.category.isNotEmpty) (texts.category, Facts.words(context, categoryTitle(texts, entry.category))),
-            (texts.addedBy, Facts.words(context, entry.addedBy)),
-          ]),
-          const SizedBox(height: 12),
-          Text(isPayment ? texts.receivedBy : texts.splitShares, style: context.styles.titleSmall),
-          Facts([
-            for (final share in entry.shares)
-              (group.nameOf(texts, share.personId), Amount(share.amount, style: context.styles.titleSmall)),
-          ]),
-          if (entry.money == OwnMoneyState.done)
-            WithEnd(
-              end: TextButton(
-                onPressed: isBusy ? null : () => _own((service) => service.forgetMoney(entry.id)),
-                child: Text(texts.undo),
-              ),
-              child: Text(texts.ownUpToDate, style: context.styles.bodyMedium),
-            )
-          else if (entry.money == OwnMoneyState.todo)
-            ..._todo(texts),
-          FailureLine(failure),
-          if (group.canEdit) ...[
+      child: Cascade(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          children: arriving([
+            Semantics(header: true, child: Text(title, style: context.styles.titleMedium)),
+            Amount(entry.amount, style: context.styles.titleLarge),
+            const SizedBox(height: 8),
+            Facts([
+              (texts.date, Facts.words(context, Day(entry.date).full(texts.localeName))),
+              (texts.paidByLabel, Facts.words(context, group.nameOf(texts, entry.paidById))),
+              if (entry.category.isNotEmpty)
+                (texts.category, Facts.words(context, categoryTitle(texts, entry.category))),
+              (texts.addedBy, Facts.words(context, entry.addedBy)),
+            ]),
             const SizedBox(height: 12),
-            Row(
-              spacing: 8,
-              children: [
-                Expanded(
-                  child: FilledButton(onPressed: isBusy ? null : _edit, child: Text(texts.change)),
+            Text(isPayment ? texts.receivedBy : texts.splitShares, style: context.styles.titleSmall),
+            Facts([
+              for (final share in entry.shares)
+                (group.nameOf(texts, share.personId), Amount(share.amount, style: context.styles.titleSmall)),
+            ]),
+            if (entry.money == OwnMoneyState.done)
+              WithEnd(
+                end: TextButton(
+                  onPressed: isBusy ? null : () => _own((service) => service.forgetMoney(entry.id)),
+                  child: Text(texts.undo),
                 ),
-                Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(foregroundColor: context.colors.loss),
-                    onPressed: isBusy ? null : () => _delete(texts, title),
-                    child: Text(texts.delete),
+                child: Text(texts.ownUpToDate, style: context.styles.bodyMedium),
+              )
+            else if (entry.money == OwnMoneyState.todo)
+              ..._todo(texts),
+            FailureLine(failure),
+            if (group.canEdit) ...[
+              const SizedBox(height: 12),
+              Row(
+                spacing: 8,
+                children: [
+                  Expanded(
+                    child: FilledButton(onPressed: isBusy ? null : _edit, child: Text(texts.change)),
                   ),
-                ),
-              ],
-            ),
-          ],
-        ],
+                  Expanded(
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(foregroundColor: context.colors.loss),
+                      onPressed: isBusy ? null : () => _delete(texts, title),
+                      child: Text(texts.delete),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ]),
+        ),
       ),
     );
   }

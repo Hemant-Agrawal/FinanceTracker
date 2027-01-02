@@ -133,8 +133,14 @@ export function HandEntryForm({ target, onDone }: { target: { holdingId: string 
   );
 }
 
+interface NewStockFormProps {
+  place: InvestmentPlace;
+  onDone: () => void;
+  onBack: () => void;
+}
+
 /** Adds the first purchase of a stock that is in no file, such as shares from an IPO. */
-export function NewStockForm({ place, onDone }: { place: InvestmentPlace; onDone: () => void }) {
+export function NewStockForm({ place, onDone, onBack }: NewStockFormProps) {
   const add = useAddHandEntry();
   const [symbol, setSymbol] = useState('');
   return (
@@ -153,7 +159,7 @@ export function NewStockForm({ place, onDone }: { place: InvestmentPlace; onDone
         busy={add.isPending || !symbol.trim()}
         error={add.error}
         onSubmit={entry => add.mutate({ target: { ...place, symbol }, entry }, { onSuccess: onDone })}
-        onCancel={onDone}
+        onCancel={onBack}
       />
     </div>
   );

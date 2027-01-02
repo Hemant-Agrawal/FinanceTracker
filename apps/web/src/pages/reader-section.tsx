@@ -5,6 +5,7 @@ import { Button } from '@/ui/button';
 import { Field, Problem, SelectField } from '@/ui/field';
 import { Section } from '@/ui/section';
 import { t } from '@/lib/i18n';
+import { Skeleton } from '@/ui/skeleton';
 
 type Provider = ReaderSettings['provider'];
 type Saved = (ReaderSettings & { hasKey: boolean }) | null;
@@ -17,6 +18,7 @@ export function ScannerSection() {
     <Section title={t('Text recognition')}>
       <div className="px-4 py-3">
         <Problem error={error} />
+        {!data && !error && <Skeleton plain count={1} />}
         {data && (
           <p className="max-w-prose text-muted">
             {data.canScan
@@ -43,6 +45,11 @@ export function ReaderSection() {
     <Section title={t('AI for reading files')}>
       <div className="flex flex-col items-start gap-3 px-4 py-3">
         <Problem error={error} />
+        {!data && !error && (
+          <div className="w-full">
+            <Skeleton plain count={2} />
+          </div>
+        )}
         {data && !editing && (
           <>
             <p className="max-w-prose text-muted">

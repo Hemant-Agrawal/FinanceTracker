@@ -19,6 +19,7 @@ import { Section } from '@/ui/section';
 import { Message } from '@/ui/message';
 import { PillTabs } from '@/ui/pill-tabs';
 import { rich, t } from '@/lib/i18n';
+import { Skeleton } from '@/ui/skeleton';
 
 const TABS: { value: 'groups' | 'friends'; label: string }[] = [
   { value: 'groups', label: t('Groups') },
@@ -89,7 +90,7 @@ export function SplittingPage() {
               </div>
             </div>
           ) : (
-            <div aria-busy={!friends.error} aria-label={t('Loading')} className="skeleton h-40" />
+            !friends.error && <Skeleton plain count={3} />
           )}
         </section>
         {open.length > 0 && (

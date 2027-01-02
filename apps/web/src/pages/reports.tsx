@@ -1,4 +1,5 @@
 import { Column, Columns } from '@/ui/page';
+import { Skeleton } from '@/ui/skeleton';
 import type { Day, Paise, ReportPeriod, SpendingReport } from '@richebutler/contract';
 import { ChartPie, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -73,7 +74,7 @@ export function ReportsPage() {
         />
       </div>
       <Problem error={error} />
-      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-80 rounded-card" />}
+      {!data && !error && <Skeleton look="chart" />}
       {data && (
         <div aria-busy={isPlaceholderData} className={`flex flex-col gap-4 ${isPlaceholderData ? 'opacity-60' : ''}`}>
           <section aria-label={t('Overall')} className="rounded-card border border-line bg-surface p-5">

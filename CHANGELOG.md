@@ -10,6 +10,7 @@ What people notice in each version. The release takes its notes from here, and t
 - **Yearly return for more:** gold, property, deposits and the like get an XIRR too, once their first value is what you paid on that day.
 - **Investments need no account any more:** import a CAS, trades or a demat statement, connect a broker, or add a stock or SIP, and the app makes what it needs. Accounts you added yourself stay as they are.
 - **Accounts:** the row **Others** now shows your investments by category, such as mutual funds, stocks, deposits and gold, each with its total.
+- **Smoother to use:** pages, dialogs and their steps slide in part by part, and the groups in the menu open softly. Grey shapes show where something is still loading. Buttons answer to a click or touch with a circle that spreads from it. All movement stays off when your device asks for less.
 
 ## 0.3.11
 

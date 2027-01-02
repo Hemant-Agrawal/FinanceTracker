@@ -23,6 +23,7 @@ import 'package:richebutler/utils/wording.dart';
 import 'package:richebutler/widgets/choice_tile.dart';
 import 'package:richebutler/widgets/form_tiles.dart';
 import 'package:richebutler/widgets/money_input.dart';
+import 'package:richebutler/widgets/motion.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler/widgets/receipt_buttons.dart';
 import 'package:richebutler_api/api.dart' show Account, CategoryKind, EntryType, Transaction;
@@ -254,86 +255,89 @@ class _EntryPageState extends ConsumerState<EntryPage> {
       children: [
         Expanded(
           child: _Narrow(
-            child: ListView(
-              // The number pad of an iPhone has no key to close it.
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.all(Sizes.side),
-              children: [
-                _money(texts, accounts, isFixed: isFixed),
-                const SizedBox(height: Sizes.gap),
-                if (_draft.isFromBank) _Note(texts.fromBankNote),
-                if (_draft.isDivided) _Note(texts.dividedNote),
-                ChoiceTile(
-                  icon: const IconTile(icon: LucideIcons.calendar, tint: 0),
-                  label: texts.date,
-                  value: _draft.day == Day.today()
-                      ? '${texts.today}, ${_draft.day.full(texts.localeName)}'
-                      : _draft.day.full(texts.localeName),
-                  onTap: _draft.isFromBank ? null : _chooseDay,
-                ),
-                const SizedBox(height: Sizes.gap),
-                AccountTile(
-                  label: _draft.type == EntryType.income ? texts.into : texts.from,
-                  account: main,
-                  accounts: accounts.usable,
-                  isFixed: accounts.isMainFixed,
-                  onChosen: (id) => _change(
-                    _draft.type == EntryType.income ? _draft.copyWith(toId: id) : _draft.copyWith(fromId: id),
+            child: Cascade(
+              child: ListView(
+                // The number pad of an iPhone has no key to close it.
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.all(Sizes.side),
+                children: arriving([
+                  _money(texts, accounts, isFixed: isFixed),
+                  const SizedBox(height: Sizes.gap),
+                  if (_draft.isFromBank) _Note(texts.fromBankNote),
+                  if (_draft.isDivided) _Note(texts.dividedNote),
+                  ChoiceTile(
+                    icon: const IconTile(icon: LucideIcons.calendar, tint: 0),
+                    label: texts.date,
+                    value: _draft.day == Day.today()
+                        ? '${texts.today}, ${_draft.day.full(texts.localeName)}'
+                        : _draft.day.full(texts.localeName),
+                    onTap: _draft.isFromBank ? null : _chooseDay,
                   ),
-                ),
-                if (_draft.isMove) ...[
                   const SizedBox(height: Sizes.gap),
-                  if (accounts.receiver case final receiver?)
-                    AccountTile(
-                      label: texts.to,
-                      account: receiver,
-                      accounts: accounts.receivers,
-                      isFixed: accounts.isReceiverFixed,
-                      onChosen: (id) => _change(_draft.copyWith(toId: id)),
-                    )
-                  else
-                    _Note(row == null ? texts.needSecondAccount : texts.needSecondInSpace),
-                  if (accounts.crossesSpaces) _Note(texts.goesToSpace(spaceTitle(texts, accounts.receiver!.spaceName))),
-                ] else if (!_draft.isDivided) ...[
-                  const SizedBox(height: Sizes.gap),
-                  CategoryTile(
-                    spaceId: main.spaceId,
-                    type: _draft.type,
-                    chosen: _draft.category ?? suggested,
-                    onChosen: (name) => _change(_draft.copyWith(category: () => name)),
-                  ),
-                ],
-                if (row == null && _draft.type == EntryType.expense && ref.watch(hasSplittingProvider)) ...[
-                  const SizedBox(height: Sizes.gap),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
-                      onPressed: _split,
-                      icon: const Icon(LucideIcons.split, size: 16),
-                      label: Text(texts.splitThisExpense),
+                  AccountTile(
+                    label: _draft.type == EntryType.income ? texts.into : texts.from,
+                    account: main,
+                    accounts: accounts.usable,
+                    isFixed: accounts.isMainFixed,
+                    onChosen: (id) => _change(
+                      _draft.type == EntryType.income ? _draft.copyWith(toId: id) : _draft.copyWith(fromId: id),
                     ),
                   ),
-                ],
-                if (accounts.needsArrived) ...[
-                  const SizedBox(height: Sizes.side),
-                  _AmountField(
-                    label: texts.arrivedIn(accounts.receiver!.name, accounts.arrivedCurrency),
-                    text: _draft.arrived,
-                    currency: accounts.arrivedCurrency,
-                    decimals: accounts.arrivedDecimals,
-                    onChanged: (text) => _change(_draft.copyWith(arrived: text)),
-                  ),
-                ],
-                if (accounts.asksWorth) ...[
-                  const SizedBox(height: Sizes.side),
-                  _AmountField(
-                    label: texts.worthLabel,
-                    hint: texts.worthHint,
-                    text: _draft.worth,
-                    onChanged: (text) => _change(_draft.copyWith(worth: text)),
-                  ),
-                ],
-              ],
+                  if (_draft.isMove) ...[
+                    const SizedBox(height: Sizes.gap),
+                    if (accounts.receiver case final receiver?)
+                      AccountTile(
+                        label: texts.to,
+                        account: receiver,
+                        accounts: accounts.receivers,
+                        isFixed: accounts.isReceiverFixed,
+                        onChosen: (id) => _change(_draft.copyWith(toId: id)),
+                      )
+                    else
+                      _Note(row == null ? texts.needSecondAccount : texts.needSecondInSpace),
+                    if (accounts.crossesSpaces)
+                      _Note(texts.goesToSpace(spaceTitle(texts, accounts.receiver!.spaceName))),
+                  ] else if (!_draft.isDivided) ...[
+                    const SizedBox(height: Sizes.gap),
+                    CategoryTile(
+                      spaceId: main.spaceId,
+                      type: _draft.type,
+                      chosen: _draft.category ?? suggested,
+                      onChosen: (name) => _change(_draft.copyWith(category: () => name)),
+                    ),
+                  ],
+                  if (row == null && _draft.type == EntryType.expense && ref.watch(hasSplittingProvider)) ...[
+                    const SizedBox(height: Sizes.gap),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        onPressed: _split,
+                        icon: const Icon(LucideIcons.split, size: 16),
+                        label: Text(texts.splitThisExpense),
+                      ),
+                    ),
+                  ],
+                  if (accounts.needsArrived) ...[
+                    const SizedBox(height: Sizes.side),
+                    _AmountField(
+                      label: texts.arrivedIn(accounts.receiver!.name, accounts.arrivedCurrency),
+                      text: _draft.arrived,
+                      currency: accounts.arrivedCurrency,
+                      decimals: accounts.arrivedDecimals,
+                      onChanged: (text) => _change(_draft.copyWith(arrived: text)),
+                    ),
+                  ],
+                  if (accounts.asksWorth) ...[
+                    const SizedBox(height: Sizes.side),
+                    _AmountField(
+                      label: texts.worthLabel,
+                      hint: texts.worthHint,
+                      text: _draft.worth,
+                      onChanged: (text) => _change(_draft.copyWith(worth: text)),
+                    ),
+                  ],
+                ]),
+              ),
             ),
           ),
         ),

@@ -18,6 +18,7 @@ import { PaidFacts, RecordPrepayment } from '@/pages/loan-payments';
 import { NotFoundPage } from '@/pages/not-found';
 import { Fact, FACTS } from '@/pages/wealth-overview';
 import { Amount, RollingAmount } from '@/ui/amount';
+import { Skeleton } from '@/ui/skeleton';
 import { AvatarStack } from '@/ui/avatar';
 import { Button } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
@@ -37,7 +38,7 @@ export function LoanPage() {
   if (!every || !loans.data) {
     const error = assets.error ?? loans.error;
     if (error) return <Problem error={error} />;
-    return <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />;
+    return <Skeleton look="page" />;
   }
   const item = every.find(row => row.accountId === id);
   if (!item) return <NotFoundPage />;

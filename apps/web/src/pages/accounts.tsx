@@ -18,6 +18,7 @@ import { RateField } from '@/pages/foreign-parts';
 import { DueText, useCardDues } from '@/pages/card-due';
 import { cardTypeLabel } from '@/pages/vault-parts';
 import { Amount, RollingAmount } from '@/ui/amount';
+import { Skeleton } from '@/ui/skeleton';
 import { Button } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
 import { BigAmount, FormButtons, LineInput, MoreOptions, TileChoice } from '@/ui/entry-parts';
@@ -61,7 +62,7 @@ export function AccountsPage() {
     <div className="page-wide flex flex-col gap-4 pb-4">
       <h1 className="text-title font-bold">{t('Accounts')}</h1>
       <Problem error={error} />
-      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
+      {!data && !error && <Skeleton look="page" />}
       {total !== undefined && (
         <section aria-label={t('Overall')} className="rounded-card border border-line bg-surface p-5">
           <div className="flex flex-wrap items-end justify-between gap-4">

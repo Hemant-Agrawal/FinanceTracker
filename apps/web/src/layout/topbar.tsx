@@ -14,7 +14,7 @@ import { Button } from '@/ui/button';
 import { t } from '@/lib/i18n';
 
 const ICON_LINK =
-  'relative inline-flex size-(--control-h) shrink-0 items-center justify-center rounded-control transition-colors hover:bg-hover data-[state=open]:bg-accent-soft data-[state=open]:text-accent';
+  'relative inline-flex size-(--control-h) shrink-0 items-center justify-center rounded-control press hover:bg-hover data-[state=open]:bg-accent-soft data-[state=open]:text-accent';
 
 export function Topbar({ onMenu }: { onMenu: () => void }) {
   const { toggleMenu } = usePreferences();

@@ -6,6 +6,7 @@ import { partsOf, tableOf } from '@/lib/ai-text';
 import { openForAi } from '@/lib/open-for-ai';
 import { statementPlace, type StatementAccount } from '@/pages/statement-account';
 import { Button } from '@/ui/button';
+import { Skeleton } from '@/ui/skeleton';
 import { Problem } from '@/ui/field';
 import { Section } from '@/ui/section';
 import { rich, t } from '@/lib/i18n';
@@ -104,9 +105,7 @@ export function AiReading({ file, password, account, reader, onRead, onCancel }:
             ),
           })}
         </p>
-        {opened.isPending && (
-          <div aria-busy="true" aria-label={t('Opening the file')} className="skeleton h-40 w-full rounded-card" />
-        )}
+        {opened.isPending && <Skeleton label={t('Opening the file')} plain count={3} />}
         <Problem error={opened.error} />
         {text !== undefined && (
           <div className="w-full">

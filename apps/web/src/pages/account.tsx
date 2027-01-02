@@ -23,6 +23,7 @@ import { Section } from '@/ui/section';
 import { BankDetails } from '@/pages/bank-details';
 import { AccountStatements } from '@/pages/kept-files';
 import { HistoryButton } from '@/pages/history-button';
+import { Skeleton } from '@/ui/skeleton';
 import { t } from '@/lib/i18n';
 
 /** Everything about one account in one place: what is in it, how to reach it, its cards and what happened. */
@@ -53,16 +54,14 @@ export function AccountPage() {
         <Problem
           error={accounts.error ?? (accounts.data ? t('This account does not exist, or is not yours to see.') : null)}
         />
-        {accounts.isPending && (
-          <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />
-        )}
+        {accounts.isPending && <Skeleton look="page" />}
       </div>
     );
   }
   // A loan or deposit has one page, wherever someone comes from.
   const mayHavePage = features.investments && (account.kind === 'loan' || account.kind === 'investment');
   if (mayHavePage && assets.isPending) {
-    return <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />;
+    return <Skeleton look="page" />;
   }
   if (mayHavePage && asset) return <Navigate replace to={`${isLoan(asset.kind) ? '/loans' : '/investments'}/${id}`} />;
   const look = lookOf(account);

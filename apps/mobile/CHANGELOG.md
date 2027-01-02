@@ -12,6 +12,8 @@ Needs a RicheButler server newer than 0.3.11.
 - Investments have two buttons: Add for one by hand, and Import for files and brokers.
 - Before an import, you see what is new, what changes and by how much, and what stays the same.
 - A statement of a bank account or card that is not in the app yet can create it.
+- Pages, forms and the menu slide in part by part, and the main pages slide to the side. Grey shapes show where something is still loading. Nothing moves when your phone asks for less motion.
+- Buttons and rows give a light tick when you touch them, unless touch feedback is off on your phone.
 
 ## 0.2.0
 

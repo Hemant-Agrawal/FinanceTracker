@@ -13,6 +13,7 @@ import { Problem } from '@/ui/field';
 import { Message } from '@/ui/message';
 import { Split } from '@/ui/page';
 import { Section } from '@/ui/section';
+import { Skeleton } from '@/ui/skeleton';
 import { t } from '@/lib/i18n';
 
 /** All cards at once: which one to use now, and their saved details. Everything else is on the page of each card. */
@@ -100,7 +101,7 @@ function Details() {
         </p>
       </div>
       <Problem error={error ?? accounts.error} />
-      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
+      {!data && !error && <Skeleton look="cards" />}
       {data && mine.length === 0 && (
         <div className="rounded-card border border-line bg-surface">
           <Message icon={ContactRound} title={t('Never search for a card number again')}>

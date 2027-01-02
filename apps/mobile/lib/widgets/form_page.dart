@@ -6,6 +6,7 @@ import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/failure_text.dart';
 import 'package:richebutler/utils/money.dart';
 import 'package:richebutler/widgets/money_input.dart';
+import 'package:richebutler/widgets/motion.dart';
 import 'package:richebutler/widgets/parts.dart';
 
 /// Something typed is not right. The text says what, in the language of the app.
@@ -119,12 +120,14 @@ class FormPage extends StatelessWidget {
                 alignment: Alignment.topCenter,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 560),
-                  child: ListView.separated(
-                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: const EdgeInsets.all(Sizes.side),
-                    itemCount: children.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: Sizes.gap),
-                    itemBuilder: (_, index) => children[index],
+                  child: Cascade(
+                    child: ListView.separated(
+                      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: const EdgeInsets.all(Sizes.side),
+                      itemCount: children.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: Sizes.gap),
+                      itemBuilder: (_, index) => Arriving(index: index, child: children[index]),
+                    ),
                   ),
                 ),
               ),

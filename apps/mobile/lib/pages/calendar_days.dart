@@ -10,6 +10,7 @@ import 'package:richebutler/utils/day.dart';
 import 'package:richebutler/utils/milestone_look.dart';
 import 'package:richebutler/widgets/amount.dart';
 import 'package:richebutler/widgets/form_page.dart';
+import 'package:richebutler/widgets/motion.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler_api/api.dart' show CalendarDay, CalendarMonth, ExpectedItem, Milestone;
 
@@ -189,52 +190,59 @@ class _DaySheet extends ConsumerWidget {
     final isPast = date.daysUntil(Day.today()) >= 0;
     final hasMoved = day.spent != 0 || day.received != 0;
     return SafeArea(
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.only(bottom: 16),
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Sizes.side),
-            child: Heading(date.full(texts.localeName), style: context.styles.titleMedium),
-          ),
-          for (final item in milestones) MilestoneRow(item),
-          if (day.balance case final balance?)
+      child: Cascade(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.only(bottom: 16),
+          children: arriving([
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Sizes.side, vertical: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(texts.expectedEvening, style: context.styles.bodyMedium!.copyWith(color: context.colors.muted)),
-                  Amount(
-                    balance,
-                    format: AmountFormat.total,
-                    style: context.styles.titleLarge!.copyWith(color: balance < 0 ? context.colors.loss : null),
-                  ),
-                ],
+              padding: const EdgeInsets.symmetric(horizontal: Sizes.side),
+              child: Heading(date.full(texts.localeName), style: context.styles.titleMedium),
+            ),
+            for (final item in milestones) MilestoneRow(item),
+            if (day.balance case final balance?)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Sizes.side, vertical: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      texts.expectedEvening,
+                      style: context.styles.bodyMedium!.copyWith(color: context.colors.muted),
+                    ),
+                    Amount(
+                      balance,
+                      format: AmountFormat.total,
+                      style: context.styles.titleLarge!.copyWith(color: balance < 0 ? context.colors.loss : null),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          for (final item in items)
-            ExpectedRow(
-              item,
-              onPay: (billId) {
-                final page = Navigator.of(context)..pop();
-                payBillOf(page.context, billId);
-              },
-            ),
-          if (isPast && hasMoved)
-            TextButton(
-              onPressed: () {
-                ref.read(homeTabProvider.notifier).openTransactions(TransactionFilter(period: (from: date, to: date)));
-                Navigator.of(context).popUntil((route) => route.isFirst);
-              },
-              child: Text(texts.seeSpent),
-            ),
-          if (items.isEmpty && milestones.isEmpty && !hasMoved)
-            Padding(
-              padding: const EdgeInsets.all(Sizes.side),
-              child: Text(texts.nothingAtAll, style: context.styles.bodyMedium),
-            ),
-        ],
+            for (final item in items)
+              ExpectedRow(
+                item,
+                onPay: (billId) {
+                  final page = Navigator.of(context)..pop();
+                  payBillOf(page.context, billId);
+                },
+              ),
+            if (isPast && hasMoved)
+              TextButton(
+                onPressed: () {
+                  ref
+                      .read(homeTabProvider.notifier)
+                      .openTransactions(TransactionFilter(period: (from: date, to: date)));
+                  Navigator.of(context).popUntil((route) => route.isFirst);
+                },
+                child: Text(texts.seeSpent),
+              ),
+            if (items.isEmpty && milestones.isEmpty && !hasMoved)
+              Padding(
+                padding: const EdgeInsets.all(Sizes.side),
+                child: Text(texts.nothingAtAll, style: context.styles.bodyMedium),
+              ),
+          ]),
+        ),
       ),
     );
   }

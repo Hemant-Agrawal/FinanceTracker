@@ -13,3 +13,6 @@ export function useMedia(query: string): boolean {
 
 export const PHONE = '(max-width: 767px)';
 export const TABLET = '(max-width: 1023px)';
+
+/** Set by people who get dizzy or distracted from movement. */
+export const CALM = '(prefers-reduced-motion: reduce)';

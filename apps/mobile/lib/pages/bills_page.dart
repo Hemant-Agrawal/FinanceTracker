@@ -17,6 +17,7 @@ import 'package:richebutler/utils/failure_text.dart';
 import 'package:richebutler/utils/wording.dart';
 import 'package:richebutler/widgets/amount.dart';
 import 'package:richebutler/widgets/form_page.dart';
+import 'package:richebutler/widgets/motion.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler/widgets/section_page.dart';
 import 'package:richebutler_api/api.dart' show Bill, PaymentStatus, SpaceRole;
@@ -211,67 +212,71 @@ class _BillDetailsState extends ConsumerState<BillDetails> with Sending {
       if (last != null) (last.status == PaymentStatus.paid ? texts.lastPaidFor : texts.lastSkipped, full(last.dueDate)),
     ];
     return SafeArea(
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-        children: [
-          Heading(bill.name, style: context.styles.titleMedium),
-          Amount(bill.amount, style: context.styles.titleLarge),
-          const SizedBox(height: 8),
-          for (final (index, (label, value)) in facts.indexed) ...[
-            if (index > 0) const Divider(),
-            DetailRow(
-              label: label,
-              value: Text(value, style: context.styles.titleSmall),
-            ),
-          ],
-          FailureLine(failure),
-          if (bill.canEdit) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                OutlinedButton(
-                  onPressed: isBusy
-                      ? null
-                      : () {
-                          final page = Navigator.of(context)..pop();
-                          openForm<void>(page.context, BillForm(bill: bill));
-                        },
-                  child: Text(texts.change),
-                ),
-                if (due != null)
+      child: Cascade(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          children: arriving([
+            Heading(bill.name, style: context.styles.titleMedium),
+            Amount(bill.amount, style: context.styles.titleLarge),
+            const SizedBox(height: 8),
+            for (final (index, (label, value)) in facts.indexed) ...[
+              if (index > 0) const Divider(),
+              DetailRow(
+                label: label,
+                value: Text(value, style: context.styles.titleSmall),
+              ),
+            ],
+            FailureLine(failure),
+            if (bill.canEdit) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
                   OutlinedButton(
                     onPressed: isBusy
                         ? null
-                        : () => _do(
-                            (service) => service.skipPayment(bill.id, due),
-                            text: texts.skippedText(bill.name, due.full(texts.localeName)),
-                            undo: (service) => service.undoPayment(bill.id, due),
-                          ),
-                    child: Text(texts.skipNext),
+                        : () {
+                            final page = Navigator.of(context)..pop();
+                            openForm<void>(page.context, BillForm(bill: bill));
+                          },
+                    child: Text(texts.change),
                   ),
-                if (last != null)
+                  if (due != null)
+                    OutlinedButton(
+                      onPressed: isBusy
+                          ? null
+                          : () => _do(
+                              (service) => service.skipPayment(bill.id, due),
+                              text: texts.skippedText(bill.name, due.full(texts.localeName)),
+                              undo: (service) => service.undoPayment(bill.id, due),
+                            ),
+                      child: Text(texts.skipNext),
+                    ),
+                  if (last != null)
+                    OutlinedButton(
+                      onPressed: isBusy
+                          ? null
+                          : () => _do((service) => service.undoPayment(bill.id, Day(last.dueDate))),
+                      child: Text(texts.undoLast),
+                    ),
                   OutlinedButton(
-                    onPressed: isBusy ? null : () => _do((service) => service.undoPayment(bill.id, Day(last.dueDate))),
-                    child: Text(texts.undoLast),
+                    style: OutlinedButton.styleFrom(foregroundColor: context.colors.loss),
+                    onPressed: isBusy
+                        ? null
+                        : () => _do(
+                            (service) => service.removeBill(bill.id),
+                            text: texts.removedText(bill.name),
+                            undo: (service) => service.restoreBill(bill.id),
+                          ),
+                    child: Text(texts.remove),
                   ),
-                OutlinedButton(
-                  style: OutlinedButton.styleFrom(foregroundColor: context.colors.loss),
-                  onPressed: isBusy
-                      ? null
-                      : () => _do(
-                          (service) => service.removeBill(bill.id),
-                          text: texts.removedText(bill.name),
-                          undo: (service) => service.restoreBill(bill.id),
-                        ),
-                  child: Text(texts.remove),
-                ),
-              ],
-            ),
-          ],
-        ],
+                ],
+              ),
+            ],
+          ]),
+        ),
       ),
     );
   }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router';
+import { Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { useCurrentUser, useUnreadCount } from '@/data/api';
 import { AddProvider } from '@/layout/add';
 import { BottomBar } from '@/layout/bottom-bar';
@@ -19,7 +19,9 @@ import { rememberCountry, t } from '@/lib/i18n';
 export function Shell() {
   const isPhone = useMedia(PHONE);
   const [menuOpen, setMenuOpen] = useState(false);
-  const { pathname, search } = useLocation();
+  const { pathname, search, key } = useLocation();
+  // The first page of a visit counts as going back too, but came from nowhere.
+  const isBack = useNavigationType() === 'POP' && key !== 'default';
   useEffect(() => {
     if (!isInSettings(pathname)) rememberPage(pathname + search);
   }, [pathname, search]);
@@ -46,9 +48,9 @@ export function Shell() {
                 <main
                   id="content"
                   tabIndex={-1}
-                  className="relative min-h-0 flex-1 overflow-y-auto outline-none md:[scrollbar-gutter:stable]"
+                  className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto outline-none md:[scrollbar-gutter:stable]"
                 >
-                  <div key={pathname} className="page-enter p-4 md:h-full">
+                  <div key={pathname} className={`page-enter p-4 md:h-full ${isBack ? 'from-back' : ''}`}>
                     <Outlet />
                   </div>
                 </main>

@@ -1,9 +1,12 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { StrictMode } from 'react';
+import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { queryClient, useMe, useServerStatus } from '@/data/api';
 import { Shell } from '@/layout/shell';
+import { ShellSkeleton } from '@/layout/shell-skeleton';
+import { rememberInside, wasInside } from '@/lib/inside';
+import { startRipples } from '@/lib/ripple';
 import { PreferencesProvider } from '@/lib/preferences';
 import { AccountsPage } from '@/pages/accounts';
 import { BackupsPage, FeaturesPage, ReadingPage, StatusPage, UsersPage } from '@/pages/admin';
@@ -56,6 +59,10 @@ import { BankCheckPage } from '@/pages/bank-check';
 function Gate() {
   const me = useMe();
   const status = useServerStatus();
+  const isInside = me.data === undefined ? undefined : me.data !== null;
+  useEffect(() => {
+    if (isInside !== undefined) rememberInside(isInside);
+  }, [isInside]);
   const error = me.error ?? status.error;
   if (error) {
     const retry = () => {
@@ -66,9 +73,11 @@ function Gate() {
   }
   if (me.data?.mustChangePassword) return <OwnPasswordPage name={me.data.name} email={me.data.email} />;
   if (me.data) return <Shell />;
-  if (me.isPending || !status.data) return null;
+  if (me.isPending || !status.data) return wasInside() ? <ShellSkeleton /> : null;
   return status.data.needsSetup ? <SetupPage /> : <LoginPage />;
 }
+
+startRipples();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

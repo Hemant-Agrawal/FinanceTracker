@@ -6,6 +6,7 @@ import 'package:richebutler/pages/stock_forms.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/wealth_look.dart';
 import 'package:richebutler/widgets/form_page.dart';
+import 'package:richebutler/widgets/motion.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler_api/api.dart' show AssetKind;
 
@@ -56,11 +57,13 @@ class AddWorthPage extends StatelessWidget {
       appBar: AppBar(leading: const CloseButton(), title: BarTitle(texts.whatToAdd)),
       body: SafeArea(
         top: false,
-        child: ListView.separated(
-          padding: const EdgeInsets.all(Sizes.side),
-          itemCount: groups.length,
-          separatorBuilder: (_, _) => const SizedBox(height: Sizes.gap),
-          itemBuilder: (_, index) => groups[index],
+        child: Cascade(
+          child: ListView.separated(
+            padding: const EdgeInsets.all(Sizes.side),
+            itemCount: groups.length,
+            separatorBuilder: (_, _) => const SizedBox(height: Sizes.gap),
+            itemBuilder: (_, index) => Arriving(index: index, child: groups[index]),
+          ),
         ),
       ),
     );

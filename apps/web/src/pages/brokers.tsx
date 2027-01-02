@@ -21,6 +21,7 @@ import { unitsText } from '@/pages/import-summary';
 import { PlaceField, placeOf, useChosenPlace, usePlaces } from '@/pages/investment-place';
 import { NotFoundPage } from '@/pages/not-found';
 import { Button } from '@/ui/button';
+import { Skeleton } from '@/ui/skeleton';
 import { CopyField } from '@/ui/copy-field';
 import { Dialog } from '@/ui/dialog';
 import { FormButtons } from '@/ui/entry-parts';
@@ -181,7 +182,7 @@ function Brokers() {
             <BrokerRow key={item.id} item={item} busy={busy} onUpdate={() => update(item)} />
           ))}
         </Section>
-        {read.isPending && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
+        {read.isPending && <Skeleton />}
         {shown && <Review key={read.submittedAt} item={shown} reading={read.data} />}
       </Split>
       <Dialog title={t('Connect a broker')} open={adding} onOpenChange={setAdding}>

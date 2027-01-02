@@ -6,7 +6,7 @@ import { daysBetween, describeDue, formatFullDay, today } from '@/lib/date';
 import { parseMoney } from '@/lib/money';
 import { Amount } from '@/ui/amount';
 import { Button } from '@/ui/button';
-import { Dialog } from '@/ui/dialog';
+import { Dialog, useLastOpened } from '@/ui/dialog';
 import { AccountSelect } from '@/ui/account-select';
 import { BigAmount, FormButtons, typed } from '@/ui/entry-parts';
 import { DayField } from '@/ui/day-field';
@@ -37,10 +37,11 @@ interface PayDialogProps {
 
 export function PayDialog({ billId, onClose, onPaid }: PayDialogProps) {
   const { data } = useBills('all');
-  const bill = data?.find(item => item.id === billId);
+  const opened = data?.find(item => item.id === billId && item.nextDue);
+  const bill = useLastOpened(opened);
   if (!bill?.nextDue) return null;
   return (
-    <Dialog title={t('Pay {name}', { name: bill.name })} open onOpenChange={onClose}>
+    <Dialog title={t('Pay {name}', { name: bill.name })} open={opened !== undefined} onOpenChange={onClose}>
       <PayForm
         // The date it was opened for. A refresh behind the dialog must not switch it to the next month.
         key={bill.id}

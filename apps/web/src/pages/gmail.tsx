@@ -11,6 +11,7 @@ import { FormButtons } from '@/ui/entry-parts';
 import { Field, Problem } from '@/ui/field';
 import { Split } from '@/ui/page';
 import { Section } from '@/ui/section';
+import { Skeleton } from '@/ui/skeleton';
 
 const LINK = 'font-semibold text-accent underline underline-offset-4';
 
@@ -50,6 +51,7 @@ export function GmailPage() {
         }
       >
         <Problem error={error} />
+        {!data && !error && <Skeleton count={2} />}
         {data && (isConnected ? <Connected connection={connection!} /> : <Connect connection={connection ?? null} />)}
       </Split>
     </div>

@@ -14,6 +14,7 @@ import { formatFullDay, formatTime } from '@/lib/date';
 import { rich, t } from '@/lib/i18n';
 import { addressOfStatement } from '@/pages/kept-files';
 import { Button, LINK_BUTTON } from '@/ui/button';
+import { Skeleton } from '@/ui/skeleton';
 import { Dialog } from '@/ui/dialog';
 import { FormButtons } from '@/ui/entry-parts';
 import { Field, Problem, SelectField } from '@/ui/field';
@@ -48,7 +49,7 @@ export function StatementsPage() {
       {/* The files first, also on phones. */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(300px,2fr)]">
         <div className="flex min-w-0 flex-col gap-4">
-          {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />}
+          {!data && !error && <Skeleton count={5} />}
           {data?.length === 0 && (
             <div className="rounded-card border border-line bg-surface">
               <Message icon={FileText} title={t('No statements yet')}>

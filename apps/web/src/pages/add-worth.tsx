@@ -8,6 +8,8 @@ import { PlaceField, placeOf, useChosenPlace, usePlaces } from '@/pages/investme
 import { NewStockForm } from '@/pages/stock-forms';
 import { Dialog } from '@/ui/dialog';
 import { IconTile } from '@/ui/icon-tile';
+import { Skeleton } from '@/ui/skeleton';
+import { Steps } from '@/ui/steps';
 import { t } from '@/lib/i18n';
 
 const FILES = [
@@ -111,36 +113,43 @@ export function AddWorth({ open, onClose, only }: AddWorthProps) {
         : t('What do you want to add?');
   return (
     <Dialog title={title} open={open} onOpenChange={next => !next && close()}>
-      {kind === STOCK ? (
-        <AddStock onDone={close} />
-      ) : kind ? (
-        <AddAssetForm kind={kind} onDone={close} onBack={() => setKind(undefined)} />
-      ) : (
-        <div className="flex flex-col gap-5">
-          {!only && <FileLinks />}
-          {only === 'investments' && (
-            <section aria-label={t('Shares and funds')}>
-              <h3 className="mb-1.5 font-semibold">{t('Shares and funds')}</h3>
-              <div className="grid grid-cols-3 gap-2">
-                <KindButton icon={ChartCandlestick} tint={3} label={t('Stock or ETF')} onClick={() => setKind(STOCK)} />
-              </div>
-              <p className="mt-1.5 text-small text-muted">
-                {t('Mutual funds come from your CAS. Choose Import for that.')}
-              </p>
-            </section>
-          )}
-          {groups.map(group => (
-            <section key={group.title} aria-label={group.title}>
-              <h3 className="mb-1.5 font-semibold">{group.title}</h3>
-              <div className="grid grid-cols-3 gap-2">
-                {group.kinds.map(item => (
-                  <KindButton key={item} {...ASSET_KINDS[item]} onClick={() => setKind(item)} />
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
-      )}
+      <Steps step={kind ?? 'kinds'} depth={kind ? 1 : 0}>
+        {kind === STOCK ? (
+          <AddStock onDone={close} onBack={() => setKind(undefined)} />
+        ) : kind ? (
+          <AddAssetForm kind={kind} onDone={close} onBack={() => setKind(undefined)} />
+        ) : (
+          <div className="flex flex-col gap-5">
+            {!only && <FileLinks />}
+            {only === 'investments' && (
+              <section aria-label={t('Shares and funds')}>
+                <h3 className="mb-1.5 font-semibold">{t('Shares and funds')}</h3>
+                <div className="grid grid-cols-3 gap-2">
+                  <KindButton
+                    icon={ChartCandlestick}
+                    tint={3}
+                    label={t('Stock or ETF')}
+                    onClick={() => setKind(STOCK)}
+                  />
+                </div>
+                <p className="mt-1.5 text-small text-muted">
+                  {t('Mutual funds come from your CAS. Choose Import for that.')}
+                </p>
+              </section>
+            )}
+            {groups.map(group => (
+              <section key={group.title} aria-label={group.title}>
+                <h3 className="mb-1.5 font-semibold">{group.title}</h3>
+                <div className="grid grid-cols-3 gap-2">
+                  {group.kinds.map(item => (
+                    <KindButton key={item} {...ASSET_KINDS[item]} onClick={() => setKind(item)} />
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
+      </Steps>
     </Dialog>
   );
 }
@@ -164,15 +173,14 @@ function KindButton({ icon, tint, label, onClick }: KindButtonProps) {
   );
 }
 
-function AddStock({ onDone }: { onDone: () => void }) {
+function AddStock({ onDone, onBack }: { onDone: () => void; onBack: () => void }) {
   const places = usePlaces('stock', t('Stocks|account'));
   const { place, choose } = useChosenPlace(places);
-  if (!places || !place)
-    return <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />;
+  if (!places || !place) return <Skeleton />;
   return (
     <div className="flex flex-col gap-5">
       <PlaceField label={t('Investment account')} places={places} place={place} onChoose={choose} />
-      <NewStockForm place={placeOf(place)} onDone={onDone} />
+      <NewStockForm place={placeOf(place)} onDone={onDone} onBack={onBack} />
     </div>
   );
 }

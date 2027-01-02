@@ -1,4 +1,5 @@
 import { Split } from '@/ui/page';
+import { Skeleton } from '@/ui/skeleton';
 import { AccountLink } from '@/ui/account-link';
 import { MilestoneChip, MilestoneRow, Milestones, Result, Upcoming } from '@/pages/calendar-parts';
 import { PillTabs } from '@/ui/pill-tabs';
@@ -67,7 +68,7 @@ export function CalendarPage() {
         <PillTabs label={t('View')} value={week ? 'week' : 'month'} options={VIEWS} onChange={changeView} />
       </div>
       <Problem error={error} />
-      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-80 rounded-card" />}
+      {!data && !error && <Skeleton look="chart" />}
       {data && (
         <div aria-busy={isPlaceholderData} className={isPlaceholderData ? 'opacity-60' : ''}>
           <Split

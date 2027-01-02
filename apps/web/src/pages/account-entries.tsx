@@ -18,6 +18,7 @@ import { Pager } from '@/ui/pager';
 import { PeriodPicker } from '@/ui/period-picker';
 import { RewardOf } from '@/ui/reward';
 import { TransactionAmount } from '@/ui/transaction-amount';
+import { Skeleton } from '@/ui/skeleton';
 
 const PAGE_SIZE = 25;
 
@@ -102,6 +103,7 @@ export function AccountEntries({ account, slug, action }: AccountEntriesProps) {
           <Problem error={error} />
         </div>
       )}
+      {!data && !error && <Skeleton inset count={6} />}
       {data?.total === 0 && (
         <p className="px-4 py-6 text-center text-muted">
           {query.search ? t('No matching transactions') : t('Nothing in this time.')}

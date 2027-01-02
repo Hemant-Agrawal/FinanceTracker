@@ -4,6 +4,7 @@ import { ArrowRight, History, SearchX } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useHistory, type HistoryFilter } from '@/data/api';
 import { formatTime } from '@/lib/date';
+import { Skeleton } from '@/ui/skeleton';
 import { t } from '@/lib/i18n';
 import { categoryTitle, spaceTitle } from '@/lib/wording';
 import { describeChange, sentenceOf } from '@/pages/history-words';
@@ -64,7 +65,7 @@ export function HistoryScroll({
           <Problem error={error} />
         </div>
       )}
-      {!data && !error && <div aria-busy="true" aria-label={t('Loading')} className="skeleton m-4 h-40" />}
+      {!data && !error && <Skeleton inset count={4} />}
       {data && rows.length === 0 && (
         <Nothing isFiltered={Boolean(filter.search || filter.area?.length || filter.via || filter.from || filter.to)} />
       )}
@@ -118,7 +119,7 @@ function Nothing({ isFiltered }: { isFiltered: boolean }) {
 export function HistoryList({ filter }: HistoryListProps) {
   const { data, error, hasNextPage, isFetchingNextPage, fetchNextPage } = useHistory(filter);
   if (error) return <Problem error={error} />;
-  if (!data) return <div aria-busy="true" aria-label={t('Loading')} className="skeleton h-40 rounded-card" />;
+  if (!data) return <Skeleton />;
   const rows = data.pages.flatMap(page => page.rows);
   return (
     <div className="rounded-card border border-line bg-surface">

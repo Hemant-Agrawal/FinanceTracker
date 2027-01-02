@@ -9,6 +9,7 @@ import { FormButtons } from '@/ui/entry-parts';
 import { Field, Problem } from '@/ui/field';
 import { Section } from '@/ui/section';
 import { t } from '@/lib/i18n';
+import { Skeleton } from '@/ui/skeleton';
 
 /** Tags appear by using them. Here they can only be put in order. */
 export function TagsSection() {
@@ -28,6 +29,7 @@ export function TagsSection() {
           <Problem error={error} />
         </div>
       )}
+      {!data && !error && <Skeleton inset count={2} />}
       {data?.map(tag => {
         const home = homeOf(tag);
         return (

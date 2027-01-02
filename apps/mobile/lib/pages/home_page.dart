@@ -14,6 +14,7 @@ import 'package:richebutler/theme/colors.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/widgets/avatar.dart';
 import 'package:richebutler/widgets/mailed_statements.dart';
+import 'package:richebutler/widgets/motion.dart';
 import 'package:richebutler/widgets/night.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler_api/api.dart' show SpaceRole;
@@ -50,7 +51,7 @@ class HomePage extends ConsumerWidget {
         body: SafeArea(
           bottom: false,
           child: MailedStatements(
-            child: IndexedStack(
+            child: SlidingStack(
               index: chosen.index,
               children: [
                 TodayPage(onSeeAll: () => open(HomeTab.transactions)),
