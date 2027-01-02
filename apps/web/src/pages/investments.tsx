@@ -1,21 +1,24 @@
 import type { Asset, Holding } from '@richebutler/contract';
-import { ChartCandlestick, Plus, TrendingUp } from 'lucide-react';
+import { ChartCandlestick, FileUp, Plus, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { useAssets, useCurrentUser, usePortfolio } from '@/data/api';
 import { useChosenSpace } from '@/data/space';
+import { lookOf } from '@/lib/account-look';
 import { formatFullDay } from '@/lib/date';
 import { Skeleton } from '@/ui/skeleton';
 import { t } from '@/lib/i18n';
 import { slugOf } from '@/lib/slug';
-import { AddWorth } from '@/pages/add-worth';
+import { AddWorth, ImportWorth } from '@/pages/add-worth';
 import { ASSET_KINDS, isLoan } from '@/pages/asset-parts';
+import { BROKERS } from '@/pages/brokers';
+import { CategoryTable, type InvestmentRow } from '@/pages/category-table';
 import { UnitCount } from '@/pages/holding-parts';
 import { useWorthChart } from '@/pages/worth-chart';
 import { NotFoundPage } from '@/pages/not-found';
 import { GroupTile } from '@/pages/split-with';
 import { PricesForm } from '@/pages/stock-forms';
 import { Fact, FACTS, WealthOverview } from '@/pages/wealth-overview';
-import { WealthTable, type WealthRow } from '@/pages/wealth-table';
 import { Amount, formatRate, Gain, RollingAmount } from '@/ui/amount';
 import { Button } from '@/ui/button';
 import { Dialog } from '@/ui/dialog';
@@ -43,8 +46,10 @@ export function InvestmentsPage() {
   const chart = useWorthChart({ space, of: 'investments' });
   // Names are told apart over all spaces, also while only one is shown.
   const [everyHolding, everyAsset] = [usePortfolio('all').data?.holdings, useAssets('all').data];
+  const [params] = useSearchParams();
   const [pricing, setPricing] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
   if (!features.investments) return <NotFoundPage />;
 
   const error = portfolio.error ?? assets.error;
@@ -56,45 +61,43 @@ export function InvestmentsPage() {
   const linkTo = (id: string, name: string) => `/investments/${slugOf({ id, name }, named)}`;
   const isEmpty = data !== undefined && space === 'all' && named.length === 0;
   const rows = data && [
-    ...data.holdings.map((item): WealthRow => {
-      const category = HOLDING_KINDS[item.kind];
+    ...data.holdings.map((item): InvestmentRow => {
+      const look = HOLDING_KINDS[item.kind];
+      const isStock = item.kind === 'stock';
       return {
         id: item.id,
+        kind: item.kind,
         to: linkTo(item.id, item.name),
         name: item.name,
-        tile:
-          item.kind === 'stock' ? (
-            <GroupTile name={item.name} />
-          ) : (
-            <IconTile icon={category.icon} tint={category.tint} />
-          ),
-        detail: [item.account, item.holder, item.folio && t('folio ending {folio}', { folio: item.folio })]
+        tile: isStock ? <GroupTile name={item.name} /> : <IconTile icon={look.icon} tint={look.tint} />,
+        detail: [item.holder, item.folio && t('folio ending {folio}', { folio: item.folio })]
           .filter(Boolean)
           .join(', '),
-        category,
-        spaceId: item.spaceId,
-        start: item.invested,
-        startNote: item.units > 0 && (
+        provider: item.provider,
+        broker: item.broker ? BROKERS[item.broker].name : item.account,
+        quantity: item.units > 0 && (
           <>
-            <UnitCount value={item.units} whole={item.kind === 'stock'} />{' '}
-            {item.kind === 'stock' ? t('shares') : t('units')}
+            <UnitCount value={item.units} whole={isStock} />{' '}
+            <span className="block text-small text-muted">{isStock ? t('shares') : t('units')}</span>
           </>
         ),
-        rate: item.yearlyReturn === null ? null : { value: item.yearlyReturn, label: 'XIRR', isGain: true },
+        invested: item.invested,
+        gain: item.gain,
+        yearlyReturn: item.yearlyReturn,
+        interest: null,
         value: item.value,
-        valueNote: item.gain !== null && item.units > 0 && <Gain gain={item.gain} invested={item.invested} />,
         isClosed: item.units <= 0,
       };
     }),
-    ...owned.map((item): WealthRow => {
-      const category = ASSET_KINDS[item.kind];
+    ...owned.map((item): InvestmentRow => {
+      const look = ASSET_KINDS[item.kind];
       return {
         id: item.accountId,
+        kind: item.kind,
         to: linkTo(item.accountId, item.name),
         name: item.name,
-        tile: <IconTile icon={category.icon} tint={category.tint} />,
+        tile: <IconTile icon={look.icon} tint={look.tint} />,
         detail: [
-          item.provider,
           item.holder,
           item.closedOn
             ? t('closed on {closedOn}', { closedOn: formatFullDay(item.closedOn) })
@@ -104,17 +107,18 @@ export function InvestmentsPage() {
         ]
           .filter(Boolean)
           .join(', '),
-        category,
-        spaceId: item.spaceId,
-        start: item.invested,
-        rate: item.rate === null ? null : { value: item.rate / 100, label: t('interest') },
+        provider: item.provider,
+        broker: null,
+        quantity: null,
+        invested: item.invested,
+        gain: item.gain,
+        yearlyReturn: item.yearlyReturn,
+        interest: item.rate === null ? null : item.rate / 100,
         value: item.value,
-        valueNote: item.gain !== null && !item.closedOn && <Gain gain={item.gain} invested={item.invested} />,
         isClosed: item.closedOn !== null,
       };
     }),
   ];
-  const parts = Map.groupBy(rows?.filter(row => !row.isClosed) ?? [], row => row.category.label);
   const stocks = data?.holdings.filter(item => item.kind === 'stock' && item.units > 0 && item.canEdit) ?? [];
 
   return (
@@ -124,10 +128,16 @@ export function InvestmentsPage() {
         <div className="flex gap-2">
           {stocks.length > 0 && <Button onClick={() => setPricing(true)}>{t('Update prices')}</Button>}
           {canAdd && (
-            <Button look="main" onClick={() => setAdding(true)}>
-              <Plus size={16} />
-              {t('Add investment')}
-            </Button>
+            <>
+              <Button onClick={() => setImporting(true)}>
+                <FileUp size={16} />
+                {t('Import')}
+              </Button>
+              <Button look="main" onClick={() => setAdding(true)}>
+                <Plus size={16} />
+                {t('Add')}
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -172,10 +182,9 @@ export function InvestmentsPage() {
             </div>
             <Donut
               title={t('What it is made of')}
-              parts={[...parts].map(([label, items]) => ({
-                label,
-                value: items.reduce((sum, item) => sum + item.value, 0),
-              }))}
+              parts={data.categories
+                .filter(item => item.count > 0)
+                .map(({ kind, value }) => ({ label: lookOf({ kind: 'investment', holds: kind }).label, value }))}
             >
               <span className="text-muted">{t('In all')}</span>
               <Amount value={data.value} format="short" className="font-semibold" />
@@ -187,15 +196,7 @@ export function InvestmentsPage() {
               </div>
             )}
           </WealthOverview>
-          <WealthTable
-            label={t('Investments')}
-            rows={rows}
-            startLabel={t('Put in')}
-            rateLabel={t('A year')}
-            valueLabel={t('Worth now')}
-            closedLabel={t('Sold or closed')}
-            placeholder={t('Search investments')}
-          />
+          <CategoryTable categories={data.categories} rows={rows} startWith={params.get('kind')} />
           <p className="max-w-prose px-1 text-small text-muted">
             {data.holdings.some(item => item.kind === 'fund') &&
               (data.dailyPrices
@@ -206,7 +207,8 @@ export function InvestmentsPage() {
           </p>
         </>
       )}
-      <AddWorth open={adding} onClose={() => setAdding(false)} />
+      <AddWorth only="investments" open={adding} onClose={() => setAdding(false)} />
+      <ImportWorth open={importing} onClose={() => setImporting(false)} />
       <Dialog title={t('Update prices')} open={pricing} onOpenChange={setPricing}>
         <PricesForm stocks={stocks} onDone={() => setPricing(false)} />
       </Dialog>

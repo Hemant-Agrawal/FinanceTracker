@@ -93,6 +93,10 @@ class FakeOutside {
   static final _check = {
     'added': 3500,
     'imported': 0,
+    'accounts': [
+      {'key': 'visa card', 'added': 120},
+    ],
+    'newCategories': ['Pets'],
     'similar': [
       {
         'line': 14,

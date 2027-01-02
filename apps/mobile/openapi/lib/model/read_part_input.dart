@@ -13,12 +13,27 @@ part of openapi.api;
 class ReadPartInput {
   /// Returns a new [ReadPartInput] instance.
   ReadPartInput({
-    required this.accountId,
+    this.accountId,
+    this.newAccount,
     this.text,
     this.picture,
   });
 
-  String accountId;
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? accountId;
+
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  NewStatementAccountInput? newAccount;
 
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
@@ -39,20 +54,31 @@ class ReadPartInput {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is ReadPartInput && other.accountId == accountId && other.text == text && other.picture == picture;
+      other is ReadPartInput &&
+          other.accountId == accountId &&
+          other.newAccount == newAccount &&
+          other.text == text &&
+          other.picture == picture;
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
-      (accountId.hashCode) + (text == null ? 0 : text!.hashCode) + (picture == null ? 0 : picture!.hashCode);
+      (accountId == null ? 0 : accountId!.hashCode) +
+      (newAccount == null ? 0 : newAccount!.hashCode) +
+      (text == null ? 0 : text!.hashCode) +
+      (picture == null ? 0 : picture!.hashCode);
 
   @override
-  String toString() => 'ReadPartInput[accountId=$accountId, text=$text, picture=$picture]';
+  String toString() => 'ReadPartInput[accountId=$accountId, newAccount=$newAccount, text=$text, picture=$picture]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
-
-    json[r'accountId'] = this.accountId;
+    if (this.accountId != null) {
+      json[r'accountId'] = this.accountId;
+    }
+    if (this.newAccount != null) {
+      json[r'newAccount'] = this.newAccount;
+    }
     if (this.text != null) {
       json[r'text'] = this.text;
     }
@@ -73,13 +99,12 @@ class ReadPartInput {
       // Note 1: the values aren't checked for validity beyond being non-null.
       // Note 2: this code is stripped in release mode!
       assert(() {
-        assert(json.containsKey(r'accountId'), 'Required key "ReadPartInput[accountId]" is missing from JSON.');
-        assert(json[r'accountId'] != null, 'Required key "ReadPartInput[accountId]" has a null value in JSON.');
         return true;
       }());
 
       return ReadPartInput(
-        accountId: mapValueOfType<String>(json, r'accountId')!,
+        accountId: mapValueOfType<String>(json, r'accountId'),
+        newAccount: NewStatementAccountInput.fromJson(json[r'newAccount']),
         text: mapValueOfType<String>(json, r'text'),
         picture: mapValueOfType<String>(json, r'picture'),
       );
@@ -137,7 +162,5 @@ class ReadPartInput {
   }
 
   /// The list of required keys that must be present in a JSON.
-  static const requiredKeys = <String>{
-    'accountId',
-  };
+  static const requiredKeys = <String>{};
 }

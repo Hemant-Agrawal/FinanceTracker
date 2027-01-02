@@ -10,6 +10,7 @@ import 'package:richebutler/providers/changes_provider.dart';
 import 'package:richebutler/providers/look_provider.dart';
 import 'package:richebutler/providers/wealth_provider.dart';
 import 'package:richebutler/theme/theme.dart';
+import 'package:richebutler/utils/broker_look.dart';
 import 'package:richebutler/utils/failure_text.dart';
 import 'package:richebutler/utils/money.dart';
 import 'package:richebutler/utils/wealth_look.dart';
@@ -125,6 +126,9 @@ class _Head extends StatelessWidget {
               _Units(item.units, isStock: isStock, style: context.styles.titleSmall),
             ),
             (texts.priceOn(dayText(texts, item.priceDate)), Facts.words(context, '₹${fineText(item.price, least: 2)}')),
+            if (item.provider case final provider?) (texts.provider, Facts.words(context, provider)),
+            if (item.broker case final broker?)
+              if (brokerLook(texts, broker) case final look?) (texts.brokerName, Facts.words(context, look.name)),
             if (item.isin.isNotEmpty) ('ISIN', Facts.words(context, item.isin)),
             if (item.folio.isNotEmpty) (texts.folio, Facts.words(context, '•••• ${item.folio}')),
           ]),

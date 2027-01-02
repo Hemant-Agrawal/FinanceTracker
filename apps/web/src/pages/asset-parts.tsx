@@ -581,6 +581,17 @@ export function ValueForm({ item, onDone, onCancel = onDone, given }: ValueFormP
   return (
     <>
       {isPassbook(item.kind) && <PassbookFill kind={item.kind} onRead={fill} given={given} />}
+      {filled && (
+        <p className="mb-5 rounded-card border border-line p-3">
+          {rich('{name} is {before} now, as of {day}. It will be {after}, as of {newDay}.', {
+            name: <strong>{item.name}</strong>,
+            before: <Amount value={item.value} className="font-semibold" />,
+            day: formatFullDay(item.valueDate),
+            after: <Amount value={filled.value} className="font-semibold" />,
+            newDay: formatFullDay(filled.day),
+          })}
+        </p>
+      )}
       {form}
     </>
   );

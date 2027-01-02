@@ -1,4 +1,4 @@
-import type { Account, Broker, BrokerConnection, BrokerReading } from '@richebutler/contract';
+import type { Broker, BrokerConnection, BrokerReading } from '@richebutler/contract';
 import { Plug, TriangleAlert } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -16,8 +16,9 @@ import {
 } from '@/data/api';
 import { formatFullDay, formatTime } from '@/lib/date';
 import { rich, t } from '@/lib/i18n';
-import { spaceTitle } from '@/lib/wording';
-import { CountedRow, Imported, NoAccount, plural, STATUS, unitsText } from '@/pages/demat';
+import { CountedChanges, Imported, plural, STATUS } from '@/pages/demat';
+import { unitsText } from '@/pages/import-summary';
+import { PlaceField, placeOf, useChosenPlace, usePlaces } from '@/pages/investment-place';
 import { NotFoundPage } from '@/pages/not-found';
 import { Button } from '@/ui/button';
 import { Skeleton } from '@/ui/skeleton';
@@ -40,7 +41,7 @@ interface BrokerInfo {
   steps: string;
 }
 
-const BROKERS: Record<Broker, BrokerInfo> = {
+export const BROKERS: Record<Broker, BrokerInfo> = {
   zerodha: {
     name: 'Zerodha',
     site: 'https://developers.kite.trade',
@@ -132,9 +133,6 @@ function Brokers() {
   };
   const shown = read.data && brokers.data?.find(item => item.id === read.variables.id);
   const used = new Set(brokers.data?.map(item => item.accountId));
-  const free = accounts.data?.filter(
-    item => item.canEdit && item.kind === 'investment' && (!item.holds || item.holds === 'stock') && !used.has(item.id)
-  );
 
   return (
     <div className="page-wide flex flex-col gap-4 pb-4">
@@ -177,7 +175,7 @@ function Brokers() {
         <Section title={t('Connected')}>
           {brokers.data?.length === 0 && (
             <Message icon={Plug} title={t('No broker yet')}>
-              {t('Each broker goes into an investment account of its own.')}
+              {t('Connect one, and its shares show under Investments.')}
             </Message>
           )}
           {brokers.data?.map(item => (
@@ -188,7 +186,7 @@ function Brokers() {
         {shown && <Review key={read.submittedAt} item={shown} reading={read.data} />}
       </Split>
       <Dialog title={t('Connect a broker')} open={adding} onOpenChange={setAdding}>
-        {free && <ConnectForm accounts={free} onDone={() => setAdding(false)} />}
+        {brokers.data && <ConnectForm used={used} onDone={() => setAdding(false)} />}
       </Dialog>
       <Dialog
         title={t('Access token from INDstocks')}
@@ -246,19 +244,19 @@ function BrokerRow({ item, busy, onUpdate }: { item: BrokerConnection; busy: boo
   );
 }
 
-function ConnectForm({ accounts, onDone }: { accounts: Account[]; onDone: () => void }) {
+function ConnectForm({ used, onDone }: { used: Set<string>; onDone: () => void }) {
   const connect = useConnectBroker();
   const [broker, setBroker] = useState<Broker>('zerodha');
-  const { site, access, steps } = BROKERS[broker];
-  if (accounts.length === 0) {
-    return <NoAccount>{t('Each broker goes into an investment account of its own.')}</NoAccount>;
-  }
+  const { site, access, steps, name } = BROKERS[broker];
+  const places = usePlaces('stock', name, used);
+  const { place, choose } = useChosenPlace(places);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!place) return;
     const form = new FormData(event.currentTarget);
     const textOf = (name: string) => String(form.get(name) ?? '').trim();
     const keys = access === 'token' ? {} : { key: textOf('key'), secret: textOf('secret') };
-    connect.mutate({ broker, accountId: textOf('account'), ...keys }, { onSuccess: onDone });
+    connect.mutate({ broker, ...placeOf(place), ...keys }, { onSuccess: onDone });
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
@@ -297,17 +295,15 @@ function ConnectForm({ accounts, onDone }: { accounts: Account[]; onDone: () => 
           />
         </>
       )}
-      <SelectField
-        label={t('Into this investment account')}
-        name="account"
-        hint={t('Use one that has nothing else in it, or already has the shares of this broker.')}
-      >
-        {accounts.map(item => (
-          <option key={item.id} value={item.id}>
-            {item.name} ({spaceTitle(item.spaceName)})
-          </option>
-        ))}
-      </SelectField>
+      {places && (
+        <PlaceField
+          label={t('Into this investment account')}
+          hint={t('Use one that has nothing else in it, or already has the shares of this broker.')}
+          places={places}
+          place={place}
+          onChoose={choose}
+        />
+      )}
       <Problem error={connect.error} />
       <FormButtons label={t('Connect')} busy={connect.isPending} />
     </form>
@@ -374,20 +370,19 @@ function Review({ item, reading }: { item: BrokerConnection; reading: BrokerRead
           <span>{t('Not readable, so left as they are: {names}.', { names: reading.leftOut.join(', ') })}</span>
         </p>
       )}
-      {data?.items.map(one => (
-        <CountedRow
-          key={one.isin || one.name}
-          item={one}
-          text={
+      {data && (
+        <CountedChanges
+          items={data.items}
+          text={one => (
             <>
               {t('{units} at your broker.', { units: unitsText(one.units) })} {STATUS[one.status](one)}
               {unpriced.has(one.isin) && (
                 <span className="block">{t('No price came along. Enter it under Update prices.')}</span>
               )}
             </>
-          }
+          )}
         />
-      ))}
+      )}
       <div className="flex flex-col items-start gap-3 px-4 py-3">
         <Problem error={error ?? run.error} />
         <Button

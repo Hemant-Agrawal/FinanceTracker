@@ -19,6 +19,7 @@ class BillInput {
     required this.accountId,
     this.category,
     this.toAccountId,
+    this.toNewAccount,
     required this.frequency,
     required this.nextDue,
     this.endDate,
@@ -52,6 +53,14 @@ class BillInput {
   ///
   String? toAccountId;
 
+  ///
+  /// Please note: This property should have been non-nullable! Since the specification file
+  /// does not include a default value (using the "default:" property), however, the generated
+  /// source code must fall back to having a nullable type.
+  /// Consider adding a "default:" property in the specification file to hide this note.
+  ///
+  String? toNewAccount;
+
   Frequency frequency;
 
   String nextDue;
@@ -74,6 +83,7 @@ class BillInput {
           other.accountId == accountId &&
           other.category == category &&
           other.toAccountId == toAccountId &&
+          other.toNewAccount == toNewAccount &&
           other.frequency == frequency &&
           other.nextDue == nextDue &&
           other.endDate == endDate &&
@@ -89,6 +99,7 @@ class BillInput {
       (accountId.hashCode) +
       (category == null ? 0 : category!.hashCode) +
       (toAccountId == null ? 0 : toAccountId!.hashCode) +
+      (toNewAccount == null ? 0 : toNewAccount!.hashCode) +
       (frequency.hashCode) +
       (nextDue.hashCode) +
       (endDate == null ? 0 : endDate!.hashCode) +
@@ -97,7 +108,7 @@ class BillInput {
 
   @override
   String toString() =>
-      'BillInput[name=$name, kind=$kind, amount=$amount, accountId=$accountId, category=$category, toAccountId=$toAccountId, frequency=$frequency, nextDue=$nextDue, endDate=$endDate, remindDaysBefore=$remindDaysBefore, responsibleId=$responsibleId]';
+      'BillInput[name=$name, kind=$kind, amount=$amount, accountId=$accountId, category=$category, toAccountId=$toAccountId, toNewAccount=$toNewAccount, frequency=$frequency, nextDue=$nextDue, endDate=$endDate, remindDaysBefore=$remindDaysBefore, responsibleId=$responsibleId]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -114,6 +125,9 @@ class BillInput {
     }
     if (this.toAccountId != null) {
       json[r'toAccountId'] = this.toAccountId;
+    }
+    if (this.toNewAccount != null) {
+      json[r'toNewAccount'] = this.toNewAccount;
     }
 
     json[r'frequency'] = this.frequency;
@@ -167,6 +181,7 @@ class BillInput {
         accountId: mapValueOfType<String>(json, r'accountId')!,
         category: mapValueOfType<String>(json, r'category'),
         toAccountId: mapValueOfType<String>(json, r'toAccountId'),
+        toNewAccount: mapValueOfType<String>(json, r'toNewAccount'),
         frequency: Frequency.fromJson(json[r'frequency'])!,
         nextDue: mapValueOfType<String>(json, r'nextDue')!,
         endDate: mapValueOfType<String>(json, r'endDate'),

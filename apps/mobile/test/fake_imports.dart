@@ -18,6 +18,12 @@ class FakeImports {
   String? category;
   final reader = FakeReader();
 
+  /// Whether the statement prints a balance.
+  bool hasBalance = true;
+
+  /// A server of a version that does not say what is here already.
+  bool isOlder = false;
+
   /// Files of funds and stocks that came in.
   List<Map<String, Object?>> pastHoldings = [];
 
@@ -74,7 +80,7 @@ class FakeImports {
     ],
     'balanceDate': '2026-12-01',
     'currency': {'currency': 'INR', 'decimals': 2},
-    'check': {'date': '2026-12-31', 'bank': 10000000, 'app': 5037000},
+    'check': !hasBalance ? null : {'date': '2026-12-31', 'bank': 10000000, 'app': 5037000},
   };
 
   http.Response? answer(http.Request request, Map<String, Object?>? body) => switch ((
@@ -135,7 +141,7 @@ class FakeImports {
     return FakeServer.json({'id': id, ...result}, 201);
   }
 
-  static Map<String, Object?> _scheme(int index, String name, int value, {int lines = 0, String? problem}) => {
+  Map<String, Object?> _scheme(int index, String name, int value, {int lines = 0, int? before, String? problem}) => {
     'index': index,
     'name': name,
     'isin': 'INF000X01AA1',
@@ -144,14 +150,15 @@ class FakeImports {
     'price': 582500,
     'value': value,
     'newEntries': lines,
+    if (!isOlder) ...{'before': before, 'after': value == 0 ? 0 : 7590770},
     'problem': problem,
   };
 
-  static final _cas = {
+  Map<String, Object?> get _cas => {
     'from': '2024-04-01',
     'to': '2026-12-24',
     'schemes': [
-      _scheme(0, 'Example Flexi Cap Fund - Direct Plan - Growth', 4421624, lines: 8),
+      _scheme(0, 'Example Flexi Cap Fund - Direct Plan - Growth', 4421624, lines: 8, before: 7000000),
       _scheme(1, 'Example Liquid Fund', 0, lines: 1),
       _scheme(2, 'Example Small Cap Fund', 120000, problem: 'The units do not add up on 2026-09-10.'),
     ],
@@ -175,7 +182,7 @@ class FakeImports {
     ],
   };
 
-  static Map<String, Object?> _trades(Map<String, Object?> body) {
+  Map<String, Object?> _trades(Map<String, Object?> body) {
     final isFixed = (body['extras']! as List).isNotEmpty;
     Map<String, Object?> stock(String symbol, int units, int trades, [String? problem]) => {
       'key': symbol.toLowerCase(),
@@ -183,6 +190,7 @@ class FakeImports {
       'isin': null,
       'trades': 5,
       'newTrades': trades,
+      if (!isOlder) ...{'isNew': symbol != 'INFY', 'before': symbol == 'INFY' ? 20000 : null},
       'units': units,
       'problem': problem,
     };

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/providers/changes_provider.dart';
 import 'package:richebutler/providers/money_provider.dart';
+import 'package:richebutler/providers/session_provider.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/account_look.dart';
 import 'package:richebutler/utils/currency.dart';
@@ -123,6 +124,7 @@ class _AccountFormState extends ConsumerState<AccountForm> with Sending {
     final currency = _currency;
     final known = currencies.where((item) => item.code == currency).firstOrNull;
     final decimals = known?.decimals ?? 2;
+    final hasInvestments = ref.watch(signedInProvider).me.features['investments'] ?? false;
     return FormPage(
       title: texts.addAccount,
       action: texts.addAccount,
@@ -134,14 +136,16 @@ class _AccountFormState extends ConsumerState<AccountForm> with Sending {
           title: texts.whatIsIt,
           children: [
             for (final (kind, look) in _kinds)
-              FilterPill(
-                icon: lookOfKind(texts, look, null).icon,
-                label: lookOfKind(texts, look, null).label,
-                isOn: kind == _kind,
-                onTap: () => setState(() => _kind = kind),
-              ),
+              if (!hasInvestments || kind != NewAccountKind.investment)
+                FilterPill(
+                  icon: lookOfKind(texts, look, null).icon,
+                  label: lookOfKind(texts, look, null).label,
+                  isOn: kind == _kind,
+                  onTap: () => setState(() => _kind = kind),
+                ),
           ],
         ),
+        if (hasInvestments) Text(texts.investmentsNoAccount, style: context.styles.bodySmall),
         TextField(
           key: const Key('name'),
           controller: _name,

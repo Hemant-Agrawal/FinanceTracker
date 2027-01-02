@@ -15,6 +15,7 @@ import { BankDetails } from '@/pages/bank-details';
 import { HistoryButton } from '@/pages/history-button';
 import { DueText } from '@/pages/bill-parts';
 import { BillForm } from '@/pages/bills';
+import { BROKERS } from '@/pages/brokers';
 import { HoldingHistory, price, UnitCount } from '@/pages/holding-parts';
 import { HOLDING_KINDS, namedInvestments } from '@/pages/investments';
 import { useWorthChart } from '@/pages/worth-chart';
@@ -125,6 +126,8 @@ function HoldingPage({ item }: { item: Holding }) {
                 <Fact label={t('Price, {date}', { date: formatFullDay(item.priceDate) })}>
                   ₹{price.format(item.price / 10_000)}
                 </Fact>
+                {item.provider && <Fact label={t('Provider')}>{item.provider}</Fact>}
+                {item.broker && <Fact label={t('Broker')}>{BROKERS[item.broker].name}</Fact>}
                 {item.isin && <Fact label="ISIN">{item.isin}</Fact>}
                 {item.folio && <Fact label={t('Folio')}>•••• {item.folio}</Fact>}
               </dl>
@@ -173,6 +176,7 @@ function AssetPage({ item }: { item: Asset }) {
                     <Amount value={item.invested} />
                   </Fact>
                 )}
+                {item.yearlyReturn !== null && <Fact label={t('A year (XIRR)')}>{formatRate(item.yearlyReturn)}</Fact>}
                 {item.rate !== null && <Fact label={t('Interest a year')}>{item.rate / 100}%</Fact>}
                 {item.provider && <Fact label={t('With')}>{item.provider}</Fact>}
                 {item.maturesOn && <Fact label={t('Matures on')}>{formatFullDay(item.maturesOn)}</Fact>}

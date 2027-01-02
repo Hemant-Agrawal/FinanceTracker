@@ -8,9 +8,9 @@ Only want to see what you hold? Connect [your broker](../../wealth/brokers/) ins
 ## Import your trades
 
 1. Download your equity **tradebook** or order history from your broker as CSV or Excel, from your first trade until today.
-2. Open **Investments**, choose **Add investment**, then **Stocks and ETFs**.
+2. Open **Investments**, choose **Import**, then **Stocks and ETFs**.
 3. Check the columns. They are recognised by name, and you can correct them, so files from most brokers work.
-4. Check the shares, then import.
+4. Check the shares, then import. The review lists what is **new**, what **changes** and what stays the same, each with the number you have now and after the import.
 
 Trades you already had are not added again. The newest import can be undone.
 
@@ -22,7 +22,7 @@ For a split from ₹10 to ₹2 face value, 1 share became 5.
 
 ## By hand
 
-Open a stock and choose **Add trade, split or dividend**. This also fits shares from an IPO. Use the same symbol as your broker, so later files match it.
+For a stock that is not here yet, open **Investments**, choose **Add**, then **Stock or ETF**. For one that is, open it and choose **Add trade, split or dividend**. This also fits shares from an IPO. Use the same symbol as your broker, so later files match it.
 
 ## Prices
 

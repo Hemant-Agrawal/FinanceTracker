@@ -22,6 +22,8 @@ class Holding {
     required this.account,
     required this.holder,
     required this.name,
+    required this.provider,
+    required this.broker,
     required this.isin,
     required this.folio,
     required this.units,
@@ -51,6 +53,12 @@ class Holding {
   String? holder;
 
   String name;
+
+  /// The fund house. Empty for stocks, and when it is not known.
+  String? provider;
+
+  /// The broker this person connected for the account.
+  Broker? broker;
 
   /// An empty text when it is not known.
   String isin;
@@ -95,6 +103,8 @@ class Holding {
           other.account == account &&
           other.holder == holder &&
           other.name == name &&
+          other.provider == provider &&
+          other.broker == broker &&
           other.isin == isin &&
           other.folio == folio &&
           other.units == units &&
@@ -118,6 +128,8 @@ class Holding {
       (account.hashCode) +
       (holder == null ? 0 : holder!.hashCode) +
       (name.hashCode) +
+      (provider == null ? 0 : provider!.hashCode) +
+      (broker == null ? 0 : broker!.hashCode) +
       (isin.hashCode) +
       (folio.hashCode) +
       (units.hashCode) +
@@ -131,7 +143,7 @@ class Holding {
 
   @override
   String toString() =>
-      'Holding[id=$id, kind=$kind, canEdit=$canEdit, spaceId=$spaceId, spaceName=$spaceName, accountId=$accountId, account=$account, holder=$holder, name=$name, isin=$isin, folio=$folio, units=$units, price=$price, priceDate=$priceDate, value=$value, invested=$invested, gain=$gain, yearlyReturn=$yearlyReturn, statementTo=$statementTo]';
+      'Holding[id=$id, kind=$kind, canEdit=$canEdit, spaceId=$spaceId, spaceName=$spaceName, accountId=$accountId, account=$account, holder=$holder, name=$name, provider=$provider, broker=$broker, isin=$isin, folio=$folio, units=$units, price=$price, priceDate=$priceDate, value=$value, invested=$invested, gain=$gain, yearlyReturn=$yearlyReturn, statementTo=$statementTo]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -156,6 +168,16 @@ class Holding {
     }
 
     json[r'name'] = this.name;
+    if (this.provider != null) {
+      json[r'provider'] = this.provider;
+    } else {
+      json[r'provider'] = null;
+    }
+    if (this.broker != null) {
+      json[r'broker'] = this.broker;
+    } else {
+      json[r'broker'] = null;
+    }
 
     json[r'isin'] = this.isin;
 
@@ -216,6 +238,8 @@ class Holding {
         assert(json.containsKey(r'holder'), 'Required key "Holding[holder]" is missing from JSON.');
         assert(json.containsKey(r'name'), 'Required key "Holding[name]" is missing from JSON.');
         assert(json[r'name'] != null, 'Required key "Holding[name]" has a null value in JSON.');
+        assert(json.containsKey(r'provider'), 'Required key "Holding[provider]" is missing from JSON.');
+        assert(json.containsKey(r'broker'), 'Required key "Holding[broker]" is missing from JSON.');
         assert(json.containsKey(r'isin'), 'Required key "Holding[isin]" is missing from JSON.');
         assert(json[r'isin'] != null, 'Required key "Holding[isin]" has a null value in JSON.');
         assert(json.containsKey(r'folio'), 'Required key "Holding[folio]" is missing from JSON.');
@@ -246,6 +270,8 @@ class Holding {
         account: mapValueOfType<String>(json, r'account')!,
         holder: mapValueOfType<String>(json, r'holder'),
         name: mapValueOfType<String>(json, r'name')!,
+        provider: mapValueOfType<String>(json, r'provider'),
+        broker: Broker.fromJson(json[r'broker']),
         isin: mapValueOfType<String>(json, r'isin')!,
         folio: mapValueOfType<String>(json, r'folio')!,
         units: mapValueOfType<int>(json, r'units')!,
@@ -321,6 +347,8 @@ class Holding {
     'account',
     'holder',
     'name',
+    'provider',
+    'broker',
     'isin',
     'folio',
     'units',

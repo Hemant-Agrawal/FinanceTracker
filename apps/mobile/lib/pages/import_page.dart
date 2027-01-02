@@ -6,6 +6,7 @@ import 'package:richebutler/pages/ai_reading_page.dart';
 import 'package:richebutler/pages/entry_page.dart';
 import 'package:richebutler/pages/file_recognising.dart';
 import 'package:richebutler/pages/import_review_page.dart';
+import 'package:richebutler/pages/statement_account_page.dart';
 import 'package:richebutler/pages/wallet_import_page.dart';
 import 'package:richebutler/providers/changes_provider.dart';
 import 'package:richebutler/providers/files_provider.dart';
@@ -15,6 +16,7 @@ import 'package:richebutler/providers/phone_files_provider.dart';
 import 'package:richebutler/services/file_reader.dart';
 import 'package:richebutler/services/phone_files.dart';
 import 'package:richebutler/services/statement_opener.dart';
+import 'package:richebutler/services/statement_target.dart';
 import 'package:richebutler/theme/theme.dart';
 import 'package:richebutler/utils/day.dart';
 import 'package:richebutler/utils/failure_text.dart';
@@ -23,10 +25,10 @@ import 'package:richebutler/widgets/form_tiles.dart';
 import 'package:richebutler/widgets/import_parts.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler/widgets/section_page.dart';
-import 'package:richebutler_api/api.dart' show Account, AccountKind, ImportBatch, ImportResult;
+import 'package:richebutler_api/api.dart' show Account, ImportBatch, ImportResult;
 
 /// A file that was opened, and the account it is for.
-typedef _Picked = ({PhoneFile file, String password, Account account});
+typedef _Picked = ({PhoneFile file, String password, StatementTarget account, Recognised? found});
 
 /// Brings in the statement of a bank or card: choose the file, check its rows, import them.
 class ImportPage extends ConsumerStatefulWidget {
@@ -61,14 +63,11 @@ class _ImportPageState extends ConsumerState<ImportPage> with Sending, Recognisi
     });
     final file = await choose();
     if (file == null || !mounted) return;
-    final editable = _editable;
-    await _open(
-      file,
-      editable.length == 1 ? editable.first : editable.where((account) => account.id == _accountId).firstOrNull,
-    );
+    final chosen = _editable.where((account) => account.id == _accountId).firstOrNull;
+    await _open(file, chosen == null ? null : StatementTarget.of(chosen));
   });
 
-  Future<void> _open(PhoneFile file, Account? into, {String password = ''}) async {
+  Future<void> _open(PhoneFile file, StatementTarget? into, {String password = ''}) async {
     final texts = Texts.of(context);
     final readers = await ref.read(readersProvider.future);
     if (!mounted) return;
@@ -80,19 +79,27 @@ class _ImportPageState extends ConsumerState<ImportPage> with Sending, Recognisi
       if (found == null || !mounted) return;
       if (await openInvestments(file, found) || !mounted) return;
     }
+    // A picture does not say whose it is before it is read.
+    final known = file.isPicture && _editable.length == 1
+        ? _editable.first
+        : _editable.where((account) => account.id == found?.accountId).firstOrNull;
     final account =
         into ??
-        _editable.where((account) => account.id == found?.accountId).firstOrNull ??
-        await openForm<Account>(context, _AskAccountPage(file: file, accounts: _editable, found: found));
+        (known == null
+            ? await openForm<StatementTarget>(
+                context,
+                StatementAccountPage(file: file, accounts: _editable, found: found),
+              )
+            : StatementTarget.of(known));
     if (account == null || !mounted) return;
-    final picked = (file: file, password: found?.password ?? '', account: account);
+    final picked = (file: file, password: found?.password ?? '', account: account, found: found);
     if (file.isPicture && !readers.canScan) return _readByAi(picked);
     final OpenedStatement statement;
     try {
       statement = await opener.open(
         file,
         password: picked.password,
-        isCard: account.kind == AccountKind.card,
+        isCard: account.isCard,
         canScan: readers.canScan,
         onPage: (done, all) {
           if (mounted) setState(() => _page = (done, all));
@@ -140,7 +147,10 @@ class _ImportPageState extends ConsumerState<ImportPage> with Sending, Recognisi
       case ReadByAi():
         await _readByAi(picked);
       case OtherAccount():
-        final account = await openForm<Account>(context, _AskAccountPage(file: picked.file, accounts: _editable));
+        final account = await openForm<StatementTarget>(
+          context,
+          StatementAccountPage(file: picked.file, accounts: _editable, found: picked.found),
+        );
         if (account != null && mounted) await _open(picked.file, account, password: picked.password);
       case null:
         return;
@@ -172,12 +182,8 @@ class _ImportPageState extends ConsumerState<ImportPage> with Sending, Recognisi
           Problem(text: failureText(texts, accounts.error!), onRetry: () => ref.invalidate(accountsProvider))
         else if (!accounts.hasValue)
           const Skeleton(height: 200)
-        else if (editable.isEmpty)
-          Panel(
-            child: Message(icon: LucideIcons.fileUp, title: texts.addAccountFirst, text: texts.statementNeedsAccount),
-          )
         else ...[
-          if (editable.length > 1)
+          if (editable.isNotEmpty)
             OptionTile<String?>(
               icon: const IconTile(icon: LucideIcons.landmark, tint: 0),
               label: texts.account,
@@ -240,52 +246,6 @@ class _ImportPageState extends ConsumerState<ImportPage> with Sending, Recognisi
             ),
           ],
         ),
-      ],
-    );
-  }
-}
-
-/// Asks which account a file is for, with what it looks like.
-class _AskAccountPage extends StatefulWidget {
-  const _AskAccountPage({required this.file, required this.accounts, this.found});
-
-  final PhoneFile file;
-  final List<Account> accounts;
-
-  /// Empty when they want another account than the one that was found.
-  final Recognised? found;
-
-  @override
-  State<_AskAccountPage> createState() => _AskAccountPageState();
-}
-
-class _AskAccountPageState extends State<_AskAccountPage> {
-  Account? _account;
-
-  @override
-  Widget build(BuildContext context) {
-    final texts = Texts.of(context);
-    final found = widget.found;
-    final what = found?.bank == null ? null : [found!.bank, ...found.endings.take(1)].join(' ');
-    return FormPage(
-      title: texts.whichAccountFor,
-      action: texts.continueAction,
-      onSave: _account == null ? null : () => Navigator.of(context).pop(_account),
-      children: [
-        Text(
-          what == null
-              ? widget.file.name
-              : '${widget.file.name}: ${(found!.isCard ?? false) ? texts.looksLikeCard(what) : texts.looksLike(what)}',
-          style: context.styles.titleSmall,
-        ),
-        AccountTile(
-          label: texts.account,
-          empty: texts.chooseTheAccount,
-          account: _account,
-          accounts: widget.accounts,
-          onChosen: (id) => setState(() => _account = widget.accounts.firstWhere((account) => account.id == id)),
-        ),
-        Text(texts.findNextTime, style: context.styles.bodySmall),
       ],
     );
   }

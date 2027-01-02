@@ -1,4 +1,4 @@
-import type { Account, AccountKind, VaultItem } from '@richebutler/contract';
+import type { Account, AccountHolds, AccountKind, VaultItem } from '@richebutler/contract';
 import { ChevronRight, CreditCard, Landmark, Plus, Share2, TrendingUp, TriangleAlert } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -117,7 +117,7 @@ const HEAD_LINK =
   '-mr-2 flex h-(--control-h) items-center px-2 font-semibold whitespace-nowrap text-accent underline-offset-4 hover:underline';
 
 function Sum({ of }: { of: Account[] }) {
-  return <Amount value={of.reduce((sum, item) => sum + item.balance, 0)} format="total" className="font-semibold" />;
+  return <Amount value={sumOf(of)} format="total" className="font-semibold" />;
 }
 
 function useSavedCards(): VaultItem[] {
@@ -279,8 +279,35 @@ function AccountRow({ item, ending, badge }: AccountRowProps) {
   );
 }
 
-/** Everything that is not for daily use, as one row that opens to show each of them. */
+const sumOf = (accounts: Account[]) => accounts.reduce((sum, item) => sum + item.balance, 0);
+
+/** What someone has of one kind of investment, worked out from the Investments page. It opens there. */
+function KindRow({ holds, accounts }: { holds: AccountHolds; accounts: Account[] }) {
+  const look = lookOf({ kind: 'investment', holds });
+  return (
+    <Link to={`/investments?kind=${holds}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-hover">
+      <IconTile icon={look.icon} tint={look.tint} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold">{look.label}</span>
+        <span className="block truncate text-small text-muted">{accounts.map(item => item.name).join(', ')}</span>
+      </span>
+      <Sum of={accounts} />
+      <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-muted" />
+    </Link>
+  );
+}
+
+/**
+ * Everything that is not for daily use, as one row that opens to show each kind. Only what has a plain balance, without
+ * funds, stocks or details, still shows by itself.
+ */
 function OthersRow({ accounts }: { accounts: Account[] }) {
+  const { features } = useCurrentUser();
+  const isPlain = (item: Account) => !features.investments || !item.holds;
+  const plain = accounts.filter(isPlain);
+  // What was sold or closed is worth nothing any more. It stays on the Investments page.
+  const held = accounts.filter(item => !isPlain(item) && item.balance !== 0);
+  const kinds = [...Map.groupBy(held, item => item.holds!)].sort(([, a], [, b]) => sumOf(b) - sumOf(a));
   return (
     <details className="group">
       <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-2.5 hover:bg-hover [&::-webkit-details-marker]:hidden">
@@ -297,7 +324,10 @@ function OthersRow({ accounts }: { accounts: Account[] }) {
         />
       </summary>
       <div className="divide-y divide-line border-t border-line pl-6">
-        {accounts.map(item => (
+        {kinds.map(([holds, items]) => (
+          <KindRow key={holds} holds={holds} accounts={items} />
+        ))}
+        {plain.map(item => (
           <AccountRow key={item.id} item={item} />
         ))}
       </div>
@@ -306,7 +336,7 @@ function OthersRow({ accounts }: { accounts: Account[] }) {
 }
 
 function AccountForm({ onDone }: { onDone: () => void }) {
-  const { spaces } = useCurrentUser();
+  const { spaces, features } = useCurrentUser();
   const add = useAddAccount();
   const [kind, setKind] = useState<PlainKind>('bank');
   const [amountText, setAmountText] = useState('');
@@ -348,7 +378,25 @@ function AccountForm({ onDone }: { onDone: () => void }) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
-      <TileChoice legend={t('What is it?')} tiles={ACCOUNT_KINDS} value={kind} onChange={setKind} />
+      <div className="flex flex-col gap-2">
+        <TileChoice
+          legend={t('What is it?')}
+          tiles={ACCOUNT_KINDS.filter(item => !features.investments || item.value !== 'investment')}
+          value={kind}
+          onChange={setKind}
+        />
+        {features.investments && (
+          <p className="text-small text-muted">
+            {rich('Mutual funds, stocks, deposits and property need no account. Add them under {link}.', {
+              link: (
+                <Link to="/investments" className="font-semibold text-accent underline underline-offset-4">
+                  {t('Investments')}
+                </Link>
+              ),
+            })}
+          </p>
+        )}
+      </div>
       <div className="flex flex-col gap-3">
         <LineInput name="name" hint={NAME_HINTS[kind]} maxLength={80} />
         <BigAmount

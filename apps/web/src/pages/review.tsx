@@ -204,7 +204,7 @@ function ReviewRow({ row }: { row: Transaction }) {
 
 const STATEMENT_DOUBTS: Record<StatementDoubt, string> = {
   sender: t('It could not be confirmed who sent it. Compare the address with an earlier one first.'),
-  account: t('Choose once which account it goes into. The next one goes there by itself.'),
+  account: t('Choose which account it goes into.'),
   new: t('It has something that was not here before.'),
   gone: t('Something that is here is missing in it.'),
   differs: t('Its numbers do not fit what is here.'),
@@ -222,6 +222,9 @@ function StatementRow({ item }: { item: MailedStatement }) {
           <p className="font-semibold">{t('CAS from {sender}', { sender: item.sender })}</p>
           <p className="text-small text-muted">{formatTime(item.receivedAt)}</p>
           {item.status === 'found' && <p className="text-small">{t('It has not been opened yet.')}</p>}
+          {item.status === 'held' && item.doubts.length === 0 && (
+            <p className="text-small">{t('It fits what is here. Open it to see what changes, then import it.')}</p>
+          )}
           {item.doubts.map(doubt => (
             <p key={doubt} className="text-small text-due">
               {STATEMENT_DOUBTS[doubt]}

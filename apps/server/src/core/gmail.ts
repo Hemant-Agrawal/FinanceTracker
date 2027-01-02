@@ -12,9 +12,9 @@ import {
   textsOf,
   type Mail,
 } from '@/core/bank-mail';
-import { importCas, previewCas } from '@/core/cas-import';
+import { previewCas } from '@/core/cas-import';
 import { isDematCas } from '@/core/demat';
-import { importDemat, previewDemat, readDemat } from '@/core/demat-import';
+import { previewDemat, readDemat } from '@/core/demat-import';
 import { CoreError } from '@/core/errors';
 import { readFeatures, requireFeature } from '@/core/features';
 import { receiveMail, referenceIn } from '@/core/messages';
@@ -485,7 +485,7 @@ export async function closeStatement(db: Database, actor: Actor, id: string, imp
     .where(eq(gmailStatement.id, found));
 }
 
-/** `imports` are the ones it made, so the file can be kept with them. */
+/** Servers up to 0.3.11 also imported some by themselves. The mobile app still understands that answer. */
 export interface StatementReading {
   status: 'imported' | 'held';
   doubts: StatementDoubt[];
@@ -512,8 +512,8 @@ async function dematAccountOf(tx: Transaction, spaces: string[], ending: string)
 }
 
 /**
- * Imports a statement by itself, when it only carries on what is here. Anything new, missing or odd waits for a yes, and
- * then nothing of it is imported. The person sees it on the usual page for importing.
+ * Looks at a statement and says what is new, missing or odd in it. Nothing is imported: every statement waits until the
+ * person has seen what it changes, on the usual page for importing.
  */
 export async function readStatement(
   db: Database,
@@ -529,10 +529,9 @@ export async function readStatement(
     const statement = await openStatement(tx, actor, id);
     if (statement.status === 'held') return { status: 'held', doubts: statement.doubts, imports: [] };
     const spaces = (await listSpaces(tx, actor)).filter(space => space.role !== 'viewer').map(space => space.id);
-    // The importers begin a transaction of their own, which here becomes a part of this one.
+    // The previews begin a transaction of their own, which here becomes a part of this one.
     const inner = tx as unknown as Database;
     const doubts = new Set<StatementDoubt>();
-    const steps: ((db: Database) => Promise<{ id: string }>)[] = [];
 
     const addFunds = async () => {
       const accountId = await fundAccountOf(tx, spaces);
@@ -544,8 +543,6 @@ export async function readStatement(
         else if (!known.some(item => item.isin === scheme.isin)) doubts.add('new');
       }
       if (schemes.length === 0) doubts.add('unread');
-      const indexes = schemes.map(scheme => scheme.index);
-      steps.push(part => importCas(part, actor, secret, { accountId, rows, indexes }));
     };
     if (isDematCas(rows)) {
       const { demats, folios, unread } = await readDemat(tx, actor, rows);
@@ -562,39 +559,12 @@ export async function readStatement(
           else if (item.status === 'differs') doubts.add('differs');
           else if (item.units === 0) doubts.add('gone');
         }
-        steps.push(part => importDemat(part, actor, { accountId, rows, ending }));
       }
       if (folios.count > 0) await addFunds();
     } else await addFunds();
 
-    let imports: string[] = [];
-    if (doubts.size === 0) {
-      try {
-        // All parts or none.
-        await tx.transaction(async trial => {
-          const made: string[] = [];
-          for (const step of steps) made.push((await step(trial as unknown as Database)).id);
-          imports = made;
-        });
-      } catch (error) {
-        if (!(error instanceof CoreError)) throw error;
-        doubts.add('differs');
-      }
-    }
     const found = [...doubts];
-    if (found.length === 0) {
-      await notify(tx, [actor.userId], {
-        category: 'approvals',
-        title: 'An investment statement from your mail was imported',
-        body: 'It fitted what was here. You can undo it on the page for importing.',
-        link: isDematCas(rows) ? '/investments/demat' : '/investments/statement',
-      });
-    }
-    const status = found.length === 0 ? 'imported' : 'held';
-    await tx
-      .update(gmailStatement)
-      .set({ status: found.length === 0 ? 'done' : 'held', doubts: found })
-      .where(eq(gmailStatement.id, id));
-    return { status, doubts: found, imports };
+    await tx.update(gmailStatement).set({ status: 'held', doubts: found }).where(eq(gmailStatement.id, id));
+    return { status: 'held', doubts: found, imports: [] };
   });
 }

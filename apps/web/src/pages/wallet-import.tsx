@@ -156,6 +156,7 @@ interface ChoicesProps {
 function Choices({ file: { source, text, spaceId, data }, onCancel, onDone }: ChoicesProps) {
   const check = useCheckWallet();
   const run = useImportWallet();
+  const here = useAccounts('all');
   const [accounts, setAccounts] = useState(
     () => new Map(data.accounts.map(item => [item.key, draftOf(item, data.accounts)]))
   );
@@ -217,6 +218,12 @@ function Choices({ file: { source, text, spaceId, data }, onCancel, onDone }: Ch
     act(choices);
   };
 
+  const targetOf = ({ key, name }: WalletAccount, { to, name: typed }: AccountDraft): Target => ({
+    key,
+    from: name,
+    isNew: to === NEW,
+    name: to === NEW ? typed : (here.data?.find(item => item.id === to)?.name ?? name),
+  });
   const total = check.data ? check.data.added + anyway.length : 0;
   return (
     <>
@@ -270,7 +277,14 @@ function Choices({ file: { source, text, spaceId, data }, onCancel, onDone }: Ch
           }}
         />
       )}
-      {check.data && <Checked check={check.data} anyway={anyway} onChange={setAnyway} />}
+      {check.data && (
+        <Checked
+          check={check.data}
+          targets={data.accounts.map(item => targetOf(item, accounts.get(item.key)!))}
+          anyway={anyway}
+          onChange={setAnyway}
+        />
+      )}
       <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 border-t border-line bg-page px-4 py-3">
         {check.data ? (
           <Button
@@ -444,13 +458,23 @@ function CategoryChoices({ items, spaceId, chosen, onChange }: CategoryChoicesPr
 
 const SHOWN = 50;
 
+/** Where the rows of one account of the file go. */
+interface Target {
+  key: string;
+  from: string;
+  isNew: boolean;
+  name: string;
+}
+
 interface CheckedProps {
   check: WalletCheck;
+  targets: Target[];
   anyway: number[];
   onChange: (lines: number[]) => void;
 }
 
-function Checked({ check: { added, imported, similar }, anyway, onChange }: CheckedProps) {
+function Checked({ check, targets, anyway, onChange }: CheckedProps) {
+  const { added, imported, similar, accounts = [], newCategories = [] } = check;
   const [shown, setShown] = useState(SHOWN);
   return (
     <Section title={t('What will happen')}>
@@ -467,6 +491,24 @@ function Checked({ check: { added, imported, similar }, anyway, onChange }: Chec
             )}
         </span>
       </p>
+      {targets
+        .filter(({ key }) => accounts.some(item => item.key === key))
+        .map(({ key, from, isNew, name }) => (
+          <div key={key} className="flex items-center justify-between gap-3 px-4 py-2">
+            <div className="min-w-0">
+              <p className="truncate font-semibold">{name}</p>
+              <p className="text-small text-muted">
+                {isNew ? t('New account') : name === from ? t('An account you have') : t('From {name}', { name: from })}
+              </p>
+            </div>
+            <p className="shrink-0">{entriesText(accounts.find(item => item.key === key)!.added)}</p>
+          </div>
+        ))}
+      {newCategories.length > 0 && (
+        <p className="px-4 py-3">
+          {t('New categories: {names}', { names: newCategories.map(categoryTitle).join(', ') })}
+        </p>
+      )}
       {similar.length > 0 && (
         <ul className="divide-y divide-line border-t border-line">
           {similar.slice(0, shown).map(item => (

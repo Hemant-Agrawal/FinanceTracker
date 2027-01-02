@@ -6,6 +6,7 @@ import 'package:richebutler/pages/account_form.dart';
 import 'package:richebutler/pages/account_page.dart';
 import 'package:richebutler/pages/card_bill.dart';
 import 'package:richebutler/pages/cards_page.dart';
+import 'package:richebutler/pages/investments_page.dart';
 import 'package:richebutler/providers/look_provider.dart';
 import 'package:richebutler/providers/money_provider.dart';
 import 'package:richebutler/providers/planning_provider.dart';
@@ -27,7 +28,7 @@ import 'package:richebutler/widgets/form_tiles.dart';
 import 'package:richebutler/widgets/page_list.dart';
 import 'package:richebutler/widgets/parts.dart';
 import 'package:richebutler/widgets/wealth_parts.dart';
-import 'package:richebutler_api/api.dart' show Account, AccountKind, SpaceKind, VaultItem, VaultKind;
+import 'package:richebutler_api/api.dart' show Account, AccountHolds, AccountKind, SpaceKind, VaultItem, VaultKind;
 
 /// What is owed to a bank: cards first, then loans.
 bool _isOwed(Account account) => account.kind == AccountKind.card || account.kind == AccountKind.loan;
@@ -250,22 +251,78 @@ class _SavedCardRow extends StatelessWidget {
   }
 }
 
-/// Everything that is not for daily use, as one row that opens to show each of them.
-class _OthersRow extends StatefulWidget {
+/// What someone has of one kind of investment, worked out from the Investments page. It opens there.
+class _KindRow extends StatelessWidget {
+  const _KindRow(this.holds, this.accounts);
+
+  final AccountHolds holds;
+  final List<Account> accounts;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = lookOfKind(Texts.of(context), AccountKind.investment, holds);
+    return InkWell(
+      onTap: () => openPage(context, InvestmentsPage(startWith: holds)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Sizes.side, vertical: 10),
+        child: Row(
+          spacing: 12,
+          children: [
+            IconTile(icon: look.icon, tint: look.tint),
+            Expanded(
+              child: WithEnd(
+                end: Amount(_sum(accounts), format: AmountFormat.total, style: context.styles.titleSmall),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(look.label, style: context.styles.titleSmall),
+                    Text(
+                      accounts.map((account) => account.name).join(', '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.styles.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Everything that is not for daily use, as one row that opens to show each kind. Only what has a plain balance,
+/// without funds, stocks or details, still shows by itself.
+class _OthersRow extends ConsumerStatefulWidget {
   const _OthersRow(this.accounts);
 
   final List<Account> accounts;
 
   @override
-  State<_OthersRow> createState() => _OthersRowState();
+  ConsumerState<_OthersRow> createState() => _OthersRowState();
 }
 
-class _OthersRowState extends State<_OthersRow> {
+class _OthersRowState extends ConsumerState<_OthersRow> {
   bool _isOpen = false;
 
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
+    final hasPage = ref.watch(signedInProvider).me.features['investments'] ?? false;
+    final plain = <Account>[];
+    final kinds = <AccountHolds, List<Account>>{};
+    for (final account in widget.accounts) {
+      final holds = hasPage ? account.holds : null;
+      if (holds == null) {
+        plain.add(account);
+      } else if (account.balance != 0) {
+        // What was sold or closed is worth nothing any more. It stays on the Investments page.
+        (kinds[holds] ??= []).add(account);
+      }
+    }
+    final held = kinds.entries.toList()..sort((a, b) => _sum(b.value).compareTo(_sum(a.value)));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -302,8 +359,10 @@ class _OthersRowState extends State<_OthersRow> {
             ),
           ),
         ),
-        if (_isOpen)
-          for (final account in widget.accounts) ...[const Divider(), _AccountRow(account)],
+        if (_isOpen) ...[
+          for (final MapEntry(key: holds, value: accounts) in held) ...[const Divider(), _KindRow(holds, accounts)],
+          for (final account in plain) ...[const Divider(), _AccountRow(account)],
+        ],
       ],
     );
   }

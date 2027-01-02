@@ -23,7 +23,7 @@ Open **Accounts** and choose **Add account**. Start with the bank account you us
 
 ## 4. Bring in a statement
 
-Download a statement from your bank as CSV, Excel or PDF. Open **Transactions**, then **Import**, and choose the file. You see every row before anything is saved. More under [Import statements](../../money/import-statements/).
+Download a statement from your bank as CSV, Excel or PDF. Open **Transactions**, then **Import**, and choose the file. You see every row before anything is saved. If its account is not in the app yet, it is created for you. More under [Import statements](../../money/import-statements/).
 
 No statement at hand? Choose **Add**, and write down what you spent today.
 

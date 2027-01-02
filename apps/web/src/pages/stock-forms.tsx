@@ -1,4 +1,4 @@
-import type { HandEntry, Holding } from '@richebutler/contract';
+import type { HandEntry, Holding, InvestmentPlace } from '@richebutler/contract';
 import { useState, type FormEvent } from 'react';
 import { useAddHandEntry, useSetPrices } from '@/data/api';
 import { today } from '@/lib/date';
@@ -133,8 +133,14 @@ export function HandEntryForm({ target, onDone }: { target: { holdingId: string 
   );
 }
 
+interface NewStockFormProps {
+  place: InvestmentPlace;
+  onDone: () => void;
+  onBack: () => void;
+}
+
 /** Adds the first purchase of a stock that is in no file, such as shares from an IPO. */
-export function NewStockForm({ accountId, onDone }: { accountId: string; onDone: () => void }) {
+export function NewStockForm({ place, onDone, onBack }: NewStockFormProps) {
   const add = useAddHandEntry();
   const [symbol, setSymbol] = useState('');
   return (
@@ -152,8 +158,8 @@ export function NewStockForm({ accountId, onDone }: { accountId: string; onDone:
         types={['buy']}
         busy={add.isPending || !symbol.trim()}
         error={add.error}
-        onSubmit={entry => add.mutate({ target: { accountId, symbol }, entry }, { onSuccess: onDone })}
-        onCancel={onDone}
+        onSubmit={entry => add.mutate({ target: { ...place, symbol }, entry }, { onSuccess: onDone })}
+        onCancel={onBack}
       />
     </div>
   );

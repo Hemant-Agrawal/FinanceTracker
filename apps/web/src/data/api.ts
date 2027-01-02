@@ -13,18 +13,22 @@ import type {
   Attachment,
   BackupKey,
   BackupStatus,
+  BankBalance,
   BankCheck,
   Bill,
   BillKind,
+  Broker,
+  BrokerConnection,
+  BrokerReading,
   Budget,
   BudgetInput,
   CalendarMonth,
   CardData,
-  CasPreview,
   CardOverview,
-  ChartRange,
   CardTerms,
+  CasPreview,
   Category,
+  ChartRange,
   ConnectionRequest,
   Contact,
   CreatedLink,
@@ -35,11 +39,11 @@ import type {
   DashboardName,
   DashboardPeriod,
   Day,
-  Broker,
-  BrokerConnection,
-  BrokerReading,
   DematPreview,
   DematStatement,
+  EmailSettings,
+  EmailSetup,
+  EmailTemplate,
   EntryPart,
   EntryType,
   Feature,
@@ -48,6 +52,7 @@ import type {
   Frequency,
   Friend,
   FriendEntry,
+  GmailConnection,
   Goal,
   GoalEntry,
   GoalInput,
@@ -55,31 +60,31 @@ import type {
   Handover,
   HandoverContent,
   HandoverNoteInput,
+  HistoryItem,
   HoldingEntry,
   ImportBatch,
   ImportChoice,
   ImportPreview,
   ImportResult,
+  InvestmentPlace,
   Invitation,
   LinkInfo,
-  LoansPage,
   LoanPayment,
   LoanPaymentKind,
+  LoansPage,
   LoanStep,
+  MailedStatement,
   Me,
   Member,
-  GmailConnection,
-  MailedStatement,
   MessageKey,
-  StatementDoubt,
-  MoneyMatch,
+  Milestone,
   Minor,
+  MoneyMatch,
   NetWorth,
   NetWorthPoint,
   NewAiConnection,
   NewApiKey,
   NewMessageKey,
-  Milestone,
   Notification,
   NotificationCategory,
   OpenLink,
@@ -93,12 +98,8 @@ import type {
   PrepaymentAnswer,
   PurchaseCheck,
   Rate,
-  ReadResult,
-  EmailSettings,
-  EmailSetup,
-  EmailTemplate,
   ReaderSettings,
-  BankBalance,
+  ReadResult,
   Reconciliation,
   ReminderSettings,
   ReportPeriod,
@@ -122,18 +123,19 @@ import type {
   SplitGroup,
   SplitGroupDetail,
   SplitInput,
+  StatementDoubt,
   StatementMapping,
+  StatementPlace,
   StockExtra,
   Tag,
+  TaxEstimate,
+  TaxKind,
   TodaySummary,
   TradeMapping,
   TradePreview,
   Transaction,
   TransactionQuery,
-  TaxEstimate,
-  TaxKind,
   UpdateInfo,
-  WealthPart,
   UsualSpending,
   VaultAccess,
   VaultFields,
@@ -143,7 +145,7 @@ import type {
   WalletCheck,
   WalletChoices,
   WalletFile,
-  HistoryItem,
+  WealthPart,
 } from '@richebutler/contract';
 import {
   keepPreviousData,
@@ -1049,6 +1051,8 @@ export interface BillInput {
   accountId: string;
   category?: string;
   toAccountId?: string;
+  /** For a SIP that has no investment account to go into yet: the name of a new one. */
+  toNewAccount?: string;
   frequency: Frequency;
   nextDue: Day;
   endDate: Day | null;
@@ -1079,8 +1083,7 @@ export const useUndoBill = () =>
 export const useSetReminders = () =>
   useChange((settings: ReminderSettings) => request('PUT', '/me/reminders', settings));
 
-export interface StatementFile {
-  accountId: string;
+export interface StatementFile extends StatementPlace {
   text: string;
   mapping?: StatementMapping;
 }
@@ -1103,7 +1106,7 @@ export const useFileReader = () =>
     queryKey: ['reader'],
     queryFn: () => request<{ reader: FileReader | null; canScan: boolean }>('GET', '/imports/reader'),
   });
-export const readPart = (body: { accountId: string; text?: string; picture?: string }, signal: AbortSignal) =>
+export const readPart = (body: StatementPlace & { text?: string; picture?: string }, signal: AbortSignal) =>
   request<ReadResult>('POST', '/imports/read', body, signal);
 
 /** A category for what is being typed, from the person's own history, rules and well-known shops. */
@@ -1155,8 +1158,7 @@ export const useHoldingEntries = (id: string) =>
 export const usePastCas = () =>
   useQuery({ queryKey: ['cas'], queryFn: () => request<PastHoldingImport[]>('GET', '/investments/statements') });
 
-export interface CasInput {
-  accountId: string;
+export interface CasInput extends InvestmentPlace {
   rows: string[];
 }
 
@@ -1169,8 +1171,7 @@ export const useImportCas = () =>
   );
 export const useUndoHoldings = () => useChange((id: string) => request('DELETE', `/investments/imports/${id}`));
 
-export interface DematInput {
-  accountId: string;
+export interface DematInput extends InvestmentPlace {
   rows: string[];
   ending: string;
 }
@@ -1179,11 +1180,12 @@ export const useReadDemat = () =>
   useMutation({
     mutationFn: (rows: string[]) => request<DematStatement>('POST', '/investments/statements/demat/read', { rows }),
   });
+/** Waits until there is a place to compare with. */
 export const usePreviewDemat = (input: DematInput) =>
   useQuery({
-    queryKey: ['demat', input.accountId, input.ending, input.rows],
+    queryKey: ['demat', input.accountId, input.newAccount, input.ending, input.rows],
     queryFn: () => request<DematPreview>('POST', '/investments/statements/demat/preview', input),
-    enabled: input.accountId !== '',
+    enabled: Boolean(input.accountId ?? input.newAccount),
   });
 export const useImportDemat = () =>
   useChange((body: DematInput) =>
@@ -1193,7 +1195,7 @@ export const useImportDemat = () =>
 export const useBrokers = () =>
   useQuery({ queryKey: ['brokers'], queryFn: () => request<BrokerConnection[]>('GET', '/brokers') });
 export const useConnectBroker = () =>
-  useChange((body: { broker: Broker; accountId: string; key?: string; secret?: string }) =>
+  useChange((body: { broker: Broker; key?: string; secret?: string } & InvestmentPlace) =>
     request<{ id: string }>('POST', '/brokers', body)
   );
 export const useDisconnectBroker = () => useChange((id: string) => request('DELETE', `/brokers/${id}`));
@@ -1222,8 +1224,7 @@ export const useImportBroker = (id: string) =>
 export const usePastTrades = () =>
   useQuery({ queryKey: ['trades'], queryFn: () => request<PastHoldingImport[]>('GET', '/investments/trades') });
 
-export interface TradesInput {
-  accountId: string;
+export interface TradesInput extends InvestmentPlace {
   text: string;
   mapping?: TradeMapping;
   extras: StockExtra[];
@@ -1239,7 +1240,7 @@ export const useImportTrades = () =>
     request<{ id: string; stocks: number; trades: number }>('POST', '/investments/trades', body)
   );
 export const useAddHandEntry = () =>
-  useChange((body: { target: { holdingId: string } | { accountId: string; symbol: string }; entry: HandEntry }) =>
+  useChange((body: { target: { holdingId: string } | (InvestmentPlace & { symbol: string }); entry: HandEntry }) =>
     request<{ holdingId: string }>('POST', '/investments/entries', body)
   );
 export const useRemoveHandEntry = (holdingId: string) =>
