@@ -171,7 +171,7 @@ describe('importing trades', () => {
     const before = await preview(SAMPLE);
     expect(before.stocks.map(item => item.problem === null)).toEqual([false, true, true]);
     await expect(run(SAMPLE)).rejects.toThrow(/DEMOBANK: More was sold by 2026-08-03/);
-    expect((await preview(SAMPLE, FIX)).stocks[0]).toMatchObject({ units: 35 * SHARE, newTrades: 3, problem: null });
+    expect((await preview(SAMPLE, FIX)).stocks[0]).toMatchObject({ units: 35 * SHARE, newTrades: 3, before: null });
     expect(await run(SAMPLE, FIX)).toMatchObject({ stocks: 3, trades: 7 });
 
     const bank = await stock('DEMOBANK');
@@ -195,7 +195,11 @@ describe('importing trades', () => {
     const same = '2025-03-05,SAMPLEGOLD,buy,100,72.35\n';
     // The same trade in a file without trade numbers.
     expect((await preview(plain + same)).stocks[0]!.newTrades).toBe(0);
-    expect((await preview(plain + same + same)).stocks[0]!.newTrades).toBe(1);
+    expect((await preview(plain + same + same)).stocks[0]).toMatchObject({
+      newTrades: 1,
+      before: 150 * SHARE,
+      units: 250 * SHARE,
+    });
     await run(plain + same + same);
     await run(plain + same + same);
     expect((await stock('SAMPLEGOLD')).units).toBe(250 * SHARE);

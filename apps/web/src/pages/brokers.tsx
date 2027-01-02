@@ -16,7 +16,8 @@ import {
 } from '@/data/api';
 import { formatFullDay, formatTime } from '@/lib/date';
 import { rich, t } from '@/lib/i18n';
-import { CountedRow, Imported, plural, STATUS, unitsText } from '@/pages/demat';
+import { CountedChanges, Imported, plural, STATUS } from '@/pages/demat';
+import { unitsText } from '@/pages/import-summary';
 import { PlaceField, placeOf, useChosenPlace, usePlaces } from '@/pages/investment-place';
 import { NotFoundPage } from '@/pages/not-found';
 import { Button } from '@/ui/button';
@@ -368,20 +369,19 @@ function Review({ item, reading }: { item: BrokerConnection; reading: BrokerRead
           <span>{t('Not readable, so left as they are: {names}.', { names: reading.leftOut.join(', ') })}</span>
         </p>
       )}
-      {data?.items.map(one => (
-        <CountedRow
-          key={one.isin || one.name}
-          item={one}
-          text={
+      {data && (
+        <CountedChanges
+          items={data.items}
+          text={one => (
             <>
               {t('{units} at your broker.', { units: unitsText(one.units) })} {STATUS[one.status](one)}
               {unpriced.has(one.isin) && (
                 <span className="block">{t('No price came along. Enter it under Update prices.')}</span>
               )}
             </>
-          }
+          )}
         />
-      ))}
+      )}
       <div className="flex flex-col items-start gap-3 px-4 py-3">
         <Problem error={error ?? run.error} />
         <Button

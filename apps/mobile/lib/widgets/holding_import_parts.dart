@@ -25,10 +25,45 @@ String countOf(int count, String one, String many) => '${groupDigits('$count')} 
 /// 1 share, or 2.5 shares.
 String sharesOf(Texts texts, int units) => '${fineText(units)} ${units == 10000 ? texts.shareWord : texts.sharesWord}';
 
+/// What an import does to a fund or stock.
+enum Change { added, changed, same }
+
+/// [before] is empty for what is not here yet.
+Change changeOf({required int? before, required int after, required int entries}) => before == null
+    ? Change.added
+    : entries > 0 || before != after
+    ? Change.changed
+    : Change.same;
+
+/// How many there are now and after the import. Empty when the number stays as it is, or there are none yet.
+String? unitsChange(Texts texts, int? before, int after) => before == null || before == after
+    ? null
+    : texts.unitsChange(
+        fineText(before),
+        fineText(after),
+        '${after > before ? '+' : '−'}${fineText((after - before).abs())}',
+      );
+
+/// The funds or stocks of an import by what happens to them: new, changed, and last those that stay the same.
+List<Widget> changeSections<T>(
+  Texts texts,
+  List<T> items, {
+  required Change Function(T item) changeOf,
+  required Widget Function(T item) row,
+}) => [
+  for (final (change, title) in [
+    (Change.added, texts.newStatus),
+    (Change.changed, texts.changedGroup),
+    (Change.same, texts.unchangedGroup),
+  ])
+    if (items.where((item) => changeOf(item) == change).toList() case final rows when rows.isNotEmpty)
+      Section(title: '$title (${rows.length})', children: [for (final item in rows) row(item)]),
+];
+
 /// What importing a holding would do to what is here.
 String dematStatus(Texts texts, DematItem item) => switch (item.status) {
   DematStatus.new_ => texts.newStatus,
-  DematStatus.changed => texts.dematChanged(fineText(item.before), fineText(item.units)),
+  DematStatus.changed => unitsChange(texts, item.before, item.units) ?? texts.changedGroup,
   DematStatus.differs => texts.dematDiffers(fineText(item.before)),
   _ => texts.dematSame,
 };

@@ -250,6 +250,9 @@ String parameterToString(dynamic value) {
   if (value is SpaceRole) {
     return SpaceRoleTypeTransformer().encode(value).toString();
   }
+  if (value is StatementAccountKind) {
+    return StatementAccountKindTypeTransformer().encode(value).toString();
+  }
   if (value is StatementDoubt) {
     return StatementDoubtTypeTransformer().encode(value).toString();
   }

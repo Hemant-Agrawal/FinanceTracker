@@ -1,9 +1,10 @@
-import type { Account, FileReader, ReadResult } from '@richebutler/contract';
+import type { FileReader, ReadResult } from '@richebutler/contract';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
 import { readPart } from '@/data/api';
 import { partsOf, tableOf } from '@/lib/ai-text';
 import { openForAi } from '@/lib/open-for-ai';
+import { statementPlace, type StatementAccount } from '@/pages/statement-account';
 import { Button } from '@/ui/button';
 import { Problem } from '@/ui/field';
 import { Section } from '@/ui/section';
@@ -12,7 +13,7 @@ import { rich, t } from '@/lib/i18n';
 interface AiReadingProps {
   file: File;
   password: string;
-  account: Account;
+  account: StatementAccount;
   reader: FileReader;
   onRead: (read: { text: string; doubts: string[]; byAi: { leftOut: number } }) => void;
   onCancel: () => void;
@@ -57,7 +58,7 @@ export function AiReading({ file, password, account, reader, onRead, onCancel }:
         const part = parts[index]!;
         const key = `${index} ${Object.values(part)[0]}`;
         const result =
-          finished.current.get(key) ?? (await readPart({ accountId: account.id, ...part }, control.signal));
+          finished.current.get(key) ?? (await readPart({ ...statementPlace(account), ...part }, control.signal));
         finished.current.set(key, result);
         results[index] = result;
         setProgress({ done: ++done, all: parts.length });

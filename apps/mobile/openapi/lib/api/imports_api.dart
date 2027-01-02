@@ -690,7 +690,7 @@ class ImportsApi {
 
   /// What a statement holds, and what of it is new
   ///
-  /// `text` is the statement as CSV. Nothing is saved.
+  /// `text` is the statement as CSV. Send either `accountId` or `newAccount`, for a bank account or card that is not here yet. Nothing is saved.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -727,7 +727,7 @@ class ImportsApi {
 
   /// What a statement holds, and what of it is new
   ///
-  /// `text` is the statement as CSV. Nothing is saved.
+  /// `text` is the statement as CSV. Send either `accountId` or `newAccount`, for a bank account or card that is not here yet. Nothing is saved.
   ///
   /// Parameters:
   ///
@@ -1021,6 +1021,8 @@ class ImportsApi {
 
   /// Import the rows that were chosen
   ///
+  /// With `newAccount` the account is made together with its rows, and undoing the import removes it again.
+  ///
   /// Note: This method returns the HTTP [Response].
   ///
   /// Parameters:
@@ -1055,6 +1057,8 @@ class ImportsApi {
   }
 
   /// Import the rows that were chosen
+  ///
+  /// With `newAccount` the account is made together with its rows, and undoing the import removes it again.
   ///
   /// Parameters:
   ///

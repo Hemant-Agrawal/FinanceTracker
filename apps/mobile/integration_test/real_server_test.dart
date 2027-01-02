@@ -548,8 +548,7 @@ void main() {
     await _connect(tester, overrides: [phoneFilesProvider.overrideWithValue(const _PhoneWithTrades())]);
     await _signIn(tester, _asha);
     await _openSection(tester, 'Investments');
-    await _tap(tester, find.byTooltip('Add investment'));
-    await _tap(tester, find.text('Import investments'));
+    await _tap(tester, find.byTooltip('Import investments'));
     await _tap(tester, find.text('Choose file'));
     await _until(tester, find.text('Choose the account'), patience: _toRead);
     await _tap(tester, find.text('Choose the account'));

@@ -1731,6 +1731,8 @@ export const casPreview = named<CasPreview>()(
           price: unitPrice.nullable(),
           value: paise.nullable(),
           newEntries: count,
+          before: units.nullable().optional().describe('Held here now. Empty for a fund that is not here yet.'),
+          after: units.optional().describe('Held here after the import.'),
           problem: text.nullable().describe('Why it cannot be imported.'),
         })
       )
@@ -1796,6 +1798,8 @@ export const tradePreview = named<TradePreview>()(
           isin: text.nullable(),
           trades: count,
           newTrades: count,
+          isNew: flag.optional().describe('Not here yet.'),
+          before: units.nullable().optional().describe('Held here now. Empty for a stock that is not here yet.'),
           units: units.describe('Held after the import, in ten-thousandths.'),
           problem: text.nullable(),
         })
@@ -1870,6 +1874,13 @@ export const walletCheck = named<WalletCheck>()(
         )
       )
       .describe('Look like a transaction that is there, so they are left out unless they are chosen.'),
+    accounts: z
+      .array(
+        named<NonNullable<WalletCheck['accounts']>[number]>()('WalletAdded', z.object({ key: text, added: count }))
+      )
+      .optional()
+      .describe('How many of the added ones go into each account of the file. Moved money counts in both.'),
+    newCategories: z.array(text).optional().describe('Categories that would be made.'),
   })
 );
 

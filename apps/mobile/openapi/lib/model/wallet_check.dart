@@ -16,6 +16,8 @@ class WalletCheck {
     required this.added,
     required this.imported,
     this.similar = const [],
+    this.accounts = const [],
+    this.newCategories = const [],
   });
 
   int added;
@@ -26,21 +28,30 @@ class WalletCheck {
   /// Look like a transaction that is there, so they are left out unless they are chosen.
   List<SimilarRecord> similar;
 
+  /// How many of the added ones go into each account of the file. Moved money counts in both.
+  List<WalletAdded> accounts;
+
+  /// Categories that would be made.
+  List<String> newCategories;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is WalletCheck &&
           other.added == added &&
           other.imported == imported &&
-          _deepEquality.equals(other.similar, similar);
+          _deepEquality.equals(other.similar, similar) &&
+          _deepEquality.equals(other.accounts, accounts) &&
+          _deepEquality.equals(other.newCategories, newCategories);
 
   @override
   int get hashCode =>
       // ignore: unnecessary_parenthesis
-      (added.hashCode) + (imported.hashCode) + (similar.hashCode);
+      (added.hashCode) + (imported.hashCode) + (similar.hashCode) + (accounts.hashCode) + (newCategories.hashCode);
 
   @override
-  String toString() => 'WalletCheck[added=$added, imported=$imported, similar=$similar]';
+  String toString() =>
+      'WalletCheck[added=$added, imported=$imported, similar=$similar, accounts=$accounts, newCategories=$newCategories]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -50,6 +61,10 @@ class WalletCheck {
     json[r'imported'] = this.imported;
 
     json[r'similar'] = this.similar;
+
+    if (this.accounts.isNotEmpty) json[r'accounts'] = this.accounts;
+
+    if (this.newCategories.isNotEmpty) json[r'newCategories'] = this.newCategories;
     return json;
   }
 
@@ -77,6 +92,10 @@ class WalletCheck {
         added: mapValueOfType<int>(json, r'added')!,
         imported: mapValueOfType<int>(json, r'imported')!,
         similar: SimilarRecord.listFromJson(json[r'similar']),
+        accounts: WalletAdded.listFromJson(json[r'accounts']),
+        newCategories: json[r'newCategories'] is Iterable
+            ? (json[r'newCategories'] as Iterable).cast<String>().toList(growable: false)
+            : const [],
       );
     }
     return null;

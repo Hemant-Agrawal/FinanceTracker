@@ -192,6 +192,7 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 - A transaction with the same amount within 3 days is offered as the same one. This also covers moved money that appears in both accounts' statements.
 - Each account remembers the day its balance was entered. Older imported rows are already part of that balance, so the opening balance is moved back instead.
 - If the file has a balance column, the result is compared with the bank's own balance.
+- A statement of an account that is not in the app yet can make it, named after the bank and the last digits. It is made in the same step as its rows, so a look at the file leaves nothing behind, and undoing the import removes it. It ends with the printed balance, or with one the person types. Without either it starts at zero before the first row.
 - The date, amount and account of an imported transaction cannot be edited. Its name and category can.
 - An import can be undone as a whole, unless one of its transactions paid a bill.
 - The original is stored, see Kept statements. The bank's text of each imported row is too, so its origin can be checked later.
@@ -231,6 +232,8 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 
 ## Investments
 
+- Add and Import are two buttons. Add is for one investment typed by hand, and has no loans. Import is for files and brokers.
+- Every import shows first what is new, what changes, with the number before and after, and what stays the same. The server works that out (`before` and `after` of the previews), so the browser and the app say the same.
 - Mutual funds: CAS upload, daily AMFI prices, returns (XIRR), SIP reminders.
 - Stocks and ETFs: CSV or Excel import of trades, with columns that can be matched by hand. Splits, bonuses, IPO shares and dividends are added by hand.
 - CAS from NSDL or CDSL: what is held on one day, without costs. Units, price and value are found by their sum, so a misread number is never imported.
@@ -304,7 +307,7 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 - These wait for a yes, and do not count before: an unconfirmed sender, a second mail that looks the same, and at least ₹10,000 that is over three times the largest payment of that account in 180 days, once there are ten.
 - Payments from before the connection are never read, because the balances have them already.
 - A CAS is found too, but the server cannot open it. The browser gets the protected PDF through the server, and opens it as an uploaded one, with a saved password if there is one. It is kept once it is imported. Statements are read while the app is open, and not in the background.
-- One that only carries on what is here is imported and can be undone. It waits when something is new, gone or does not fit, or when it is not known where it goes. `readStatement` decides that on the server.
+- It always waits under "To check", also when it only carries on what is here: nothing is imported before the person has seen what changes. `readStatement` only says what does not fit.
 
 ## Calendar and forecast
 

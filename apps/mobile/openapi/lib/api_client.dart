@@ -672,6 +672,8 @@ class ApiClient {
           return NewPlaceInput.fromJson(value);
         case 'NewSpaceInput':
           return NewSpaceInput.fromJson(value);
+        case 'NewStatementAccountInput':
+          return NewStatementAccountInput.fromJson(value);
         case 'NewTransactionInput':
           return NewTransactionInput.fromJson(value);
         case 'NewWalletAccountInput':
@@ -866,6 +868,8 @@ class ApiClient {
           return SplitPerson.fromJson(value);
         case 'StatementAccount':
           return StatementAccount.fromJson(value);
+        case 'StatementAccountKind':
+          return StatementAccountKindTypeTransformer().decode(value);
         case 'StatementDoubt':
           return StatementDoubtTypeTransformer().decode(value);
         case 'StatementFile':
@@ -960,6 +964,8 @@ class ApiClient {
           return WalletAccount.fromJson(value);
         case 'WalletAccountInput':
           return WalletAccountInput.fromJson(value);
+        case 'WalletAdded':
+          return WalletAdded.fromJson(value);
         case 'WalletCategory':
           return WalletCategory.fromJson(value);
         case 'WalletCategoryInput':

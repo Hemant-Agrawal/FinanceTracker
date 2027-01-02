@@ -83,6 +83,14 @@ const holder = z
 /** Where funds or stocks go: an account that is there, or a new one. The core wants exactly one of them. */
 export const newPlace = z.object({ spaceId: z.uuid('Choose a space.'), name, holder });
 const place = { accountId: accountId.optional(), newAccount: newPlace.optional() };
+/** Where a statement of a bank or card goes. The core wants exactly one of them here too. */
+export const newStatementAccount = z.object({
+  spaceId: z.uuid('Choose a space.'),
+  name,
+  kind: z.enum(['bank', 'card']),
+  balance: paise.optional(),
+});
+const statementPlace = { accountId: accountId.optional(), newAccount: newStatementAccount.optional() };
 export const billInput = z.object({
   name: z.string().trim().min(1, 'Enter a name.').max(100),
   kind: z.enum(['income', 'bill', 'subscription', 'emi', 'insurance', 'sip', 'card']),
@@ -161,7 +169,7 @@ const picture = z.base64('This is not a picture.').min(100).max(6_000_000, 'The 
 export const scanInput = z.object({ picture });
 export const readPartInput = z
   .object({
-    accountId,
+    ...statementPlace,
     text: z.string().trim().min(1).max(20_000, 'This part is too long.').optional(),
     picture: picture.optional(),
   })
@@ -189,9 +197,9 @@ export const walletInput = walletChoices.extend({
   fileName: z.string().trim().min(1).max(200),
   addAnyway: z.array(z.number().int().min(1)).max(20_000),
 });
-export const previewInput = z.object({ accountId, text: statementText, mapping: mapping.optional() });
+export const previewInput = z.object({ ...statementPlace, text: statementText, mapping: mapping.optional() });
 export const importInput = z.object({
-  accountId,
+  ...statementPlace,
   text: statementText,
   mapping,
   fileName: z.string().trim().min(1).max(200),

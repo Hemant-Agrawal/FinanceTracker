@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:richebutler/api/api.dart';
+import 'package:richebutler/services/statement_target.dart';
 import 'package:richebutler/widgets/investment_place.dart';
 import 'package:richebutler_api/api.dart';
 
@@ -19,17 +20,21 @@ class ImportService {
     return jsonDecode(utf8.decode(page));
   }
 
-  Future<ReadResult> readText(String accountId, String text) =>
-      _api.read(() => _api.imports.readPart(ReadPartInput(accountId: accountId, text: text)));
+  Future<ReadResult> readText(StatementTarget into, String text) =>
+      _api.read(() => _api.imports.readPart(ReadPartInput(accountId: into.id, newAccount: into.made, text: text)));
 
-  Future<ReadResult> readPicture(String accountId, String picture) =>
-      _api.read(() => _api.imports.readPart(ReadPartInput(accountId: accountId, picture: picture)));
+  Future<ReadResult> readPicture(StatementTarget into, String picture) => _api.read(
+    () => _api.imports.readPart(ReadPartInput(accountId: into.id, newAccount: into.made, picture: picture)),
+  );
 
   Future<List<ImportBatch>> past() => _api.read(_api.imports.listImports);
 
   /// Without a [mapping], the server finds out by itself what each column holds.
-  Future<ImportPreview> preview(String accountId, String text, StatementMapping? mapping) =>
-      _api.read(() => _api.imports.previewImport(PreviewInput(accountId: accountId, text: text, mapping: mapping)));
+  Future<ImportPreview> preview(StatementTarget into, String text, StatementMapping? mapping) => _api.read(
+    () => _api.imports.previewImport(
+      PreviewInput(accountId: into.id, newAccount: into.made, text: text, mapping: mapping),
+    ),
+  );
 
   Future<ImportResult> run(ImportInput input) => _api.read(() => _api.imports.runImport(input));
 

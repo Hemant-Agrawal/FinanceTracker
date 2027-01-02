@@ -110,7 +110,15 @@ async function plan(
 ) {
   const folioHash = createHmac('sha256', secret).update(`folio:${scheme.folio}`).digest('base64url');
   const entries = withKeys(scheme.entries);
-  const fresh = { folioHash, existing: null, entries, removedOpening: null, addOpening: scheme.opening > 0 };
+  const fresh = {
+    folioHash,
+    existing: null,
+    entries,
+    removedOpening: null,
+    addOpening: scheme.opening > 0,
+    before: null,
+    after: scheme.closing,
+  };
   if (scheme.problem) return { ...fresh, problem: scheme.problem };
   const keys = entries.map(entry => entry.key);
   const { existing, problem } = await findHolding(tx, account, scheme, folioHash, keys);
@@ -140,6 +148,8 @@ async function plan(
     entries: added,
     removedOpening,
     addOpening,
+    before: sum(saved),
+    after: sum(kept) + sum(added) + (addOpening ? scheme.opening : 0),
     problem: isExplained
       ? null
       : 'The units do not match what is already here. Some months may be missing in between. Upload one statement that covers them all.',
@@ -153,7 +163,7 @@ export async function previewCas(db: Database, actor: Actor, secret: string, inp
     const cas = read(input.rows);
     const schemes: CasScheme[] = [];
     for (const [index, scheme] of cas.schemes.entries()) {
-      const { entries, existing, problem } = await plan(tx, account, secret, scheme, cas);
+      const { entries, existing, before, after, problem } = await plan(tx, account, secret, scheme, cas);
       schemes.push({
         index,
         name: scheme.name,
@@ -164,6 +174,8 @@ export async function previewCas(db: Database, actor: Actor, secret: string, inp
         value: scheme.price === null ? null : valueOf(scheme.closing, scheme.price),
         // A demat CAS has no movements, only the units.
         newEntries: entries.length || Number(!existing && scheme.opening > 0),
+        before,
+        after,
         problem,
       });
     }

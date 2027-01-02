@@ -5,6 +5,7 @@ import 'package:richebutler/l10n/generated/texts.dart';
 import 'package:richebutler/pages/add_worth_page.dart';
 import 'package:richebutler/pages/asset_page.dart';
 import 'package:richebutler/pages/holding_page.dart';
+import 'package:richebutler/pages/investment_files_page.dart';
 import 'package:richebutler/pages/stock_forms.dart';
 import 'package:richebutler/providers/look_provider.dart';
 import 'package:richebutler/providers/session_provider.dart';
@@ -124,13 +125,6 @@ class _InvestmentsPageState extends ConsumerState<InvestmentsPage> {
     return SectionPage(
       title: texts.investments,
       error: value == null ? null : error,
-      action: canAdd
-          ? IconButton(
-              tooltip: texts.addInvestment,
-              icon: const Icon(LucideIcons.plus),
-              onPressed: () => openForm<void>(context, const AddWorthPage()),
-            )
-          : null,
       onRefresh: () {
         ref
           ..invalidate(worthHistoryProvider)
@@ -138,6 +132,32 @@ class _InvestmentsPageState extends ConsumerState<InvestmentsPage> {
         return ref.refresh(portfolioProvider(_spaceId).future);
       },
       children: [
+        if (canAdd)
+          Row(
+            spacing: 12,
+            children: [
+              Expanded(
+                child: Tooltip(
+                  message: texts.importInvestments,
+                  child: OutlinedButton.icon(
+                    onPressed: () => openForm<void>(context, const InvestmentFilesPage()),
+                    icon: const Icon(LucideIcons.fileUp, size: 16),
+                    label: Text(texts.importWord),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Tooltip(
+                  message: texts.addInvestment,
+                  child: FilledButton.icon(
+                    onPressed: () => openForm<void>(context, const AddWorthPage()),
+                    icon: const Icon(LucideIcons.plus, size: 16),
+                    label: Text(texts.add),
+                  ),
+                ),
+              ),
+            ],
+          ),
         if (spaces.length > 1) SpacePills(chosen: _spaceId, onChosen: (id) => setState(() => _spaceId = id)),
         if (value == null && error != null)
           Problem(
@@ -152,12 +172,6 @@ class _InvestmentsPageState extends ConsumerState<InvestmentsPage> {
               icon: LucideIcons.trendingUp,
               title: texts.investmentsEmpty,
               text: canAdd ? texts.investmentsEmptyText : texts.investmentsViewer,
-              action: canAdd
-                  ? FilledButton(
-                      onPressed: () => openForm<void>(context, const AddWorthPage()),
-                      child: Text(texts.addInvestment),
-                    )
-                  : null,
             ),
           )
         else ...[

@@ -236,23 +236,23 @@ class _BrokerReviewPageState extends ConsumerState<BrokerReviewPage> with Sendin
         if (preview == null)
           if (failure == null) const Skeleton(height: 200) else const SizedBox.shrink()
         else
-          Panel(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final one in preview.items)
-                  FoundRow(
-                    name: one.name,
-                    about: [
-                      // What was sold is not at the broker any more.
-                      texts.unitsAtBroker(fineText(one.units)),
-                      '${dematStatus(texts, one)}${unpriced.contains(one.isin) ? '\n${texts.noPriceCame}' : ''}',
-                    ].join(' '),
-                    value: one.value,
-                    isWarning: one.status == DematStatus.differs,
-                  ),
-              ],
+          ...changeSections(
+            texts,
+            preview.items,
+            changeOf: (one) => switch (one.status) {
+              DematStatus.new_ => Change.added,
+              DematStatus.changed => Change.changed,
+              _ => Change.same,
+            },
+            row: (one) => FoundRow(
+              name: one.name,
+              about: [
+                // What was sold is not at the broker any more.
+                texts.unitsAtBroker(fineText(one.units)),
+                '${dematStatus(texts, one)}${unpriced.contains(one.isin) ? '\n${texts.noPriceCame}' : ''}',
+              ].join(' '),
+              value: one.value,
+              isWarning: one.status == DematStatus.differs,
             ),
           ),
       ],
