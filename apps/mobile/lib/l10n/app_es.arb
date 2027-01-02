@@ -2132,5 +2132,8 @@
   "balanceNotPrinted": "El extracto no lo indica. Sin él, la cuenta empieza en cero antes de la primera fila.",
   "nameTaken": "Este espacio ya tiene una cuenta llamada {name}.",
   "fromAccount": "De {name}",
-  "accountYouHave": "Una cuenta que ya tienes"
+  "accountYouHave": "Una cuenta que ya tienes",
+  "heldCount": "{count} en cartera",
+  "provider": "Proveedor",
+  "brokerName": "Bróker"
 }

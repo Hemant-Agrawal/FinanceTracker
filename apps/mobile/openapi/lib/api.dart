@@ -243,6 +243,7 @@ part 'model/import_row.dart';
 part 'model/import_status.dart';
 part 'model/import_target.dart';
 part 'model/import_target_input.dart';
+part 'model/investment_category.dart';
 part 'model/invitation.dart';
 part 'model/invite_input.dart';
 part 'model/invite_target.dart';

@@ -2,10 +2,11 @@ import type { Asset, AssetInput, AssetKind, AssetValue, Day, Paise, SpaceFilter 
 import { and, desc, eq } from 'drizzle-orm';
 import { audit, refuseAi, type Actor } from '@/core/actor';
 import { isLoan, monthsLeft } from '@/core/asset-kinds';
-import { valuedAssets } from '@/core/asset-values';
+import { assetFlows, valuedAssets } from '@/core/asset-values';
 import { CoreError } from '@/core/errors';
 import { requireFeature } from '@/core/features';
 import { createAccount, listAccounts, setDeleted, writableAccount, writeEntry } from '@/core/ledger';
+import { yearlyReturn } from '@/core/returns';
 import { requireRole } from '@/core/spaces';
 import { refuseFuture } from '@/core/day';
 import type { Database, Queryable, Transaction } from '@/db/client';
@@ -31,13 +32,13 @@ export interface NewValue {
 /** Everything of its own kind: deposits, provident funds, pension and gold. */
 export async function listAssets(db: Queryable, actor: Actor, filter: SpaceFilter): Promise<Asset[]> {
   const accounts = await listAccounts(db, actor, filter);
-  const rows = await valuedAssets(
-    db,
-    accounts.filter(item => item.kind === 'investment' || item.kind === 'loan').map(item => item.id)
-  );
+  const idsOf = (...kinds: string[]) => accounts.filter(item => kinds.includes(item.kind)).map(item => item.id);
+  const rows = await valuedAssets(db, idsOf('investment', 'loan'));
+  const flowsOf = await assetFlows(db, idsOf('investment'));
   return rows
     .map((row): Asset => {
       const account = accounts.find(item => item.id === row.accountId)!;
+      const flows = flowsOf.get(row.accountId);
       return {
         accountId: row.accountId,
         spaceId: account.spaceId,
@@ -51,6 +52,7 @@ export async function listAssets(db: Queryable, actor: Actor, filter: SpaceFilte
         moved: row.moved,
         invested: row.invested,
         gain: row.invested === null ? null : row.value - row.invested,
+        yearlyReturn: flows ? yearlyReturn(flows, 0, row.valueDate) : null,
         maturesOn: row.maturesOn,
         maturityValue: row.maturityValue,
         closedOn: row.closedOn,

@@ -227,6 +227,7 @@ lib/model/import_row.dart
 lib/model/import_status.dart
 lib/model/import_target.dart
 lib/model/import_target_input.dart
+lib/model/investment_category.dart
 lib/model/invitation.dart
 lib/model/invite_input.dart
 lib/model/invite_target.dart

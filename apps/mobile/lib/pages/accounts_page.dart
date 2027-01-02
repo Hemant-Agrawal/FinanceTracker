@@ -262,7 +262,7 @@ class _KindRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = lookOfKind(Texts.of(context), AccountKind.investment, holds);
     return InkWell(
-      onTap: () => openPage(context, const InvestmentsPage()),
+      onTap: () => openPage(context, InvestmentsPage(startWith: holds)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Sizes.side, vertical: 10),
         child: Row(

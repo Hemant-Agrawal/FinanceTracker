@@ -582,6 +582,8 @@ class ApiClient {
           return ImportTarget.fromJson(value);
         case 'ImportTargetInput':
           return ImportTargetInput.fromJson(value);
+        case 'InvestmentCategory':
+          return InvestmentCategory.fromJson(value);
         case 'Invitation':
           return Invitation.fromJson(value);
         case 'InviteInput':

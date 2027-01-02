@@ -5518,5 +5518,15 @@
       }
     }
   },
-  "accountYouHave": "An account you have"
+  "accountYouHave": "An account you have",
+  "heldCount": "{count} held",
+  "provider": "Provider",
+  "@heldCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "brokerName": "Broker"
 }

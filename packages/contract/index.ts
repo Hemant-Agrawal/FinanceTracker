@@ -764,6 +764,10 @@ export interface Holding {
   account: string;
   holder: string | null;
   name: string;
+  /** The fund house, told from the name. Empty for stocks, and when it is not known. */
+  provider: string | null;
+  /** The broker that this person connected for the account. Empty without one. */
+  broker: Broker | null;
   /** Empty for a stock whose ISIN is not known. */
   isin: string;
   /** Empty for stocks. Last digits only. The full folio number is not stored. */
@@ -780,8 +784,24 @@ export interface Holding {
   statementTo: Day;
 }
 
+/** Everything of one kind together, such as all funds or all gold. */
+export interface InvestmentCategory {
+  /** Never a loan or a split. */
+  kind: AccountHolds;
+  /** How many are held now. */
+  count: number;
+  value: Paise;
+  /** Empty when the cost of at least one is not known. */
+  invested: Paise | null;
+  gain: Paise | null;
+  /** Yearly return in percent (XIRR). Empty when the days of payment are not known for all, or for less than 90 days. */
+  yearlyReturn: number | null;
+}
+
 export interface Portfolio {
   holdings: Holding[];
+  /** Funds, stocks and what is typed in by hand, the largest first. */
+  categories: InvestmentCategory[];
   /** Everything, with what is typed in by hand. */
   value: Paise;
   /** Empty when at least one holding has no complete history. */
@@ -829,6 +849,11 @@ export interface Asset {
   moved: Paise;
   invested: Paise | null;
   gain: Paise | null;
+  /**
+   * Yearly return in percent (XIRR) until the last typed value. Empty for a loan, and when the first value was not what
+   * was paid on that day.
+   */
+  yearlyReturn: number | null;
   maturesOn: Day | null;
   maturityValue: Paise | null;
   closedOn: Day | null;

@@ -2132,5 +2132,8 @@
   "balanceNotPrinted": "Der Auszug nennt ihn nicht. Ohne ihn beginnt das Konto vor der ersten Zeile bei null.",
   "nameTaken": "Dieser Bereich hat schon ein Konto namens {name}.",
   "fromAccount": "Aus {name}",
-  "accountYouHave": "Ein vorhandenes Konto"
+  "accountYouHave": "Ein vorhandenes Konto",
+  "heldCount": "{count} im Bestand",
+  "provider": "Anbieter",
+  "brokerName": "Broker"
 }

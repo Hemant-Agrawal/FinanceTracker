@@ -758,8 +758,14 @@ void main() {
     await _openSection(tester, 'Investments');
     expect(find.text('₹21,41,122.59'), findsOneWidget);
     await _shoot(tester, 'investments');
+    await _scrollTo(tester, find.text('Fixed deposit').last);
+    expect(find.text('SBI deposit'), findsNothing, reason: 'its category is closed');
+    await _tap(tester, 'Fixed deposit');
     await _scrollTo(tester, find.text('SBI deposit'));
     await _shoot(tester, 'investments-list');
+    await _tap(tester, 'Sold or closed (1)');
+    expect(find.text('Old deposit'), findsOneWidget);
+    await _tap(tester, 'Show less');
     expect(find.text('Home loan'), findsNothing);
     expect(find.text('Old deposit'), findsNothing);
 
@@ -832,6 +838,8 @@ void main() {
       {'holdingId': 'infy', 'price': 16205000},
     ]);
 
+    await _scrollTo(tester, find.text('Stocks and ETFs').last);
+    await _tap(tester, 'Stocks and ETFs');
     await _scrollTo(tester, find.text('INFY'));
     await _tap(tester, 'INFY');
     expect(server.asked('/api/net-worth/history'), containsPair('holding', 'infy'));

@@ -11242,6 +11242,11 @@
             "description": "Whole paise, so 12550 is ₹125.50.",
             "format": "int64"
           },
+          "yearlyReturn": {
+            "nullable": true,
+            "description": "In percent a year (XIRR). Empty when it is not known.",
+            "type": "number"
+          },
           "maturesOn": {
             "nullable": true,
             "type": "string",
@@ -11296,6 +11301,7 @@
           "moved",
           "invested",
           "gain",
+          "yearlyReturn",
           "maturesOn",
           "maturityValue",
           "closedOn",
@@ -15107,6 +15113,20 @@
           "name": {
             "type": "string"
           },
+          "provider": {
+            "nullable": true,
+            "description": "The fund house. Empty for stocks, and when it is not known.",
+            "type": "string"
+          },
+          "broker": {
+            "nullable": true,
+            "description": "The broker this person connected for the account.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Broker"
+              }
+            ]
+          },
           "isin": {
             "type": "string",
             "description": "An empty text when it is not known."
@@ -15168,6 +15188,8 @@
           "account",
           "holder",
           "name",
+          "provider",
+          "broker",
           "isin",
           "folio",
           "units",
@@ -15565,6 +15587,47 @@
             "format": "uuid"
           }
         }
+      },
+      "InvestmentCategory": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "Never a loan or a split.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountHolds"
+              }
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "description": "How many are held now.",
+            "format": "int64"
+          },
+          "value": {
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "invested": {
+            "nullable": true,
+            "description": "Empty when the cost of at least one is not known.",
+            "type": "integer",
+            "format": "int64"
+          },
+          "gain": {
+            "nullable": true,
+            "type": "integer",
+            "description": "Whole paise, so 12550 is ₹125.50.",
+            "format": "int64"
+          },
+          "yearlyReturn": {
+            "nullable": true,
+            "description": "In percent a year (XIRR). Empty when it is not known.",
+            "type": "number"
+          }
+        },
+        "required": ["kind", "count", "value", "invested", "gain", "yearlyReturn"]
       },
       "Invitation": {
         "type": "object",
@@ -16888,6 +16951,13 @@
               "$ref": "#/components/schemas/Holding"
             }
           },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvestmentCategory"
+            },
+            "description": "The largest first."
+          },
           "value": {
             "type": "integer",
             "description": "Everything, with what is typed in by hand.",
@@ -16915,7 +16985,7 @@
             "description": "Whether prices of funds are updated between statements."
           }
         },
-        "required": ["holdings", "value", "invested", "gain", "yearlyReturn", "dailyPrices"]
+        "required": ["holdings", "categories", "value", "invested", "gain", "yearlyReturn", "dailyPrices"]
       },
       "PrepaymentAnswer": {
         "type": "object",

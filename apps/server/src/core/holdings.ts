@@ -3,6 +3,7 @@ import type {
   Day,
   Holding,
   HoldingEntry,
+  InvestmentCategory,
   Paise,
   Portfolio,
   Price,
@@ -11,16 +12,17 @@ import type {
 } from '@richebutler/contract';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Actor } from '@/core/actor';
-import { movedAfter, valuedAssets } from '@/core/asset-values';
+import { assetFlows, movedAfter, valuedAssets } from '@/core/asset-values';
 import { CoreError } from '@/core/errors';
 import { readFeatures } from '@/core/features';
+import { fundHouse } from '@/core/fund-houses';
 import { flowsOf, lotsOf, remainingCost, yearlyReturn, type Flow } from '@/core/returns';
 import { estimateTax, type TaxInput } from '@/core/tax';
 import { canEdit, listSpaces, requireRole, visibleSpaces } from '@/core/spaces';
 import { adjustPrice, lastTraded, replay } from '@/core/stocks';
 import { valueOf } from '@/core/units';
 import type { Queryable } from '@/db/client';
-import { fundPrice, holding, holdingEntry, ledgerAccount, space } from '@/db/schema';
+import { brokerConnection, fundPrice, holding, holdingEntry, ledgerAccount, space } from '@/db/schema';
 
 /** Every holding of these accounts with its units and latest price. No permission check: callers pass accounts they checked. */
 async function valued(db: Queryable, accountIds: string[]) {
@@ -109,6 +111,39 @@ export async function investmentValues(
 const byDate = (a: { date: Day; position: number }, b: { date: Day; position: number }) =>
   a.date.localeCompare(b.date) || a.position - b.position;
 
+/** One of what is invested, with just what its category needs. */
+interface Part {
+  kind: InvestmentCategory['kind'];
+  isHeld: boolean;
+  value: Paise;
+  invested: Paise | null;
+  /** With the value as the last one. Empty when the days of payment are not known. */
+  flows: Flow[] | null;
+}
+
+function categoriesOf(parts: Part[]): InvestmentCategory[] {
+  return [...Map.groupBy(parts, part => part.kind)]
+    .map(([kind, all]): InvestmentCategory => {
+      const held = all.filter(part => part.isHeld);
+      const value = held.reduce((sum, part) => sum + part.value, 0);
+      const invested = held.every(part => part.invested !== null)
+        ? held.reduce((sum, part) => sum + part.invested!, 0)
+        : null;
+      // What was sold still counts here, because its gain was real.
+      const flows = all.every(part => part.flows) ? all.flatMap(part => part.flows!) : null;
+      const last = flows?.reduce((day, flow) => (flow.date > day ? flow.date : day), '');
+      return {
+        kind,
+        count: held.length,
+        value,
+        invested,
+        gain: invested === null ? null : value - invested,
+        yearlyReturn: flows && last ? yearlyReturn(flows, 0, last) : null,
+      };
+    })
+    .sort((a, b) => b.value - a.value || a.kind.localeCompare(b.kind));
+}
+
 export async function getPortfolio(db: Queryable, actor: Actor, filter: SpaceFilter): Promise<Portfolio> {
   const spaceIds = await visibleSpaces(db, actor, filter);
   const accounts = await db
@@ -138,7 +173,14 @@ export async function getPortfolio(db: Queryable, actor: Actor, filter: SpaceFil
   }
 
   const roles = new Map((await listSpaces(db, actor)).map(item => [item.id, item.role]));
+  // A connection belongs to one person, so others in the space do not learn about it here.
+  const connections = await db
+    .select({ accountId: brokerConnection.accountId, broker: brokerConnection.broker })
+    .from(brokerConnection)
+    .where(eq(brokerConnection.ownerId, actor.userId));
+  const brokerOf = new Map(connections.map(item => [item.accountId, item.broker]));
   const allFlows: (Flow[] | null)[] = [];
+  const parts: Part[] = [];
   const rows = holdings.map((item): Holding => {
     const history = item.entries ?? historyOf.get(item.id) ?? [];
     const flows = flowsOf(history);
@@ -147,6 +189,9 @@ export async function getPortfolio(db: Queryable, actor: Actor, filter: SpaceFil
     const isCostKnown = item.kind === 'fund' || item.statementUnits === item.units;
     const invested = remainingCost(history) ?? (isCostKnown ? item.statementCost : null);
     const account = accountOf.get(item.accountId)!;
+    const isHeld = item.units > 0;
+    const worth = isHeld ? [{ date: item.priceDate, amount: item.value }] : [];
+    parts.push({ kind: item.kind, isHeld, value: item.value, invested, flows: flows && [...flows, ...worth] });
     return {
       id: item.id,
       spaceId: item.spaceId,
@@ -156,6 +201,8 @@ export async function getPortfolio(db: Queryable, actor: Actor, filter: SpaceFil
       holder: account.holder,
       kind: item.kind,
       name: item.name,
+      provider: item.kind === 'fund' ? fundHouse(item.name) : null,
+      broker: brokerOf.get(item.accountId) ?? null,
       canEdit: canEdit(roles.get(item.spaceId)!),
       isin: item.isin,
       folio: item.folioEnd,
@@ -170,7 +217,14 @@ export async function getPortfolio(db: Queryable, actor: Actor, filter: SpaceFil
     };
   });
   // What is typed in by hand counts in the totals. It has no list of payments, so the yearly return leaves it out.
-  const all = [...rows, ...(await valuedAssets(db, [...accountOf.keys()]))];
+  const assets = await valuedAssets(db, [...accountOf.keys()]);
+  const paidInto = await assetFlows(db, [...accountOf.keys()]);
+  for (const { accountId, kind, value, invested, closedOn } of assets) {
+    // Nobody typed what a closed one paid out, so it stays out of the yearly return.
+    const flows = closedOn ? [] : (paidInto.get(accountId) ?? null);
+    parts.push({ kind, isHeld: !closedOn, value, invested, flows });
+  }
+  const all = [...rows, ...assets];
   const value = all.reduce((sum, item) => sum + item.value, 0);
   const isKnown = all.every(item => item.invested !== null);
   const invested = isKnown ? all.reduce((sum, item) => sum + item.invested!, 0) : null;
@@ -182,6 +236,7 @@ export async function getPortfolio(db: Queryable, actor: Actor, filter: SpaceFil
   return {
     // Largest first. Sold ones stay at the end, because their history still counts.
     holdings: rows.sort((a, b) => b.value - a.value || a.name.localeCompare(b.name)),
+    categories: categoriesOf(parts),
     value,
     invested,
     gain: invested === null ? null : value - invested,

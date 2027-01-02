@@ -251,7 +251,9 @@ Asked for by the owner in December 2026. It replaces the earlier choice that nei
 - Deposits, bonds, PPF, EPF, NPS, insurance, real estate, gold, vehicles, US stocks, crypto and money lent: value entered by hand, with what fits, such as rate or maturity date. Each has an account of its own.
 - Such an account is worth the last typed value plus money moved in after that day. No interest or gold price is worked out.
 - Owners are reminded a week before something matures, on the day, and weekly until it is closed. Closing can move the money to an account, and can be undone.
-- The totals include them. The yearly return covers funds and stocks only, because the others have no list of payments.
+- The totals include them. The yearly return at the top covers funds and stocks only.
+- Investments are grouped by category, each with its value, what was put in, its absolute and its yearly return. What is typed in has a yearly return only when its first value is what was paid on that day. It runs until the last typed value, never to today, because nobody knows what happened since. A category has one only when all in it do.
+- The fund house is told from the start of a fund's name (`core/fund-houses.ts`), because statements do not name it reliably. The broker is known only for an account that the person connected to one. Others in the space see the account instead, because the connection is personal.
 - Re-importing never duplicates. If units do not match the statement, the import stops and shows the mismatch.
 - The browser opens the CAS and sends its rows without PAN, email and address. The protected PDF is kept after the import, see Kept statements.
 - The full folio number is not stored, only its last 4 digits and a fingerprint that recognises it in the next statement.

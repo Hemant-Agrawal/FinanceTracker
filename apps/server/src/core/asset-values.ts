@@ -1,6 +1,7 @@
 import type { Day, Paise } from '@richebutler/contract';
-import { and, desc, eq, gt, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { isLoan } from '@/core/asset-kinds';
+import type { Flow } from '@/core/returns';
 import type { Queryable } from '@/db/client';
 import { asset, assetValue, ledgerTransaction, posting } from '@/db/schema';
 
@@ -55,4 +56,57 @@ export async function valuedAssets(db: Queryable, accountIds: string[]) {
     });
   }
   return valued;
+}
+
+/**
+ * When money went into each of these, and what it was worth at the last typed value, which is the end. Only known when
+ * the first value is what was paid on that day. Later payments count on their own day, and what nobody recorded counts on
+ * the day of the next value. Loans, closed ones and those with an unknown cost are left out.
+ * No permission check: callers pass accounts they checked.
+ */
+export async function assetFlows(db: Queryable, accountIds: string[]): Promise<Map<string, Flow[]>> {
+  const found = new Map<string, Flow[]>();
+  if (accountIds.length === 0) return found;
+  const values = await db
+    .select({
+      accountId: assetValue.accountId,
+      date: assetValue.date,
+      value: assetValue.value,
+      invested: assetValue.invested,
+    })
+    .from(assetValue)
+    .innerJoin(asset, eq(asset.accountId, assetValue.accountId))
+    .where(and(inArray(assetValue.accountId, accountIds), isNull(asset.closedOn)))
+    .orderBy(asc(assetValue.date));
+  const moves = await db
+    .select({ accountId: posting.accountId, date: ledgerTransaction.date, amount: posting.amount })
+    .from(posting)
+    .innerJoin(ledgerTransaction, eq(ledgerTransaction.id, posting.transactionId))
+    .where(
+      and(
+        inArray(posting.accountId, accountIds),
+        isNull(ledgerTransaction.voidedAt),
+        ne(ledgerTransaction.type, 'opening')
+      )
+    );
+  for (const [accountId, [first, ...later]] of Map.groupBy(values, item => item.accountId)) {
+    if (!first!.invested || first!.invested !== first!.value) continue;
+    const flows: Flow[] = [{ date: first!.date, amount: -first!.invested }];
+    let before = { ...first!, invested: first!.invested };
+    for (const { invested, ...next } of later) {
+      // One without a cost in between says nothing about payments, so the next one that has it counts for both.
+      if (invested === null) continue;
+      const paid = moves.filter(
+        move => move.accountId === accountId && move.date > before.date && move.date <= next.date
+      );
+      const unrecorded = invested - before.invested - paid.reduce((sum, move) => sum + move.amount, 0);
+      flows.push(...paid.map(move => ({ date: move.date, amount: -move.amount })));
+      if (unrecorded !== 0) flows.push({ date: next.date, amount: -unrecorded });
+      before = { ...next, accountId, invested };
+    }
+    const last = later.at(-1) ?? first!;
+    if (last.date !== before.date) continue;
+    found.set(accountId, [...flows, { date: last.date, amount: last.value }]);
+  }
+  return found;
 }

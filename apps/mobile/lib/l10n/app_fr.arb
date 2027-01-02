@@ -2132,5 +2132,8 @@
   "balanceNotPrinted": "Le relevé ne l’indique pas. Sans lui, le compte commence à zéro avant la première ligne.",
   "nameTaken": "Cet espace a déjà un compte nommé {name}.",
   "fromAccount": "De {name}",
-  "accountYouHave": "Un compte existant"
+  "accountYouHave": "Un compte existant",
+  "heldCount": "{count} détenus",
+  "provider": "Prestataire",
+  "brokerName": "Courtier"
 }

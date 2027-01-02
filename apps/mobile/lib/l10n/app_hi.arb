@@ -2132,5 +2132,8 @@
   "balanceNotPrinted": "स्टेटमेंट में यह नहीं लिखा है। इसके बिना खाता पहली पंक्ति से पहले शून्य से शुरू होता है।",
   "nameTaken": "इस स्पेस में {name} नाम का खाता पहले से है।",
   "fromAccount": "{name} से",
-  "accountYouHave": "आपका कोई मौजूदा खाता"
+  "accountYouHave": "आपका कोई मौजूदा खाता",
+  "heldCount": "{count} मौजूद",
+  "provider": "प्रदाता",
+  "brokerName": "ब्रोकर"
 }

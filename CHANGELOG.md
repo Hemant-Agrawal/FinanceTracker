@@ -6,6 +6,8 @@ What people notice in each version. The release takes its notes from here, and t
 
 ### Changed
 
+- **Investments by category:** one row each for mutual funds, stocks, deposits, property, gold and so on, with what you put in, the yearly return (XIRR), the absolute return and what it is worth. It opens to show every investment with its fund house or bank, broker or account, and quantity.
+- **Yearly return for more:** gold, property, deposits and the like get an XIRR too, once their first value is what you paid on that day.
 - **Investments need no account any more:** import a CAS, trades or a demat statement, connect a broker, or add a stock or SIP, and the app makes what it needs. Accounts you added yourself stay as they are.
 - **Accounts:** the row **Others** now shows your investments by category, such as mutual funds, stocks, deposits and gold, each with its total.
 

@@ -40,7 +40,7 @@ interface BrokerInfo {
   steps: string;
 }
 
-const BROKERS: Record<Broker, BrokerInfo> = {
+export const BROKERS: Record<Broker, BrokerInfo> = {
   zerodha: {
     name: 'Zerodha',
     site: 'https://developers.kite.trade',
