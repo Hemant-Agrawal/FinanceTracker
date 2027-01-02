@@ -204,25 +204,42 @@ class _InvestmentsPageState extends ConsumerState<InvestmentsPage> {
     final showsOver = category.count == 0 || _withOver.contains(kind);
     final isOpen = _open.contains(kind);
     void toggle(Set<AccountHolds> set) => setState(() => set.contains(kind) ? set.remove(kind) : set.add(kind));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _CategoryRow(category, isOpen: isOpen, onTap: () => toggle(_open)),
-        if (isOpen) ...[
-          for (final entry in all)
-            if (showsOver || !entry.isOver) ...[
-              const Divider(),
-              Padding(padding: const EdgeInsets.only(left: 12), child: entry.row),
-            ],
-          if (over > 0 && category.count > 0) ...[
-            const Divider(),
-            TextButton(
-              onPressed: () => toggle(_withOver),
-              child: Text(showsOver ? texts.showLess : '${texts.soldOrClosed} ($over)'),
+    final items = [
+      for (final entry in all)
+        if (showsOver || !entry.isOver) entry.row,
+      if (over > 0 && category.count > 0)
+        TextButton(
+          onPressed: () => toggle(_withOver),
+          child: Text(showsOver ? texts.showLess : '${texts.soldOrClosed} ($over)'),
+        ),
+    ];
+    // Open, the row and its list share one background, and the list stands in from the left.
+    return Material(
+      color: isOpen ? context.colors.hover : Colors.transparent,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _CategoryRow(category, isOpen: isOpen, onTap: () => toggle(_open)),
+          if (isOpen)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 12, 12),
+              child: Material(
+                color: context.colors.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(color: context.colors.line),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (index, item) in items.indexed) ...[if (index > 0) const Divider(), item],
+                  ],
+                ),
+              ),
             ),
-          ],
         ],
-      ],
+      ),
     );
   }
 }

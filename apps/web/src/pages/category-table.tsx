@@ -138,12 +138,13 @@ function Category({ item, rows, isOpen, onToggle }: CategoryProps) {
   const closed = rows.filter(row => row.isClosed);
   const isAllClosed = closed.length === rows.length;
   return (
-    <div>
+    // Open, the row and its table share one background, and the table stands in from the left.
+    <div className={`last:rounded-b-card ${isOpen ? 'bg-hover' : ''}`}>
       <button
         aria-expanded={isOpen}
         aria-controls={id}
         onClick={onToggle}
-        className={`flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-hover ${COLUMNS}`}
+        className={`flex w-full rounded-[inherit] items-center gap-3 px-4 py-2.5 text-left hover:bg-hover ${COLUMNS}`}
       >
         <span className="flex min-w-0 flex-1 items-center gap-3">
           <IconTile icon={icon} tint={tint} />
@@ -189,9 +190,9 @@ function Category({ item, rows, isOpen, onToggle }: CategoryProps) {
           className={`shrink-0 text-muted transition-transform ${isOpen ? '' : '-rotate-90'}`}
         />
       </button>
-      <div id={id} hidden={!isOpen} className="border-t border-line bg-page/40">
+      <div id={id} hidden={!isOpen} className="pr-3 pb-3 pl-6 md:pr-4 md:pb-4 md:pl-16">
         {isOpen && (
-          <>
+          <div className="overflow-hidden rounded-card border border-line bg-surface">
             <Items label={label} rows={showsClosed || isAllClosed ? rows : rows.filter(row => !row.isClosed)} />
             {closed.length > 0 && !isAllClosed && (
               <p className="border-t border-line px-4 py-2">
@@ -200,7 +201,7 @@ function Category({ item, rows, isOpen, onToggle }: CategoryProps) {
                 </Button>
               </p>
             )}
-          </>
+          </div>
         )}
       </div>
     </div>
@@ -225,7 +226,7 @@ function Items({ label, rows }: { label: string; rows: InvestmentRow[] }) {
       <ul aria-label={label} className="divide-y divide-line">
         {sorted.map(row => (
           <li key={row.id}>
-            <Link to={row.to} className="flex items-center gap-3 py-2.5 pr-4 pl-8">
+            <Link to={row.to} className="flex items-center gap-3 px-4 py-2.5">
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 font-semibold">{row.name}</span>
                 <span className="block truncate text-small text-muted">
